@@ -32,10 +32,15 @@ for p in files:
     lrc = p.with_suffix(".lrc")  # 같은 이름의 가사 파일이 있으면 연결
     if lrc.exists():
         t["lrc"] = f"music/{lrc.name}"
+    for ext in (".jpg", ".jpeg", ".png", ".webp"):  # 같은 이름의 이미지 = 앨범 커버
+        img = p.with_suffix(ext)
+        if img.exists():
+            t["cover"] = f"music/{img.name}"
+            break
     tracks.append(t)
 (ROOT / "playlist.json").write_text(
     json.dumps({"tracks": tracks}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
 )
 print(f"playlist.json: {len(tracks)} tracks")
 for t in tracks:
-    print(" -", t["title"], "(가사)" if "lrc" in t else "")
+    print(" -", t["title"], "(가사)" if "lrc" in t else "", "(커버)" if "cover" in t else "")
