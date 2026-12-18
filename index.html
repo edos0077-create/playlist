@@ -112,6 +112,31 @@
   .play.pop { animation: pop .3s ease; }
   @keyframes pop { 40% { transform: scale(1.12); } }
 
+  .lyrics {
+    margin-top: 18px; background: var(--ink); color: var(--cream); border-radius: 24px;
+    padding: 14px 6px 14px 18px; box-shadow: 6px 6px 0 var(--yellow);
+  }
+  .lyrics[hidden] { display: none; }
+  .lyrics-head { display: flex; justify-content: space-between; align-items: center; padding-right: 12px; margin-bottom: 6px; }
+  .lyrics-head h2 { font-size: 14px; margin: 0; color: var(--yellow); letter-spacing: .05em; }
+  .lyrics-head button { border: 0; background: transparent; color: var(--cream); opacity: .7; font: inherit; font-size: 12px; cursor: pointer; min-height: 32px; }
+  .lyrics-box {
+    position: relative; height: 220px; overflow-y: auto; scroll-behavior: smooth; padding: 70px 12px 90px 0;
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 70%, transparent);
+            mask-image: linear-gradient(transparent, #000 22%, #000 70%, transparent);
+    scrollbar-width: none;
+  }
+  .lyrics-box::-webkit-scrollbar { display: none; }
+  .lyrics.open .lyrics-box { height: 60vh; }
+  .ly {
+    display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; cursor: pointer;
+    font: inherit; font-family: "GmarketSans", "Pretendard", sans-serif; font-size: 17px; line-height: 1.45;
+    padding: 7px 0; opacity: .38; transform-origin: left center; transition: opacity .25s, transform .25s, color .25s;
+  }
+  .ly.on { opacity: 1; color: var(--yellow); transform: scale(1.06); }
+  .ly.past { opacity: .6; }
+  .ly.gap { font-size: 14px; letter-spacing: .3em; }
+
   .list-head { display: flex; justify-content: space-between; align-items: baseline; margin: 28px 4px 10px; }
   .list-head h2 { font-size: 16px; margin: 0; }
   .list-head span { font-size: 13px; opacity: .8; }
@@ -204,6 +229,11 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5.5v13L14.5 12z"/></svg>
       </button>
     </div>
+  </section>
+
+  <section class="lyrics" id="lyrics" aria-label="가사" hidden>
+    <div class="lyrics-head"><h2>LYRICS</h2><button id="lyricsSize">크게 보기</button></div>
+    <div class="lyrics-box" id="lyricsBox"></div>
   </section>
 
   <div class="list-head"><h2>트랙 리스트</h2><span id="count"></span></div>
@@ -320,6 +350,67 @@
       .catch(() => {});
   }
 
+  // ── 가사 싱크: music/곡이름.lrc ──
+  let lyr = [], lyrOn = -1, lyrToken = 0, raf = 0;
+  const lyricsEl = $("lyrics"), lyricsBox = $("lyricsBox");
+
+  function parseLRC(text) {
+    const out = [];
+    for (const line of text.split(/\r?\n/)) {
+      const tags = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+      if (!tags.length) continue;
+      const words = line.replace(/\[[^\]]*\]/g, "").trim();
+      for (const m of tags) out.push({ t: Number(m[1]) * 60 + Number(m[2]), text: words });
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+
+  function loadLyrics(t) {
+    const token = ++lyrToken;
+    lyr = []; lyrOn = -1; lyricsBox.innerHTML = ""; lyricsEl.hidden = true;
+    if (!t.lrc) return;
+    const got = t.lrcText ? Promise.resolve(t.lrcText)
+      : fetch(encodeURI(t.lrc)).then((r) => { if (!r.ok) throw 0; return r.text(); });
+    got.then((text) => {
+      t.lrcText = text;
+      if (token !== lyrToken) return;
+      lyr = parseLRC(text);
+      if (!lyr.length) return;
+      lyr.forEach((l) => {
+        const b = document.createElement("button");
+        b.className = "ly" + (l.text ? "" : " gap");
+        b.textContent = l.text || "♪ ♪ ♪";
+        b.addEventListener("click", () => { audio.currentTime = l.t; if (audio.paused) play(); });
+        lyricsBox.appendChild(b);
+      });
+      lyricsEl.hidden = false;
+      lyricsBox.scrollTop = 0;
+      syncLyrics(true);
+    }).catch(() => {});
+  }
+
+  function syncLyrics(force) {
+    if (!lyr.length) return;
+    const now = audio.currentTime + 0.15; // 살짝 먼저 강조
+    let i = -1;
+    while (i + 1 < lyr.length && lyr[i + 1].t <= now) i++;
+    if (i === lyrOn && !force) return;
+    lyrOn = i;
+    [...lyricsBox.children].forEach((el, k) => {
+      el.classList.toggle("on", k === i);
+      el.classList.toggle("past", k < i);
+    });
+    const el = lyricsBox.children[Math.max(i, 0)];
+    if (el) lyricsBox.scrollTop = el.offsetTop - lyricsBox.clientHeight * 0.38;
+  }
+  function lyricLoop() { syncLyrics(); raf = requestAnimationFrame(lyricLoop); }
+
+  $("lyricsSize").addEventListener("click", (e) => {
+    const open = lyricsEl.classList.toggle("open");
+    e.currentTarget.textContent = open ? "작게 보기" : "크게 보기";
+    syncLyrics(true);
+  });
+
   function loadLikes() {
     tracks.forEach((t) => {
       fetch(`${LIKE_API}/get/${LIKE_NS}/${likeKey(t)}`)
@@ -340,6 +431,7 @@
     document.title = `${t.title} · 내 인생, 내가 메인`;
     markActive();
     setSeek(0, 0);
+    loadLyrics(t);
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: t.title, artist: "내 인생, 내가 메인", album: "MY PLAYLIST",
@@ -418,8 +510,9 @@
     const t = current();
     if (t && !t.duration) { t.duration = audio.duration; updateDur(order[pos]); }
   });
-  audio.addEventListener("play", () => setPlayingUI(true));
-  audio.addEventListener("pause", () => setPlayingUI(false));
+  audio.addEventListener("play", () => { setPlayingUI(true); cancelAnimationFrame(raf); lyricLoop(); });
+  audio.addEventListener("pause", () => { setPlayingUI(false); cancelAnimationFrame(raf); });
+  audio.addEventListener("seeked", () => syncLyrics(true));
   audio.addEventListener("ended", () => next(true));
   audio.addEventListener("error", () => { $("nowSub").textContent = "이 곡을 불러오지 못했어요"; });
 
