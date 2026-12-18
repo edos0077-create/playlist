@@ -26,10 +26,16 @@ def added_time(path: pathlib.Path) -> int:
 files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
 files.sort(key=lambda p: (added_time(p), p.name))
 
-tracks = [{"title": p.stem, "src": f"music/{p.name}"} for p in files]
+tracks = []
+for p in files:
+    t = {"title": p.stem, "src": f"music/{p.name}"}
+    lrc = p.with_suffix(".lrc")  # 같은 이름의 가사 파일이 있으면 연결
+    if lrc.exists():
+        t["lrc"] = f"music/{lrc.name}"
+    tracks.append(t)
 (ROOT / "playlist.json").write_text(
     json.dumps({"tracks": tracks}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
 )
 print(f"playlist.json: {len(tracks)} tracks")
 for t in tracks:
-    print(" -", t["title"])
+    print(" -", t["title"], "(가사)" if "lrc" in t else "")
