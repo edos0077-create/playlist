@@ -62,7 +62,8 @@
     box-shadow: 8px 8px 0 var(--ink);
   }
   .cover-wrap { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 1; background: var(--ink); }
-  .cover { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 60%; }
+  .cover { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 60%; transition: opacity .3s; }
+  .cover.fading { opacity: 0; }
   .playing .cover { animation: breathe 6s ease-in-out infinite; }
   @keyframes breathe { 50% { transform: scale(1.045); } }
   .sticker {
@@ -148,10 +149,11 @@
   }
   .row:hover { background: rgba(255,243,216,.2); transform: translateY(-2px); }
   .track {
-    width: 100%; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px;
+    width: 100%; display: grid; grid-template-columns: 24px 44px 1fr auto; align-items: center; gap: 10px;
     padding: 14px 4px 14px 14px; border: 0; cursor: pointer; text-align: left;
     background: transparent; color: inherit; font: inherit; border-radius: 16px;
   }
+  .thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: rgba(255,243,216,.2); }
   .track .num { font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; }
   .track-title { font-size: 16px; overflow-wrap: anywhere; }
   .track .dur { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
@@ -202,7 +204,7 @@
 
   <section class="card" aria-label="지금 재생">
     <div class="cover-wrap">
-      <img class="cover" src="cover.jpg" alt="앨범 커버: 옥상에서 두 팔을 들고 환호하는 사람">
+      <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
     </div>
     <div class="now" id="now">
@@ -283,8 +285,9 @@
       const b = document.createElement("button");
       b.className = "track";
       b.dataset.i = i;
-      b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
+      b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
       b.querySelector(".track-title").textContent = t.title;
+      b.querySelector(".thumb").src = encodeURI(coverOf(t));
       b.addEventListener("click", () => {
         if (order[pos] === i) { toggle(); return; }
         pos = order.indexOf(i);
@@ -429,16 +432,28 @@
     const now = $("now");
     now.classList.remove("swap"); void now.offsetWidth; now.classList.add("swap");
     document.title = `${t.title} · 내 인생, 내가 메인`;
+    setCover(t);
     markActive();
     setSeek(0, 0);
     loadLyrics(t);
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: t.title, artist: "내 인생, 내가 메인", album: "MY PLAYLIST",
-        artwork: [{ src: new URL("cover.jpg", location.href).href, sizes: "900x900", type: "image/jpeg" }],
+        artwork: [{ src: new URL(encodeURI(coverOf(t)), location.href).href, sizes: "900x900" }],
       });
     }
     if (autoplay) play();
+  }
+
+  const coverOf = (t) => t.cover || "cover.jpg";
+  function setCover(t) {
+    const img = $("cover"), src = encodeURI(coverOf(t));
+    img.alt = `${t.title} 앨범 커버`;
+    if (img.getAttribute("src") === src) return;
+    img.classList.add("fading");
+    const pre = new Image();
+    pre.onload = pre.onerror = () => { img.src = src; img.classList.remove("fading"); };
+    pre.src = src;
   }
 
   function play() {
