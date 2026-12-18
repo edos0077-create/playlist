@@ -116,18 +116,37 @@
   .list-head h2 { font-size: 16px; margin: 0; }
   .list-head span { font-size: 13px; opacity: .8; }
   ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center;
+    border-radius: 16px; background: rgba(255,243,216,.12); color: var(--cream);
+    transition: transform .15s, background .2s, box-shadow .2s;
+  }
+  .row:hover { background: rgba(255,243,216,.2); transform: translateY(-2px); }
   .track {
     width: 100%; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px;
-    padding: 14px 14px; border-radius: 16px; border: 0; cursor: pointer; text-align: left;
-    background: rgba(255,243,216,.12); color: var(--cream); font: inherit;
-    transition: transform .15s, background .2s;
+    padding: 14px 4px 14px 14px; border: 0; cursor: pointer; text-align: left;
+    background: transparent; color: inherit; font: inherit; border-radius: 16px;
   }
-  .track:hover { background: rgba(255,243,216,.2); transform: translateY(-2px); }
   .track .num { font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; }
   .track-title { font-size: 16px; overflow-wrap: anywhere; }
   .track .dur { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
-  .track.active { background: var(--cream); color: var(--ink); box-shadow: 4px 4px 0 var(--coral); }
-  .track.active .num { color: var(--coral); }
+  .row.active { background: var(--cream); color: var(--ink); box-shadow: 4px 4px 0 var(--coral); }
+  .row.active .num { color: var(--coral); }
+
+  .like {
+    display: inline-flex; align-items: center; gap: 5px; min-width: 56px; min-height: 44px;
+    padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: inherit;
+    font: inherit; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer;
+  }
+  .like[hidden] { display: none; }
+  .like svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; transition: transform .2s; }
+  .like[aria-pressed="true"] svg { fill: var(--coral); stroke: var(--coral); }
+  .like:active svg { transform: scale(.85); }
+  .like.burst svg { animation: burst .45s ease; }
+  @keyframes burst { 30% { transform: scale(1.45) rotate(-8deg); } 60% { transform: scale(.95); } }
+  .now-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .now-row .like { background: rgba(240,75,50,.1); color: var(--ink); font-size: 15px; flex-shrink: 0; }
+  .now-row .like svg { width: 24px; height: 24px; }
 
   .msg { text-align: center; padding: 24px; opacity: .9; }
   footer { text-align: center; font-size: 12px; opacity: .6; margin-top: 24px; }
@@ -162,8 +181,13 @@
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
     </div>
     <div class="now" id="now">
-      <p class="now-title" id="nowTitle">불러오는 중…</p>
-      <p class="now-sub" id="nowSub">&nbsp;</p>
+      <div class="now-row">
+        <div>
+          <p class="now-title" id="nowTitle">불러오는 중…</p>
+          <p class="now-sub" id="nowSub">&nbsp;</p>
+        </div>
+        <button class="like" id="nowLike" aria-pressed="false" aria-label="좋아요" hidden></button>
+      </div>
     </div>
     <div class="progress">
       <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="재생 위치">
@@ -224,6 +248,8 @@
     list.innerHTML = "";
     tracks.forEach((t, i) => {
       const li = document.createElement("li");
+      li.className = "row";
+      li.dataset.i = i;
       const b = document.createElement("button");
       b.className = "track";
       b.dataset.i = i;
@@ -234,17 +260,72 @@
         pos = order.indexOf(i);
         load(true);
       });
-      li.appendChild(b);
+      const like = document.createElement("button");
+      like.className = "like";
+      like.dataset.i = i;
+      like.addEventListener("click", () => doLike(i));
+      li.append(b, like);
       list.appendChild(li);
     });
     $("count").textContent = tracks.length + "곡";
+    paintLikes();
   }
 
   function markActive() {
-    list.querySelectorAll(".track").forEach((b) => {
-      const on = Number(b.dataset.i) === order[pos];
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-current", on ? "true" : "false");
+    list.querySelectorAll(".row").forEach((row) => {
+      const on = Number(row.dataset.i) === order[pos];
+      row.classList.toggle("active", on);
+      row.querySelector(".track").setAttribute("aria-current", on ? "true" : "false");
+    });
+    paintLikes();
+  }
+
+  // ── 좋아요: 숫자는 무료 카운터 서비스(Abacus)에, 내가 누른 곡은 이 브라우저에 저장 ──
+  const LIKE_API = "https://abacus.jasoncameron.dev";
+  const LIKE_NS = "naemain-playlist-k7q2";
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>';
+  const likeKey = (t) => {
+    let h = 0x811c9dc5; // FNV-1a: 파일 경로 → 영문 키
+    for (const c of new TextEncoder().encode(t.src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
+    return "t-" + h.toString(16);
+  };
+  let liked = new Set();
+  try { liked = new Set(JSON.parse(localStorage.getItem("liked") || "[]")); } catch (_) {}
+  const saveLiked = () => { try { localStorage.setItem("liked", JSON.stringify([...liked])); } catch (_) {} };
+
+  function paintLike(btn, t) {
+    if (!btn || !t) return;
+    const on = liked.has(likeKey(t));
+    btn.hidden = false;
+    btn.setAttribute("aria-pressed", on);
+    btn.setAttribute("aria-label", `${t.title} 좋아요 ${t.likes ?? 0}개${on ? " (누름)" : ""}`);
+    btn.innerHTML = HEART + `<span>${t.likes == null ? "·" : t.likes}</span>`;
+  }
+  function paintLikes() {
+    list.querySelectorAll(".like").forEach((btn) => paintLike(btn, tracks[btn.dataset.i]));
+    paintLike($("nowLike"), current());
+  }
+
+  function doLike(i) {
+    const t = tracks[i], key = likeKey(t);
+    const btns = [list.querySelector(`.like[data-i="${i}"]`)];
+    if (order[pos] === i) btns.push($("nowLike"));
+    btns.forEach((b) => { b.classList.remove("burst"); void b.offsetWidth; b.classList.add("burst"); });
+    if (liked.has(key)) return; // 한 사람당 한 곡에 한 번
+    liked.add(key); saveLiked();
+    t.likes = (t.likes || 0) + 1; paintLikes();
+    fetch(`${LIKE_API}/hit/${LIKE_NS}/${key}`)
+      .then((r) => r.json())
+      .then((d) => { if (typeof d.value === "number") { t.likes = d.value; paintLikes(); } })
+      .catch(() => {});
+  }
+
+  function loadLikes() {
+    tracks.forEach((t) => {
+      fetch(`${LIKE_API}/get/${LIKE_NS}/${likeKey(t)}`)
+        .then((r) => (r.status === 404 ? { value: 0 } : r.json()))
+        .then((d) => { t.likes = typeof d.value === "number" ? d.value : 0; paintLikes(); })
+        .catch(() => {});
     });
   }
 
@@ -306,6 +387,7 @@
 
   // 이벤트
   $("play").addEventListener("click", toggle);
+  $("nowLike").addEventListener("click", () => doLike(order[pos]));
   $("next").addEventListener("click", () => next(false));
   $("prev").addEventListener("click", prev);
   $("shuffle").addEventListener("click", (e) => {
@@ -380,6 +462,7 @@
       render();
       load(false);
       probeDurations();
+      loadLikes();
     })
     .catch(() => {
       $("nowTitle").textContent = "플레이리스트를 불러오지 못했어요";
