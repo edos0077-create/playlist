@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 인생, 내가 메인 · 플레이리스트</title>
+<meta name="theme-color" content="#1457D9">
+<meta property="og:title" content="내 인생, 내가 메인">
+<meta property="og:description" content="탭 한 번으로 바로 듣는 플레이리스트">
+<meta property="og:image" content="cover.jpg">
+<link rel="icon" href="cover.jpg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  @font-face {
+    font-family: "GmarketSans";
+    src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff") format("woff");
+    font-weight: 700; font-display: swap;
+  }
+  :root {
+    --blue: #1457D9; --coral: #F04B32; --yellow: #FFD63E;
+    --cream: #FFF3D8; --mint: #68D5B0; --ink: #25243A;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100dvh;
+    background: var(--blue);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255,214,62,.35) 0 6px, transparent 7px),
+      radial-gradient(circle at 88% 18%, rgba(104,213,176,.4) 0 5px, transparent 6px),
+      radial-gradient(circle at 75% 92%, rgba(240,75,50,.35) 0 7px, transparent 8px);
+    color: var(--cream);
+    font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+    display: flex; justify-content: center;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
+  }
+  .app { width: 100%; max-width: 440px; }
+  .title, .now-title, .track-title { font-family: "GmarketSans", "Pretendard", sans-serif; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .label {
+    display: inline-block; background: var(--yellow); color: var(--ink);
+    font-size: 12px; font-weight: 800; letter-spacing: .08em;
+    padding: 4px 10px; border-radius: 999px; transform: rotate(-2deg);
+  }
+  .title { margin: 10px 0 0; font-size: 30px; line-height: 1.1; letter-spacing: -.02em; }
+  .title em { font-style: normal; color: var(--yellow); }
+  .toggles { display: flex; gap: 8px; }
+
+  .icon-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,243,216,.5);
+    background: transparent; color: var(--cream); display: grid; place-items: center; cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s, transform .15s;
+  }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn[aria-pressed="true"] { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .icon-btn:active { transform: scale(.92); }
+  .icon-btn .badge { position: absolute; font-size: 9px; font-weight: 900; margin: 14px 0 0 14px; }
+
+  .card {
+    background: var(--cream); color: var(--ink); border-radius: 28px; padding: 16px 16px 20px;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+  .cover-wrap { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 1; background: var(--ink); }
+  .cover { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 60%; }
+  .playing .cover { animation: breathe 6s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.045); } }
+  .sticker {
+    position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px;
+    background: var(--coral); color: var(--cream); font-weight: 800; font-size: 13px;
+    padding: 6px 12px 6px 10px; border-radius: 999px; box-shadow: 3px 3px 0 var(--ink);
+  }
+  .eq { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .eq i { width: 3px; height: 30%; background: var(--yellow); border-radius: 2px; }
+  .playing .eq i { animation: eq .9s ease-in-out infinite; }
+  .playing .eq i:nth-child(2) { animation-delay: -.3s; }
+  .playing .eq i:nth-child(3) { animation-delay: -.6s; }
+  @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
+
+  .now { margin: 16px 4px 4px; }
+  .now-title { font-size: 24px; margin: 0; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .now-sub { margin: 4px 0 0; font-size: 14px; color: #5b5a70; }
+  .swap { animation: swap .35s ease; }
+  @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
+
+  .progress { margin: 14px 4px 0; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 99px;
+    background: linear-gradient(to right, var(--coral) var(--p, 0%), rgba(37,36,58,.15) var(--p, 0%));
+  }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 99px; background: rgba(37,36,58,.15); }
+  input[type=range]::-moz-range-progress { height: 8px; border-radius: 99px; background: var(--coral); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%;
+    background: var(--ink); border: 3px solid var(--cream);
+  }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 3px solid var(--cream); }
+  .times { display: flex; justify-content: space-between; font-size: 12px; font-variant-numeric: tabular-nums; color: #5b5a70; }
+
+  .controls { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 10px; }
+  .ctrl { width: 56px; height: 56px; border-radius: 50%; border: 0; background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: transform .15s; }
+  .ctrl svg { width: 30px; height: 30px; }
+  .ctrl:active { transform: scale(.9); }
+  .play {
+    width: 78px; height: 78px; background: var(--coral); color: var(--cream);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .play svg { width: 34px; height: 34px; }
+  .play.pop { animation: pop .3s ease; }
+  @keyframes pop { 40% { transform: scale(1.12); } }
+
+  .list-head { display: flex; justify-content: space-between; align-items: baseline; margin: 28px 4px 10px; }
+  .list-head h2 { font-size: 16px; margin: 0; }
+  .list-head span { font-size: 13px; opacity: .8; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .track {
+    width: 100%; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px;
+    padding: 14px 14px; border-radius: 16px; border: 0; cursor: pointer; text-align: left;
+    background: rgba(255,243,216,.12); color: var(--cream); font: inherit;
+    transition: transform .15s, background .2s;
+  }
+  .track:hover { background: rgba(255,243,216,.2); transform: translateY(-2px); }
+  .track .num { font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; }
+  .track-title { font-size: 16px; overflow-wrap: anywhere; }
+  .track .dur { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
+  .track.active { background: var(--cream); color: var(--ink); box-shadow: 4px 4px 0 var(--coral); }
+  .track.active .num { color: var(--coral); }
+
+  .msg { text-align: center; padding: 24px; opacity: .9; }
+  footer { text-align: center; font-size: 12px; opacity: .6; margin-top: 24px; }
+
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header>
+    <div>
+      <span class="label">MY PLAYLIST</span>
+      <h1 class="title">내 인생,<br><em>내가 메인</em></h1>
+    </div>
+    <div class="toggles">
+      <button class="icon-btn" id="shuffle" aria-pressed="false" aria-label="셔플" title="셔플">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
+      <button class="icon-btn" id="repeat" aria-pressed="false" aria-label="반복: 끔" title="반복">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span class="badge" id="repeatOne" hidden>1</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="card" aria-label="지금 재생">
+    <div class="cover-wrap">
+      <img class="cover" src="cover.jpg" alt="앨범 커버: 옥상에서 두 팔을 들고 환호하는 사람">
+      <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
+    </div>
+    <div class="now" id="now">
+      <p class="now-title" id="nowTitle">불러오는 중…</p>
+      <p class="now-sub" id="nowSub">&nbsp;</p>
+    </div>
+    <div class="progress">
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="재생 위치">
+      <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    </div>
+    <div class="controls">
+      <button class="ctrl" id="prev" aria-label="이전 곡">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5.5v13L9.5 12z"/></svg>
+      </button>
+      <button class="ctrl play" id="play" aria-label="재생">
+        <svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M7 4.5v15L20 12z"/></svg>
+      </button>
+      <button class="ctrl" id="next" aria-label="다음 곡">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5.5v13L14.5 12z"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <div class="list-head"><h2>트랙 리스트</h2><span id="count"></span></div>
+  <ol id="list"></ol>
+  <footer>music 폴더에 곡을 올리면 자동으로 추가돼요</footer>
+</main>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const audio = $("audio"), app = $("app"), list = $("list"), seek = $("seek");
+  const ICON_PLAY = '<path d="M7 4.5v15L20 12z"/>';
+  const ICON_PAUSE = '<path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/>';
+
+  let tracks = [], order = [], pos = 0, shuffle = false, repeat = "off", seeking = false;
+
+  const fmt = (s) => {
+    if (!isFinite(s)) return "0:00";
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  const current = () => tracks[order[pos]];
+
+  function buildOrder(keepIndex) {
+    order = tracks.map((_, i) => i);
+    if (shuffle) {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      if (keepIndex != null) {
+        order.splice(order.indexOf(keepIndex), 1);
+        order.unshift(keepIndex);
+      }
+    }
+    pos = keepIndex != null ? order.indexOf(keepIndex) : 0;
+  }
+
+  function render() {
+    list.innerHTML = "";
+    tracks.forEach((t, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.className = "track";
+      b.dataset.i = i;
+      b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
+      b.querySelector(".track-title").textContent = t.title;
+      b.addEventListener("click", () => {
+        if (order[pos] === i) { toggle(); return; }
+        pos = order.indexOf(i);
+        load(true);
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    $("count").textContent = tracks.length + "곡";
+  }
+
+  function markActive() {
+    list.querySelectorAll(".track").forEach((b) => {
+      const on = Number(b.dataset.i) === order[pos];
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-current", on ? "true" : "false");
+    });
+  }
+
+  function load(autoplay) {
+    const t = current();
+    if (!t) return;
+    audio.src = encodeURI(t.src);
+    $("nowTitle").textContent = t.title;
+    $("nowSub").textContent = `${order[pos] + 1} / ${tracks.length} 번째 곡`;
+    const now = $("now");
+    now.classList.remove("swap"); void now.offsetWidth; now.classList.add("swap");
+    document.title = `${t.title} · 내 인생, 내가 메인`;
+    markActive();
+    setSeek(0, 0);
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: t.title, artist: "내 인생, 내가 메인", album: "MY PLAYLIST",
+        artwork: [{ src: new URL("cover.jpg", location.href).href, sizes: "900x900", type: "image/jpeg" }],
+      });
+    }
+    if (autoplay) play();
+  }
+
+  function play() {
+    const p = audio.play();
+    if (p) p.catch(() => {});
+    $("play").classList.remove("pop"); void $("play").offsetWidth; $("play").classList.add("pop");
+  }
+  function toggle() { audio.paused ? play() : audio.pause(); }
+
+  function next(fromEnd) {
+    if (fromEnd && repeat === "one") { audio.currentTime = 0; play(); return; }
+    if (pos < order.length - 1) pos++;
+    else if (repeat === "all" || !fromEnd) { pos = 0; if (shuffle) buildOrder(); }
+    else { audio.pause(); audio.currentTime = 0; return; }
+    load(true);
+  }
+  function prev() {
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    pos = pos > 0 ? pos - 1 : order.length - 1;
+    load(true);
+  }
+
+  function setSeek(cur, dur) {
+    const pct = dur ? (cur / dur) * 100 : 0;
+    seek.value = pct;
+    seek.style.setProperty("--p", pct + "%");
+    $("cur").textContent = fmt(cur);
+    $("dur").textContent = fmt(dur);
+  }
+
+  function setPlayingUI(on) {
+    app.classList.toggle("playing", on);
+    $("playIcon").innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+    $("play").setAttribute("aria-label", on ? "일시정지" : "재생");
+    $("state").textContent = on ? "재생 중" : "일시정지";
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
+  }
+
+  // 이벤트
+  $("play").addEventListener("click", toggle);
+  $("next").addEventListener("click", () => next(false));
+  $("prev").addEventListener("click", prev);
+  $("shuffle").addEventListener("click", (e) => {
+    shuffle = !shuffle;
+    e.currentTarget.setAttribute("aria-pressed", shuffle);
+    buildOrder(order[pos]);
+  });
+  $("repeat").addEventListener("click", (e) => {
+    repeat = { off: "all", all: "one", one: "off" }[repeat];
+    e.currentTarget.setAttribute("aria-pressed", repeat !== "off");
+    e.currentTarget.setAttribute("aria-label", "반복: " + { off: "끔", all: "전체", one: "한 곡" }[repeat]);
+    $("repeatOne").hidden = repeat !== "one";
+  });
+  seek.addEventListener("input", () => {
+    seeking = true;
+    const t = (seek.value / 100) * (audio.duration || 0);
+    seek.style.setProperty("--p", seek.value + "%");
+    $("cur").textContent = fmt(t);
+  });
+  seek.addEventListener("change", () => {
+    if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration;
+    seeking = false;
+  });
+
+  audio.addEventListener("timeupdate", () => { if (!seeking) setSeek(audio.currentTime, audio.duration); });
+  audio.addEventListener("loadedmetadata", () => {
+    setSeek(audio.currentTime, audio.duration);
+    const t = current();
+    if (t && !t.duration) { t.duration = audio.duration; updateDur(order[pos]); }
+  });
+  audio.addEventListener("play", () => setPlayingUI(true));
+  audio.addEventListener("pause", () => setPlayingUI(false));
+  audio.addEventListener("ended", () => next(true));
+  audio.addEventListener("error", () => { $("nowSub").textContent = "이 곡을 불러오지 못했어요"; });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("button, input")) return;
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+    else if (e.code === "ArrowRight") audio.currentTime = Math.min((audio.currentTime || 0) + 5, audio.duration || 0);
+    else if (e.code === "ArrowLeft") audio.currentTime = Math.max((audio.currentTime || 0) - 5, 0);
+  });
+
+  if ("mediaSession" in navigator) {
+    const ms = navigator.mediaSession;
+    ms.setActionHandler("play", play);
+    ms.setActionHandler("pause", () => audio.pause());
+    ms.setActionHandler("previoustrack", prev);
+    ms.setActionHandler("nexttrack", () => next(false));
+  }
+
+  function updateDur(i) {
+    const el = list.querySelector(`.track[data-i="${i}"] .dur`);
+    if (el && tracks[i].duration) el.textContent = fmt(tracks[i].duration);
+  }
+
+  // 곡 길이 미리 읽기 (메타데이터만)
+  function probeDurations() {
+    tracks.forEach((t, i) => {
+      const a = new Audio();
+      a.preload = "metadata";
+      a.addEventListener("loadedmetadata", () => { t.duration = a.duration; updateDur(i); a.src = ""; }, { once: true });
+      a.src = encodeURI(t.src);
+    });
+  }
+
+  fetch("playlist.json", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((data) => {
+      tracks = (data.tracks || []).map((t) => ({ ...t }));
+      if (!tracks.length) { $("nowTitle").textContent = "아직 곡이 없어요"; return; }
+      buildOrder();
+      render();
+      load(false);
+      probeDurations();
+    })
+    .catch(() => {
+      $("nowTitle").textContent = "플레이리스트를 불러오지 못했어요";
+      list.innerHTML = '<li class="msg">잠시 후 새로고침해 주세요.</li>';
+    });
+})();
+</script>
+</body>
+</html>

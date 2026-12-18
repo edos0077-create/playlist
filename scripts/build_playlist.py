@@ -1,0 +1,35 @@
+"""music/ 폴더의 음악 파일을 읽어 playlist.json 을 만든다.
+
+정렬: 저장소에 처음 추가된 시각 순(새 곡은 맨 뒤), 같은 시각이면 파일명 순.
+GitHub Actions 배포 때마다 자동 실행되므로 직접 돌릴 필요는 없다.
+"""
+import json
+import pathlib
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+MUSIC = ROOT / "music"
+EXTS = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".wav", ".flac", ".opus", ".webm"}
+
+
+def added_time(path: pathlib.Path) -> int:
+    try:
+        out = subprocess.run(
+            ["git", "log", "--diff-filter=A", "--follow", "--format=%at", "--", str(path)],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout.split()
+        return int(out[-1]) if out else 2**62
+    except Exception:
+        return 2**62  # git 이 없으면 파일명 순으로만 정렬
+
+
+files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
+files.sort(key=lambda p: (added_time(p), p.name))
+
+tracks = [{"title": p.stem, "src": f"music/{p.name}"} for p in files]
+(ROOT / "playlist.json").write_text(
+    json.dumps({"tracks": tracks}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
+print(f"playlist.json: {len(tracks)} tracks")
+for t in tracks:
+    print(" -", t["title"])
