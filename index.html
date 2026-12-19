@@ -175,6 +175,48 @@
   .now-row .like { background: rgba(240,75,50,.1); color: var(--ink); font-size: 15px; flex-shrink: 0; }
   .now-row .like svg { width: 24px; height: 24px; }
 
+  /* 선택해서 듣기 */
+  .list-tools { display: flex; align-items: center; gap: 10px; }
+  .pill {
+    border: 2px solid rgba(255,243,216,.6); background: transparent; color: var(--cream);
+    font: inherit; font-size: 13px; font-weight: 800; padding: 0 14px; min-height: 36px; border-radius: 999px; cursor: pointer;
+  }
+  .pill.solid { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+  .pill:disabled { opacity: .45; cursor: default; }
+  .pool-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 0 4px 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(255,214,62,.18); font-size: 13px; font-weight: 700;
+  }
+  .pool-bar[hidden] { display: none; }
+  .num .ck { display: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; place-items: center; }
+  .num .ck svg { width: 14px; height: 14px; opacity: 0; }
+  .selecting .num .n { display: none; }
+  .selecting .num .ck { display: grid; }
+  .row.picked .num .ck { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+  .row.picked .num .ck svg { opacity: 1; }
+  .selecting .row.picked { background: rgba(255,214,62,.22); }
+  .row.out:not(.active) { opacity: .45; }
+  .selecting .row.out { opacity: 1; }
+  .sel-bar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom));
+    width: calc(100% - 28px); max-width: 440px; display: flex; align-items: center; gap: 8px;
+    background: var(--ink); color: var(--cream); padding: 10px 10px 10px 16px; border-radius: 20px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.35); z-index: 10;
+  }
+  .sel-bar[hidden] { display: none; }
+  .sel-bar .sel-count { flex: 1; font-weight: 800; font-size: 14px; }
+  .selecting footer { margin-bottom: 90px; }
+
+  /* 앱 안 브라우저 안내 */
+  .inapp {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 12px 12px 16px;
+    background: var(--yellow); color: var(--ink); border-radius: 16px; font-size: 13px; font-weight: 700; line-height: 1.4;
+  }
+  .inapp[hidden] { display: none; }
+  .inapp p { margin: 0; flex: 1; }
+  .inapp button { border: 0; background: var(--ink); color: var(--cream); font: inherit; font-weight: 800; padding: 0 12px; min-height: 36px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .inapp button[hidden] { display: none; }
+
   .msg { text-align: center; padding: 24px; opacity: .9; }
   footer { text-align: center; font-size: 12px; opacity: .6; margin-top: 24px; }
 
@@ -186,6 +228,10 @@
 </head>
 <body>
 <main class="app" id="app">
+  <div class="inapp" id="inapp" hidden>
+    <p id="inappMsg">카카오톡 안에서는 화면을 끄면 음악이 멈춰요. 브라우저로 열면 계속 들을 수 있어요.</p>
+    <button id="openExt">브라우저로 열기</button>
+  </div>
   <header>
     <div>
       <span class="label">MY PLAYLIST</span>
@@ -238,9 +284,23 @@
     <div class="lyrics-box" id="lyricsBox"></div>
   </section>
 
-  <div class="list-head"><h2>트랙 리스트</h2><span id="count"></span></div>
+  <div class="list-head">
+    <h2>트랙 리스트</h2>
+    <div class="list-tools"><span id="count"></span><button class="pill" id="selBtn">선택해서 듣기</button></div>
+  </div>
+  <div class="pool-bar" id="poolBar" hidden>
+    <span id="poolText"></span>
+    <button class="pill" id="poolAll">전체 듣기</button>
+  </div>
   <ol id="list"></ol>
   <footer>music 폴더에 곡을 올리면 자동으로 추가돼요</footer>
+
+  <div class="sel-bar" id="selBar" role="toolbar" aria-label="곡 선택" hidden>
+    <span class="sel-count" id="selCount" aria-live="polite">0곡 선택</span>
+    <button class="pill" id="selAll">전체</button>
+    <button class="pill" id="selCancel">취소</button>
+    <button class="pill solid" id="selPlay" disabled>선택 재생</button>
+  </div>
 </main>
 
 <audio id="audio" preload="metadata"></audio>
@@ -253,6 +313,8 @@
   const ICON_PAUSE = '<path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/>';
 
   let tracks = [], order = [], pos = 0, shuffle = false, repeat = "off", seeking = false;
+  // pool: 선택해서 듣기로 고른 곡(null 이면 전체), picked: 선택 중인 곡
+  let pool = null, selecting = false, picked = new Set();
 
   const fmt = (s) => {
     if (!isFinite(s)) return "0:00";
@@ -262,7 +324,8 @@
   const current = () => tracks[order[pos]];
 
   function buildOrder(keepIndex) {
-    order = tracks.map((_, i) => i);
+    order = tracks.map((_, i) => i).filter((i) => !pool || pool.has(i));
+    if (keepIndex != null && !order.includes(keepIndex)) keepIndex = null;
     if (shuffle) {
       for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -276,6 +339,47 @@
     pos = keepIndex != null ? order.indexOf(keepIndex) : 0;
   }
 
+  // ── 선택해서 듣기 ──
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  function paintPicks() {
+    list.querySelectorAll(".row").forEach((row) => {
+      const i = Number(row.dataset.i), on = picked.has(i);
+      row.classList.toggle("picked", on);
+      row.classList.toggle("out", !!pool && !pool.has(i));
+      row.querySelector(".track").setAttribute("aria-pressed", selecting ? String(on) : "false");
+    });
+    $("selCount").textContent = `${picked.size}곡 선택`;
+    $("selAll").textContent = picked.size === tracks.length ? "전체 해제" : "전체";
+    $("selPlay").disabled = picked.size === 0;
+    $("selBar").hidden = !selecting;
+    $("selBtn").textContent = selecting ? "선택 끝내기" : "선택해서 듣기";
+    app.classList.toggle("selecting", selecting);
+    $("poolBar").hidden = !pool || selecting;
+    if (pool) $("poolText").textContent = `고른 ${pool.size}곡만 듣는 중`;
+  }
+  function startSelect() {
+    selecting = true;
+    picked = new Set(pool || []);
+    paintPicks();
+  }
+  function endSelect() { selecting = false; paintPicks(); }
+  function togglePick(i) { picked.has(i) ? picked.delete(i) : picked.add(i); paintPicks(); }
+  function playPicked() {
+    if (!picked.size) return;
+    pool = new Set(picked);
+    selecting = false;
+    buildOrder();
+    paintPicks();
+    load(true);
+  }
+  function clearPool() {
+    pool = null;
+    buildOrder(order[pos]);
+    paintPicks();
+    markActive();
+    updateSub();
+  }
+
   function render() {
     list.innerHTML = "";
     tracks.forEach((t, i) => {
@@ -285,12 +389,14 @@
       const b = document.createElement("button");
       b.className = "track";
       b.dataset.i = i;
-      b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
+      b.innerHTML = `<span class="num"><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="ck">${CHECK}</span></span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
       b.querySelector(".track-title").textContent = t.title;
       b.querySelector(".thumb").src = fileUrl(coverOf(t), t);
       b.addEventListener("click", () => {
+        if (selecting) { togglePick(i); return; }
         if (order[pos] === i) { toggle(); return; }
-        pos = order.indexOf(i);
+        if (!order.includes(i)) { pool = null; buildOrder(i); paintPicks(); } // 고르지 않은 곡을 누르면 전체 듣기로
+        else pos = order.indexOf(i);
         load(true);
       });
       const like = document.createElement("button");
@@ -302,6 +408,7 @@
     });
     $("count").textContent = tracks.length + "곡";
     paintLikes();
+    paintPicks();
   }
 
   function markActive() {
@@ -430,7 +537,7 @@
     if (!t) return;
     audio.src = fileUrl(t.src, t);
     $("nowTitle").textContent = t.title;
-    $("nowSub").textContent = `${order[pos] + 1} / ${tracks.length} 번째 곡`;
+    updateSub();
     const now = $("now");
     now.classList.remove("swap"); void now.offsetWidth; now.classList.add("swap");
     document.title = `${t.title} · 내 인생, 내가 메인`;
@@ -445,6 +552,13 @@
       });
     }
     if (autoplay) play();
+  }
+
+  function updateSub() {
+    if (!current()) return;
+    $("nowSub").textContent = pool
+      ? `고른 곡 ${pos + 1} / ${order.length}`
+      : `${order[pos] + 1} / ${tracks.length} 번째 곡`;
   }
 
   const coverOf = (t) => t.cover || "cover.jpg";
@@ -495,6 +609,14 @@
   }
 
   // 이벤트
+  $("selBtn").addEventListener("click", () => (selecting ? endSelect() : startSelect()));
+  $("selCancel").addEventListener("click", endSelect);
+  $("selPlay").addEventListener("click", playPicked);
+  $("selAll").addEventListener("click", () => {
+    picked = picked.size === tracks.length ? new Set() : new Set(tracks.map((_, i) => i));
+    paintPicks();
+  });
+  $("poolAll").addEventListener("click", clearPool);
   $("play").addEventListener("click", toggle);
   $("nowLike").addEventListener("click", () => doLike(order[pos]));
   $("next").addEventListener("click", () => next(false));
@@ -521,15 +643,30 @@
     seeking = false;
   });
 
+  // 잠금화면·알림창의 재생 위치 표시
+  function updatePosition() {
+    const ms = navigator.mediaSession;
+    if (!ms || !ms.setPositionState || !isFinite(audio.duration) || !audio.duration) return;
+    try {
+      ms.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate || 1,
+        position: Math.min(audio.currentTime, audio.duration) });
+    } catch (_) {}
+  }
+
   audio.addEventListener("timeupdate", () => { if (!seeking) setSeek(audio.currentTime, audio.duration); });
   audio.addEventListener("loadedmetadata", () => {
     setSeek(audio.currentTime, audio.duration);
+    updatePosition();
     const t = current();
     if (t && !t.duration) { t.duration = audio.duration; updateDur(order[pos]); }
   });
-  audio.addEventListener("play", () => { setPlayingUI(true); cancelAnimationFrame(raf); lyricLoop(); });
-  audio.addEventListener("pause", () => { setPlayingUI(false); cancelAnimationFrame(raf); });
-  audio.addEventListener("seeked", () => syncLyrics(true));
+  // 화면이 꺼져 있으면 가사 애니메이션은 쉬고 소리만 계속 재생
+  const startLyricLoop = () => { cancelAnimationFrame(raf); if (!document.hidden && !audio.paused) lyricLoop(); };
+  audio.addEventListener("play", () => { setPlayingUI(true); updatePosition(); startLyricLoop(); });
+  audio.addEventListener("pause", () => { setPlayingUI(false); updatePosition(); cancelAnimationFrame(raf); });
+  audio.addEventListener("seeked", () => { syncLyrics(true); updatePosition(); });
+  audio.addEventListener("ratechange", updatePosition);
+  document.addEventListener("visibilitychange", () => { startLyricLoop(); if (!document.hidden) syncLyrics(true); });
   audio.addEventListener("ended", () => next(true));
   audio.addEventListener("error", () => { $("nowSub").textContent = "이 곡을 불러오지 못했어요"; });
 
@@ -542,11 +679,30 @@
 
   if ("mediaSession" in navigator) {
     const ms = navigator.mediaSession;
-    ms.setActionHandler("play", play);
-    ms.setActionHandler("pause", () => audio.pause());
-    ms.setActionHandler("previoustrack", prev);
-    ms.setActionHandler("nexttrack", () => next(false));
+    const handlers = {
+      play, pause: () => audio.pause(), stop: () => audio.pause(),
+      previoustrack: prev, nexttrack: () => next(false),
+      seekto: (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; updatePosition(); },
+      seekbackward: (d) => { audio.currentTime = Math.max(audio.currentTime - (d.seekOffset || 10), 0); },
+      seekforward: (d) => { audio.currentTime = Math.min(audio.currentTime + (d.seekOffset || 10), audio.duration || 0); },
+    };
+    for (const [k, fn] of Object.entries(handlers)) { try { ms.setActionHandler(k, fn); } catch (_) {} }
   }
+
+  // 카카오톡 등 앱 안 브라우저는 화면을 끄면 소리가 멈추므로 바깥 브라우저로 열도록 안내
+  (() => {
+    const ua = navigator.userAgent;
+    if (/KAKAOTALK/i.test(ua)) {
+      $("inapp").hidden = false;
+      $("openExt").addEventListener("click", () => {
+        location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
+      });
+    } else if (/Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|everytimeApp|DaumApps/i.test(ua)) {
+      $("inapp").hidden = false;
+      $("inappMsg").textContent = "앱 안에서 열면 화면을 끌 때 음악이 멈출 수 있어요. 메뉴(⋯)에서 '다른 브라우저로 열기'를 눌러 주세요.";
+      $("openExt").hidden = true;
+    }
+  })();
 
   function updateDur(i) {
     const el = list.querySelector(`.track[data-i="${i}"] .dur`);
