@@ -13,10 +13,10 @@ MUSIC = ROOT / "music"
 EXTS = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".wav", ".flac", ".opus", ".webm"}
 
 
-def added_time(path: pathlib.Path) -> int:
+def added_time(path: pathlib.Path, follow: bool = True) -> int:
     try:
         out = subprocess.run(
-            ["git", "log", "--diff-filter=A", "--follow", "--format=%at", "--", str(path)],
+            ["git", "log", "--diff-filter=A", *(["--follow"] if follow else []), "--format=%at", "--", str(path)],
             cwd=ROOT, capture_output=True, text=True, check=True,
         ).stdout.split()
         return int(out[-1]) if out else 2**62
@@ -25,7 +25,8 @@ def added_time(path: pathlib.Path) -> int:
 
 
 files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
-files.sort(key=lambda p: (added_time(p), p.name))
+# 이름을 바꾼 곡끼리 처음 추가 시각이 같으면, 지금 이름이 먼저 생긴 곡을 앞에 둔다
+files.sort(key=lambda p: (added_time(p), added_time(p, follow=False), p.name))
 
 tracks = []
 for p in files:
