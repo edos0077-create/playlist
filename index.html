@@ -287,7 +287,7 @@
       b.dataset.i = i;
       b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
       b.querySelector(".track-title").textContent = t.title;
-      b.querySelector(".thumb").src = encodeURI(coverOf(t));
+      b.querySelector(".thumb").src = fileUrl(coverOf(t), t);
       b.addEventListener("click", () => {
         if (order[pos] === i) { toggle(); return; }
         pos = order.indexOf(i);
@@ -322,6 +322,8 @@
     for (const c of new TextEncoder().encode(t.src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
     return "t-" + h.toString(16);
   };
+  // 파일이 바뀌면 v 값이 바뀌어 캐시된 예전 파일 대신 새 파일을 받는다
+  const fileUrl = (p, t) => encodeURI(p) + (t.v ? "?v=" + t.v : "");
   let liked = new Set();
   try { liked = new Set(JSON.parse(localStorage.getItem("liked") || "[]")); } catch (_) {}
   const saveLiked = () => { try { localStorage.setItem("liked", JSON.stringify([...liked])); } catch (_) {} };
@@ -373,7 +375,7 @@
     lyr = []; lyrOn = -1; lyricsBox.innerHTML = ""; lyricsEl.hidden = true;
     if (!t.lrc) return;
     const got = t.lrcText ? Promise.resolve(t.lrcText)
-      : fetch(encodeURI(t.lrc)).then((r) => { if (!r.ok) throw 0; return r.text(); });
+      : fetch(fileUrl(t.lrc, t)).then((r) => { if (!r.ok) throw 0; return r.text(); });
     got.then((text) => {
       t.lrcText = text;
       if (token !== lyrToken) return;
@@ -426,7 +428,7 @@
   function load(autoplay) {
     const t = current();
     if (!t) return;
-    audio.src = encodeURI(t.src);
+    audio.src = fileUrl(t.src, t);
     $("nowTitle").textContent = t.title;
     $("nowSub").textContent = `${order[pos] + 1} / ${tracks.length} 번째 곡`;
     const now = $("now");
@@ -439,7 +441,7 @@
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: t.title, artist: "내 인생, 내가 메인", album: "MY PLAYLIST",
-        artwork: [{ src: new URL(encodeURI(coverOf(t)), location.href).href, sizes: "900x900" }],
+        artwork: [{ src: new URL(fileUrl(coverOf(t), t), location.href).href, sizes: "900x900" }],
       });
     }
     if (autoplay) play();
@@ -447,7 +449,7 @@
 
   const coverOf = (t) => t.cover || "cover.jpg";
   function setCover(t) {
-    const img = $("cover"), src = encodeURI(coverOf(t));
+    const img = $("cover"), src = fileUrl(coverOf(t), t);
     img.alt = `${t.title} 앨범 커버`;
     if (img.getAttribute("src") === src) return;
     img.classList.add("fading");
@@ -557,7 +559,7 @@
       const a = new Audio();
       a.preload = "metadata";
       a.addEventListener("loadedmetadata", () => { t.duration = a.duration; updateDur(i); a.src = ""; }, { once: true });
-      a.src = encodeURI(t.src);
+      a.src = fileUrl(t.src, t);
     });
   }
 
