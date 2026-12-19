@@ -3,6 +3,7 @@
 정렬: 저장소에 처음 추가된 시각 순(새 곡은 맨 뒤), 같은 시각이면 파일명 순.
 GitHub Actions 배포 때마다 자동 실행되므로 직접 돌릴 필요는 없다.
 """
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -37,6 +38,12 @@ for p in files:
         if img.exists():
             t["cover"] = f"music/{img.name}"
             break
+    # 곡·가사·커버 내용으로 만든 짧은 버전 값: 파일을 바꾸면 브라우저가 새로 받는다
+    h = hashlib.sha1()
+    for key in ("src", "lrc", "cover"):
+        if key in t:
+            h.update((ROOT / t[key]).read_bytes())
+    t["v"] = h.hexdigest()[:8]
     tracks.append(t)
 (ROOT / "playlist.json").write_text(
     json.dumps({"tracks": tracks}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
