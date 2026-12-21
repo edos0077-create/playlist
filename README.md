@@ -2,6 +2,10 @@
 
 링크를 열면 바로 들을 수 있는 플레이리스트입니다.
 
+주소: https://playlist-6r3.pages.dev/
+- 배포 때 완성본이 `site` 브랜치에 올라가고, Cloudflare Pages 가 그 브랜치를 배포합니다.
+- 예전 주소(github.io)로 들어오면 위 주소로 자동으로 넘어갑니다. 공유 링크도 항상 위 주소로 만들어집니다.
+
 ## 곡 추가하는 법
 1. GitHub에서 이 저장소의 `music` 폴더로 들어갑니다.
 2. **Add file → Upload files** 로 mp3(또는 m4a·ogg·wav) 파일을 올리고 **Commit changes** 를 누릅니다.
