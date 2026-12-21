@@ -711,7 +711,8 @@
   const songId = (t) => likeKey(t).slice(2);
   // 공유 링크는 어디서 열었든 항상 계정 이름 없는 주소로
   const SITE_URL = "https://playlist-6r3.pages.dev/";
-  const songUrl = (t) => `${SITE_URL}?song=${songId(t)}`;
+  // s/<키>/ 는 배포 때 만드는 곡별 페이지: 카톡 등 미리보기에 커버·제목·프로듀서가 나오고, 열면 ?song= 화면으로 넘어간다
+  const songUrl = (t) => `${SITE_URL}s/${songId(t)}/`;
   let toastTimer = 0;
   function toast(msg) {
     const el = $("toast");
@@ -723,7 +724,7 @@
   async function shareTrack(t) {
     const url = songUrl(t);
     if (navigator.share) {
-      try { await navigator.share({ title: t.title, text: `${t.title} · 내 인생, 내가 메인`, url }); return; }
+      try { await navigator.share({ title: t.title, text: t.producer ? `${t.title} · Producer. ${t.producer}` : `${t.title} · 내 인생, 내가 메인`, url }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     try { await navigator.clipboard.writeText(url); toast("이 곡만 듣는 링크를 복사했어요"); }
