@@ -650,6 +650,10 @@
   };
   // 파일이 바뀌면 v 값이 바뀌어 캐시된 예전 파일 대신 새 파일을 받는다
   const fileUrl = (p, t) => encodeURI(p) + (t.v ? "?v=" + t.v : "");
+  // Cloudflare Pages 는 mp3 를 중간부터 보내주지 못해(Range 미지원) 구간 이동이 안 된다.
+  // 그래서 새 주소에서는 음악 파일만 GitHub Pages 에서 받는다 (주소창·공유 링크는 그대로 새 주소).
+  const AUDIO_BASE = /\.pages\.dev$/i.test(location.hostname) ? "https://edos0077-create.github.io/playlist/" : "";
+  const audioUrl = (t) => AUDIO_BASE + fileUrl(t.src, t);
 
   // ── 곡 잠금: music/locks.json 의 해시와 입력한 비밀번호의 해시를 비교 ──
   // 화면에서 재생만 막는 장치예요. mp3 파일 주소를 직접 아는 사람까지 막지는 못해요.
@@ -831,7 +835,7 @@
     if (!t) return;
     const locked = isLocked(t);
     if (locked) { audio.pause(); audio.removeAttribute("src"); audio.load(); } // 잠긴 곡은 파일을 받지 않음
-    else audio.src = fileUrl(t.src, t);
+    else audio.src = audioUrl(t);
     $("nowTitle").textContent = t.title;
     $("nowProd").textContent = t.producer ? `Producer. ${t.producer}` : "";
     updateSub();
@@ -1055,7 +1059,7 @@
       const a = new Audio();
       a.preload = "metadata";
       a.addEventListener("loadedmetadata", () => { t.duration = a.duration; updateDur(i); a.src = ""; }, { once: true });
-      a.src = fileUrl(t.src, t);
+      a.src = audioUrl(t);
     });
   }
 
