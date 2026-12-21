@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # site 브랜치에 완성본을 올리기 위해
   pages: write
   id-token: write
 
@@ -26,6 +26,19 @@ jobs:
           fetch-depth: 0 # 곡이 추가된 순서를 알기 위해 전체 기록이 필요
       - name: Build playlist.json from music/
         run: python3 scripts/build_playlist.py
+      # 완성본(playlist.json 포함)을 site 브랜치에 올린다.
+      # Cloudflare Pages 가 이 브랜치를 그대로 배포해서 계정 이름 없는 주소(*.pages.dev)로도 열린다.
+      - name: Publish built site to the site branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git add -f playlist.json
+          commit=$(git commit-tree "$(git write-tree)" -m "site: ${GITHUB_SHA::7}")
+          git push -f origin "$commit:refs/heads/site"
+          git reset -q
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
