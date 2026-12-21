@@ -193,6 +193,23 @@
     margin: 0 4px 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(255,214,62,.18); font-size: 13px; font-weight: 700;
   }
   .pool-bar[hidden] { display: none; }
+  .albums { margin: 28px 0 0; }
+  .albums[hidden] { display: none; }
+  .albums h2 { font-size: 16px; margin: 0 4px 10px; }
+  .album-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 4px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .album-row::-webkit-scrollbar { display: none; }
+  .album {
+    flex: 0 0 104px; scroll-snap-align: start; border: 0; padding: 0; background: none; color: var(--cream);
+    font: inherit; text-align: left; cursor: pointer; transition: transform .15s;
+  }
+  .album:active { transform: scale(.96); }
+  .album .art { display: block; position: relative; width: 104px; height: 104px; border-radius: 16px; overflow: hidden; background: rgba(255,243,216,.15); box-shadow: 4px 4px 0 rgba(37,36,58,.55); }
+  .album .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .album .art .stack { position: absolute; right: 6px; bottom: 6px; background: var(--ink); color: var(--yellow); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .album .who { display: block; margin-top: 7px; font-size: 10px; font-weight: 700; letter-spacing: .06em; opacity: .7; }
+  .album .name { display: block; font-family: "GmarketSans", "Pretendard", sans-serif; font-size: 15px; overflow-wrap: anywhere; }
+  .album[aria-pressed="true"] .art { outline: 3px solid var(--yellow); outline-offset: 2px; box-shadow: 4px 4px 0 var(--coral); }
+  .album[aria-pressed="true"] .name { color: var(--yellow); }
   .num .ck { display: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; place-items: center; }
   .num .ck svg { width: 14px; height: 14px; opacity: 0; }
   .selecting .num .n { display: none; }
@@ -290,6 +307,11 @@
     <div class="lyrics-box" id="lyricsBox"></div>
   </section>
 
+  <section class="albums" id="albums" aria-label="프로듀서별 앨범" hidden>
+    <h2>프로듀서 앨범</h2>
+    <div class="album-row" id="albumRow"></div>
+  </section>
+
   <div class="list-head">
     <h2>트랙 리스트</h2>
     <div class="list-tools"><span id="count"></span><button class="pill" id="selBtn">선택해서 듣기</button></div>
@@ -321,6 +343,7 @@
   let tracks = [], order = [], pos = 0, shuffle = false, repeat = "off", seeking = false;
   // pool: 선택해서 듣기로 고른 곡(null 이면 전체), picked: 선택 중인 곡
   let pool = null, selecting = false, picked = new Set();
+  let poolLabel = null; // 프로듀서 앨범으로 고른 경우 그 이름
 
   const fmt = (s) => {
     if (!isFinite(s)) return "0:00";
@@ -361,7 +384,10 @@
     $("selBtn").textContent = selecting ? "선택 끝내기" : "선택해서 듣기";
     app.classList.toggle("selecting", selecting);
     $("poolBar").hidden = !pool || selecting;
-    if (pool) $("poolText").textContent = `고른 ${pool.size}곡만 듣는 중`;
+    if (pool) $("poolText").textContent = poolLabel ? `Producer. ${poolLabel} 앨범 · ${pool.size}곡` : `고른 ${pool.size}곡만 듣는 중`;
+    $("albumRow").querySelectorAll(".album").forEach((b) => {
+      b.setAttribute("aria-pressed", String(!selecting && (b.dataset.p ? !!pool && poolLabel === b.dataset.p : !pool)));
+    });
   }
   function startSelect() {
     selecting = true;
@@ -373,6 +399,7 @@
   function playPicked() {
     if (!picked.size) return;
     pool = new Set(picked);
+    poolLabel = null;
     selecting = false;
     buildOrder();
     paintPicks();
@@ -380,10 +407,41 @@
   }
   function clearPool() {
     pool = null;
+    poolLabel = null;
     buildOrder(order[pos]);
     paintPicks();
     markActive();
     updateSub();
+  }
+
+  // ── 프로듀서별 앨범 ──
+  function renderAlbums() {
+    const row = $("albumRow"), groups = new Map();
+    tracks.forEach((t, i) => { if (t.producer) (groups.get(t.producer) || groups.set(t.producer, []).get(t.producer)).push(i); });
+    row.innerHTML = "";
+    $("albums").hidden = groups.size === 0;
+    const make = (label, sub, coverTrack, count, producer) => {
+      const b = document.createElement("button");
+      b.className = "album";
+      if (producer) b.dataset.p = producer;
+      b.innerHTML = `<span class="art"><img alt="" loading="lazy" decoding="async"><span class="stack">${count}곡</span></span><span class="who"></span><span class="name"></span>`;
+      b.querySelector("img").src = coverTrack ? fileUrl(coverOf(coverTrack), coverTrack) : "cover.jpg";
+      b.querySelector(".who").textContent = sub;
+      b.querySelector(".name").textContent = label;
+      b.setAttribute("aria-label", `${sub} ${label}, ${count}곡 재생`);
+      b.addEventListener("click", () => (producer ? playProducer(producer, groups.get(producer)) : (pool && clearPool())));
+      row.appendChild(b);
+    };
+    make("전체", "ALL", null, tracks.length, null);
+    groups.forEach((idx, p) => make(p, "PRODUCER", tracks[idx[0]], idx.length, p));
+  }
+  function playProducer(name, idx) {
+    if (selecting) selecting = false;
+    pool = new Set(idx);
+    poolLabel = name;
+    buildOrder();
+    paintPicks();
+    load(true);
   }
 
   function render() {
@@ -414,6 +472,7 @@
       list.appendChild(li);
     });
     $("count").textContent = tracks.length + "곡";
+    renderAlbums();
     paintLikes();
     paintPicks();
   }
