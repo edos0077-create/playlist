@@ -27,16 +27,24 @@ def added_time(path: pathlib.Path, follow: bool = True) -> int:
 # 곡 제목 → 프로듀서 이름 (music/producers.json)
 pf = MUSIC / "producers.json"
 producers = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else {}
+# 곡 제목 → 비밀번호 해시 (music/locks.json, 해시는 scripts/lock_hash.py 로 만든다)
+lf = MUSIC / "locks.json"
+locks = json.loads(lf.read_text(encoding="utf-8")) if lf.exists() else {}
 
 files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
+added = {p: added_time(p) for p in files}
 # 이름을 바꾼 곡끼리 처음 추가 시각이 같으면, 지금 이름이 먼저 생긴 곡을 앞에 둔다
-files.sort(key=lambda p: (added_time(p), added_time(p, follow=False), p.name))
+files.sort(key=lambda p: (added[p], added_time(p, follow=False), p.name))
 
 tracks = []
 for p in files:
     t = {"title": p.stem, "src": f"music/{p.name}"}
+    if added[p] < 2**62:
+        t["added"] = added[p]  # 업데이트순 정렬용 (처음 올린 시각)
     if producers.get(p.stem):
         t["producer"] = producers[p.stem]
+    if locks.get(p.stem):
+        t["lock"] = locks[p.stem]
     lrc = p.with_suffix(".lrc")  # 같은 이름의 가사 파일이 있으면 연결
     if lrc.exists():
         t["lrc"] = f"music/{lrc.name}"
@@ -57,4 +65,5 @@ for p in files:
 )
 print(f"playlist.json: {len(tracks)} tracks")
 for t in tracks:
-    print(" -", t["title"], f"[{t.get('producer', '-')}]", "(가사)" if "lrc" in t else "", "(커버)" if "cover" in t else "")
+    print(" -", t["title"], f"[{t.get('producer', '-')}]", "(가사)" if "lrc" in t else "",
+          "(커버)" if "cover" in t else "", "(잠금)" if "lock" in t else "")
