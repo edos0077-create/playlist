@@ -24,6 +24,10 @@ def added_time(path: pathlib.Path, follow: bool = True) -> int:
         return 2**62  # git 이 없으면 파일명 순으로만 정렬
 
 
+# 곡 제목 → 프로듀서 이름 (music/producers.json)
+pf = MUSIC / "producers.json"
+producers = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else {}
+
 files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
 # 이름을 바꾼 곡끼리 처음 추가 시각이 같으면, 지금 이름이 먼저 생긴 곡을 앞에 둔다
 files.sort(key=lambda p: (added_time(p), added_time(p, follow=False), p.name))
@@ -31,6 +35,8 @@ files.sort(key=lambda p: (added_time(p), added_time(p, follow=False), p.name))
 tracks = []
 for p in files:
     t = {"title": p.stem, "src": f"music/{p.name}"}
+    if producers.get(p.stem):
+        t["producer"] = producers[p.stem]
     lrc = p.with_suffix(".lrc")  # 같은 이름의 가사 파일이 있으면 연결
     if lrc.exists():
         t["lrc"] = f"music/{lrc.name}"
@@ -51,4 +57,4 @@ for p in files:
 )
 print(f"playlist.json: {len(tracks)} tracks")
 for t in tracks:
-    print(" -", t["title"], "(가사)" if "lrc" in t else "", "(커버)" if "cover" in t else "")
+    print(" -", t["title"], f"[{t.get('producer', '-')}]", "(가사)" if "lrc" in t else "", "(커버)" if "cover" in t else "")

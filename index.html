@@ -156,6 +156,11 @@
   .thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: rgba(255,243,216,.2); }
   .track .num { font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; }
   .track-title { font-size: 16px; overflow-wrap: anywhere; }
+  .tt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .prod { font-family: "Pretendard", sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .03em; opacity: .65; }
+  .prod:empty { display: none; }
+  .now-prod { margin: 3px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--coral); }
+  .now-prod:empty { display: none; }
   .track .dur { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
   .row.active { background: var(--cream); color: var(--ink); box-shadow: 4px 4px 0 var(--coral); }
   .row.active .num { color: var(--coral); }
@@ -257,6 +262,7 @@
       <div class="now-row">
         <div>
           <p class="now-title" id="nowTitle">불러오는 중…</p>
+          <p class="now-prod" id="nowProd"></p>
           <p class="now-sub" id="nowSub">&nbsp;</p>
         </div>
         <button class="like" id="nowLike" aria-pressed="false" aria-label="좋아요" hidden></button>
@@ -389,8 +395,9 @@
       const b = document.createElement("button");
       b.className = "track";
       b.dataset.i = i;
-      b.innerHTML = `<span class="num"><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="ck">${CHECK}</span></span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="track-title"></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
+      b.innerHTML = `<span class="num"><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="ck">${CHECK}</span></span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="tt"><span class="track-title"></span><span class="prod"></span></span><span class="dur">${t.duration ? fmt(t.duration) : "–:––"}</span>`;
       b.querySelector(".track-title").textContent = t.title;
+      b.querySelector(".prod").textContent = t.producer ? `Producer. ${t.producer}` : "";
       b.querySelector(".thumb").src = fileUrl(coverOf(t), t);
       b.addEventListener("click", () => {
         if (selecting) { togglePick(i); return; }
@@ -537,6 +544,7 @@
     if (!t) return;
     audio.src = fileUrl(t.src, t);
     $("nowTitle").textContent = t.title;
+    $("nowProd").textContent = t.producer ? `Producer. ${t.producer}` : "";
     updateSub();
     const now = $("now");
     now.classList.remove("swap"); void now.offsetWidth; now.classList.add("swap");
@@ -547,7 +555,7 @@
     loadLyrics(t);
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: "내 인생, 내가 메인", album: "MY PLAYLIST",
+        title: t.title, artist: t.producer ? `Producer. ${t.producer}` : "내 인생, 내가 메인", album: "MY PLAYLIST",
         artwork: [{ src: new URL(fileUrl(coverOf(t), t), location.href).href, sizes: "900x900" }],
       });
     }
