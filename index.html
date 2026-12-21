@@ -193,7 +193,7 @@
     margin: 0 4px 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(255,214,62,.18); font-size: 13px; font-weight: 700;
   }
   .pool-bar[hidden] { display: none; }
-  .albums { margin: 28px 0 0; }
+  .albums { margin: 0 0 14px; }
   .albums[hidden] { display: none; }
   .albums h2 { font-size: 16px; margin: 0 4px 10px; }
   .album-row { display: flex; gap: 12px; overflow-x: auto; padding: 2px 4px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
@@ -349,6 +349,11 @@
     </div>
   </header>
 
+  <section class="albums" id="albums" aria-label="프로듀서별 앨범" hidden>
+    <h2>프로듀서 앨범</h2>
+    <div class="album-row" id="albumRow"></div>
+  </section>
+
   <section class="card" aria-label="지금 재생">
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
@@ -389,10 +394,6 @@
     <div class="lyrics-box" id="lyricsBox"></div>
   </section>
 
-  <section class="albums" id="albums" aria-label="프로듀서별 앨범" hidden>
-    <h2>프로듀서 앨범</h2>
-    <div class="album-row" id="albumRow"></div>
-  </section>
 
   <div class="list-head">
     <h2>트랙 리스트</h2>
@@ -481,6 +482,11 @@
   };
   const current = () => tracks[order[pos]];
 
+  // 앨범·선택 재생은 잠기지 않은 첫 곡부터 (잠긴 곡만 있으면 그대로)
+  function skipToUnlocked() {
+    const k = order.findIndex((i) => !isLocked(tracks[i]));
+    if (k > 0) pos = k;
+  }
   function buildOrder(keepIndex) {
     order = view.filter((i) => !pool || pool.has(i));
     if (keepIndex != null && !order.includes(keepIndex)) keepIndex = null;
@@ -531,6 +537,7 @@
     poolLabel = null;
     selecting = false;
     buildOrder();
+    skipToUnlocked();
     paintPicks();
     load(true);
   }
@@ -571,6 +578,7 @@
     pool = new Set(idx);
     poolLabel = name;
     buildOrder();
+    skipToUnlocked();
     paintPicks();
     load(true);
   }
@@ -844,9 +852,11 @@
   }
 
   const coverOf = (t) => t.cover || "cover.jpg";
+  // 처음 접속하면 기본 이미지(cover.jpg)를 보여주고, 곡을 처음 재생할 때부터 앨범 커버로 바꾼다
+  let started = false;
   function setCover(t) {
-    const img = $("cover"), src = fileUrl(coverOf(t), t);
-    img.alt = `${t.title} 앨범 커버`;
+    const img = $("cover"), src = started || single ? fileUrl(coverOf(t), t) : "cover.jpg";
+    img.alt = started || single ? `${t.title} 앨범 커버` : "내 인생, 내가 메인";
     if (img.getAttribute("src") === src) return;
     img.classList.add("fading");
     const pre = new Image();
@@ -978,7 +988,10 @@
   });
   // 화면이 꺼져 있으면 가사 애니메이션은 쉬고 소리만 계속 재생
   const startLyricLoop = () => { cancelAnimationFrame(raf); if (!document.hidden && !audio.paused) lyricLoop(); };
-  audio.addEventListener("play", () => { setPlayingUI(true); updatePosition(); startLyricLoop(); });
+  audio.addEventListener("play", () => {
+    if (!started) { started = true; setCover(current()); }
+    setPlayingUI(true); updatePosition(); startLyricLoop();
+  });
   audio.addEventListener("pause", () => { setPlayingUI(false); updatePosition(); cancelAnimationFrame(raf); });
   audio.addEventListener("seeked", () => { syncLyrics(true); updatePosition(); });
   audio.addEventListener("ratechange", updatePosition);
