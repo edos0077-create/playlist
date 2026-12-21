@@ -58,12 +58,18 @@
   .icon-btn {
     width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,243,216,.5);
     background: transparent; color: var(--cream); display: grid; place-items: center; cursor: pointer;
-    transition: background .2s, color .2s, border-color .2s, transform .15s;
+    transition: background .2s, color .2s, border-color .2s, transform .15s; position: relative;
   }
   .icon-btn svg { width: 20px; height: 20px; }
   .icon-btn[aria-pressed="true"] { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
   .icon-btn:active { transform: scale(.92); }
-  .icon-btn .badge { position: absolute; font-size: 9px; font-weight: 900; margin: 14px 0 0 14px; }
+  /* 한 곡 반복 표시: 화살표를 가리지 않게 버튼 오른쪽 위 모서리에 작은 원으로 */
+  .icon-btn .badge {
+    position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--ink); color: var(--yellow);
+    font-size: 10px; font-weight: 900; line-height: 1; box-shadow: 0 0 0 2px var(--blue);
+  }
+  .icon-btn .badge[hidden] { display: none; }
 
   .card {
     background: var(--cream); color: var(--ink); border-radius: 28px; padding: 16px 16px 20px;
