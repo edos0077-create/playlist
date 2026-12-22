@@ -1632,6 +1632,27 @@
       else { closeMenu(); scrub = false; card.classList.remove("pod-scrub", "pod-voling"); }
     }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     if (isPod()) { outState.vol = podVol; applyOutput(false); }
+
+    // 기기의 빈 곳(몸체)을 누르면 기기만 화면에 꽉 차게, 뒤로가기(또는 빈 곳 다시 누르기)로 원위치
+    const fit = () => {
+      if (!root.classList.contains("pod-full")) return;
+      root.style.setProperty("--pz", String(Math.min(innerWidth / 340, 1.6)));
+    };
+    let keepY = 0;
+    const enterFull = () => {
+      keepY = scrollY;
+      root.classList.add("pod-full"); fit();
+      history.pushState({ podFull: 1 }, "");
+    };
+    const exitFull = () => { root.classList.remove("pod-full"); root.style.removeProperty("--pz"); scrollTo(0, keepY); requestAnimationFrame(() => scrollTo(0, keepY)); };
+    card.addEventListener("click", (e) => {
+      if (!isPod() || e.target !== card) return;
+      if (root.classList.contains("pod-full")) history.back(); else enterFull();
+    });
+    addEventListener("popstate", () => { if (root.classList.contains("pod-full")) exitFull(); });
+    addEventListener("resize", fit);
+    new MutationObserver(() => { if (!isPod() && root.classList.contains("pod-full")) history.back(); })
+      .observe(root, { attributes: true, attributeFilter: ["data-skin"] });
   })();
 
   // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──

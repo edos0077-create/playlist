@@ -964,3 +964,23 @@ html[data-skin="chart-pod"] .eqp-name, html[data-skin="chart-pod"] .lyrics-head 
 }
 html[data-skin="chart-pod"] .chip[aria-pressed="true"], html[data-skin="chart-pod"] .eqp-tog[aria-pressed="true"] { background: var(--pod-hi); }
 html[data-skin^="tube"] .eqp-btn, html[data-skin^="chart"] .eqp-btn, html[data-skin^="tube"] .eqp-tog, html[data-skin^="chart"] .eqp-tog { box-shadow: none; }
+
+/* 클릭휠: 기기만 화면 가득 (빈 곳 터치) — 나머지는 숨기고, 몸체 질감을 화면 전체에 깐다 */
+html.pod-full[data-skin="chart-pod"], html.pod-full[data-skin="chart-pod"] body { overflow: hidden; height: 100%; }
+html.pod-full[data-skin="chart-pod"] body {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.025) 1px 2px),
+    linear-gradient(180deg, #eeeff1 0%, #d9dadd 35%, #c9cbcf 70%, #d3d5d8 100%) fixed;
+}
+html.pod-full[data-skin="chart-pod"] body * { visibility: hidden; }
+html.pod-full[data-skin="chart-pod"] .card, html.pod-full[data-skin="chart-pod"] .card *,
+html.pod-full[data-skin="chart-pod"] #lockModal, html.pod-full[data-skin="chart-pod"] #lockModal *,
+html.pod-full[data-skin="chart-pod"] .toast, html.pod-full[data-skin="chart-pod"] .toast * { visibility: visible; }
+html.pod-full[data-skin="chart-pod"] .card {
+  position: fixed; z-index: 50; left: 50%; top: env(safe-area-inset-top, 0px); margin: 0; width: 340px;
+  height: calc((100vh - env(safe-area-inset-top, 0px)) / var(--pz, 1)); height: calc((100dvh - env(safe-area-inset-top, 0px)) / var(--pz, 1));
+  transform: translateX(-50%) scale(var(--pz, 1)); transform-origin: 50% 0;
+  grid-template-rows: 26px 128px 40px 1fr; background: transparent; box-shadow: none; border-radius: 0;
+}
+html.pod-full[data-skin="chart-pod"] .pod-wheel { align-self: center; margin-top: 0; }
+html.pod-full[data-skin="chart-pod"] #lockModal { z-index: 60; }
