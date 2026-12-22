@@ -23,11 +23,12 @@
 <meta property="og:url" content="https://playlist-6r3.pages.dev/">
 <link rel="canonical" href="https://playlist-6r3.pages.dev/">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" id="manifestLink" href="manifest.webmanifest">
+<link rel="apple-touch-icon" id="touchIcon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="내가 메인">
+<meta name="apple-mobile-web-app-title" content="바니플레이어">
+<meta name="application-name" content="바니플레이어">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -1539,6 +1540,10 @@
     else document.documentElement.dataset.skin = sk.id;
     if (persist) try { localStorage.setItem("skin", sk.id); } catch (_) {}
     document.querySelector('meta[name="theme-color"]').setAttribute("content", sk.theme);
+    // 홈 화면에 추가할 때 그 스킨의 앱 아이콘이 붙도록 설치 정보도 바꾼다
+    const basic = sk.id === "basic";
+    $("manifestLink").setAttribute("href", basic ? "manifest.webmanifest" : `manifest-${sk.id}.webmanifest`);
+    $("touchIcon").setAttribute("href", basic ? "icons/apple-touch-icon.png" : `icons/${sk.id}/apple-touch-icon.png`);
     $("skinGrid").querySelectorAll(".skin-opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skin === sk.id)));
   }
   (() => {
