@@ -65,6 +65,8 @@ html[data-skin^="tube"] .inapp, html[data-skin^="chart"] .inapp { background: va
 html[data-skin^="tube"] .inapp button, html[data-skin^="chart"] .inapp button { background: var(--s-accent); color: var(--s-on-accent); }
 html[data-skin^="tube"] .install .x, html[data-skin^="chart"] .install .x { background: transparent; color: var(--s-text); }
 html[data-skin^="tube"] .modal-card, html[data-skin^="chart"] .modal-card { background: var(--s-surface); color: var(--s-text); box-shadow: none; }
+html[data-skin^="tube"] .modal-card p, html[data-skin^="chart"] .modal-card p { color: var(--s-sub); }
+html[data-skin="chart-light"] .modal-card p, html[data-skin="chart-pod"] .modal-card p { color: #5f646d; }
 html[data-skin^="tube"] .modal-card .ok, html[data-skin^="chart"] .modal-card .ok { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-accent); }
 html[data-skin^="tube"] .sel-bar, html[data-skin^="tube"] .toast, html[data-skin^="chart"] .sel-bar, html[data-skin^="chart"] .toast { background: var(--s-toast, #212121); color: #fff; }
 html[data-skin^="tube"] button:focus-visible, html[data-skin^="chart"] button:focus-visible { outline-color: var(--s-accent); }
