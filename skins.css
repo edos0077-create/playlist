@@ -922,7 +922,7 @@ html[data-skin="chart-pod"] .times { display: flex; justify-content: space-betwe
 /* 가사 한 줄 (앨범 그림과 진행바 사이) */
 html[data-skin="chart-pod"] .pod-lyric { position: absolute; z-index: 1; top: 161px; left: 40px; right: 40px; height: 20px; overflow: hidden; text-align: center; white-space: nowrap; }
 html[data-skin="chart-pod"] .pod-lyric span {
-  display: block; overflow: hidden; text-overflow: ellipsis; color: #222; font: 700 13px/20px "Helvetica Neue", Arial, "Pretendard", sans-serif; animation: pod-line .25s ease-out;
+  display: block; overflow: hidden; text-overflow: ellipsis; color: #222; font: 500 13px/20px "Helvetica Neue", Arial, "Pretendard", sans-serif; animation: pod-line .25s ease-out;
 }
 @keyframes pod-line { from { transform: translateY(100%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html[data-skin="chart-pod"] .pod-lyric span { animation: none; } }

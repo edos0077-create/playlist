@@ -1145,14 +1145,15 @@
 
   const coverOf = (t) => t.cover || "cover.jpg";
   // 처음 접속하면 기본 이미지(cover.jpg)를 보여주고, 곡을 처음 재생할 때부터 앨범 커버로 바꾼다
-  let started = false;
+  let started = false, coverWant = "";
   function setCover(t) {
     const img = $("cover"), src = started || single ? fileUrl(coverOf(t), t) : "cover.jpg";
     img.alt = started || single ? `${t.title} 앨범 커버` : "내 인생, 내가 메인";
-    if (img.getAttribute("src") === src) return;
+    coverWant = src;
+    if (img.getAttribute("src") === src) { img.classList.remove("fading"); return; }
     img.classList.add("fading");
     const pre = new Image();
-    pre.onload = pre.onerror = () => { img.src = src; img.classList.remove("fading"); };
+    pre.onload = pre.onerror = () => { if (coverWant !== src) return; /* 그새 다른 곡으로 넘어감 */ img.src = src; img.classList.remove("fading"); };
     pre.src = src;
   }
 
