@@ -878,8 +878,9 @@
   const resetListen = () => { listened = 0; lastT = audio.currentTime || 0; lastClock = Date.now(); counted = false; };
   function trackListen() {
     const now = audio.currentTime, clock = Date.now(), d = now - lastT;
-    // 화면이 꺼져 있으면 이 함수가 드문드문 불린다: 그동안 실제로 흐른 시간만큼은 들은 것으로 치고, 그보다 많이 건너뛰면 구간 이동으로 본다
-    const real = d > 0 && d <= ((clock - lastClock) / 1000) * audio.playbackRate + 1;
+    // 구간 이동은 audio.seeking 과 seeked 이벤트로 걸러진다. 화면이 꺼져 드문드문 불리거나 소리가 끊겼다 몰아서 진행돼도,
+    // 실제로 흐른 시간에서 크게 벗어나지 않으면 들은 것으로 친다
+    const real = !audio.seeking && d > 0 && d <= ((clock - lastClock) / 1000) * audio.playbackRate + 5;
     lastT = now; lastClock = clock;
     if (counted || audio.paused || seeking || !real) return;
     listened += d;
