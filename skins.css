@@ -96,6 +96,26 @@ html[data-skin^="chart"] .thumb { width: 48px; height: 48px; border-radius: 4px;
 html[data-skin^="chart"] .header-band, html[data-skin^="chart"] header { padding-bottom: 12px; border-bottom: 3px solid var(--s-accent); }
 html[data-skin^="chart"] .play { width: 72px; height: 72px; }
 
+/* 이퀄라이저 (레드 튜브·그린 차트) */
+html[data-skin^="tube"] .eqp, html[data-skin^="chart"] .eqp {
+  background: var(--s-surface); color: var(--s-text); box-shadow: none; border-radius: var(--s-radius, 16px); border: 1px solid var(--s-line);
+  --eq-hi: var(--s-accent); --eq-mid: var(--s-accent); --eq-lo: var(--s-accent); --eq-grid: var(--s-line);
+}
+html[data-skin^="tube"] .eqp-name, html[data-skin^="chart"] .eqp-name { color: var(--s-text); }
+html[data-skin^="tube"] .eqp-tog, html[data-skin^="chart"] .eqp-tog,
+html[data-skin^="tube"] .eqp-btn, html[data-skin^="chart"] .eqp-btn { border: 1px solid var(--s-line); background: var(--s-surface2); color: var(--s-text); }
+html[data-skin^="tube"] .eqp-tog i, html[data-skin^="chart"] .eqp-tog i { background: var(--s-line); }
+html[data-skin^="tube"] .eqp-tog[aria-pressed="true"], html[data-skin^="chart"] .eqp-tog[aria-pressed="true"] { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-accent); }
+html[data-skin^="tube"] .eqp-tog[aria-pressed="true"] i, html[data-skin^="chart"] .eqp-tog[aria-pressed="true"] i { background: var(--s-on-accent); box-shadow: none; }
+html[data-skin^="tube"] .eqp-graph, html[data-skin^="chart"] .eqp-graph { background: var(--s-surface2); }
+html[data-skin^="tube"] .eqp-menu, html[data-skin^="chart"] .eqp-menu { background: var(--s-surface); color: var(--s-text); border: 1px solid var(--s-line); }
+html[data-skin^="tube"] .eqp-slot input[type=range]::-webkit-slider-runnable-track,
+html[data-skin^="chart"] .eqp-slot input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(to right, var(--s-accent) var(--p, 50%), var(--s-track) var(--p, 50%)); }
+html[data-skin^="tube"] .eqp-slot input[type=range]::-webkit-slider-thumb,
+html[data-skin^="chart"] .eqp-slot input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; background: var(--s-accent); border: 2px solid var(--s-surface); box-shadow: 0 0 0 1px var(--s-line); }
+html[data-skin^="tube"] .eqp-slot input[type=range]::-moz-range-progress,
+html[data-skin^="chart"] .eqp-slot input[type=range]::-moz-range-progress { background: var(--s-accent); }
+
 /* ───────── 레트로 앰프: 옛날 PC 음악 플레이어 (짙은 회색 창 + 금색 줄무늬 제목줄 + 초록 LCD) ───────── */
 @font-face {
   font-family: "DSEG7"; font-weight: 700; font-display: swap;
@@ -143,22 +163,23 @@ html[data-skin="amp-classic"] .chip[aria-pressed="true"] { background: #000; col
 html[data-skin="amp-classic"] .pill.solid { background: #000; color: var(--a-lcd); }
 
 /* 창: 회색 틀 + 금색 줄무늬 제목줄 (::before 줄무늬, ::after 가운데 글자) */
-html[data-skin="amp-classic"] .card, html[data-skin="amp-classic"] .lyrics, html[data-skin="amp-classic"] .albums, html[data-skin="amp-classic"] #list {
+html[data-skin="amp-classic"] .card, html[data-skin="amp-classic"] .eqp, html[data-skin="amp-classic"] .lyrics, html[data-skin="amp-classic"] .albums, html[data-skin="amp-classic"] #list {
   position: relative; border-radius: 0; box-shadow: none; color: var(--a-text);
   background: linear-gradient(180deg, var(--a-win-hi) 0 1px, var(--a-win) 1px calc(100% - 1px), var(--a-win-lo) calc(100% - 1px));
   border: 1px solid #000; padding: 20px 8px 8px;
 }
-html[data-skin="amp-classic"] .card::before, html[data-skin="amp-classic"] .lyrics::before,
+html[data-skin="amp-classic"] .card::before, html[data-skin="amp-classic"] .eqp::before, html[data-skin="amp-classic"] .lyrics::before,
 html[data-skin="amp-classic"] .albums::before, html[data-skin="amp-classic"] #list::before {
   content: ""; position: absolute; left: 6px; right: 6px; top: 5px; height: 9px;
   background: repeating-linear-gradient(180deg, var(--a-gold) 0 1px, transparent 1px 3px);
 }
-html[data-skin="amp-classic"] .card::after, html[data-skin="amp-classic"] .lyrics::after,
+html[data-skin="amp-classic"] .card::after, html[data-skin="amp-classic"] .eqp::after, html[data-skin="amp-classic"] .lyrics::after,
 html[data-skin="amp-classic"] .albums::after, html[data-skin="amp-classic"] #list::after {
   content: "MY PLAYLIST"; position: absolute; left: 50%; top: 2px; transform: translateX(-50%);
   padding: 0 8px; background: var(--a-win); color: var(--a-gold); font: 700 10px/14px Arial, sans-serif; letter-spacing: .28em; white-space: nowrap;
 }
 html[data-skin="amp-classic"] .lyrics::after { content: "LYRICS"; }
+html[data-skin="amp-classic"] .eqp::after { content: "EQUALIZER"; }
 html[data-skin="amp-classic"] .albums::after { content: "PRODUCER ALBUMS"; }
 html[data-skin="amp-classic"] #list::after { content: "PLAYLIST EDITOR"; }
 
@@ -212,6 +233,40 @@ html[data-skin="amp-classic"] input[type=range]::-moz-range-thumb { width: 26px;
 html[data-skin="amp-classic"] .controls { grid-area: ctl; justify-content: flex-start; gap: 0; margin: 0; }
 html[data-skin="amp-classic"] .ctrl, html[data-skin="amp-classic"] .play { width: 46px; height: 32px; }
 html[data-skin="amp-classic"] .ctrl svg, html[data-skin="amp-classic"] .play svg { width: 16px; height: 16px; }
+
+/* 이퀄라이저 창 (레트로 앰프): ON·AUTO / 곡선 그래프 / PRESETS, 아래에 PREAMP + 10밴드 */
+html[data-skin="amp-classic"] .eqp { margin-top: 6px; --eq-hi: #e8361e; --eq-mid: #d8d21e; --eq-lo: #1fc81f; --eq-grid: rgba(0,224,0,.22); }
+html[data-skin="amp-classic"] .eqp-name { display: none; }
+html[data-skin="amp-classic"] .eqp-top { grid-template-columns: auto auto 1fr auto; grid-template-areas: "on auto graph pre"; gap: 4px; }
+html[data-skin="amp-classic"] .eqp-tog, html[data-skin="amp-classic"] .eqp-btn {
+  min-height: 18px; padding: 0 6px; gap: 4px; border-radius: 0; color: #111; background: var(--a-btn); border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 var(--a-btn-hi), inset -1px -1px 0 var(--a-btn-lo); font: 700 9px/1 Arial, sans-serif; letter-spacing: .06em;
+}
+html[data-skin="amp-classic"] .eqp-tog i { width: 6px; height: 6px; border-radius: 0; background: #2a4a2a; box-shadow: inset 0 0 0 1px #000; }
+html[data-skin="amp-classic"] .eqp-tog[aria-pressed="true"] { color: #111; border-color: #000; }
+html[data-skin="amp-classic"] .eqp-tog[aria-pressed="true"] i { background: var(--a-lcd); box-shadow: 0 0 4px var(--a-lcd); }
+html[data-skin="amp-classic"] .eqp-graph { height: 20px; border-radius: 0; background: #000; border: 1px solid #000; box-shadow: 0 0 0 1px var(--a-win-hi); }
+html[data-skin="amp-classic"] .eqp-menu { border-radius: 0; background: var(--a-btn); color: #111; border: 1px solid #000; padding: 2px; box-shadow: 2px 2px 0 #000; }
+html[data-skin="amp-classic"] .eqp-menu button { border-radius: 0; font: 700 12px Arial, sans-serif; padding: 6px 8px; }
+html[data-skin="amp-classic"] .eqp-menu button:hover { background: var(--a-sel); color: #fff; }
+html[data-skin="amp-classic"] .eqp-body { margin-top: 8px; gap: 4px; }
+html[data-skin="amp-classic"] .eqp-band span { color: #fff; opacity: 1; font: 700 9px/1 Arial, sans-serif; }
+html[data-skin="amp-classic"] .eqp-scale { color: #fff; opacity: 1; font: 700 8px/1 Arial, sans-serif; }
+html[data-skin="amp-classic"] .eqp-slot { width: 16px; height: 96px; }
+html[data-skin="amp-classic"] .eqp-scale { height: 96px; }
+html[data-skin="amp-classic"] .eqp-slot input[type=range] { width: 96px; height: 16px; }
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 0; border: 1px solid #000; box-shadow: none;
+  background: linear-gradient(to right, transparent var(--p, 50%), #12121a var(--p, 50%)), linear-gradient(to right, var(--eq-lo), var(--eq-mid) 55%, var(--eq-hi));
+}
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-webkit-slider-thumb {
+  width: 9px; height: 13px; margin-top: -5px; border-radius: 0; border: 1px solid #000;
+  background: var(--a-btn); box-shadow: inset 1px 1px 0 var(--a-btn-hi), inset -1px -1px 0 var(--a-btn-lo);
+}
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-moz-range-track { height: 6px; border-radius: 0; background: #12121a; border: 1px solid #000; }
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-moz-range-progress { height: 6px; border-radius: 0; background: linear-gradient(to right, var(--eq-lo), var(--eq-mid)); }
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-moz-range-thumb { width: 8px; height: 12px; border-radius: 0; border: 1px solid #000; background: var(--a-btn); }
+html[data-skin="amp-classic"] .eqp.off .eqp-body, html[data-skin="amp-classic"] .eqp.off .eqp-graph { opacity: .7; }
 
 /* 가사 창 */
 html[data-skin="amp-classic"] .lyrics { margin-top: 6px; }

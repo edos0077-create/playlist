@@ -164,6 +164,47 @@
   .ly.past { opacity: .6; }
   .ly.gap { font-size: 14px; letter-spacing: .3em; }
 
+  /* 이퀄라이저 */
+  .eqp {
+    margin-top: 18px; background: var(--ink); color: var(--cream); border-radius: 24px; padding: 14px 14px 12px;
+    box-shadow: 6px 6px 0 var(--mint);
+  }
+  .eqp-top { display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: "name name name pre" "on auto graph graph"; align-items: center; gap: 8px; }
+  .eqp-name { grid-area: name; margin: 0; font-size: 14px; color: var(--mint); letter-spacing: .05em; }
+  #eqOn { grid-area: on; } #eqAuto { grid-area: auto; }
+  .eqp-graph { grid-area: graph; width: 100%; height: 40px; border-radius: 8px; background: rgba(255,243,216,.06); }
+  .eqp-pre { grid-area: pre; position: relative; }
+  .eqp-tog, .eqp-btn {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+    border: 2px solid rgba(255,243,216,.35); background: transparent; color: var(--cream); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+  }
+  .eqp-tog i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,243,216,.3); }
+  .eqp-tog[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+  .eqp-tog[aria-pressed="true"] i { background: var(--mint); box-shadow: 0 0 6px var(--mint); }
+  .eqp-menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 168px; max-height: 300px; overflow-y: auto;
+    background: var(--cream); color: var(--ink); border-radius: 14px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  }
+  .eqp-menu[hidden] { display: none; }
+  .eqp-menu button { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 700; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
+  .eqp-menu button:hover, .eqp-menu button:focus-visible { background: rgba(37,36,58,.08); }
+  .eqp-body { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; align-items: start; margin-top: 12px; }
+  .eqp-bands { display: grid; grid-template-columns: repeat(10, 1fr); }
+  .eqp-band { display: grid; justify-items: center; gap: 6px; }
+  .eqp-band span { font-size: 10px; font-weight: 700; opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eqp-band.preamp span { font-size: 9px; }
+  .eqp-scale { height: 110px; display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; font-weight: 700; opacity: .6; padding: 2px 0; }
+  .eqp-slot { position: relative; width: 24px; height: 110px; }
+  .eqp-slot input[type=range] {
+    position: absolute; left: 50%; top: 50%; width: 110px; height: 24px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg);
+  }
+  .eqp-slot input[type=range]::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(to right, var(--mint) var(--p, 50%), rgba(255,243,216,.18) var(--p, 50%)); }
+  .eqp-slot input[type=range]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -5px; background: var(--cream); border: 3px solid var(--ink); }
+  .eqp-slot input[type=range]::-moz-range-track { height: 6px; background: rgba(255,243,216,.18); }
+  .eqp-slot input[type=range]::-moz-range-progress { height: 6px; background: var(--mint); }
+  .eqp.off .eqp-body, .eqp.off .eqp-graph { opacity: .45; }
+  .single .eqp { display: none; }
+
   .list-head { display: flex; justify-content: space-between; align-items: baseline; margin: 28px 4px 10px; }
   .list-head h2 { font-size: 16px; margin: 0; }
   .list-head span { font-size: 13px; opacity: .8; }
@@ -454,6 +495,24 @@
     </div>
   </section>
 
+  <section class="eqp" id="eqPanel" aria-label="이퀄라이저">
+    <div class="eqp-top">
+      <h2 class="eqp-name">EQUALIZER</h2>
+      <button class="eqp-tog" id="eqOn" aria-pressed="false" title="이퀄라이저 켜기/끄기"><i></i>ON</button>
+      <button class="eqp-tog" id="eqAuto" aria-pressed="false" title="곡마다 설정을 따로 기억"><i></i>AUTO</button>
+      <canvas class="eqp-graph" id="eqGraph" width="240" height="40" aria-hidden="true"></canvas>
+      <div class="eqp-pre">
+        <button class="eqp-btn" id="eqPresetBtn" aria-haspopup="true" aria-expanded="false">PRESETS</button>
+        <div class="eqp-menu" id="eqMenu" hidden></div>
+      </div>
+    </div>
+    <div class="eqp-body" id="eqBody">
+      <div class="eqp-band preamp"><div class="eqp-slot"><input type="range" id="eqPre" min="-12" max="12" step="0.5" value="0" aria-label="프리앰프"></div><span>PREAMP</span></div>
+      <div class="eqp-scale" aria-hidden="true"><span>+12db</span><span>+0db</span><span>-12db</span></div>
+      <div class="eqp-bands" id="eqBands"></div>
+    </div>
+  </section>
+
   <section class="lyrics" id="lyrics" aria-label="가사" hidden>
     <div class="lyrics-head"><h2>LYRICS</h2><button id="lyricsSize">크게 보기</button></div>
     <div class="lyrics-box" id="lyricsBox"></div>
@@ -507,7 +566,7 @@
   </div>
 </main>
 
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 
 <script>
 (() => {
@@ -961,6 +1020,7 @@
     if (locked) { audio.pause(); audio.removeAttribute("src"); audio.load(); } // 잠긴 곡은 파일을 받지 않음
     else audio.src = audioUrl(t);
     listened = 0; lastT = 0; counted = false;
+    eqOnTrack(t);
     $("nowTitle").textContent = t.title;
     $("nowProd").textContent = t.producer ? `Producer. ${t.producer}` : "";
     updateSub();
@@ -1215,6 +1275,128 @@
       $("nowTitle").textContent = "플레이리스트를 불러오지 못했어요";
       list.innerHTML = '<li class="msg">잠시 후 새로고침해 주세요.</li>';
     });
+
+  // ── 이퀄라이저: 10밴드 + 프리앰프 (켤 때만 소리 처리 경로를 만든다) ──
+  const EQ_FREQS = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+  const EQ_LABELS = ["60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K"];
+  const EQ_PRESETS = [
+    ["기본 (Flat)", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ["록 (Rock)", [4.8, 2.9, -3.4, -4.8, -2, 2.4, 5.8, 7.3, 7.3, 7.3]],
+    ["팝 (Pop)", [-1, 2.9, 4.4, 4.8, 3.4, -0.5, -1.4, -1.4, -1, -1]],
+    ["댄스 (Dance)", [5.8, 4.4, 1.4, 0, 0, -3.4, -4.4, -4.4, 0, 0]],
+    ["힙합 (Hip-hop)", [5.3, 4.3, 1.4, 3.2, -1, -1, 1.4, -0.5, 2.4, 3.2]],
+    ["클래식 (Classical)", [0, 0, 0, 0, 0, 0, -4.4, -4.4, -4.4, -5.8]],
+    ["라이브 (Live)", [-3, 0, 2.4, 2.9, 2.9, 2.9, 2.4, 1.4, 1.4, 1.4]],
+    ["파티 (Party)", [4.4, 4.4, 0, 0, 0, 0, 0, 0, 4.4, 4.4]],
+    ["소프트 (Soft)", [2.9, 1, 0, -1.4, 0, 2.4, 4.8, 5.8, 6.8, 7.3]],
+    ["보컬 강조 (Vocal)", [-2, -1.4, 0, 2.4, 4.4, 4.4, 2.9, 1, 0, -1]],
+    ["저음 강조 (Full Bass)", [5.8, 5.8, 5.8, 3.4, 1, -2.4, -4.8, -6.3, -6.8, -6.8]],
+    ["고음 강조 (Full Treble)", [-5.8, -5.8, -5.8, -2.4, 1.4, 6.8, 10, 10, 10, 10.5]],
+  ];
+  const eqState = { on: false, auto: false, pre: 0, bands: EQ_FREQS.map(() => 0) };
+  try { Object.assign(eqState, JSON.parse(localStorage.getItem("eq") || "{}")); } catch (_) {}
+  let eqPerTrack = {};
+  try { eqPerTrack = JSON.parse(localStorage.getItem("eqTrack") || "{}"); } catch (_) {}
+  const saveEq = () => {
+    try {
+      localStorage.setItem("eq", JSON.stringify(eqState));
+      if (eqState.auto && current()) { eqPerTrack[songId(current())] = { pre: eqState.pre, bands: eqState.bands }; localStorage.setItem("eqTrack", JSON.stringify(eqPerTrack)); }
+    } catch (_) {}
+  };
+  let eqCtx = null, eqPreNode = null, eqNodes = [];
+  function eqBuild() { // 한 번 만들면 이 페이지에서는 계속 이 경로로 소리가 나간다 (끄면 모든 값 0)
+    if (eqCtx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try {
+      eqCtx = new AC();
+      const src = eqCtx.createMediaElementSource(audio);
+      eqPreNode = eqCtx.createGain();
+      eqNodes = EQ_FREQS.map((f, i) => {
+        const n = eqCtx.createBiquadFilter();
+        n.type = i === 0 ? "lowshelf" : i === EQ_FREQS.length - 1 ? "highshelf" : "peaking";
+        n.frequency.value = f; n.Q.value = 1.2;
+        return n;
+      });
+      [src, eqPreNode, ...eqNodes].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
+      return true;
+    } catch (_) { eqCtx = null; return false; }
+  }
+  const eqWake = () => { if (eqCtx && eqCtx.state !== "running") eqCtx.resume().catch(() => {}); };
+  function eqApply() {
+    if (eqState.on && !eqCtx) { if (!eqBuild()) return; }
+    if (!eqCtx) return;
+    eqWake();
+    const t = eqCtx.currentTime;
+    eqPreNode.gain.setTargetAtTime(eqState.on ? Math.pow(10, eqState.pre / 20) : 1, t, 0.03);
+    eqNodes.forEach((n, i) => n.gain.setTargetAtTime(eqState.on ? eqState.bands[i] : 0, t, 0.03));
+  }
+  function eqDraw() {
+    const cv = $("eqGraph"), g = cv.getContext("2d"), w = cv.width, h = cv.height, cs = getComputedStyle($("eqPanel"));
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = cs.getPropertyValue("--eq-grid").trim() || "rgba(255,255,255,.15)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, h / 2 + .5); g.lineTo(w, h / 2 + .5); g.stroke();
+    const pts = eqState.bands.map((v, i) => [4 + (i * (w - 8)) / 9, h / 2 - (v / 12) * (h / 2 - 4)]);
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    const c1 = cs.getPropertyValue("--eq-hi").trim(), c2 = cs.getPropertyValue("--eq-mid").trim(), c3 = cs.getPropertyValue("--eq-lo").trim();
+    grad.addColorStop(0, c1 || "#FFD63E"); grad.addColorStop(.5, c2 || "#68D5B0"); grad.addColorStop(1, c3 || "#68D5B0");
+    g.strokeStyle = grad; g.lineWidth = 2; g.beginPath();
+    pts.forEach((p, i) => {
+      if (!i) { g.moveTo(p[0], p[1]); return; }
+      const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p3 = pts[i + 1] || p;
+      g.bezierCurveTo(p1[0] + (p[0] - p0[0]) / 6, p1[1] + (p[1] - p0[1]) / 6, p[0] - (p3[0] - p1[0]) / 6, p[1] - (p3[1] - p1[1]) / 6, p[0], p[1]);
+    });
+    g.stroke();
+  }
+  const eqFill = (inp) => inp.style.setProperty("--p", ((+inp.value + 12) / 24) * 100 + "%");
+  function eqPaint() {
+    $("eqPanel").classList.toggle("off", !eqState.on);
+    $("eqOn").setAttribute("aria-pressed", String(eqState.on));
+    $("eqAuto").setAttribute("aria-pressed", String(eqState.auto));
+    $("eqPre").value = eqState.pre; eqFill($("eqPre"));
+    $("eqBands").querySelectorAll("input").forEach((inp, i) => { inp.value = eqState.bands[i]; eqFill(inp); });
+    eqDraw();
+  }
+  function eqSet(changes) { Object.assign(eqState, changes); eqApply(); eqPaint(); saveEq(); }
+  // 곡이 바뀔 때: AUTO 면 그 곡에 저장해 둔 설정을 불러온다
+  function eqOnTrack(t) {
+    if (!eqState.auto || !t) return;
+    const saved = eqPerTrack[songId(t)];
+    if (saved) { Object.assign(eqState, { pre: saved.pre, bands: saved.bands.slice() }); eqApply(); eqPaint(); }
+  }
+  (() => {
+    const wrap = $("eqBands");
+    EQ_FREQS.forEach((f, i) => {
+      const d = document.createElement("div");
+      d.className = "eqp-band";
+      d.innerHTML = `<div class="eqp-slot"><input type="range" min="-12" max="12" step="0.5" value="0" aria-label="${EQ_LABELS[i]}Hz"></div><span>${EQ_LABELS[i]}</span>`;
+      const inp = d.querySelector("input");
+      inp.addEventListener("input", () => { const b = eqState.bands.slice(); b[i] = +inp.value; eqSet({ bands: b, on: true }); });
+      inp.addEventListener("dblclick", () => { const b = eqState.bands.slice(); b[i] = 0; eqSet({ bands: b }); });
+      wrap.appendChild(d);
+    });
+    $("eqPre").addEventListener("input", (e) => eqSet({ pre: +e.target.value, on: true }));
+    $("eqPre").addEventListener("dblclick", () => eqSet({ pre: 0 }));
+    $("eqOn").addEventListener("click", () => eqSet({ on: !eqState.on }));
+    $("eqAuto").addEventListener("click", () => eqSet({ auto: !eqState.auto }));
+    const menu = $("eqMenu"), pbtn = $("eqPresetBtn");
+    EQ_PRESETS.forEach(([name, bands]) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.addEventListener("click", () => { eqSet({ bands: bands.slice(), pre: 0, on: true }); menu.hidden = true; pbtn.setAttribute("aria-expanded", "false"); });
+      menu.appendChild(b);
+    });
+    pbtn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; pbtn.setAttribute("aria-expanded", String(!menu.hidden)); });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".eqp-pre")) { menu.hidden = true; pbtn.setAttribute("aria-expanded", "false"); } });
+    // 켜 둔 채로 다시 들어오면: 브라우저는 사용자가 한 번 눌러야 소리 처리를 시작할 수 있어서, 첫 터치/클릭 때 연결한다
+    const firstTouch = () => { if (eqState.on) eqApply(); eqWake(); };
+    document.addEventListener("pointerdown", firstTouch, true);
+    document.addEventListener("keydown", firstTouch, true);
+    audio.addEventListener("play", eqWake);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) eqWake(); });
+    new MutationObserver(eqDraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
+    eqPaint();
+  })();
 
   // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──
   (() => {
