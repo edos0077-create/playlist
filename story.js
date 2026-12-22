@@ -222,3 +222,119 @@
     return { canvas: cv, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
   };
 })();
+
+// 녹화 파일 다듬기: 브라우저가 만든 MP4 는 몇 초짜리 조각(moof)으로 나뉘어 있고 앞머리에는 첫 조각의 길이만 적혀 있어,
+// 갤러리·인스타가 3초짜리로 본다. 화질은 그대로 두고(다시 압축하지 않음) 조각을 합쳐 전체 길이가 적힌 보통 MP4 로 바꾼다.
+(() => {
+  const str = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+  const u32 = (...n) => { const b = new Uint8Array(n.length * 4), v = new DataView(b.buffer); n.forEach((x, i) => v.setUint32(i * 4, x)); return b; };
+  const join = (list) => { const b = new Uint8Array(list.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of list) { b.set(p, o); o += p.length; } return b; };
+  const box = (type, ...body) => { const b = join(body); return join([u32(b.length + 8), str(type), b]); };
+  const words = (arr) => { const b = new Uint8Array(arr.length * 4), v = new DataView(b.buffer); for (let i = 0; i < arr.length; i++) v.setUint32(i * 4, arr[i]); return b; };
+  // 잇달아 같은 값은 (개수, 값) 으로 묶는다
+  const runs = (arr) => { const out = []; for (const x of arr) { if (out.length && out[out.length - 1] === x) out[out.length - 2]++; else out.push(1, x); } return out; };
+
+  window.fixMp4 = async (blob) => {
+    const buf = await blob.arrayBuffer(), all = new Uint8Array(buf), dv = new DataView(buf);
+    const kids = (from, to) => {
+      const out = [];
+      for (let p = from; p + 8 <= to; ) {
+        let n = dv.getUint32(p), h = 8;
+        if (n === 1) { n = Number(dv.getBigUint64(p + 8)); h = 16; } else if (n === 0) n = to - p;
+        if (n < h || p + n > to) break; // 끝이 잘린 조각은 버린다
+        out.push({ type: String.fromCharCode(...all.subarray(p + 4, p + 8)), at: p, body: p + h, end: p + n });
+        p += n;
+      }
+      return out;
+    };
+    const sub = (b, ...path) => path.reduce((x, t) => x && kids(x.body, x.end).find((k) => k.type === t), b);
+    const raw = (b) => all.slice(b.at, b.end);
+    const top = kids(0, all.length), moov = top.find((b) => b.type === "moov"), moofs = top.filter((b) => b.type === "moof");
+    if (!moov || !moofs.length) return { blob, dur: null }; // 이미 보통 MP4
+
+    const tracks = kids(moov.body, moov.end).filter((b) => b.type === "trak").map((trak) => {
+      const tkhd = sub(trak, "tkhd"), mdhd = sub(trak, "mdia", "mdhd");
+      return { trak, tkhd, mdhd, id: dv.getUint32(tkhd.body + (all[tkhd.body] ? 20 : 12)), scale: dv.getUint32(mdhd.body + (all[mdhd.body] ? 20 : 12)),
+        kind: String.fromCharCode(...all.subarray(sub(trak, "mdia", "hdlr").body + 8, sub(trak, "mdia", "hdlr").body + 12)), size: [], dur: [], cto: [], sync: [], off: [], first: 0, next: 0, dd: 0, ds: 0, df: 0 };
+    });
+    const mvex = sub(moov, "mvex");
+    for (const x of mvex ? kids(mvex.body, mvex.end) : []) {
+      const t = x.type === "trex" && tracks.find((k) => k.id === dv.getUint32(x.body + 4));
+      if (t) { t.dd = dv.getUint32(x.body + 12); t.ds = dv.getUint32(x.body + 16); t.df = dv.getUint32(x.body + 20); }
+    }
+    for (const moof of moofs) {
+      let last = moof.at;
+      for (const traf of kids(moof.body, moof.end).filter((b) => b.type === "traf")) {
+        const parts = kids(traf.body, traf.end), h = parts.find((b) => b.type === "tfhd"), td = parts.find((b) => b.type === "tfdt");
+        const f = dv.getUint32(h.body) & 0xffffff, t = tracks.find((k) => k.id === dv.getUint32(h.body + 4));
+        if (!t) continue;
+        let p = h.body + 8, base = f & 0x20000 ? moof.at : last, dd = t.dd, ds = t.ds, df = t.df;
+        if (f & 1) { base = Number(dv.getBigUint64(p)); p += 8; }
+        if (f & 2) p += 4;
+        if (f & 8) { dd = dv.getUint32(p); p += 4; }
+        if (f & 16) { ds = dv.getUint32(p); p += 4; }
+        if (f & 32) { df = dv.getUint32(p); p += 4; }
+        if (td) { // 이 조각이 시작하는 시각. 앞 조각과 틈이 있으면 앞의 마지막 장면을 그만큼 늘린다
+          const at = all[td.body] ? Number(dv.getBigUint64(td.body + 4)) : dv.getUint32(td.body + 4);
+          if (!t.size.length) t.first = t.next = at;
+          else if (at !== t.next) { const d = Math.max(0, t.dur[t.dur.length - 1] + at - t.next); t.next += d - t.dur[t.dur.length - 1]; t.dur[t.dur.length - 1] = d; }
+        }
+        let pos = base;
+        for (const run of parts.filter((b) => b.type === "trun")) {
+          const v = all[run.body], rf = dv.getUint32(run.body) & 0xffffff, n = dv.getUint32(run.body + 4);
+          let q = run.body + 8, ff = null;
+          if (rf & 1) { pos = base + dv.getInt32(q); q += 4; }
+          if (rf & 4) { ff = dv.getUint32(q); q += 4; }
+          for (let i = 0; i < n; i++) {
+            let d = dd, s = ds, fl = i === 0 && ff != null ? ff : df, c = 0;
+            if (rf & 0x100) { d = dv.getUint32(q); q += 4; }
+            if (rf & 0x200) { s = dv.getUint32(q); q += 4; }
+            if (rf & 0x400) { fl = dv.getUint32(q); q += 4; }
+            if (rf & 0x800) { c = v ? dv.getInt32(q) : dv.getUint32(q); q += 4; }
+            if (pos + s > all.length) break; // 잘린 끝부분
+            t.off.push(pos); t.size.push(s); t.dur.push(d); t.cto.push(c); t.sync.push(!(fl & 0x10000)); t.next += d;
+            pos += s;
+          }
+        }
+        last = pos;
+      }
+    }
+    const used = tracks.filter((t) => t.size.length);
+    if (!used.length) throw new Error("빈 영상");
+
+    // 소리와 그림을 약 1초씩 번갈아 놓는다
+    const chunks = [];
+    for (const t of used) {
+      let at = t.first, c = null;
+      t.size.forEach((s, i) => { if (!c || at - c.at >= t.scale) chunks.push((c = { t, at, time: at / t.scale, from: i, n: 0, bytes: 0 })); c.n++; c.bytes += s; at += t.dur[i]; });
+    }
+    chunks.sort((a, b) => a.time - b.time);
+    const mvhd = sub(moov, "mvhd"), MS = dv.getUint32(mvhd.body + (all[mvhd.body] ? 20 : 12)), zero = Math.min(...used.map((t) => t.first / t.scale));
+    const setDur = (b, o0, o1, d) => { const x = raw(b), v = new DataView(x.buffer), h = b.body - b.at; if (x[h]) v.setBigUint64(h + o1, BigInt(d)); else v.setUint32(h + o0, d); return x; };
+    const total = (t) => t.next - t.first, delay = (t) => Math.round((t.first / t.scale - zero) * MS), ms = (t) => Math.round((total(t) / t.scale) * MS);
+    const head = (start) => { // start: 자료가 시작하는 위치
+      let o = start; for (const c of chunks) { c.pos = o; o += c.bytes; }
+      return box("moov", setDur(mvhd, 16, 24, Math.max(...used.map((t) => delay(t) + ms(t)))), ...used.map((t) => {
+        const mine = chunks.filter((c) => c.t === t), stsc = [];
+        mine.forEach((c, i) => { if (!i || c.n !== mine[i - 1].n) stsc.push(i + 1, c.n, 1); });
+        const stts = runs(t.dur), tables = [raw(sub(t.trak, "mdia", "minf", "stbl", "stsd")), box("stts", u32(0, stts.length / 2), words(stts))];
+        if (t.cto.some((x) => x)) { const c = runs(t.cto); tables.push(box("ctts", u32(0x01000000, c.length / 2), words(c))); }
+        if (t.sync.some((x) => !x)) { const k = []; t.sync.forEach((x, i) => { if (x) k.push(i + 1); }); tables.push(box("stss", u32(0, k.length), words(k))); }
+        tables.push(box("stsc", u32(0, stsc.length / 3), words(stsc)), box("stsz", u32(0, 0, t.size.length), words(t.size)), box("stco", u32(0, mine.length), words(mine.map((c) => c.pos))));
+        const mdia = sub(t.trak, "mdia"), minf = sub(mdia, "minf");
+        const edits = delay(t) ? [box("edts", box("elst", u32(0, 2, delay(t), 0xffffffff, 0x10000, ms(t), 0, 0x10000)))] : [];
+        return box("trak", setDur(t.tkhd, 20, 28, delay(t) + ms(t)), ...edits, box("mdia", setDur(t.mdhd, 16, 24, total(t)), raw(sub(mdia, "hdlr")),
+          box("minf", ...kids(minf.body, minf.end).filter((b) => b.type !== "stbl").map(raw), box("stbl", ...tables))));
+      }));
+    };
+    const ftyp = box("ftyp", str("isom"), u32(0x200), str("isomiso2mp41")), size = head(0).length, start = ftyp.length + size + 8;
+    const bytes = chunks.reduce((n, c) => n + c.bytes, 0), out = [ftyp, head(start), u32(bytes + 8), str("mdat")];
+    for (const c of chunks) for (let i = c.from; i < c.from + c.n; ) { // 이어진 조각은 한 번에
+      const a = c.t.off[i]; let e = a;
+      while (i < c.from + c.n && c.t.off[i] === e) e += c.t.size[i++];
+      out.push(all.subarray(a, e));
+    }
+    const sec = (k) => { const t = used.find((x) => x.kind === k); return t ? total(t) / t.scale : 0; };
+    return { blob: new Blob(out, { type: "video/mp4" }), dur: { video: sec("vide"), audio: sec("soun") } };
+  };
+})();

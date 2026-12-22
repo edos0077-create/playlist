@@ -1204,10 +1204,16 @@
     audio.pause();
     rec.lock?.release().catch(() => {});
   }
-  function finishRec(me, parts, type) {
+  async function finishRec(me, parts, type) {
     if (rec !== me) return;
-    const mp4 = /mp4/i.test(type), blob = new Blob(parts, { type: mp4 ? "video/mp4" : "video/webm" });
+    const mp4 = /mp4/i.test(type);
+    let blob = new Blob(parts, { type: mp4 ? "video/mp4" : "video/webm" });
     if (!blob.size) { recState("ready"); $("recTip").textContent = "녹화된 내용이 없어요. 다시 눌러 주세요."; return; }
+    if (mp4) { // 조각난 파일을 전체 길이가 적힌 보통 MP4 로
+      $("recTime").textContent = "영상을 정리하는 중…";
+      try { const f = await fixMp4(blob); blob = f.blob; if (f.dur) me.real = f.dur; } catch (e) { console.warn("fixMp4", e); }
+      if (rec !== me) return;
+    }
     me.file = new File([blob], `bunnyplayer-${songId(me.t)}.${mp4 ? "mp4" : "webm"}`, { type: blob.type });
     me.url = URL.createObjectURL(blob);
     cancelAnimationFrame(me.raf);
@@ -1215,7 +1221,8 @@
     recState("done");
     $("recGo").hidden = !canShareFile(me.file);
     $("recTime").textContent = `녹화 완료 · ${fmt(me.len)} · ${(blob.size / 1048576).toFixed(1)}MB`;
-    $("recTip").textContent = !mp4 || /vp0?[89]|av01/i.test(type) ? "이 브라우저는 인스타가 받지 않을 수 있는 형식으로 저장해요. 크롬 최신 버전에서 녹화하면 좋아요."
+    const lost = me.real && me.real.video < me.len - 3; // 휴대폰이 그림을 다 담지 못한 경우를 숨기지 않는다
+    $("recTip").textContent = lost ? `휴대폰이 화면을 ${fmt(me.real.video)}까지만 담았어요. 다른 앱을 닫고 다시 녹화해 보세요.` : !mp4 || /vp0?[89]|av01/i.test(type) ? "이 브라우저는 인스타가 받지 않을 수 있는 형식으로 저장해요. 크롬 최신 버전에서 녹화하면 좋아요."
       : me.len > 60 ? "60초가 넘어서 스토리에서는 나뉘거나 잘릴 수 있어요. 릴스로 올리는 걸 추천해요."
       : "위에서 재생해 확인한 뒤 저장하거나 인스타에 올리세요.";
   }
