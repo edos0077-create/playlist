@@ -1339,7 +1339,7 @@
       if (eqState.auto && current()) { eqPerTrack[songId(current())] = { pre: eqState.pre, bands: eqState.bands }; localStorage.setItem("eqTrack", JSON.stringify(eqPerTrack)); }
     } catch (_) {}
   };
-  let eqCtx = null, eqPreNode = null, eqNodes = [];
+  let eqCtx = null, eqPreNode = null, eqNodes = [], eqMaster = null;
   function eqBuild() { // 한 번 만들면 이 페이지에서는 계속 이 경로로 소리가 나간다 (끄면 모든 값 0)
     if (eqCtx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1354,9 +1354,26 @@
         n.frequency.value = f; n.Q.value = 1.2;
         return n;
       });
-      [src, eqPreNode, ...eqNodes].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
+      eqMaster = eqCtx.createGain(); // 볼륨·음소거용 (아이폰은 audio.volume 을 무시해서 여기서 조절)
+      [src, eqPreNode, ...eqNodes, eqMaster].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
+      applyOutput(false);
       return true;
     } catch (_) { eqCtx = null; return false; }
+  }
+  // ── 출력 크기: 볼륨(레트로 앰프)·음소거(소리파도) ──
+  const outState = { vol: 1, muted: false };
+  const canElVolume = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (_) { return false; } })();
+  function applyOutput(fromGesture) {
+    const level = outState.muted ? 0 : outState.vol;
+    if (!eqCtx && !canElVolume && level !== 1 && fromGesture) eqBuild(); // 아이폰: 소리 처리 경로를 만들어 거기서 줄인다
+    if (eqCtx && eqMaster) {
+      audio.volume = 1; audio.muted = false;
+      eqMaster.gain.setTargetAtTime(level, eqCtx.currentTime, 0.02);
+      if (fromGesture) eqWake();
+    } else {
+      audio.volume = outState.vol; audio.muted = outState.muted;
+    }
   }
   const eqWake = () => { if (eqCtx && eqCtx.state !== "running") eqCtx.resume().catch(() => {}); };
   function eqApply() {
@@ -1425,7 +1442,7 @@
     pbtn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; pbtn.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".eqp-pre")) { menu.hidden = true; pbtn.setAttribute("aria-expanded", "false"); } });
     // 켜 둔 채로 다시 들어오면: 브라우저는 사용자가 한 번 눌러야 소리 처리를 시작할 수 있어서, 첫 터치/클릭 때 연결한다
-    const firstTouch = () => { if (eqState.on) eqApply(); eqWake(); };
+    const firstTouch = () => { if (eqState.on) eqApply(); applyOutput(true); eqWake(); };
     document.addEventListener("pointerdown", firstTouch, true);
     document.addEventListener("keydown", firstTouch, true);
     audio.addEventListener("play", eqWake);
@@ -1466,10 +1483,10 @@
     let vol = 100;
     try { const v = parseFloat(localStorage.getItem("ampVol")); if (!isNaN(v)) vol = v; } catch (_) {}
     const volIn = $("ampVol");
-    const paintVol = () => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); audio.volume = isAmp() ? vol / 100 : 1; };
-    volIn.addEventListener("input", () => { vol = +volIn.value; paintVol(); try { localStorage.setItem("ampVol", String(vol)); } catch (_) {} });
-    new MutationObserver(paintVol).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
-    paintVol();
+    const paintVol = (fromGesture) => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); outState.vol = isAmp() ? vol / 100 : 1; applyOutput(fromGesture === true); };
+    volIn.addEventListener("input", () => { vol = +volIn.value; paintVol(true); try { localStorage.setItem("ampVol", String(vol)); } catch (_) {} });
+    new MutationObserver(() => paintVol(false)).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
+    paintVol(false);
     // 목록 아래: SEL(선택해서 듣기), MISC(정렬 차례로 바꾸기), 시간, LIST OPTS(맨 위로)
     $("ampSel").addEventListener("click", () => $("selBtn").click());
     $("ampMisc").addEventListener("click", () => {
@@ -1494,8 +1511,11 @@
   $("wvTop").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
   $("wvEq").addEventListener("click", () => $("eqPanel").scrollIntoView({ behavior: "smooth", block: "start" }));
   $("wvList").addEventListener("click", () => $("list").scrollIntoView({ behavior: "smooth", block: "start" }));
-  $("wvMute").addEventListener("click", (e) => { audio.muted = !audio.muted; e.currentTarget.setAttribute("aria-pressed", String(audio.muted)); e.currentTarget.setAttribute("aria-label", audio.muted ? "소리 켜기" : "소리 끄기"); });
-  new MutationObserver(() => { if (document.documentElement.dataset.skin !== "wave-silver" && audio.muted) { audio.muted = false; $("wvMute").setAttribute("aria-pressed", "false"); } })
+  $("wvMute").addEventListener("click", (e) => {
+    outState.muted = !outState.muted; applyOutput(true);
+    e.currentTarget.setAttribute("aria-pressed", String(outState.muted)); e.currentTarget.setAttribute("aria-label", outState.muted ? "소리 켜기" : "소리 끄기");
+  });
+  new MutationObserver(() => { if (document.documentElement.dataset.skin !== "wave-silver" && outState.muted) { outState.muted = false; applyOutput(false); $("wvMute").setAttribute("aria-pressed", "false"); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
   $("wvTool").addEventListener("click", () => $("skinBtn").click());
 
