@@ -976,3 +976,7 @@ html.pod-full[data-skin="chart-pod"] .card {
   transform: translate(-50%, -50%) scale(var(--pz, 1)); transform-origin: 50% 50%;
 }
 html.pod-full[data-skin="chart-pod"] #lockModal { z-index: 60; }
+/* 반복 횟수 배지: 1 · 5 · 10 · ∞ 가 다 들어가게 */
+#repeatOne { width: auto !important; min-width: 18px; padding: 0 4px; box-sizing: border-box; white-space: nowrap; border-radius: 9px; }
+html[data-skin="amp-classic"] #repeatOne { min-width: 13px; padding: 0 2px; border-radius: 0; }
+html[data-skin="wave-silver"] #repeatOne { min-width: 15px; padding: 0 3px; }
