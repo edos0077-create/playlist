@@ -61,12 +61,17 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::가사 시간을 저장소에 올리지 못했어요. 이번 배포에는 들어가요."
       - name: Build playlist.json from music/
         run: python scripts/build_playlist.py
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: .lv-cache
+          key: lv-${{ hashFiles('music/**', 'scripts/song_levels.py') }}
+          restore-keys: lv-
       - name: Song levels (레트로 카세트의 스피커·파형 움직임용)
         continue-on-error: true
         timeout-minutes: 5
         run: |
-          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
-          python -m pip install --quiet numpy==2.5.3
+          python -m pip install --quiet numpy==2.5.3 imageio-ffmpeg==0.6.0
           python scripts/song_levels.py
       - name: Build share pages (카톡 미리보기용 곡별 페이지·이미지)
         run: |

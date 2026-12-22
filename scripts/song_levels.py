@@ -2,9 +2,12 @@
 
 배포 때 GitHub Actions 가 실행한다:  python scripts/song_levels.py
 잠긴 곡은 배포 때 열 수 없으므로 손으로 한 번 만들어 저장소에 넣어 둔다:  python scripts/song_levels.py 원본파일 <곡 id>
+한 번 뽑은 곡은 .lv-cache/ 에 남겨 다음 배포 때 다시 쓴다 (파일이나 이 스크립트가 바뀌면 새로 뽑는다).
 한 칸은 14바이트: 저음의 치는 세기, 전체 크기, 40Hz~10kHz 를 12개로 나눈 세기 (모두 0~255)
 """
+import hashlib
 import pathlib
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -12,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "lv"
+OUT, KEEP = ROOT / "lv", ROOT / ".lv-cache"
 SR, FPS, WIN = 22050, 30, 2048
 HOP = SR // FPS
 
@@ -25,8 +28,15 @@ def song_id(src: str) -> str:
     return format(h, "x")
 
 
+def ffmpeg() -> str:
+    if exe := shutil.which("ffmpeg"):
+        return exe
+    import imageio_ffmpeg  # 배포 서버에는 ffmpeg 이 없다. apt 는 가끔 몇 분씩 걸려서 PyPI 것을 쓴다
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def levels(path) -> bytes:
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    raw = subprocess.run([ffmpeg(), "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], check=True, capture_output=True).stdout
     x = np.frombuffer(raw, "<f4")
     x = np.concatenate([np.zeros(WIN // 2, "f"), x, np.zeros(WIN, "f")])  # 칸의 가운데가 그 시각이 되게
     n = (len(x) - WIN) // HOP
@@ -56,15 +66,27 @@ def main():
     if len(sys.argv) == 3:
         (OUT / f"{sys.argv[2]}.bin").write_bytes(levels(sys.argv[1]))
         return
+    KEEP.mkdir(exist_ok=True)
+    me, used = pathlib.Path(__file__).read_bytes(), set()
+
     def one(p):
         try:
-            (OUT / f"{song_id('music/' + p.name)}.bin").write_bytes(levels(p))
+            kept = KEEP / hashlib.sha256(me + p.read_bytes()).hexdigest()[:24]
+            if not kept.exists():
+                tmp = kept.with_suffix(".tmp")
+                tmp.write_bytes(levels(p))
+                tmp.replace(kept)
+            used.add(kept.name)
+            (OUT / f"{song_id('music/' + p.name)}.bin").write_bytes(kept.read_bytes())
         except Exception as e:  # 한 곡이 안 돼도 나머지는 계속 (그 곡은 화면에서 어림으로 움직인다)
             print(f"::warning::{p.name}: {e}")
     songs = [p for p in (ROOT / "music").iterdir() if p.suffix.lower() in (".mp3", ".m4a", ".aac", ".ogg", ".oga", ".wav", ".flac", ".opus", ".webm")]
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(one, songs))
-    print(f"lv: {len(songs)}곡")
+    for p in KEEP.iterdir():
+        if p.name not in used:
+            p.unlink()
+    print(f"lv: {len(used)}/{len(songs)}곡")
 
 
 if __name__ == "__main__":
