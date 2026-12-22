@@ -173,10 +173,11 @@
   }
   function boombox(c, d) {
     c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f7f5f1"], [0.5, "#e6e1d8"], [1, "#d3ccbf"]]); c.fillRect(0, 0, W, H);
-    if (d.box) shadow(c, "rgba(40,30,20,.45)", 46, 26, () => c.drawImage(d.box, BX, BY, 960, 292 * U));
-    const key = (i, k, on) => { const w = 43.2 * U, x = BX + (68 + i * 45.2) * U, y = BY + (on ? 32 : 26) * U, h = BY + 61 * U - y; c.save(); c.beginPath(); c.rect(x - 2, y - 2, w + 4, h + 2); c.clip(); box(c, x, y, w, h + 20, 8, grad(c, 0, y, 0, y + 110, on ? [[0, "#f08a8e"], [0.1, "#cf2932"], [0.55, "#a1141c"], [1, "#7d0c13"]] : [[0, "#77797e"], [0.1, "#3b3d42"], [0.55, "#1a1b1e"], [1, "#0d0d0f"]]), "#000", 3); icon(c, k, x + w / 2, y + 17 * U, 21, "#f6f4ee"); c.restore(); };
-    key(0, "prev"); key(1, "pause", true); key(2, "stop"); key(3, "next"); key(4, "eject");
-    const kx = BX + 21 * U, ky = BY + 41.8 * U, kw = 40 * U, kh = 19 * U; box(c, kx, ky, kw, kh, 6, grad(c, kx, 0, kx + kw, 0, [[0, "#6d7075"], [0.3, "#f7f7f8"], [0.6, "#b0b3b7"], [1, "#5b5e63"]]), "#3f4247", 2); c.fillStyle = "rgba(0,0,0,.3)"; for (let i = 0; i < 13; i++) c.fillRect(kx + 6 + i * 7.8, ky + 2, 2.6, kh - 4); c.fillStyle = "#c01a23"; c.fillRect(kx + kw - 20, ky + 1, 6, kh - 2);
+    if (d.box) shadow(c, "rgba(40,30,20,.45)", 46, 26, () => c.drawImage(d.box.body, BX, BY, 960, 292 * U));
+    if (d.box) {
+      ["prev", "pause", "stop", "next", "eject"].forEach((k, i) => { const im = d.box.keys, w = (im.naturalWidth * 30) / 62.5, x = BX + (100 + i * 32.5) * U; c.drawImage(im, k === "pause" ? im.naturalWidth - w : 0, 0, w, im.naturalHeight, x, BY + 40 * U, 30 * U, 15 * U); icon(c, k, x + 15 * U, BY + 48.2 * U, 11, "#f6f4ee"); });
+      [[17, 12], [295, 4]].forEach(([x, k]) => { const im = d.box.knob, w = im.naturalWidth / 13; c.drawImage(im, w * k, 0, w, im.naturalHeight, BX + x * U, BY + 40 * U, 48 * U, 21 * U); });
+    }
     tape(c, d);
     // 케이스 속지
     shadow(c, "rgba(40,30,20,.3)", 30, 12, () => box(c, 90, 1082, 900, 356, 14, "#fdfbf5")); c.save(); rr(c, 90, 1082, 900, 356, 14); c.clip(); c.fillStyle = "#c01a23"; c.fillRect(90, 1082, 26, 356); c.fillStyle = "rgba(31,95,174,.16)"; for (let y = 1142; y < 1438; y += 58) c.fillRect(116, y, 874, 2); c.restore();
@@ -186,16 +187,18 @@
   }
   function boomboxLive(c, d) {
     const ux = (v) => BX + v * U, uy = (v) => BY + v * U, T = V ? V.t : 0, lv = V ? V.lv : null;
-    [55, 305].forEach((x) => { const r = 16 * U * (lv ? 1 + lv[1] * 0.16 : 1), g = c.createRadialGradient(ux(x) - r * 0.3, uy(212) - r * 0.36, 2, ux(x), uy(212), r); g.addColorStop(0, "#a2a5aa"); g.addColorStop(0.45, "#4c4e53"); g.addColorStop(1, "#1a1b1d"); c.fillStyle = g; c.beginPath(); c.arc(ux(x), uy(212), r, 0, 7); c.fill(); });
-    for (let i = 0; i < 10; i++) { const s = i < 5 ? 4 - i : i - 5, on = lv ? lv[i] * 1.5 > s * 0.2 : s < 4; c.globalAlpha = on ? 1 : 0.22; c.fillStyle = s > 2 ? "#3ee06a" : "#ff3b36"; c.beginPath(); c.arc(ux(126 + i * 12), uy(268.7), 2.7 * U, 0, 7); c.fill(); } c.globalAlpha = 1;
+    if (d.box) [55, 305].forEach((x) => { const r = 43 * U * (lv ? 0.985 + Math.max(0, lv[1] - 0.35) * 0.17 : 1); c.drawImage(d.box.cone, ux(x) - r, uy(212) - r, r * 2, r * 2); });
+    const vb = [0.75, 0.95, 0.85, 0.6, 0.8, 0.5, 0.65, 0.4, 0.55, 0.3, 0.42, 0.25]; // 아래 표시창의 음역 막대
+    for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(109.4 + b * 11.77 + 1), uy(278 - k * 2.45), 9.8 * U, 1.7 * U); } c.globalAlpha = 1;
+    text(c, (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), ux(72), uy(106.2), 216 * U, { size: 25, min: 16, color: "#fff", align: "center" });
     // 테이프 감기는 모습
     const t = 1.24 * U, wx = ux(118) + 19 * t, wy = uy(145.5) + 28.5 * t; c.save(); rr(c, wx + 2, wy + 2, 62 * t - 4, 16 * t - 4, 7.5 * t); c.clip();
     [[29, 44 - 28 * P], [71, 16 + 28 * P]].forEach(([x, w]) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#43291b"; c.beginPath(); c.arc(cx, cy, (w / 2) * t, 0, 7); c.fill(); c.strokeStyle = "#5a3b28"; c.lineWidth = 1; for (let r = 7 * t; r < (w / 2) * t; r += 5) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); } });
     [29, 71].forEach((x) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#f4f1ea"; c.beginPath(); c.arc(cx, cy, 6.2 * t, 0, 7); c.fill(); c.fillStyle = "#131416"; c.beginPath(); c.arc(cx, cy, 4.1 * t, 0, 7); c.fill(); c.strokeStyle = "#f4f1ea"; c.lineWidth = 1.3 * t; for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 - (T * Math.PI * 2) / 2.4, s = Math.sin(a), k = Math.cos(a); c.beginPath(); c.moveTo(cx + k * 4.4 * t, cy + s * 4.4 * t); c.lineTo(cx + k * 2.2 * t, cy + s * 2.2 * t); c.stroke(); } }); c.restore();
     // 유리
     c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.24)"], [0.25, "rgba(255,255,255,.05)"], [0.45, "rgba(255,255,255,0)"], [0.62, "rgba(255,255,255,.1)"], [0.75, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
-    if (d.dur) { const f = `700 ${9.5 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(76), uy(114.6), f, "#fff"); at(c, clock(d.dur), ux(288), uy(114.6), f, "#fff", "right"); }
-    const nx = ux(67 + 221 * P); c.shadowColor = "rgba(255,255,255,.6)"; c.shadowBlur = 8; c.fillStyle = grad(c, nx, 0, nx + 5 * U, 0, [[0, "#8d9095"], [0.32, "#fff"], [0.48, "#3b3d42"], [0.54, "#3b3d42"], [0.7, "#fff"], [1, "#8d9095"]]); c.fillRect(nx, uy(70), 5 * U, 50 * U); c.shadowBlur = 0;
+    if (d.dur) { const f = `700 ${6.4 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(112), uy(252), f, "#c9ced6"); at(c, clock(d.dur), ux(248), uy(252), f, "#c9ced6", "right"); }
+    const nx = ux(66.5 + 223 * P); shadow(c, "rgba(0,0,0,.6)", 8, 2, () => { c.fillStyle = grad(c, nx, 0, nx + 4 * U, 0, [[0, "#6d7075"], [0.3, "#fff"], [0.48, "#d9dadd"], [0.62, "#fff"], [1, "#75787d"]]); c.fillRect(nx, uy(70), 4 * U, 34.6 * U); });
   }
   DRAW["chart-tape"] = (c, d) => { boombox(c, d); foot(c, d, "#1c1a19", "#655f57"); };
 
@@ -247,7 +250,7 @@
     const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
-    return { ...d, img, box: skin === "chart-tape" ? await loadImg("skins/boombox.svg").catch(() => null) : null };
+    return { ...d, img, box: skin === "chart-tape" ? await Promise.all(["body", "cone", "keys", "knob"].map((n) => loadImg(`skins/boombox/${n}.webp`))).then(([body, cone, keys, knob]) => ({ body, cone, keys, knob })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

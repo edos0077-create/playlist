@@ -510,10 +510,16 @@
       <div class="pod-vtrack"><i id="podVolFill"></i></div>
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </div>
-    <div class="cas cas-only" aria-hidden="true">
+    <div class="cas cas-only" id="cas">
       <i class="cas-cone l"></i><i class="cas-cone r"></i>
-      <div class="cas-leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="cas-line" id="casLine" aria-hidden="true"><span></span></div>
       <div class="cas-door" id="casDoor"><div class="cas-slot" id="casSlot"></div><span class="cas-glass"></span></div>
+    </div>
+    <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="564" height="130"></canvas></button>
+    <button class="cas-full cas-only" id="casFull" aria-label="가로 화면으로 크게 보기" title="가로 화면으로 크게 보기"></button>
+    <div class="cas-spd cas-only" id="casSpd" role="group" aria-label="재생 속도">
+      <span class="cas-lab"><b>−</b><output id="spdOut">1.0×</output><b>+</b></span><i class="cas-knob"></i>
+      <button id="spdDown" aria-label="느리게"></button><button id="spdUp" aria-label="빠르게"></button>
     </div>
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
@@ -851,25 +857,195 @@
     tapeTok++;
     const slot = $("casSlot"), door = $("casDoor");
     document.querySelectorAll(".tape-fly").forEach((x) => x.remove());
+    if (door.classList.contains("open") && isTape()) sfx("close", 0.8);
     door.classList.remove("open"); app.classList.remove("taping");
     if (!t || (tapeNow === t && slot.children.length === 1 && slot.firstChild.dataset.v === t.v)) { slot.firstChild?.getAnimations().forEach((a) => a.cancel()); return; }
     const e = tapeEl(t.title, fileUrl(coverOf(t), t));
     e.dataset.v = t.v; e.querySelector("img").loading = "eager";
     slot.replaceChildren(e); tapeNow = t;
   }
+  // ── 효과음: 녹음 파일 없이 그 자리에서 만든다. 음악과 다른 길로 나가서 녹화 영상에는 안 들어간다 ──
+  let fxCtx = null, fxNoise = null;
+  function fxWake() {
+    try {
+      if (!fxCtx) {
+        fxCtx = new (window.AudioContext || window.webkitAudioContext)();
+        fxNoise = fxCtx.createBuffer(1, fxCtx.sampleRate, fxCtx.sampleRate);
+        const d = fxNoise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (fxCtx.state !== "running") fxCtx.resume().catch(() => {});
+    } catch (_) { fxCtx = null; }
+  }
+  function sfx(kind, vol = 1, delay = 0) {
+    if (!fxCtx || !isTape() || document.hidden) return;
+    const c = fxCtx, t0 = c.currentTime + 0.005 + delay, out = c.createGain();
+    out.gain.value = vol * outState.vol * 0.75; out.connect(c.destination);
+    const env = (g, t, top, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(top, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+    const hiss = (at, f, q, top, d, a = 0.001, to = f) => { // 딸깍·스르륵: 잡음을 한 음역만 남긴다
+      const n = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = t0 + at;
+      n.buffer = fxNoise; b.type = "bandpass"; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + a + d);
+      env(g, t, top, a, d); n.connect(b).connect(g).connect(out); n.start(t, Math.random() * 0.5, a + d + 0.05);
+    };
+    const thud = (at, f, top, d) => { // 묵직하게 닿는 소리
+      const o = c.createOscillator(), g = c.createGain(), t = t0 + at;
+      o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + d); env(g, t, top, 0.002, d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05);
+    };
+    if (kind === "down") { hiss(0, 3200, 1.2, 0.8, 0.012); hiss(0.004, 1300, 3, 0.7, 0.03); thud(0, 210, 0.5, 0.05); }
+    if (kind === "up") { hiss(0, 4300, 1.5, 0.4, 0.01); hiss(0.002, 2000, 4, 0.3, 0.02); }
+    if (kind === "tick") { hiss(0, 5200, 3, 0.4, 0.008); thud(0, 420, 0.12, 0.018); }
+    if (kind === "open") { hiss(0, 2400, 1.5, 0.9, 0.02); thud(0, 170, 0.6, 0.07); hiss(0.03, 900, 2, 0.18, 0.16, 0.02, 1900); hiss(0.21, 1700, 2, 0.4, 0.03); thud(0.21, 130, 0.3, 0.06); }
+    if (kind === "slide") { hiss(0, 1100, 1.2, 0.3, 0.2, 0.04, 2300); hiss(0.05, 3800, 2, 0.1, 0.16, 0.03); }
+    if (kind === "insert") { hiss(0, 1900, 2, 0.9, 0.022); hiss(0.024, 2900, 3, 0.5, 0.016); hiss(0.055, 2300, 3, 0.32, 0.014); thud(0, 240, 0.55, 0.05); }
+    if (kind === "close") { hiss(0, 1500, 1.1, 1, 0.03); hiss(0.018, 3300, 2, 0.5, 0.014); thud(0, 120, 0.95, 0.1); }
+  }
+  function casSetup() {
+    const root = document.documentElement;
+    // 버튼: 눌리는 동안 내려가 있고, 떼면 딸깍 올라온다
+    const keys = ["prev", "play", "ampStop", "next", "ampEject"].map($);
+    document.addEventListener("pointerdown", () => { if (isTape()) fxWake(); }, { capture: true, passive: true });
+    document.addEventListener("click", () => { if (isTape()) fxWake(); }, true);
+    keys.forEach((b) => {
+      let at = 0, live = false;
+      const down = () => { if (!isTape()) return; live = true; at = performance.now(); b.classList.add("dn"); fxWake(); sfx("down"); };
+      const up = () => { if (!live) return; live = false; setTimeout(() => { if (live) return; b.classList.remove("dn"); sfx("up"); }, Math.max(0, 130 - (performance.now() - at))); };
+      b.addEventListener("pointerdown", down);
+      ["pointerup", "pointercancel", "pointerleave"].forEach((n) => b.addEventListener(n, up));
+      b.addEventListener("click", (e) => { if (e.detail === 0) { down(); up(); } }); // 키보드로 눌렀을 때
+    });
+    // 오른쪽 다이얼: 0.25 씩 재생 속도 (이 스킨에서만, 녹화할 때는 늘 제 속도)
+    let speed = 1;
+    const apply = () => { const v = isTape() && !rec ? speed : 1; if (audio.defaultPlaybackRate !== v) audio.defaultPlaybackRate = v; if (audio.playbackRate !== v) audio.playbackRate = v; };
+    const turn = (d) => {
+      const v = Math.min(2, Math.max(0.5, speed + d));
+      if (v === speed) return;
+      speed = v; sfx("tick");
+      $("spdOut").textContent = (speed % 0.5 ? speed.toFixed(2) : speed.toFixed(1)) + "×";
+      $("casSpd").style.setProperty("--k", (speed - 0.5) * 8);
+      $("spdDown").disabled = speed <= 0.5; $("spdUp").disabled = speed >= 2;
+      apply();
+    };
+    $("casSpd").style.setProperty("--k", 4);
+    $("spdDown").addEventListener("click", () => turn(-0.25));
+    $("spdUp").addEventListener("click", () => turn(0.25));
+    ["play", "loadedmetadata"].forEach((n) => audio.addEventListener(n, apply));
+    let tickAt = -1; // 볼륨 손잡이도 돌릴 때 드르륵
+    $("ampVol").addEventListener("input", (e) => { const k = Math.round(e.target.value / 8); if (k !== tickAt) { tickAt = k; sfx("tick", 0.6); } });
+    // 본체를 누르면 가로 화면 ↔ 원래 화면
+    $("cas").addEventListener("click", () => casStage(!casStage()));
+    $("casFull").addEventListener("click", () => casStage(!casStage()));
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) casStage(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") casStage(false); });
+    addEventListener("resize", fitCasLine);
+    document.fonts?.ready.then(fitCasLine);
+
+    // 음악에 맞춘 움직임: 곡마다 미리 뽑아 둔 세기(lv/<id>.bin, 1초에 30칸 × 14)를 재생 위치에 맞춰 읽는다
+    const cv = $("casViz").firstElementChild, g = cv.getContext("2d"), CW = cv.width, CH = cv.height, cones = document.querySelectorAll(".cas-cone");
+    let mode = 0, lvOf = null, lv = null, now = new Float32Array(14), peak = new Float32Array(12), push = 0, last = 0, frame = 0, still = false;
+    try { mode = (+localStorage.getItem("casViz") || 0) % 4; } catch (_) {}
+    $("casViz").addEventListener("click", () => { mode = (mode + 1) % 4; sfx("tick"); try { localStorage.setItem("casViz", mode); } catch (_) {} still = false; wake(); });
+    const fetchLv = (t) => {
+      lvOf = t; lv = null;
+      if (t) fetch(`lv/${songId(t)}.bin?v=${t.v}`).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) lv = new Uint8Array(b); }).catch(() => {});
+    };
+    const at = (k, j) => { const i = Math.floor(k) * 14 + j; return lv && i >= 0 && i < lv.length ? lv[i] / 255 : 0; };
+    const guess = (T, j) => (j === 0 ? Math.max(0, 1 - ((T * 2) % 1) * 4) : 0.45 + 0.3 * Math.sin(T * (2 + j * 0.7) + j * 1.9)); // 자료가 없는 곡은 어림으로
+    function paint(T) {
+      g.clearRect(0, 0, CW, CH);
+      const top = 30, bot = CH - 5, mid = (top + bot) / 2, h = bot - top;
+      if (mode === 0) { // 1. 음역 막대
+        const w = CW / 12;
+        for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) {
+          const on = now[b + 2] * 9 > k + 0.4, tip = Math.round(peak[b] * 9) - 1 === k && k > 0;
+          g.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; g.globalAlpha = on ? 1 : tip ? 0.85 : 0.1;
+          g.fillRect(b * w + 4, bot - (k + 1) * (h / 9) + 2, w - 8, h / 9 - 3);
+        }
+        g.globalAlpha = 1;
+      } else if (mode === 1) { // 2. 물결
+        g.lineJoin = "round"; g.shadowColor = "#35d6ff";
+        for (const [a, lw, blur] of [[0.25, 9, 0], [1, 3, 12]]) {
+          g.globalAlpha = a; g.lineWidth = lw; g.shadowBlur = blur; g.strokeStyle = "#7fe9ff"; g.beginPath();
+          for (let x = 0; x <= CW; x += 4) {
+            const u = x / CW, edge = Math.sin(Math.PI * u); let y = 0;
+            for (let b = 0; b < 12; b += 1) y += now[b + 2] ** 1.5 * Math.sin(u * (5 + b * 6.3) + T * (5 + b * 2.1) + b * 2) / (1.6 + b * 0.45);
+            g.lineTo(x, mid + Math.max(-1, Math.min(1, y * (0.55 + now[1] * 0.45))) * edge * h * 0.47);
+          }
+          g.stroke();
+        }
+        g.globalAlpha = 1; g.shadowBlur = 0;
+      } else if (mode === 2) { // 3. 흘러가는 곡 파형: 가운데가 지금, 왼쪽은 지나간 소리, 오른쪽은 올 소리
+        const step = 7, half = Math.ceil(CW / 2 / step), t = T * 15, f = t - Math.floor(t);
+        for (let i = -half; i <= half + 1; i++) {
+          const k = (Math.floor(t) + i) * 2, v = lv ? Math.max(at(k, 1), at(k + 1, 1)) * 0.75 + at(k, 0) * 0.25 : guess((Math.floor(t) + i) / 15, 3), x = CW / 2 + (i - f) * step, y = Math.max(2, v * h * 0.5);
+          g.fillStyle = i <= 0 ? "#ff453a" : "#8b9099"; g.fillRect(x - 2, mid - y, 4, y * 2);
+        }
+        g.fillStyle = "#fff"; g.fillRect(CW / 2 - 1, top - 2, 2, h + 4);
+      } else { // 4. 바늘 미터 두 개
+        [Math.max(now[1], now[0] * 0.8), (now[7] + now[8] + now[9]) / 3].forEach((v, i) => {
+          const x0 = i * (CW / 2) + 4, w = CW / 2 - 8, cx = x0 + w / 2, cy = bot + 40, R = h + 26;
+          const bg = g.createLinearGradient(0, top - 4, 0, bot); bg.addColorStop(0, "#ffe9b0"); bg.addColorStop(1, "#f0b95a"); g.fillStyle = bg; g.beginPath(); g.roundRect(x0, top - 4, w, h + 8, 6); g.fill();
+          g.save(); g.clip(); g.lineWidth = 3;
+          const arc = (a, b, c) => { g.strokeStyle = c; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2 + a, -Math.PI / 2 + b); g.stroke(); };
+          arc(-0.95, 0.45, "#2a2016"); arc(0.45, 0.95, "#c8281e");
+          for (let k = 0; k <= 10; k++) { const a = -0.95 + k * 0.19 - Math.PI / 2; g.strokeStyle = k > 7 ? "#c8281e" : "#2a2016"; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - 9), cy + Math.sin(a) * (R - 9)); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+          const a = -Math.PI / 2 - 0.95 + Math.min(1, v) * 1.9; g.strokeStyle = "#15110c"; g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2)); g.stroke();
+          g.fillStyle = "#2a2016"; g.font = "700 15px Arial"; g.textAlign = "center"; g.fillText(i ? "HIGH" : "LOW", cx, bot - 6); g.restore();
+        });
+      }
+    }
+    function tick(ms) {
+      frame = 0;
+      if (!isTape() || document.hidden) return;
+      const on = !audio.paused && !audio.ended, dt = Math.min(0.1, (ms - last) / 1000 || 0.016), T = audio.currentTime || 0, k = T * 30; last = ms;
+      if (lvOf !== current()) fetchLv(current());
+      let move = 0;
+      for (let j = 0; j < 14; j++) {
+        const f = k - Math.floor(k), to = !on ? 0 : lv ? at(k, j) * (1 - f) + at(k + 1, j) * f : guess(T, j), d = to - now[j];
+        now[j] += d * Math.min(1, dt * (d > 0 ? 38 : j ? 11 : 16)); move += now[j];
+      }
+      for (let b = 0; b < 12; b++) peak[b] = Math.max(now[b + 2], peak[b] - dt * 0.5);
+      // 콘: 저음을 칠 때 밀려 나왔다 돌아온다. 크게 치면 크게, 조용하면 조금
+      push = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : now[0] * (0.35 + 0.65 * now[1]);
+      const z = (0.985 + push * 0.115).toFixed(4), l = (0.92 + push * 0.45).toFixed(3);
+      cones.forEach((c) => { c.style.transform = `scale(${z})`; c.style.filter = `brightness(${l})`; });
+      paint(T);
+      if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
+    }
+    const wake = () => { if (!frame && isTape()) { last = performance.now(); frame = requestAnimationFrame(tick); } };
+    ["play", "seeked"].forEach((n) => audio.addEventListener(n, () => { still = false; wake(); }));
+    document.addEventListener("visibilitychange", wake);
+    new MutationObserver(() => { if (!isTape()) casStage(false); still = false; apply(); wake(); fitCasLine(); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
+    wake();
+  }
+  const casStage = (on) => { // 플레이어만 크게 (가로 화면). 값 없이 부르면 지금 상태를 돌려준다
+    const root = document.documentElement, now = root.classList.contains("cas-stage");
+    if (on === undefined || on === now) return now;
+    root.classList.toggle("cas-stage", on);
+    $("casFull").setAttribute("aria-label", on ? "원래 화면으로" : "가로 화면으로 크게 보기");
+    if (on) {
+      const p = root.requestFullscreen?.({ navigationUI: "hide" }); // 안 되는 기기(아이폰)에서는 화면 안에서 눕혀 보여 준다
+      p?.then(() => (casStage() ? screen.orientation?.lock?.("landscape") : document.exitFullscreen())).catch(() => {});
+    } else {
+      try { screen.orientation?.unlock?.(); } catch (_) {}
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+    requestAnimationFrame(fitCasLine);
+    return on;
+  };
   function tapeCancel() { if (app.classList.contains("taping")) tapeSet(current()); }
   function tapeEject() {
     tapeSet(current()); audio.pause();
     const e = $("casSlot").firstChild;
-    $("casDoor").classList.add("open");
+    $("casDoor").classList.add("open"); sfx("open"); sfx("slide", 1, 0.2);
     e?.animate([{ transform: "none" }, { transform: "translateY(-46%)" }], { duration: 380, delay: 220, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" });
   }
   // 돌려주는 값이 true 면 연출이 끝난 뒤 스스로 재생한다
   function tapeIn(t, autoplay, now) {
-    const from = tapeFrom?.isConnected ? tapeFrom.getBoundingClientRect() : null;
+    let from = tapeFrom?.isConnected ? tapeFrom.getBoundingClientRect() : null;
     tapeFrom = null;
     const show = isTape() && autoplay && !isLocked(t) && !document.hidden && !rec && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!show) { tapeSet(t); return false; }
+    if (now || casStage()) { from = null; }
     if (now) { tapeHold = true; play(); tapeHold = false; tapeScene(t, from, false); return true; } // 소리는 바로, 장면은 뒤따라
     // 아이폰은 손가락으로 누른 바로 그때 play() 를 불러야 나중에 소리가 난다: 살짝 불러 두고 멈춘 뒤, 다 꽂히면 튼다
     const p = audio.play(); if (p) p.catch(() => {});
@@ -884,14 +1060,16 @@
     app.classList.add("taping");
     // 플레이어가 안 보이면 위로 올린다
     const card = document.querySelector(".card"), top = card.getBoundingClientRect().top;
-    const moveTo = Math.max(0, scrollY + top - 14), away = start && (top < -20 || top > innerHeight * 0.4);
+    const moveTo = Math.max(0, scrollY + top - 14), away = start && !casStage() && (top < -20 || top > innerHeight * 0.4);
     if (away) scrollTo({ top: moveTo, behavior: "smooth" });
-    door.classList.add("open");
+    const loud = start ? 1 : 0.35; // 음악이 이미 나오고 있으면 작게
+    door.classList.add("open"); sfx("open", loud);
+    if (old) sfx("slide", loud, 0.1);
     if (old) old.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-105%)", opacity: 1, offset: 0.7 }, { transform: "translateY(-125%)", opacity: 0 }], { duration: 380, delay: 90, easing: "ease-in", fill: "both" });
     const e = tapeEl(t.title, fileUrl(coverOf(t), t));
     e.dataset.v = t.v; e.querySelector("img").loading = "eager";
-    if (start) { // 고른 자리(없으면 화면 아래)에서 데크 위로 날아온다
-      const d = $("casDoor").parentElement.getBoundingClientRect(), k = d.width / 360, dy = away ? scrollY - moveTo : 0;
+    if (start && !casStage()) { // 고른 자리(없으면 화면 아래)에서 데크 위로 날아온다
+      const d = $("cas").getBoundingClientRect(), k = d.width / 360, dy = away ? scrollY - moveTo : 0;
       const w = 124 * k, x = d.left + 118 * k, y = d.top + 145.5 * k - 80 * k + dy;
       const f = tapeEl(t.title, fileUrl(coverOf(t), t));
       f.querySelector("img").loading = "eager";
@@ -907,10 +1085,11 @@
       slot.replaceChildren(e); f.remove();
     } else { await nap(640); if (tok !== tapeTok) return; slot.replaceChildren(e); }
     tapeNow = t;
+    sfx("slide", loud); sfx("insert", loud, 0.25);
     e.animate([{ transform: "translateY(-101%)" }, { transform: "translateY(3%)", offset: 0.8 }, { transform: "none" }], { duration: 330, easing: "ease-in" });
     await nap(380);
     if (tok !== tapeTok) return;
-    door.classList.remove("open");
+    door.classList.remove("open"); sfx("close", loud, 0.12);
     await nap(300);
     if (tok !== tapeTok) return;
     app.classList.remove("taping");
@@ -1080,6 +1259,7 @@
   const durText = (t) => (isLocked(t) ? '<span class="lock-ico" aria-label="잠긴 곡">🔒</span>' : t.duration ? fmt(t.duration) : "–:––");
   let lockThen = null;
   function askUnlock(t, then) {
+    casStage(false);
     lockThen = then;
     $("lockSong").textContent = t.title;
     $("lockErr").textContent = "";
@@ -1475,7 +1655,7 @@
 
   function loadLyrics(t) {
     const token = ++lyrToken;
-    lyr = []; lyrOn = -1; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine("");
+    lyr = []; lyrOn = -1; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine(""); casLine("");
     if (!t.lrc && !t.lrcText) return;
     const got = t.lrcText ? Promise.resolve(t.lrcText)
       : fetch(fileUrl(t.lrc, t)).then((r) => { if (!r.ok) throw 0; return r.text(); });
@@ -1512,6 +1692,21 @@
   }).catch(() => {});
 
   // 아이파앗 스킨: 앨범 그림과 진행바 사이에 지금 부르는 가사 한 줄만
+  function casLine(text) { // 라디오 빨간 띠: 가사가 없을 때는 곡 이름
+    const t = current(), box = $("casLine"), old = box.firstElementChild;
+    text = text || (t ? t.title + (t.producer ? " · " + t.producer : "") : "");
+    if (old.textContent === text) return;
+    const el = document.createElement("span");
+    el.textContent = text;
+    old.replaceWith(el);
+    fitCasLine();
+  }
+  function fitCasLine() { // 길면 글자를 줄여 한 줄에
+    const box = $("casLine"), el = box.firstElementChild;
+    el.style.fontSize = "";
+    if (!box.clientWidth || el.offsetWidth <= box.clientWidth) return;
+    el.style.fontSize = Math.max(0.6, box.clientWidth / el.offsetWidth * 0.99) + "em";
+  }
   function podLine(text) {
     const box = $("podLyric"), old = box.firstElementChild;
     if (old.textContent === text) return;
@@ -1535,6 +1730,7 @@
     if (i === lyrOn && !force) return;
     lyrOn = i;
     podLine(i < 0 ? "" : lyr[i].text || "♪");
+    casLine(i < 0 ? "" : lyr[i].text || "♪");
     [...lyricsBox.children].forEach((el, k) => {
       el.classList.toggle("on", k === i);
       el.classList.toggle("past", k < i);
@@ -1581,7 +1777,7 @@
     setCover(t);
     markActive();
     setSeek(0, 0);
-    if (locked) { ++lyrToken; lyr = []; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine(""); }
+    if (locked) { ++lyrToken; lyr = []; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine(""); casLine(""); }
     else loadLyrics(t);
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -2057,7 +2253,7 @@
     $("ampStop").addEventListener("click", () => { tapeCancel(); audio.pause(); audio.currentTime = 0; setSeek(0, audio.duration); });
     $("ampEject").addEventListener("click", () => {
       if (isTape()) tapeEject(); // 테이프가 올라오는 모습을 보여 준 뒤 목록으로
-      setTimeout(() => $("list").scrollIntoView({ behavior: "smooth", block: "start" }), isTape() ? 850 : 0);
+      if (!casStage()) setTimeout(() => $("list").scrollIntoView({ behavior: "smooth", block: "start" }), isTape() ? 850 : 0);
     });
     $("ampShuffle").addEventListener("click", () => $("shuffle").click());
     $("ampRepeat").addEventListener("click", () => $("repeat").click());
@@ -2085,10 +2281,11 @@
     let vol = 100;
     try { const v = parseFloat(localStorage.getItem("ampVol")); if (!isNaN(v)) vol = v; } catch (_) {}
     const volIn = $("ampVol");
-    const paintVol = (fromGesture) => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); volIn.parentElement.style.setProperty("--v", vol / 100); outState.vol = isAmp() || isTape() ? vol / 100 : 1; applyOutput(fromGesture === true); };
+    const paintVol = (fromGesture) => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); volIn.parentElement.style.setProperty("--k", Math.round(vol * 0.12)); outState.vol = isAmp() || isTape() ? vol / 100 : 1; applyOutput(fromGesture === true); };
     volIn.addEventListener("input", () => { vol = +volIn.value; paintVol(true); try { localStorage.setItem("ampVol", String(vol)); } catch (_) {} });
     new MutationObserver(() => paintVol(false)).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     paintVol(false);
+    casSetup();
     // 목록 아래: SEL(선택해서 듣기), MISC(정렬 차례로 바꾸기), 시간, LIST OPTS(맨 위로)
     $("ampSel").addEventListener("click", () => $("selBtn").click());
     $("ampMisc").addEventListener("click", () => {
