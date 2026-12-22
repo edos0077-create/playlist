@@ -13,7 +13,7 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://playlist-6r3.pages.dev/"  # index.html 의 SITE_URL 과 같아야 한다
-NAME = "내 인생, 내가 메인"
+NAME = "Bunny Player"
 
 
 def song_id(src: str) -> str:

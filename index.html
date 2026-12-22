@@ -18,9 +18,9 @@
 <!-- 휴대폰이 다크모드여도 브라우저가 스킨 색을 마음대로 어둡게 바꾸지 않게 한다.
      삼성 인터넷은 "only light" 를 무시하므로, 다크모드를 직접 지원하는 사이트라고 알린다. 실제 색은 모두 스킨이 정한다 -->
 <meta name="color-scheme" content="light dark">
-<title>내 인생, 내가 메인 · 플레이리스트</title>
+<title>Bunny Player · 플레이리스트</title>
 <meta name="theme-color" content="#1457D9">
-<meta property="og:title" content="내 인생, 내가 메인">
+<meta property="og:title" content="Bunny Player">
 <meta property="og:description" content="탭 한 번으로 바로 듣는 플레이리스트">
 <meta property="og:image" content="https://playlist-6r3.pages.dev/cover.jpg">
 <meta property="og:url" content="https://playlist-6r3.pages.dev/">
@@ -459,7 +459,7 @@
   <header>
     <div>
       <span class="label">MY PLAYLIST</span>
-      <h1 class="title">내 인생,<br><em>내가 메인</em></h1>
+      <h1 class="title">Bunny<br><em>Player</em></h1>
     </div>
     <div class="toggles">
       <button class="icon-btn skin-txt" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨 선택">SKIN</button>
@@ -1012,7 +1012,7 @@
     $("shareLink").focus();
     try {
       await loadStoryLib();
-      for (let i = 0; i < 15 && !t.duration && !isLocked(t); i++) await new Promise((r) => setTimeout(r, 100)); // 곡 길이를 아직 읽는 중이면 잠깐 기다린다
+      for (let i = 0; i < 35 && !t.duration && !isLocked(t); i++) await new Promise((r) => setTimeout(r, 100)); // 곡 길이를 아직 읽는 중이면 잠깐 기다린다
       const blob = await makeStory(skinId(), { title: t.title, producer: t.producer, dur: t.duration || 0, cover: fileUrl(coverOf(t), t) });
       if (story !== me) return; // 그새 닫았거나 다른 곡
       me.file = new File([blob], `story-${songId(t)}.jpg`, { type: "image/jpeg" });
@@ -1056,7 +1056,7 @@
   async function shareTrack(t) {
     const url = songUrl(t);
     if (navigator.share) {
-      try { await navigator.share({ title: t.title, text: t.producer ? `${t.title} · Producer. ${t.producer}` : `${t.title} · 내 인생, 내가 메인`, url }); return; }
+      try { await navigator.share({ title: t.title, text: t.producer ? `${t.title} · Producer. ${t.producer}` : `${t.title} · Bunny Player`, url }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     try { await navigator.clipboard.writeText(url); toast("이 곡만 듣는 링크를 복사했어요"); }
@@ -1218,7 +1218,7 @@
     updateSub();
     const now = $("now");
     now.classList.remove("swap"); void now.offsetWidth; now.classList.add("swap");
-    document.title = `${t.title} · 내 인생, 내가 메인`;
+    document.title = `${t.title} · Bunny Player`;
     setCover(t);
     markActive();
     setSeek(0, 0);
@@ -1226,7 +1226,7 @@
     else loadLyrics(t);
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.producer ? `Producer. ${t.producer}` : "내 인생, 내가 메인", album: "MY PLAYLIST",
+        title: t.title, artist: t.producer ? `Producer. ${t.producer}` : "Bunny Player", album: "MY PLAYLIST",
         artwork: [{ src: new URL(fileUrl(coverOf(t), t), location.href).href, sizes: "900x900" }],
       });
     }
@@ -1247,7 +1247,7 @@
   let started = false, coverWant = "";
   function setCover(t) {
     const img = $("cover"), src = started || single ? fileUrl(coverOf(t), t) : "cover.jpg";
-    img.alt = started || single ? `${t.title} 앨범 커버` : "내 인생, 내가 메인";
+    img.alt = started || single ? `${t.title} 앨범 커버` : "Bunny Player";
     coverWant = src;
     if (img.getAttribute("src") === src) { img.classList.remove("fading"); return; }
     img.classList.add("fading");

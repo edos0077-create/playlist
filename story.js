@@ -59,7 +59,7 @@
     box(c, x, y, w, h, r, back); box(c, x, y, w * P, h, r, on);
     if (d.dur) { at(c, clock(d.dur * P), x, y + h + 36, font, color); at(c, clock(d.dur), x + w, y + h + 36, font, color, "right"); }
   }
-  const foot = (c, color, sub, font = PRE) => { at(c, "내 인생, 내가 메인", W / 2, 1514, `700 36px ${font}`, color, "center"); at(c, SITE, W / 2, 1562, `500 28px ${font}`, sub, "center"); };
+  const foot = (c, color, sub, font = PRE) => { at(c, "Bunny Player", W / 2, 1514, `700 36px ${font}`, color, "center"); at(c, SITE, W / 2, 1562, `500 28px ${font}`, sub, "center"); };
 
   const DRAW = {
     basic(c, d) {
@@ -165,7 +165,7 @@
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   // { title, producer, dur, cover } + 스킨 → JPEG Blob
   window.makeStory = async (skin, d) => {
-    const sample = d.title + (d.producer || "") + "Producer. 내 인생, 내가 메인 소리파도 지금 듣는 곡 0123456789:";
+    const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:";
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
