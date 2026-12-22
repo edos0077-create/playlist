@@ -1,6 +1,6 @@
 /* ── 플레이어 스킨 ──
    기본(basic)은 index.html 의 스타일 그대로이고, 여기서는 <html data-skin="..."> 일 때만 덮어쓴다.
-   flat 계열(tube-*, chart-*)은 공통 규칙 + 색 변수만 바꾸고, amp-* 는 따로 꾸민다. */
+   flat 계열(tube-dark, chart-light)은 공통 규칙 + 색 변수만 바꾸고, amp-classic 은 따로 꾸민다. */
 
 /* ───────── 공통: 평평한(flat) 스킨 ───────── */
 html[data-skin^="tube"], html[data-skin^="chart"] {
@@ -69,34 +69,22 @@ html[data-skin^="tube"] .modal-card .ok, html[data-skin^="chart"] .modal-card .o
 html[data-skin^="tube"] .sel-bar, html[data-skin^="tube"] .toast, html[data-skin^="chart"] .sel-bar, html[data-skin^="chart"] .toast { background: var(--s-toast, #212121); color: #fff; }
 html[data-skin^="tube"] button:focus-visible, html[data-skin^="chart"] button:focus-visible { outline-color: var(--s-accent); }
 
-/* 레드 튜브 A: 어두운 화면 + 빨간 진행바 (동영상 앱 느낌) */
+/* 레드 튜브: 어두운 화면 + 빨간 진행바 (동영상 앱 느낌) */
 html[data-skin="tube-dark"] {
   --s-bg: #0f0f0f; --s-surface: #181818; --s-surface2: #272727; --s-text: #f1f1f1; --s-sub: #aaaaaa; --s-line: #303030;
   --s-accent: #ff0033; --s-on-accent: #fff; --s-track: rgba(255,255,255,.2); --s-play-bg: #f1f1f1; --s-play-ink: #0f0f0f;
   --s-active-bg: #272727; --s-like: #f1f1f1; --s-font: "Roboto"; --s-radius: 12px;
-}
-/* 레드 튜브 B: 밝은 화면 */
-html[data-skin="tube-light"] {
-  --s-bg: #ffffff; --s-surface: #ffffff; --s-surface2: #f2f2f2; --s-text: #0f0f0f; --s-sub: #606060; --s-line: #e5e5e5;
-  --s-accent: #ff0033; --s-on-accent: #fff; --s-track: rgba(0,0,0,.12); --s-play-bg: #0f0f0f; --s-play-ink: #fff;
-  --s-active-bg: #f2f2f2; --s-like: #0f0f0f; --s-font: "Roboto"; --s-radius: 12px;
 }
 html[data-skin^="tube"] .cover-wrap::after { /* 동영상 플레이어처럼 아래쪽 어둡게 */
   content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, rgba(0,0,0,.45)); pointer-events: none;
 }
 html[data-skin^="tube"] .sticker { z-index: 1; }
 
-/* 그린 차트 A: 밝은 화면 + 초록 (음원 차트 앱 느낌) */
+/* 그린 차트: 밝은 화면 + 초록 (음원 차트 앱 느낌) */
 html[data-skin="chart-light"] {
   --s-bg: #f4f5f7; --s-surface: #ffffff; --s-surface2: #eef0f3; --s-text: #1d1d1f; --s-sub: #8a8f98; --s-line: #e6e8eb;
   --s-accent: #00cd3c; --s-on-accent: #fff; --s-track: #e1e4e8; --s-play-bg: #00cd3c; --s-play-ink: #fff;
   --s-active-bg: #eafaf0; --s-like: #00cd3c; --s-lyric-on: #00b434; --s-chip-on: #00cd3c; --s-chip-on-ink: #fff; --s-radius: 14px;
-}
-/* 그린 차트 B: 어두운 화면 + 형광 초록 */
-html[data-skin="chart-dark"] {
-  --s-bg: #121417; --s-surface: #1b1e23; --s-surface2: #262a31; --s-text: #f2f4f7; --s-sub: #8d939e; --s-line: #2b3038;
-  --s-accent: #1aff5c; --s-on-accent: #0b1a0f; --s-track: #333944; --s-play-bg: #1aff5c; --s-play-ink: #0b1a0f;
-  --s-active-bg: rgba(26,255,92,.1); --s-like: #1aff5c; --s-lyric-on: #1aff5c; --s-chip-on: #1aff5c; --s-chip-on-ink: #0b1a0f; --s-radius: 14px;
 }
 /* 차트형 목록: 카드 대신 줄 구분선, 큰 순위 숫자 */
 html[data-skin^="chart"] ol { gap: 0; background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-radius); overflow: hidden; }
@@ -196,21 +184,13 @@ html[data-skin^="amp"] .modal-card { border-radius: 2px; background: var(--a-pan
 html[data-skin^="amp"] .sel-bar, html[data-skin^="amp"] .toast { border-radius: 2px; background: #000; color: var(--a-lcd); border: 1px solid var(--a-bevel-hi); }
 html[data-skin^="amp"] .chart-note, html[data-skin^="amp"] footer, html[data-skin^="amp"] .list-head span { color: var(--a-text); }
 
-/* 레트로 앰프 A: 짙은 회색 금속 + 초록 LCD (클래식) */
+/* 레트로 앰프: 짙은 회색 금속 + 초록 LCD (클래식) */
 html[data-skin="amp-classic"] {
   --a-desk: #2b2b3a; --a-panel-hi: #5b5b72; --a-panel: #3d3d50; --a-panel-lo: #24242f; --a-bevel-hi: #7a7a94; --a-bevel-lo: #15151c;
   --a-title: #c6a84a; --a-title-lo: #6b5a22; --a-title-ink: #1a1505; --a-text: #d6d6e2;
   --a-lcd: #00e83a; --a-lcd-glow: rgba(0,232,58,.6); --a-seek: #c6a84a; --a-sel: #0a2ad6;
   --a-btn-hi: #b8b8c8; --a-btn-lo: #6e6e82; --a-btn-ink: #111;
 }
-/* 레트로 앰프 B: 푸른 강철 + 주황 LCD */
-html[data-skin="amp-steel"] {
-  --a-desk: #10202e; --a-panel-hi: #5e7f99; --a-panel: #3a5870; --a-panel-lo: #1d3244; --a-bevel-hi: #8fb0c9; --a-bevel-lo: #0a141d;
-  --a-title: #9fc3dd; --a-title-lo: #4f7590; --a-title-ink: #07131c; --a-text: #e2eef7;
-  --a-lcd: #ffa21a; --a-lcd-glow: rgba(255,162,26,.55); --a-seek: #ffa21a; --a-sel: #7a3d00;
-  --a-btn-hi: #c9d9e6; --a-btn-lo: #7d97ab; --a-btn-ink: #0b1720;
-}
-
 /* ───────── 스킨 고르기 창 ───────── */
 .skin-sheet { position: fixed; inset: 0; z-index: 35; display: grid; align-items: end; justify-items: center; background: rgba(0,0,0,.5); }
 .skin-sheet[hidden] { display: none; }

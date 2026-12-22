@@ -11,7 +11,7 @@
   (() => {
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
-    if (s && s !== "basic") document.documentElement.dataset.skin = s;
+    if (["tube-dark", "chart-light", "amp-classic"].includes(s)) document.documentElement.dataset.skin = s;
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -232,6 +232,15 @@
   .albums { margin: 0 0 14px; }
   .albums[hidden] { display: none; }
   .albums h2 { font-size: 16px; margin: 0 4px 10px; }
+  .albums-head { display: flex; align-items: center; justify-content: space-between; }
+  .albums-head h2 { margin-bottom: 0; }
+  .alb-nav { display: none; gap: 6px; margin: 0 4px 8px 0; }
+  /* 마우스로 쓰는 화면(PC)에서만 좌우 버튼을 보여 준다. 휴대폰은 손가락으로 밀면 됨 */
+  @media (hover: hover) and (pointer: fine) { .alb-nav { display: flex; } .albums-head { margin-bottom: 8px; } }
+  .alb-nav.none { display: none !important; }
+  .icon-btn.sm { width: 34px; height: 34px; }
+  .icon-btn.sm svg { width: 16px; height: 16px; }
+  .icon-btn:disabled { opacity: .35; cursor: default; transform: none; }
   .album-row { display: flex; gap: 12px; overflow-x: auto; padding: 2px 4px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
   .album-row::-webkit-scrollbar { display: none; }
   .album {
@@ -383,7 +392,7 @@
       <h1 class="title">내 인생,<br><em>내가 메인</em></h1>
     </div>
     <div class="toggles">
-      <button class="icon-btn" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨" hidden>
+      <button class="icon-btn" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
       </button>
       <button class="icon-btn" id="installTop" aria-label="앱으로 설치" title="앱으로 설치" hidden>
@@ -400,7 +409,13 @@
   </header>
 
   <section class="albums" id="albums" aria-label="프로듀서별 앨범" hidden>
-    <h2>프로듀서 앨범</h2>
+    <div class="albums-head">
+      <h2>프로듀서 앨범</h2>
+      <div class="alb-nav">
+        <button class="icon-btn sm" id="albPrev" aria-label="앨범 왼쪽으로 넘기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button class="icon-btn sm" id="albNext" aria-label="앨범 오른쪽으로 넘기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
     <div class="album-row" id="albumRow"></div>
   </section>
 
@@ -708,7 +723,10 @@
   };
   // 카운터 서비스는 숫자를 올리기만 할 수 있어서, 취소는 곡마다 따로 둔 '취소 카운터'를 올리고
   // 화면에는 (좋아요 − 취소) 를 보여 준다.
-  const unlikeKey = (t) => "u-" + likeKey(t).slice(2);
+  // 좋아요는 2026-12-22 에 0부터 다시 셌다: 날짜가 붙은 새 카운터를 쓴다 (예전 카운터 기록은 그대로 남아 있음)
+  const LIKE_EPOCH = "1222";
+  const heartKey = (t) => "h" + LIKE_EPOCH + "-" + likeKey(t).slice(2);
+  const unlikeKey = (t) => "x" + LIKE_EPOCH + "-" + likeKey(t).slice(2);
   const netLikes = (t) => (t.hits == null ? null : Math.max(0, t.hits - (t.unhits || 0)));
   // ── 재생 횟수: 실제로 30초(짧은 곡은 절반) 이상 들으면 1회 ──
   const playKey = (t) => "p-" + likeKey(t).slice(2);
@@ -820,8 +838,9 @@
     catch (_) { window.prompt("이 링크를 복사해서 보내 주세요", url); }
   }
   let liked = new Set();
-  try { liked = new Set(JSON.parse(localStorage.getItem("liked") || "[]")); } catch (_) {}
-  const saveLiked = () => { try { localStorage.setItem("liked", JSON.stringify([...liked])); } catch (_) {} };
+  const LIKED_STORE = "liked-" + LIKE_EPOCH; // 리셋 전에 눌렀던 하트 표시는 비운다
+  try { localStorage.removeItem("liked"); liked = new Set(JSON.parse(localStorage.getItem(LIKED_STORE) || "[]")); } catch (_) {}
+  const saveLiked = () => { try { localStorage.setItem(LIKED_STORE, JSON.stringify([...liked])); } catch (_) {} };
 
   function paintLike(btn, t) {
     if (!btn || !t) return;
@@ -853,7 +872,7 @@
     saveLiked();
     t.likes = netLikes(t); paintLikes();
     const field = undo ? "unhits" : "hits";
-    fetch(`${LIKE_API}/hit/${LIKE_NS}/${undo ? unlikeKey(t) : key}`)
+    fetch(`${LIKE_API}/hit/${LIKE_NS}/${undo ? unlikeKey(t) : heartKey(t)}`)
       .then((r) => r.json())
       .then((d) => { if (typeof d.value === "number") { t[field] = d.value; t.likes = netLikes(t); paintLikes(); } })
       .catch(() => {});
@@ -925,7 +944,7 @@
       .then((r) => (r.status === 404 ? { value: 0 } : r.json()))
       .then((d) => (typeof d.value === "number" ? d.value : 0));
     tracks.forEach((t) => {
-      Promise.all([get(likeKey(t)), get(unlikeKey(t)).catch(() => 0), get(playKey(t)).catch(() => 0)])
+      Promise.all([get(heartKey(t)), get(unlikeKey(t)).catch(() => 0), get(playKey(t)).catch(() => 0)])
         .then(([hits, unhits, plays]) => {
           t.hits = hits; t.unhits = unhits; t.likes = netLikes(t); t.plays = plays;
           paintLikes(); paintPlays();
@@ -1197,15 +1216,38 @@
       list.innerHTML = '<li class="msg">잠시 후 새로고침해 주세요.</li>';
     });
 
+  // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──
+  (() => {
+    const row = $("albumRow"), prevB = $("albPrev"), nextB = $("albNext"), nav = prevB.parentElement;
+    const step = () => Math.max(144, Math.floor(row.clientWidth / 144) * 144); // 앨범 한 칸 132 + 간격 12
+    const update = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      nav.classList.toggle("none", max <= 2);
+      prevB.disabled = row.scrollLeft <= 8; // 앨범 줄 안쪽 여백(4px)만큼은 처음으로 본다
+      nextB.disabled = row.scrollLeft >= max - 8;
+    };
+    prevB.addEventListener("click", () => row.scrollBy({ left: -step(), behavior: "smooth" }));
+    nextB.addEventListener("click", () => row.scrollBy({ left: step(), behavior: "smooth" }));
+    row.addEventListener("scroll", update, { passive: true });
+    // 세로 휠만 있는 마우스로도 옆으로 넘어가게
+    row.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const max = row.scrollWidth - row.clientWidth;
+      if ((e.deltaY < 0 && row.scrollLeft <= 0) || (e.deltaY > 0 && row.scrollLeft >= max)) return; // 끝이면 페이지 스크롤
+      e.preventDefault();
+      row.scrollBy({ left: e.deltaY, behavior: "auto" });
+    }, { passive: false });
+    addEventListener("resize", update);
+    new MutationObserver(update).observe(row, { childList: true });
+    update();
+  })();
+
   // ── 플레이어 스킨 ──
   const SKINS = [
     { id: "basic", name: "베이직", sub: "기본 · 파랑과 노랑", sw: ["#1457D9", "#FFF3D8", "#FFD63E", "#F04B32"], theme: "#1457D9" },
-    { id: "tube-dark", name: "레드 튜브 A", sub: "동영상 앱 느낌 · 어둡게", sw: ["#0f0f0f", "#272727", "#f1f1f1", "#ff0033"], theme: "#0f0f0f" },
-    { id: "tube-light", name: "레드 튜브 B", sub: "동영상 앱 느낌 · 밝게", sw: ["#ffffff", "#f2f2f2", "#0f0f0f", "#ff0033"], theme: "#ffffff" },
-    { id: "chart-light", name: "그린 차트 A", sub: "음원 차트 앱 느낌 · 밝게", sw: ["#f4f5f7", "#ffffff", "#1d1d1f", "#00cd3c"], theme: "#f4f5f7" },
-    { id: "chart-dark", name: "그린 차트 B", sub: "음원 차트 앱 느낌 · 어둡게", sw: ["#121417", "#262a31", "#f2f4f7", "#1aff5c"], theme: "#121417" },
-    { id: "amp-classic", name: "레트로 앰프 A", sub: "옛날 PC 플레이어 · 회색 금속", sw: ["#3d3d50", "#000000", "#00e83a", "#c6a84a"], theme: "#2b2b3a" },
-    { id: "amp-steel", name: "레트로 앰프 B", sub: "옛날 PC 플레이어 · 푸른 강철", sw: ["#3a5870", "#000000", "#ffa21a", "#9fc3dd"], theme: "#10202e" },
+    { id: "tube-dark", name: "레드 튜브", sub: "동영상 앱 느낌", sw: ["#0f0f0f", "#272727", "#f1f1f1", "#ff0033"], theme: "#0f0f0f" },
+    { id: "chart-light", name: "그린 차트", sub: "음원 차트 앱 느낌", sw: ["#f4f5f7", "#ffffff", "#1d1d1f", "#00cd3c"], theme: "#f4f5f7" },
+    { id: "amp-classic", name: "레트로 앰프", sub: "옛날 PC 음악 플레이어", sw: ["#3d3d50", "#000000", "#00e83a", "#c6a84a"], theme: "#2b2b3a" },
   ];
   const skinNow = () => document.documentElement.dataset.skin || "basic";
   function applySkin(id, persist = true) {
@@ -1233,10 +1275,7 @@
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
     applySkin(skinNow(), false); // 주소의 ?skin= 미리보기는 저장하지 않음
-    // 시안 고르는 동안에는 ?skins=preview 로 연 기기에서만 스킨 버튼을 보여 준다
-    let preview = new URLSearchParams(location.search).get("skins") === "preview";
-    try { if (preview) localStorage.setItem("skinPreview", "1"); preview = preview || localStorage.getItem("skinPreview") === "1"; } catch (_) {}
-    $("skinBtn").hidden = !preview;
+    try { localStorage.removeItem("skinPreview"); } catch (_) {}
   })();
 
   // ── 앱 설치 (PWA) ──
