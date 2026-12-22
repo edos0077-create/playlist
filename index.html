@@ -646,7 +646,7 @@
       <p class="rec-time" id="recTime">0:00</p>
       <label class="rec-seek" id="recSeekBox">시작 위치 <span id="recFrom">0:00</span><input type="range" id="recSeek" min="0" max="100" step="1" value="0"></label>
       <p id="recTip" aria-live="polite"></p>
-      <div class="btns col" id="recBefore"><button type="button" class="ok" id="recStart" disabled>● 녹화하기</button></div>
+      <div class="btns col" id="recBefore"><button type="button" class="ok" id="recStart" disabled>● 녹화하기</button><button type="button" class="cancel" id="recPlay" aria-pressed="false" disabled>▶ 미리 듣기</button></div>
       <div class="btns col" id="recDuring" hidden><button type="button" class="ok" id="recStop">■ 멈추기</button></div>
       <div class="btns col" id="recAfter" hidden><button type="button" class="ok" id="recSave">저장하기</button><button type="button" class="cancel" id="recGo">인스타에 올리기</button></div>
       <div class="btns" id="recEnd"><button type="button" class="cancel" id="recAgain" hidden>다시 녹화</button><button type="button" class="cancel" id="recClose">닫기</button></div>
@@ -1113,8 +1113,13 @@
     if (clock - (me.last || 0) < 30) return; // 초당 약 30장
     me.last = clock;
     const live = me.state === "on" || me.state === "starting";
-    const s = live && current() === me.t && audio.src ? (me.state === "on" ? audio.currentTime : me.from) : +$("recSeek").value;
-    me.stage.draw({ t: s, lv: live ? recLevels() : Array(14).fill(0.04), line: lineAt(me.lines, s) });
+    const hear = me.state === "ready" && me.hear && current() === me.t; // 녹화 전에 미리 듣는 중
+    if (hear && !audio.paused) {
+      if (audio.currentTime >= (audio.duration || 1e9) - 0.4) recHear(false); // 다음 곡으로 넘어가지 않게
+      else if (!audio.seeking) { $("recSeek").value = Math.floor(audio.currentTime); recSeekPaint(); }
+    }
+    const s = hear && !audio.seeking ? audio.currentTime : live && current() === me.t && audio.src ? (me.state === "on" ? audio.currentTime : me.from) : +$("recSeek").value;
+    me.stage.draw({ t: s, lv: live || hear ? recLevels() : Array(14).fill(0.04), line: lineAt(me.lines, s) });
     if (me.state !== "on") return;
     const sec = (clock - me.began) / 1000;
     $("recTime").textContent = `${fmt(sec)} / ${fmt(Math.min(REC_MAX, me.t.duration - me.from))}`;
@@ -1130,7 +1135,8 @@
     $("recTip").textContent = REC_TIP;
     $("recTime").textContent = "0:00";
     $("recWait").textContent = "준비하는 중…";
-    $("recStart").disabled = true;
+    $("recStart").disabled = $("recPlay").disabled = true;
+    recHearPaint();
     const here = current() === t && audio.currentTime > 1 ? Math.floor(audio.currentTime) : 0;
     audio.pause();
     recState("ready");
@@ -1150,32 +1156,46 @@
       $("recPre").append(stage.canvas);
       $("recSeek").max = Math.max(0, Math.floor(t.duration) - 3);
       $("recSeek").value = here; recSeekPaint();
-      $("recStart").disabled = false;
+      $("recStart").disabled = $("recPlay").disabled = false;
       recFrame();
     } catch (_) { if (rec === me) $("recWait").textContent = "녹화를 준비하지 못했어요. 닫고 다시 열어 주세요."; }
   }
   const recSeekPaint = () => { const el = $("recSeek"); $("recFrom").textContent = fmt(+el.value); el.style.setProperty("--p", (+el.value / (+el.max || 1)) * 100 + "%"); };
+  function recCue(me, from) { // 이 곡을 from 초부터 틀고, 소리가 나기 시작하면 끝난다
+    if (current() !== me.t || !audio.src) {
+      const i = tracks.indexOf(me.t);
+      if (!order.includes(i)) order.push(i);
+      pos = order.indexOf(i);
+      load(false);
+    }
+    return new Promise((ok, no) => {
+      const end = (f) => () => { clearTimeout(tm); audio.removeEventListener("playing", good); audio.removeEventListener("error", bad); f(); };
+      const good = end(ok), bad = end(() => no(new Error("play"))), tm = setTimeout(bad, 15000);
+      const go = () => { audio.currentTime = from; audio.addEventListener("playing", good); audio.play().catch(bad); };
+      audio.addEventListener("error", bad);
+      audio.readyState >= 1 ? go() : audio.addEventListener("loadedmetadata", go, { once: true });
+    });
+  }
+  const recHearPaint = () => { const on = !!rec?.hear; $("recPlay").textContent = on ? "❚❚ 잠시 멈춤" : "▶ 미리 듣기"; $("recPlay").setAttribute("aria-pressed", String(on)); };
+  async function recHear(on) { // 녹화 전에 들어 보며 시작할 곳을 찾는다
+    const me = rec;
+    if (!me || me.state !== "ready" || !me.stage || !!me.hear === on) return;
+    me.hear = on;
+    recHearPaint();
+    if (!on) { audio.pause(); return; }
+    try { recAudio(); await recCue(me, +$("recSeek").value); }
+    catch (_) { if (rec === me && me.state === "ready" && me.hear) { me.hear = false; recHearPaint(); audio.pause(); toast("재생하지 못했어요. 한 번 더 눌러 주세요"); } }
+  }
   async function startRec() {
     const me = rec;
     if (!me || me.state !== "ready" || !me.stage) return;
     me.from = +$("recSeek").value;
+    if (me.hear) { me.hear = false; recHearPaint(); audio.pause(); }
     recState("starting");
     $("recTime").textContent = "곧 시작해요…";
     try {
       const tap = recAudio(); // 버튼을 누른 순간에 소리 길을 열어야 아이폰에서도 된다
-      if (current() !== me.t || !audio.src) {
-        const i = tracks.indexOf(me.t);
-        if (!order.includes(i)) order.push(i);
-        pos = order.indexOf(i);
-        load(false);
-      }
-      await new Promise((ok, no) => {
-        const end = (f) => () => { clearTimeout(tm); audio.removeEventListener("playing", good); audio.removeEventListener("error", bad); f(); };
-        const good = end(ok), bad = end(() => no(new Error("play"))), tm = setTimeout(bad, 15000);
-        const go = () => { audio.currentTime = me.from; audio.addEventListener("playing", good); audio.play().catch(bad); };
-        audio.addEventListener("error", bad);
-        audio.readyState >= 1 ? go() : audio.addEventListener("loadedmetadata", go, { once: true });
-      });
+      await recCue(me, me.from);
       if (rec !== me) return;
       const stream = me.stage.canvas.captureStream(30);
       tap.out.stream.getAudioTracks().forEach((a) => stream.addTrack(a));
@@ -1229,6 +1249,7 @@
   function dropRec() {
     if (!rec) return;
     const old = rec; rec = null;
+    if (old.hear) audio.pause();
     cancelAnimationFrame(old.raf);
     if (old.mr && old.mr.state !== "inactive") { old.mr.stop(); audio.pause(); }
     old.lock?.release().catch(() => {});
@@ -1549,7 +1570,10 @@
   $("recOpen").addEventListener("click", () => { if (story) openRec(story.t); });
   $("recStart").addEventListener("click", startRec);
   $("recStop").addEventListener("click", stopRec);
-  $("recSeek").addEventListener("input", recSeekPaint);
+  $("recSeek").addEventListener("input", () => { recSeekPaint(); if (rec?.hear && current() === rec.t) audio.currentTime = +$("recSeek").value; });
+  $("recPlay").addEventListener("click", () => recHear(!rec?.hear));
+  $("recPre").addEventListener("click", () => { if (rec?.state === "ready") recHear(!rec.hear); }); // 화면을 눌러도 재생·멈춤
+  audio.addEventListener("pause", () => { if (rec?.hear && !audio.seeking && rec.state === "ready") { rec.hear = false; recHearPaint(); } });
   $("recSave").addEventListener("click", () => { if (rec?.url) { download(rec.url, rec.file.name); toast("영상을 저장했어요"); } });
   $("recGo").addEventListener("click", goRec);
   $("recAgain").addEventListener("click", () => { const t = rec?.t, s = rec?.from; openRec(t).then(() => { if (rec?.t === t) { $("recSeek").value = s; recSeekPaint(); } }); });
