@@ -43,6 +43,8 @@
   .code { font: 700 20px/1.4 ui-monospace, monospace; background: #fff6d8; padding: 12px; border-radius: 10px; user-select: all; }
   #msg { position: sticky; top: 8px; z-index: 5; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; background: #e4f5ec; color: #0d5232; font-weight: 600; }
   #msg.err { background: #fde8e4; color: #8f1f10; }
+  .now { font-size: 20px; font-weight: 700; min-height: 1.5em; margin: 8px 0; }
+  summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; font-weight: 600; }
   progress { width: 100%; }
 </style>
 </head>
@@ -118,6 +120,8 @@
         can && !s.locked && btn("수정", act(() => editor(s)))))];
   }
   const stamp = (t) => { const c = Math.round(t * 100); return `[${String(Math.floor(c / 6000)).padStart(2, "0")}:${String(Math.floor(c / 100) % 60).padStart(2, "0")}.${String(c % 100).padStart(2, "0")}]`; };
+  const TIMED = (t) => /\[\d+:\d+(?:\.\d+)?\]/.test(t || "");
+  const plain = (t) => t.split("\n").map((l) => l.replace(TIME, "")).join("\n").trim();
   const TIME = /^\s*(?:\[\d+:\d+(?:\.\d+)?\]\s*)+/;
 
   async function editor(s) {
@@ -140,19 +144,32 @@
       let next = Math.min(from + line.length + 1, lyr.value.length);
       while (lyr.value[next] === "\n") next++;
       lyr.setSelectionRange(next, next); lyr.focus({ preventScroll: true });
-      const n = lyr.value.slice(0, next).split("\n").length; lyr.scrollTop = Math.max(0, (n - 4) * 25.6);
+      const n = lyr.value.slice(0, next).split("\n").length; lyr.scrollTop = Math.max(0, (n - 4) * 25.6); paint();
     };
+    const state = el("p", { className: "hint", "aria-live": "polite" }), now = el("p", { className: "now" }, "노래를 틀면 지금 가사가 여기에 나와요.");
+    const paint = () => { state.textContent = !lyr.value.trim() ? "" : TIMED(lyr.value) ? "시간이 들어 있는 가사예요." : "✓ 저장하면 시간을 자동으로 맞춰요."; };
+    const shift = (d) => { lyr.value = lyr.value.replace(/\[(\d+):(\d+(?:\.\d+)?)\]/g, (_, m, x) => stamp(Math.max(0, m * 60 + +x + d))); follow(); };
+    const follow = () => { // 지금 위치의 가사를 크게 보여 준다
+      let best = null;
+      for (const l of lyr.value.split("\n")) for (const m of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)) { const t = m[1] * 60 + +m[2]; if (t <= player.currentTime && (!best || t >= best.t)) best = { t, l }; }
+      now.textContent = best ? best.l.replace(TIME, "") || "♪" : TIMED(lyr.value) ? "♪" : "아직 시간이 없는 가사예요.";
+    };
+    lyr.addEventListener("input", paint); player.addEventListener("timeupdate", follow); paint();
     const back = () => { if (dirty() && !confirm("저장하지 않은 내용이 사라져요. 나갈까요?")) return; player.pause(); home(); };
     const dirty = () => audio.files[0] || jpg || lyr.value !== before || (isNew && title.value);
     const send = act(async () => {
-      const text = lyr.value.trim(), changed = text !== before.trim(), f = audio.files[0];
+      let text = lyr.value.trim(); const changed = text !== before.trim(), f = audio.files[0];
       if (isNew && !f) throw new Error("음악 파일을 골라 주세요.");
       if (isNew && !title.value.trim()) throw new Error("제목을 적어 주세요.");
       if (!isNew && !f && !jpg && !changed) throw new Error("바꾼 내용이 없어요.");
       const ext = f && f.name.split(".").pop().toLowerCase();
       if (f && !isNew && ext !== s.ext) throw new Error(`이 곡은 ${s.ext} 파일로만 바꿀 수 있어요.`);
       if (f && f.size > 18e6) throw new Error("음악 파일은 18MB 까지 올릴 수 있어요. mp3 로 바꿔서 올려 주세요.");
-      if (changed && text && !text.split("\n").some((l) => TIME.test(l))) throw new Error("가사에 시간이 하나도 없어요. 노래를 틀고 [지금 시간 찍기]로 줄마다 시간을 넣어 주세요.");
+      // 시간이 하나도 없으면 반영할 때 자동으로 맞춘다 (scripts/sync_lyrics.py)
+      if (changed && TIMED(text)) {
+        const bare = text.split("\n").filter((l) => l.trim() && !/^\s*\[/.test(l)).length;
+        if (bare) { if (!confirm(`시간이 없는 줄이 ${bare}개 있어요. 모든 줄의 시간을 자동으로 다시 맞출까요?`)) return; text = plain(text); }
+      }
       if (changed && !text && !isNew && !confirm("가사를 모두 지울까요?")) return;
       if (isOwner() && !isNew && f && !confirm(`"${s.title}" 음원을 새 파일로 바꿀까요?`)) return;
       const body = { type: isNew ? "new" : "edit", title: isNew ? title.value : s.title, producer: prod.value, note: note.value };
@@ -165,12 +182,15 @@
         player.pause(); done(r, body);
       } finally { bar.hidden = true; }
     });
+    const listen = (isNew || p.audio) && !(isNew || p.lyrics) && player; // 가사 칸이 없을 때도 음원은 들어 볼 수 있게
     const f = (id, text, input, ...hint) => [el("label", { htmlFor: id }, text), input, ...hint];
     show(el("div", { className: "card" }, el("h2", {}, isNew ? "곡 추가" : s.title),
       isNew && f("title", "제목", title), isNew && isOwner() && f("prod", "프로듀서", prod),
-      (isNew || p.audio) && f("audio", isNew ? "음악 파일" : "음원 교체", audio, el("p", { className: "hint" }, isNew ? "mp3 를 권해요. 18MB 까지." : `${s.ext} 파일, 18MB 까지. 좋아요와 재생 횟수는 그대로예요.`)),
+      (isNew || p.audio) && f("audio", isNew ? "음악 파일" : "음원 교체", audio, el("p", { className: "hint" }, isNew ? "mp3 를 권해요. 18MB 까지." : `${s.ext} 파일, 18MB 까지. 좋아요와 재생 횟수는 그대로예요.`), listen),
       (isNew || p.cover) && f("cover", "커버 이미지", cover, pic),
-      (isNew || p.lyrics) && f("lyr", "가사", el("p", { className: "hint" }, "가사를 한 줄씩 붙여 넣고, 첫 줄을 누른 다음 노래를 틀어 가사가 나올 때마다 [지금 시간 찍기]를 누르세요."), player, btn("⏱ 지금 시간 찍기", tap), el("div", { style: "height:8px" }), lyr),
+      (isNew || p.lyrics) && f("lyr", "가사", el("p", { className: "hint" }, "가사만 한 줄씩 붙여 넣으면 노래에 맞춰 시간이 자동으로 들어가요. 반복되는 후렴도 부르는 순서대로 모두 적어 주세요."), lyr, state,
+        el("details", {}, el("summary", {}, "들으면서 확인하고 고치기"), player, now, el("div", { className: "row" }, btn("0.5초 빠르게", () => shift(-0.5)), btn("0.5초 느리게", () => shift(0.5))),
+          el("p", { className: "hint" }, "한 줄만 어긋나면 그 줄을 누르고, 노래에서 그 가사가 나올 때 누르세요."), btn("⏱ 이 줄에 지금 시간 넣기", tap), el("div", { className: "row" }, btn("시간 지우고 자동으로 다시 맞추기", () => { lyr.value = plain(lyr.value); paint(); })))),
       !isOwner() && f("note", "운영자에게 남길 말 (선택)", note), bar,
       el("div", { className: "row" }, el("button", { type: "button", className: "main", onclick: send }, isOwner() ? "바로 반영하기" : "승인 신청하기"), btn("돌아가기", back),
         isOwner() && !isNew && btn("곡 삭제", act(async () => { if (prompt(`"${s.title}" 곡을 사이트에서 지웁니다. 지우려면 곡 제목을 똑같이 적어 주세요.`)?.trim().normalize("NFC") !== s.title.normalize("NFC")) return; const b = { type: "delete", title: s.title }; done(await api("subs", b), b); }), "bad"))));
@@ -180,7 +200,7 @@
     await load();
     if (r.id && !st.subs.some((x) => x.id === r.id)) st.subs.unshift({ id: r.id, by: st.me.name, at: Date.now(), status: "pending", ...body, audio: null, cover: null });
     if (!r.live) tab = "subs";
-    home(); say(r.live ? "반영했어요. 1~3분 뒤 사이트에 나와요." : "신청했어요. 운영자가 승인하면 사이트에 나와요.");
+    home(); say(r.live ? body.lyrics && !TIMED(body.lyrics) ? "반영했어요. 가사 시간을 맞추느라 3~6분 뒤 사이트에 나와요." : "반영했어요. 1~3분 뒤 사이트에 나와요." : "신청했어요. 운영자가 승인하면 사이트에 나와요.");
   }
   async function shrink(file) { // 커버를 1200px 이하 정사각 비율 그대로 jpg 로
     const img = new Image(), u = URL.createObjectURL(file);
@@ -213,7 +233,7 @@
         const kids = [];
         if (s.audio) kids.push(el("b", {}, "새 음원"), el("audio", { controls: true, src: await fetchFile(s.audio) }));
         if (s.cover) kids.push(el("b", {}, "새 커버"), el("img", { className: "cover", alt: "새 커버", src: await fetchFile(s.cover) }));
-        if (s.lyrics) kids.push(el("b", {}, "새 가사"), el("pre", {}, s.lyrics));
+        if (s.lyrics) kids.push(...[el("b", {}, "새 가사"), !TIMED(s.lyrics) && el("p", { className: "hint" }, "시간은 승인하면 자동으로 맞춰요."), el("pre", {}, s.lyrics)].filter(Boolean));
         if (s.lyrics != null && s.type === "edit") kids.push(el("details", {}, el("summary", {}, "지금 가사와 비교"), el("pre", {}, (await api("lyrics?title=" + encodeURIComponent(s.title))).text || "(없음)")));
         body.replaceChildren(...kids); b.remove();
       }));
@@ -222,7 +242,7 @@
         el("p", { className: "hint" }, [isOwner() && s.by, new Date(s.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }), what].filter(Boolean).join(" · ")),
         s.note && el("p", {}, "남긴 말: " + s.note), s.reason && el("p", {}, "반려 이유: " + s.reason), body,
         open && el("div", { className: "row" }, (s.audio || s.cover || s.lyrics != null) && look,
-          isOwner() && btn("승인", act(async () => { await api(`subs/${s.id}/approve`, {}); st.songs = (await api("state").catch(() => st)).songs; end("approved", "승인했어요. 1~3분 뒤 사이트에 나와요."); }), "main"),
+          isOwner() && btn("승인", act(async () => { await api(`subs/${s.id}/approve`, {}); st.songs = (await api("state").catch(() => st)).songs; end("approved", s.lyrics && !TIMED(s.lyrics) ? "승인했어요. 가사 시간을 맞추느라 3~6분 뒤 사이트에 나와요." : "승인했어요. 1~3분 뒤 사이트에 나와요."); }), "main"),
           isOwner() && btn("반려", act(async () => { const reason = prompt("반려 이유를 적어 주세요 (신청한 사람에게 보여요)"); if (reason === null) return; await api(`subs/${s.id}/reject`, { reason }); s.reason = reason; end("rejected", "반려했어요."); }), "bad"),
           !isOwner() && btn("신청 취소", act(async () => { if (!confirm("이 신청을 취소할까요?")) return; await api(`subs/${s.id}/cancel`, {}); st.subs = st.subs.filter((x) => x !== s); home(); say("취소했어요."); }), "bad")));
     });

@@ -27,6 +27,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # 시간이 없는 가사가 있으면 노래에 맞춰 시간을 넣는다. 실패해도 배포는 계속한다.
+      - id: lyrics
+        run: |
+          {
+            echo "todo<<EOF_LIST"
+            python scripts/sync_lyrics.py --list
+            echo "EOF_LIST"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.lyrics.outputs.todo != ''
+        continue-on-error: true
+        with:
+          path: ~/lyric-model
+          key: sense-voice-int8-2024-07-17
+      - name: Time plain lyrics (가사 시간 자동 맞추기)
+        if: steps.lyrics.outputs.todo != ''
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          M=~/lyric-model
+          if [ ! -f "$M/model.int8.onnx" ]; then
+            curl -fsSL --retry 3 -o /tmp/m.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+            echo "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e  /tmp/m.tar.bz2" | sha256sum -c -
+            mkdir -p "$M" && tar xjf /tmp/m.tar.bz2 -C "$M" --strip-components=1 --wildcards '*/model.int8.onnx' '*/tokens.txt'
+          fi
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          python -m pip install --quiet numpy==2.5.3 onnxruntime==1.29.0 kaldi-native-fbank==1.24.0
+          python scripts/sync_lyrics.py --model "$M"
+          git add music
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "가사 시간 자동 맞추기"
+          # 그새 다른 변경이 올라왔으면 밀어 넣지 않는다 (그 배포가 다시 맞춘다)
+          git push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::가사 시간을 저장소에 올리지 못했어요. 이번 배포에는 들어가요."
       - name: Build playlist.json from music/
         run: python scripts/build_playlist.py
       - name: Build share pages (카톡 미리보기용 곡별 페이지·이미지)
