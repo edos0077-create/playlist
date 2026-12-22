@@ -510,12 +510,15 @@
       <div class="pod-vtrack"><i id="podVolFill"></i></div>
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </div>
+    <div class="cas-ant cas-only" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="cas cas-only" id="cas">
       <i class="cas-cone l"></i><i class="cas-cone r"></i>
       <div class="cas-line" id="casLine" aria-hidden="true"><span></span></div>
       <div class="cas-door" id="casDoor"><div class="cas-slot" id="casSlot"></div><span class="cas-glass"></span></div>
     </div>
     <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="564" height="130"></canvas></button>
+    <button class="cas-fm cas-only" id="fmBtn" aria-pressed="false" aria-label="라디오 켜기" title="실시간 FM 라디오">FM</button>
+    <input class="fm-dial cas-only" type="range" id="fmDial" min="0" max="1000" step="1" value="0" aria-label="라디오 주파수">
     <button class="cas-full cas-only" id="casFull" aria-label="가로 화면으로 크게 보기" title="가로 화면으로 크게 보기"></button>
     <div class="cas-spd cas-only" id="casSpd" role="group" aria-label="재생 속도">
       <span class="cas-lab"><b>−</b><output id="spdOut">1.0×</output><b>+</b></span><i class="cas-knob"></i>
@@ -538,6 +541,7 @@
         </div>
       </div>
     </div>
+    <div class="fm-list cas-only" id="fmList" role="group" aria-label="라디오 방송"></div>
     <div class="amp-side amp-only">
       <label class="amp-vol"><span>VOL</span><input type="range" id="ampVol" min="0" max="100" step="1" value="100" aria-label="볼륨"></label>
       <button class="amp-led amp-tg" id="ampEq" aria-pressed="true" aria-label="이퀄라이저 창 보이기"><i></i>EQ</button>
@@ -897,6 +901,7 @@
     if (kind === "open") { hiss(0, 2400, 1.5, 0.9, 0.02); thud(0, 170, 0.6, 0.07); hiss(0.03, 900, 2, 0.18, 0.16, 0.02, 1900); hiss(0.21, 1700, 2, 0.4, 0.03); thud(0.21, 130, 0.3, 0.06); }
     if (kind === "slide") { hiss(0, 1100, 1.2, 0.3, 0.2, 0.04, 2300); hiss(0.05, 3800, 2, 0.1, 0.16, 0.03); }
     if (kind === "insert") { hiss(0, 1900, 2, 0.9, 0.022); hiss(0.024, 2900, 3, 0.5, 0.016); hiss(0.055, 2300, 3, 0.32, 0.014); thud(0, 240, 0.55, 0.05); }
+    if (kind === "ant" || kind === "antin") { hiss(0, 1500, 1.5, 0.12, 0.55, 0.05, kind === "ant" ? 3200 : 700); for (let i = 0; i < 5; i++) { const f = 1500 + (kind === "ant" ? i : 4 - i) * 420; hiss(0.1 + i * 0.12, f, 6, 0.7, 0.03); thud(0.1 + i * 0.12, f * 0.5, 0.1, 0.03); } }
     if (kind === "close") { hiss(0, 1500, 1.1, 1, 0.03); hiss(0.018, 3300, 2, 0.5, 0.014); thud(0, 120, 0.95, 0.1); }
   }
   function casSetup() {
@@ -976,7 +981,7 @@
       } else if (mode === 2) { // 3. 흘러가는 곡 파형: 가운데가 지금, 왼쪽은 지나간 소리, 오른쪽은 올 소리
         const step = 7, half = Math.ceil(CW / 2 / step), t = T * 15, f = t - Math.floor(t);
         for (let i = -half; i <= half + 1; i++) {
-          const k = (Math.floor(t) + i) * 2, v = lv ? Math.max(at(k, 1), at(k + 1, 1)) * 0.75 + at(k, 0) * 0.25 : guess((Math.floor(t) + i) / 15, 3), x = CW / 2 + (i - f) * step, y = Math.max(2, v * h * 0.5);
+          const k = (Math.floor(t) + i) * 2, v = radio.on ? (i <= 0 ? past[-i] || 0 : 0) : lv ? Math.max(at(k, 1), at(k + 1, 1)) * 0.75 + at(k, 0) * 0.25 : guess((Math.floor(t) + i) / 15, 3), x = CW / 2 + (i - f) * step, y = Math.max(2, v * h * 0.5);
           g.fillStyle = i <= 0 ? "#ff453a" : "#8b9099"; g.fillRect(x - 2, mid - y, 4, y * 2);
         }
         g.fillStyle = "#fff"; g.fillRect(CW / 2 - 1, top - 2, 2, h + 4);
@@ -996,11 +1001,12 @@
     function tick(ms) {
       frame = 0;
       if (!isTape() || document.hidden) return;
-      const on = !audio.paused && !audio.ended, dt = Math.min(0.1, (ms - last) / 1000 || 0.016), T = audio.currentTime || 0, k = T * 30; last = ms;
-      if (lvOf !== current()) fetchLv(current());
+      const air = radio.on, on = air ? radio.live : !audio.paused && !audio.ended, dt = Math.min(0.1, (ms - last) / 1000 || 0.016), T = air ? ms / 1000 : audio.currentTime || 0, k = T * 30; last = ms;
+      if (!air && lvOf !== current()) fetchLv(current());
+      const ear = air && on ? hear(dt) : null;
       let move = 0;
       for (let j = 0; j < 14; j++) {
-        const f = k - Math.floor(k), to = !on ? 0 : lv ? at(k, j) * (1 - f) + at(k + 1, j) * f : guess(T, j), d = to - now[j];
+        const f = k - Math.floor(k), to = !on ? 0 : air ? (ear ? ear[j] : guess(T, j)) : lv ? at(k, j) * (1 - f) + at(k + 1, j) * f : guess(T, j), d = to - now[j];
         now[j] += d * Math.min(1, dt * (d > 0 ? 38 : j ? 11 : 16)); move += now[j];
       }
       for (let b = 0; b < 12; b++) peak[b] = Math.max(now[b + 2], peak[b] - dt * 0.5);
@@ -1011,10 +1017,145 @@
       paint(T);
       if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
     }
+    // ── 실시간 라디오 ──
+    // url: 누구나 열 수 있는 방송국 주소. site: 자기 플레이어에서만 듣게 한 방송(지상파)은 공식 페이지를 연다. 주파수는 서울 기준
+    const KBS = "https://onair.kbs.co.kr/index.html?sname=onair&stype=live&ch_code=", MBC = "https://mini.imbc.com/", SBS = "https://www.sbs.co.kr/live/";
+    const STATIONS = [
+      { f: 89.1, name: "KBS 쿨FM", site: KBS + 25 }, { f: 90.7, name: "경인방송 iFM", q: "경인방송", url: "https://stream.ifm.kr/live/aod1/playlist.m3u8" },
+      { f: 91.9, name: "MBC FM4U", site: MBC }, { f: 93.1, name: "KBS 클래식FM", site: KBS + 24 },
+      { f: 93.9, name: "CBS 음악FM", q: "CBS 음악", url: "https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8" }, { f: 94.5, name: "YTN 라디오", q: "YTN", url: "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8" },
+      { f: 95.1, name: "TBS FM", q: "TBS FM", url: "https://cdnfm.tbs.seoul.kr/tbs/_definst_/tbs_fm_web_360.smil/playlist.m3u8" }, { f: 95.9, name: "MBC 표준FM", site: MBC },
+      { f: 97.3, name: "KBS 1라디오", site: KBS + 21 }, { f: 98.1, name: "CBS 표준FM", q: "CBS 표준", url: "https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8" },
+      { f: 99.1, name: "국악방송", q: "Gugak", url: "https://mgugaklive.nowcdn.co.kr/gugakradio/gugakradio.stream/playlist.m3u8" }, { f: 101.3, name: "TBS eFM", q: "TBS eFM", url: "https://cdnefm.tbs.seoul.kr/tbs/_definst_/tbs_efm_web_360.smil/playlist.m3u8" },
+      { f: 103.5, name: "SBS 러브FM", site: SBS + "S08" }, { f: 104.5, name: "EBS FM", q: "EBS FM", url: "https://ebsonair.ebs.co.kr/fmradiofamilypc/familypc1m/playlist.m3u8" },
+      { f: 104.9, name: "KBS 3라디오", site: KBS + 23 }, { f: 106.1, name: "KBS 해피FM", site: KBS + 22 }, { f: 107.7, name: "SBS 파워FM", site: SBS + "S07" },
+    ];
+    const MARK = [88, 91, 95, 98, 102, 105, 108]; // 눈금 글자 7개는 같은 간격으로 찍혀 있다 (숫자 간격은 제각각)
+    const toDial = (f) => { let i = 0; while (i < 5 && f > MARK[i + 1]) i++; return ((34.5 + 26 * (i + (f - MARK[i]) / (MARK[i + 1] - MARK[i]))) / 223) * 1000; };
+    const toFreq = (v) => { const x = ((v / 1000) * 223 - 34.5) / 26, i = Math.min(5, Math.max(0, Math.floor(x))); return Math.min(108, Math.max(87.5, MARK[i] + (x - i) * (MARK[i + 1] - MARK[i]))); };
+    const el = new Audio(), dial = $("fmDial"), fmList = $("fmList"), past = [];
+    el.crossOrigin = "anonymous"; el.preload = "none";
+    let hls = null, tune = 0, hiss = null, ana = null, fd = null, td = null, tops = new Float32Array(14).fill(-90), bassTop = 0, base = 0, loudTop = 0, pastT = 0, quiet = 0;
+    const ear = new Float32Array(14);
+    function hear(dt) { // 지금 나오는 소리의 세기 (곡마다 뽑아 둔 자료와 같은 14칸)
+      if (!ana) return null;
+      ana.getFloatFrequencyData(fd); ana.getFloatTimeDomainData(td);
+      const hz = ana.context.sampleRate / ana.fftSize; let bass = 0, sum = 0;
+      for (let i = Math.max(1, Math.round(35 / hz)); i <= 140 / hz; i++) bass += 10 ** (fd[i] / 10);
+      for (const v of td) sum += v * v;
+      bass = Math.sqrt(bass); const loud = Math.sqrt(sum / td.length);
+      bassTop = Math.max(bass, bassTop * (1 - dt * 0.12), 1e-4); loudTop = Math.max(loud, loudTop * (1 - dt * 0.08), 1e-3);
+      const mute = loud < 1e-4 ? quiet + dt : 0; // 새벽처럼 방송이 쉬는 시간에는 연결돼도 소리가 없다
+      if (mute > 5 && quiet <= 5) face("소리 없음 · 쉬는 시간일 수 있어요"); else if (!mute && quiet > 5) face("실시간");
+      quiet = mute;
+      const n = bass / bassTop; base += (n - base) * Math.min(1, dt * 4);
+      ear[0] = Math.min(1, 0.4 * n ** 1.3 + 1.1 * Math.max(0, n - base)); ear[1] = loud / loudTop;
+      for (let b = 0; b < 12; b++) {
+        const lo = 40 * 250 ** (b / 12), hi = 40 * 250 ** ((b + 1) / 12), i0 = Math.max(1, Math.floor(lo / hz)), i1 = Math.max(i0 + 1, Math.ceil(hi / hz)); let p = 0;
+        for (let i = i0; i < i1; i++) p += 10 ** (fd[i] / 10);
+        const db = 10 * Math.log10(p / (i1 - i0) + 1e-12); tops[b] = Math.max(db, tops[b] - dt * 1.5, -75);
+        ear[b + 2] = Math.min(1, Math.max(0, (db - tops[b] + 25) / 27)) ** 1.3;
+      }
+      if ((pastT += dt) > 1 / 15) { pastT = 0; past.unshift(ear[1] * 0.75 + ear[0] * 0.25); past.length = Math.min(past.length, 60); }
+      return ear;
+    }
+    const noise = (on, vol = 0.06) => { // 주파수를 맞추는 동안의 치직 소리
+      if (hiss && (!on || hiss.g.gain.value === 0)) { const h = hiss; hiss = null; h.g.gain.setTargetAtTime(0, fxCtx.currentTime, 0.06); h.n.stop(fxCtx.currentTime + 0.5); }
+      if (!on || !fxCtx) return;
+      if (!hiss) {
+        const n = fxCtx.createBufferSource(), b = fxCtx.createBiquadFilter(), g = fxCtx.createGain();
+        n.buffer = fxNoise; n.loop = true; b.type = "bandpass"; b.frequency.value = 2600; b.Q.value = 0.5; g.gain.value = 0.0001; n.connect(b).connect(g).connect(fxCtx.destination); n.start(); hiss = { n, g };
+      }
+      hiss.g.gain.setTargetAtTime(vol * outState.vol, fxCtx.currentTime, 0.05);
+    };
+    const hlsLib = () => (window.Hls ? Promise.resolve() : new Promise((ok, no) => { const c = document.createElement("script"); c.src = "vendor/hls.light.min.js?v=1.7.5"; c.onload = ok; c.onerror = no; document.head.append(c); }));
+    const cut = () => { hls?.destroy(); hls = null; el.pause(); el.removeAttribute("src"); el.load(); };
+    async function connect(url, tok) { // 소리가 나기 시작하면 끝난다
+      await hlsLib().catch(() => {});
+      if (tok !== tune) return;
+      cut();
+      await new Promise((ok, no) => {
+        const end = (f) => (e) => { clearTimeout(tm); el.removeEventListener("playing", good); el.removeEventListener("error", bad); f(e); };
+        const good = end(ok), bad = end(no), tm = setTimeout(bad, 14000);
+        el.addEventListener("playing", good); el.addEventListener("error", bad);
+        if (window.Hls?.isSupported()) {
+          hls = new Hls({ lowLatencyMode: false, backBufferLength: 10, maxBufferLength: 20 });
+          hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { bad(d); if (radio.live && tok === tune) radio.start(); } }); // 듣다가 끊기면 다시 잇는다
+          hls.loadSource(url); hls.attachMedia(el);
+        } else el.src = url;
+        el.play().catch((e) => { if (e.name === "NotAllowedError") bad(e); });
+      });
+    }
+    const other = async (s) => { // 방송국이 주소를 바꿨으면 공개 라디오 목록(radio-browser.info)에서 새 주소를 찾는다
+      const l = await fetch("https://de1.api.radio-browser.info/json/stations/search?countrycode=KR&hidebroken=true&order=votes&reverse=true&limit=10&name=" + encodeURIComponent(s.q)).then((r) => r.json());
+      return l.map((x) => x.url_resolved || x.url).filter((u) => /^https:/.test(u) && /\.m3u8/.test(u) && !/token|policy|_lsu/i.test(u) && u !== s.url)[0];
+    };
+    function face(note) { // 화면 글자
+      const s = radio.s, t = current();
+      document.title = radio.on ? `${s.name} ${s.f} · Bunny Player` : t ? `${t.title} · Bunny Player` : "Bunny Player";
+      if (!radio.on) { if (t) { $("nowTitle").textContent = t.title; $("nowProd").textContent = t.producer ? `Producer. ${t.producer}` : ""; updateSub(); songMeta(t); } radioText = ""; casLine(lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text || "♪" : ""); return; }
+      radioText = `FM ${s.f.toFixed(1)}  ${s.name}${note ? " · " + note : ""}`; casLine("");
+      $("nowTitle").textContent = s.name; $("nowProd").textContent = `FM ${s.f.toFixed(1)} MHz`; $("nowSub").textContent = note || "실시간 방송";
+      dial.setAttribute("aria-valuetext", `${s.f} ${s.name}`);
+      fmList.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === String(s.f))));
+      if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${s.name} ${s.f}`, artist: "실시간 라디오", album: "Bunny Player" }); navigator.mediaSession.setPositionState(); } catch (_) {} }
+    }
+    const air = (v) => { radio.live = v; setPlayingUI(v); still = false; wake(); };
+    radio = {
+      on: false, live: false, s: null,
+      power(on) {
+        if (on === radio.on) return;
+        if (on) {
+          fxWake(); tapeCancel(); audio.pause();
+          radio.on = true; sfx("ant");
+          let f = 93.9; try { f = +localStorage.getItem("fm") || f; } catch (_) {}
+          radio.s = STATIONS.find((s) => s.f === f && s.url) || STATIONS.find((s) => s.f === 93.9);
+          radio.start();
+        } else { radio.stop(true); radio.on = false; sfx("antin"); }
+        root.classList.toggle("cas-radio", on);
+        $("fmBtn").setAttribute("aria-pressed", String(on)); $("fmBtn").setAttribute("aria-label", on ? "라디오 끄기" : "라디오 켜기");
+        if (!on) { face(); setPlayingUI(!audio.paused); }
+        requestAnimationFrame(fitCasLine);
+      },
+      async start(s = radio.s) {
+        const tok = ++tune; radio.s = s; dial.value = toDial(s.f); air(false); cut();
+        if (s.site) { noise(false); face("눌러서 공식 플레이어로 ↗"); return; }
+        noise(true); face("맞추는 중…");
+        try {
+          el.volume = outState.vol; el.muted = false;
+          if (!ana && canElVolume && fxCtx) { // 스피커·파형이 방송 소리에 맞춰 움직이게 (아이폰은 화면을 끄면 소리가 끊길 수 있어 어림으로 움직인다)
+            ana = fxCtx.createAnalyser(); ana.fftSize = 2048; ana.smoothingTimeConstant = 0.2; fd = new Float32Array(1024); td = new Float32Array(1024);
+            fxCtx.createMediaElementSource(el).connect(ana).connect(fxCtx.destination);
+          }
+          await connect(s.url, tok).catch(async (e) => { if (tok !== tune || e?.name === "NotAllowedError") throw e; const u = (await other(s).catch(() => "")) || s.url; if (tok !== tune) throw e; await connect(u, tok); });
+          if (tok !== tune) return;
+          noise(false); quiet = 0; air(true); face("실시간");
+          try { localStorage.setItem("fm", s.f); } catch (_) {}
+        } catch (e) { if (tok === tune) { cut(); noise(false); face(e?.name === "NotAllowedError" ? "▶ 를 눌러 주세요" : "지금은 수신이 안 돼요"); } }
+      },
+      stop(quiet) { tune++; cut(); noise(false); air(false); if (!quiet) face("멈춤"); },
+      toggle() { radio.live ? radio.stop() : radio.s.site ? radio.open() : radio.start(); },
+      step(d) { const l = STATIONS.filter((s) => s.url), i = l.findIndex((s) => s.f >= radio.s.f), here = l[i]?.f === radio.s.f; radio.start(l[(((i < 0 ? l.length : i) + (d > 0 ? (here ? 1 : 0) : -1)) % l.length + l.length) % l.length]); },
+      open() { if (radio.s?.site) window.open(radio.s.site, "_blank", "noopener"); },
+    };
+    STATIONS.forEach((s) => {
+      const b = document.createElement("button"), f = document.createElement("b"); b.dataset.f = s.f; f.textContent = s.f.toFixed(1); b.append(f, " " + s.name + (s.site ? " ↗" : ""));
+      if (s.site) b.title = "방송국 공식 플레이어로 열기";
+      b.addEventListener("click", () => { radio.start(s); if (s.site) radio.open(); });
+      fmList.append(b);
+    });
+    ["pause", "ended", "waiting"].forEach((n) => el.addEventListener(n, () => { if (radio.live && el.paused) radio.stop(); }));
+    $("fmBtn").addEventListener("click", () => { sfx("tick"); radio.power(!radio.on); });
+    $("casLine").addEventListener("click", (e) => { if (radio.on && radio.s.site) { e.stopPropagation(); radio.open(); } });
+    dial.addEventListener("input", () => { tune++; cut(); if (radio.live) air(false); noise(true, 0.16); radioText = `FM ${toFreq(+dial.value).toFixed(1)}`; casLine(""); });
+    dial.addEventListener("change", () => { const f = toFreq(+dial.value); radio.start(STATIONS.reduce((a, b) => (Math.abs(b.f - f) < Math.abs(a.f - f) ? b : a))); });
+    audio.addEventListener("play", () => radio.power(false)); // 곡을 고르면 라디오는 꺼진다
+    $("ampVol").addEventListener("input", () => { el.volume = outState.vol; });
+
     const wake = () => { if (!frame && isTape()) { last = performance.now(); frame = requestAnimationFrame(tick); } };
     ["play", "seeked"].forEach((n) => audio.addEventListener(n, () => { still = false; wake(); }));
     document.addEventListener("visibilitychange", wake);
-    new MutationObserver(() => { if (!isTape()) casStage(false); still = false; apply(); wake(); fitCasLine(); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
+    new MutationObserver(() => { if (!isTape()) { casStage(false); radio.power(false); } still = false; apply(); wake(); fitCasLine(); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     wake();
   }
   const casStage = (on) => { // 플레이어만 크게 (가로 화면). 값 없이 부르면 지금 상태를 돌려준다
@@ -1692,9 +1833,10 @@
   }).catch(() => {});
 
   // 아이파앗 스킨: 앨범 그림과 진행바 사이에 지금 부르는 가사 한 줄만
+  let radio = null, radioText = ""; // 실시간 라디오 (casSetup 에서 만든다). 켜져 있으면 빨간 띠에는 방송 이름이 나온다
   function casLine(text) { // 라디오 빨간 띠: 가사가 없을 때는 곡 이름
     const t = current(), box = $("casLine"), old = box.firstElementChild;
-    text = text || (t ? t.title + (t.producer ? " · " + t.producer : "") : "");
+    text = (radio?.on && radioText) || text || (t ? t.title + (t.producer ? " · " + t.producer : "") : "");
     if (old.textContent === text) return;
     const el = document.createElement("span");
     el.textContent = text;
@@ -1758,6 +1900,14 @@
   // 앱을 켜 둔 채로 다시 돌아오면 다른 사람이 누른 좋아요·재생 횟수도 새로 받아 온다
   document.addEventListener("visibilitychange", () => { if (!document.hidden && tracks.length && Date.now() - likesAt > 30000) loadLikes(); });
 
+  function songMeta(t) {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: t.title, artist: t.producer ? `Producer. ${t.producer}` : "Bunny Player", album: "MY PLAYLIST",
+        artwork: [{ src: new URL(fileUrl(coverOf(t), t), location.href).href, sizes: "900x900" }],
+      });
+    }
+  }
   // atOnce: 곡이 끝나 넘어갈 때처럼 연출을 기다리지 않고 바로 틀어야 할 때
   function load(autoplay, atOnce = false) {
     const t = current();
@@ -1779,12 +1929,7 @@
     setSeek(0, 0);
     if (locked) { ++lyrToken; lyr = []; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine(""); casLine(""); }
     else loadLyrics(t);
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.producer ? `Producer. ${t.producer}` : "Bunny Player", album: "MY PLAYLIST",
-        artwork: [{ src: new URL(fileUrl(coverOf(t), t), location.href).href, sizes: "900x900" }],
-      });
-    }
+    songMeta(t);
     if (!tapeIn(t, autoplay, atOnce) && autoplay) play();
   }
 
@@ -1820,6 +1965,7 @@
     $("play").classList.remove("pop"); void $("play").offsetWidth; $("play").classList.add("pop");
   }
   function toggle() {
+    if (radio?.on) { radio.toggle(); return; }
     // 레트로 앰프에선 ▶ 는 늘 재생 (재생 중에 누르면 처음부터), 일시정지는 따로 있는 버튼으로
     if (document.documentElement.dataset.skin === "amp-classic" && !audio.paused) { audio.currentTime = 0; return; }
     audio.paused ? play() : audio.pause();
@@ -1827,6 +1973,7 @@
 
   // skipLocked: 화면을 보고 있지 않을 때(곡이 끝나 넘어갈 때, 잠금화면 버튼)는 잠긴 곡을 건너뛴다
   function next(fromEnd, skipLocked = fromEnd) {
+    if (radio?.on && !fromEnd) { radio.step(1); return; }
     for (let n = 0; n < order.length; n++) {
       if (pos < order.length - 1) pos++;
       else { pos = 0; if (shuffle && n === 0) buildOrder(); } // 연속재생: 목록 끝이면 처음부터 계속
@@ -1835,6 +1982,7 @@
     load(true, skipLocked);
   }
   function prev(skipLocked = false) {
+    if (radio?.on) { radio.step(-1); return; }
     if (audio.currentTime > 3) { audio.currentTime = 0; return; }
     for (let n = 0; n < order.length; n++) {
       pos = pos > 0 ? pos - 1 : order.length - 1;
@@ -2014,7 +2162,7 @@
   if ("mediaSession" in navigator) {
     const ms = navigator.mediaSession;
     const handlers = {
-      play, pause: () => audio.pause(), stop: () => audio.pause(),
+      play: () => (radio?.on ? radio.start() : play()), pause: () => (radio?.on ? radio.stop() : audio.pause()), stop: () => (radio?.on ? radio.stop() : audio.pause()),
       previoustrack: () => prev(true), nexttrack: () => next(false, true),
       seekto: (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; updatePosition(); },
       seekbackward: (d) => { audio.currentTime = Math.max(audio.currentTime - (d.seekOffset || 10), 0); },
@@ -2251,8 +2399,9 @@
     const isAmp = () => document.documentElement.dataset.skin === "amp-classic";
     const root = document.documentElement;
     $("ampPause").addEventListener("click", () => audio.pause());
-    $("ampStop").addEventListener("click", () => { tapeCancel(); audio.pause(); audio.currentTime = 0; setSeek(0, audio.duration); });
+    $("ampStop").addEventListener("click", () => { if (radio?.on) { radio.stop(); return; } tapeCancel(); audio.pause(); audio.currentTime = 0; setSeek(0, audio.duration); });
     $("ampEject").addEventListener("click", () => {
+      if (radio?.on) radio.power(false);
       if (isTape()) tapeEject(); // 테이프가 올라오는 모습을 보여 준 뒤 목록으로
       if (!casStage()) setTimeout(() => $("list").scrollIntoView({ behavior: "smooth", block: "start" }), isTape() ? 850 : 0);
     });
