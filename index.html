@@ -177,6 +177,16 @@
   .track .num { font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; }
   .track-title { font-size: 16px; overflow-wrap: anywhere; }
   .tt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+  .pc { font-family: "Pretendard", sans-serif; font-size: 11px; font-weight: 700; opacity: .65; font-variant-numeric: tabular-nums; }
+  .pc:empty { display: none; }
+  .charting .pc { opacity: 1; color: var(--yellow); }
+  .row.active .pc { color: inherit; }
+  .charting .row.rank1 .num, .charting .row.rank2 .num, .charting .row.rank3 .num { font-size: 18px; }
+  .charting .row.rank1 .num { color: #FFD63E; } .charting .row.rank2 .num { color: #E6E8EF; } .charting .row.rank3 .num { color: #F0A46B; }
+  .charting .row.active .num { color: var(--coral); }
+  .chart-note { margin: -4px 6px 12px; font-size: 12px; opacity: .75; }
+  .chart-note[hidden] { display: none; }
   .prod { font-family: "Pretendard", sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .03em; opacity: .65; }
   .prod:empty { display: none; }
   .now-prod { margin: 3px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--coral); }
@@ -426,15 +436,17 @@
 
 
   <div class="list-head">
-    <h2>트랙 리스트</h2>
+    <h2 id="listTitle">트랙 리스트</h2>
     <div class="list-tools"><span id="count"></span><button class="pill" id="selBtn">선택해서 듣기</button></div>
   </div>
   <div class="sort-bar" role="group" aria-label="정렬">
     <button class="chip" data-sort="default" aria-pressed="true">기본순</button>
+    <button class="chip" data-sort="plays" aria-pressed="false">재생 차트</button>
     <button class="chip" data-sort="likes" aria-pressed="false">좋아요순</button>
     <button class="chip" data-sort="title" aria-pressed="false">제목순</button>
     <button class="chip" data-sort="new" aria-pressed="false">업데이트순</button>
   </div>
+  <p class="chart-note" id="chartNote" hidden>모든 사람의 실제 재생 수로 매긴 순위예요. 30초 이상 들으면 1회로 세요.</p>
   <div class="pool-bar" id="poolBar" hidden>
     <span id="poolText"></span>
     <button class="pill" id="poolAll">전체 듣기</button>
@@ -484,6 +496,7 @@
     const idx = tracks.map((_, i) => i);
     const by = {
       likes: (a, b) => (tracks[b].likes || 0) - (tracks[a].likes || 0) || a - b,
+      plays: (a, b) => (tracks[b].plays || 0) - (tracks[a].plays || 0) || (tracks[b].likes || 0) - (tracks[a].likes || 0) || a - b,
       title: (a, b) => tracks[a].title.localeCompare(tracks[b].title, "ko", { numeric: true }) || a - b,
       new: (a, b) => (tracks[b].added || 0) - (tracks[a].added || 0) || b - a,
     }[sortMode];
@@ -618,12 +631,12 @@
     view.forEach((i, rank) => {
       const t = tracks[i];
       const li = document.createElement("li");
-      li.className = "row" + (t.lock ? " locked" : "");
+      li.className = "row" + (t.lock ? " locked" : "") + (sortMode === "plays" && rank < 3 && t.plays ? " rank" + (rank + 1) : "");
       li.dataset.i = i;
       const b = document.createElement("button");
       b.className = "track";
       b.dataset.i = i;
-      b.innerHTML = `<span class="num"><span class="n">${String(rank + 1).padStart(2, "0")}</span><span class="ck">${CHECK}</span></span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="tt"><span class="track-title"></span><span class="prod"></span></span><span class="dur">${durText(t)}</span>`;
+      b.innerHTML = `<span class="num"><span class="n">${String(rank + 1).padStart(2, "0")}</span><span class="ck">${CHECK}</span></span><img class="thumb" alt="" loading="lazy" decoding="async"><span class="tt"><span class="track-title"></span><span class="meta"><span class="prod"></span><span class="pc"></span></span></span><span class="dur">${durText(t)}</span>`;
       b.querySelector(".track-title").textContent = t.title;
       b.querySelector(".prod").textContent = t.producer ? `Producer. ${t.producer}` : "";
       b.querySelector(".thumb").src = fileUrl(coverOf(t), t);
@@ -647,6 +660,11 @@
       list.appendChild(li);
     });
     $("count").textContent = tracks.length + "곡";
+    const charting = sortMode === "plays";
+    app.classList.toggle("charting", charting);
+    $("listTitle").textContent = charting ? "재생 차트" : "트랙 리스트";
+    $("chartNote").hidden = !charting;
+    paintPlays();
     renderAlbums();
     paintLikes();
     paintPicks();
@@ -674,6 +692,33 @@
   // 화면에는 (좋아요 − 취소) 를 보여 준다.
   const unlikeKey = (t) => "u-" + likeKey(t).slice(2);
   const netLikes = (t) => (t.hits == null ? null : Math.max(0, t.hits - (t.unhits || 0)));
+  // ── 재생 횟수: 실제로 30초(짧은 곡은 절반) 이상 들으면 1회 ──
+  const playKey = (t) => "p-" + likeKey(t).slice(2);
+  const fmtCount = (n) => (n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "만" : n.toLocaleString("ko-KR"));
+  function paintPlays() {
+    list.querySelectorAll(".row").forEach((row) => {
+      const t = tracks[row.dataset.i], pc = row.querySelector(".pc");
+      if (pc) pc.textContent = t.plays == null ? "" : `▶ ${fmtCount(t.plays)}회`;
+    });
+  }
+  let listened = 0, lastT = 0, counted = false;
+  const resetListen = () => { listened = 0; lastT = audio.currentTime || 0; counted = false; };
+  function trackListen() {
+    const now = audio.currentTime, d = now - lastT;
+    lastT = now;
+    if (counted || audio.paused || seeking || !(d > 0 && d < 1.5)) return;
+    listened += d;
+    const t = current(), dur = audio.duration;
+    const need = isFinite(dur) && dur > 0 ? Math.min(30, dur / 2) : 30;
+    if (!t || isLocked(t) || listened < need) return;
+    counted = true;
+    t.plays = (t.plays || 0) + 1;
+    paintPlays();
+    fetch(`${LIKE_API}/hit/${LIKE_NS}/${playKey(t)}`)
+      .then((r) => r.json())
+      .then((d) => { if (typeof d.value === "number") { t.plays = d.value; paintPlays(); } if (sortMode === "plays" && !single) resortSoon(); })
+      .catch(() => {});
+  }
   // 파일이 바뀌면 v 값이 바뀌어 캐시된 예전 파일 대신 새 파일을 받는다
   const fileUrl = (p, t) => encodeURI(p) + (t.v ? "?v=" + t.v : "");
   // Cloudflare Pages 는 mp3 를 중간부터 보내주지 못해(Range 미지원) 구간 이동이 안 된다.
@@ -862,11 +907,11 @@
       .then((r) => (r.status === 404 ? { value: 0 } : r.json()))
       .then((d) => (typeof d.value === "number" ? d.value : 0));
     tracks.forEach((t) => {
-      Promise.all([get(likeKey(t)), get(unlikeKey(t)).catch(() => 0)])
-        .then(([hits, unhits]) => {
-          t.hits = hits; t.unhits = unhits; t.likes = netLikes(t);
-          paintLikes();
-          if (sortMode === "likes" && !single) resortSoon();
+      Promise.all([get(likeKey(t)), get(unlikeKey(t)).catch(() => 0), get(playKey(t)).catch(() => 0)])
+        .then(([hits, unhits, plays]) => {
+          t.hits = hits; t.unhits = unhits; t.likes = netLikes(t); t.plays = plays;
+          paintLikes(); paintPlays();
+          if ((sortMode === "likes" || sortMode === "plays") && !single) resortSoon();
         })
         .catch(() => {});
     });
@@ -878,6 +923,7 @@
     const locked = isLocked(t);
     if (locked) { audio.pause(); audio.removeAttribute("src"); audio.load(); } // 잠긴 곡은 파일을 받지 않음
     else audio.src = audioUrl(t);
+    listened = 0; lastT = 0; counted = false;
     $("nowTitle").textContent = t.title;
     $("nowProd").textContent = t.producer ? `Producer. ${t.producer}` : "";
     updateSub();
@@ -1035,7 +1081,7 @@
     } catch (_) {}
   }
 
-  audio.addEventListener("timeupdate", () => { if (!seeking) setSeek(audio.currentTime, audio.duration); });
+  audio.addEventListener("timeupdate", () => { if (!seeking) setSeek(audio.currentTime, audio.duration); trackListen(); });
   audio.addEventListener("loadedmetadata", () => {
     setSeek(audio.currentTime, audio.duration);
     updatePosition();
@@ -1049,10 +1095,10 @@
     setPlayingUI(true); updatePosition(); startLyricLoop();
   });
   audio.addEventListener("pause", () => { setPlayingUI(false); updatePosition(); cancelAnimationFrame(raf); });
-  audio.addEventListener("seeked", () => { syncLyrics(true); updatePosition(); });
+  audio.addEventListener("seeked", () => { lastT = audio.currentTime; syncLyrics(true); updatePosition(); });
   audio.addEventListener("ratechange", updatePosition);
   document.addEventListener("visibilitychange", () => { startLyricLoop(); if (!document.hidden) syncLyrics(true); });
-  audio.addEventListener("ended", () => next(true));
+  audio.addEventListener("ended", () => { resetListen(); next(true); });
   audio.addEventListener("error", () => { if (!isLocked(current())) $("nowSub").textContent = "이 곡을 불러오지 못했어요"; });
 
   document.addEventListener("keydown", (e) => {
