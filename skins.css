@@ -96,101 +96,181 @@ html[data-skin^="chart"] .thumb { width: 48px; height: 48px; border-radius: 4px;
 html[data-skin^="chart"] .header-band, html[data-skin^="chart"] header { padding-bottom: 12px; border-bottom: 3px solid var(--s-accent); }
 html[data-skin^="chart"] .play { width: 72px; height: 72px; }
 
-/* ───────── 레트로 앰프: 옛날 PC 음악 플레이어 느낌 ───────── */
-html[data-skin^="amp"] {
-  --cream: var(--a-text); --ink: #000; --coral: var(--a-hi); --yellow: var(--a-lcd);
+/* ───────── 레트로 앰프: 옛날 PC 음악 플레이어 (짙은 회색 창 + 금색 줄무늬 제목줄 + 초록 LCD) ───────── */
+@font-face {
+  font-family: "DSEG7"; font-weight: 700; font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2") format("woff2");
 }
-html[data-skin^="amp"] body {
-  background: var(--a-desk); background-image: none; color: var(--a-text);
-  font-family: "Tahoma", "Verdana", "Pretendard", sans-serif;
-}
-html[data-skin^="amp"] .title, html[data-skin^="amp"] .now-title, html[data-skin^="amp"] .track-title, html[data-skin^="amp"] .album .name, html[data-skin^="amp"] .ly {
-  font-family: "Tahoma", "Verdana", "Pretendard", sans-serif; font-weight: 700;
-}
-/* 창 틀: 금속 느낌 패널 + 위쪽 제목 줄 */
-html[data-skin^="amp"] .card, html[data-skin^="amp"] .lyrics {
-  position: relative; border-radius: 3px; box-shadow: none; color: var(--a-text);
-  background: linear-gradient(180deg, var(--a-panel-hi), var(--a-panel) 40%, var(--a-panel-lo));
-  border: 1px solid #000; outline: 1px solid var(--a-bevel-hi); outline-offset: -2px;
-  padding-top: 28px;
-}
-html[data-skin^="amp"] .card::before, html[data-skin^="amp"] .lyrics::before {
-  content: "▪ MAIN PLAYER"; position: absolute; left: 4px; right: 4px; top: 4px; height: 16px; line-height: 16px;
-  font: 700 10px/16px "Tahoma", sans-serif; letter-spacing: .15em; color: var(--a-title-ink); text-align: center;
-  background: repeating-linear-gradient(180deg, var(--a-title) 0 2px, var(--a-title-lo) 2px 4px);
-}
-html[data-skin^="amp"] .lyrics::before { content: "▪ LYRICS"; }
-html[data-skin^="amp"] .cover-wrap { border-radius: 0; border: 2px solid #000; box-shadow: inset 0 0 0 1px var(--a-bevel-hi); }
-html[data-skin^="amp"] .sticker { border-radius: 0; background: #000; color: var(--a-lcd); box-shadow: none; font-family: "Consolas", "Courier New", monospace; }
-html[data-skin^="amp"] .eq i { background: var(--a-lcd); border-radius: 0; }
-/* 곡 정보 = LCD 창 */
-html[data-skin^="amp"] .now { background: #000; border: 2px inset var(--a-bevel-lo); padding: 8px 10px; margin: 12px 0 4px; }
-html[data-skin^="amp"] .now-title { color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; font-size: 18px; text-shadow: 0 0 6px var(--a-lcd-glow); }
-html[data-skin^="amp"] .now-prod, html[data-skin^="amp"] .now-sub { color: var(--a-lcd); opacity: .8; font-family: "Consolas", "Courier New", monospace; }
-html[data-skin^="amp"] .now-row .like, html[data-skin^="amp"] .now-row .share { background: transparent; color: var(--a-lcd); border-radius: 0; }
-html[data-skin^="amp"] .like[aria-pressed="true"] svg { fill: var(--a-lcd); stroke: var(--a-lcd); }
-html[data-skin^="amp"] .times { color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; background: #000; padding: 2px 6px; }
-html[data-skin^="amp"] input[type=range]::-webkit-slider-runnable-track {
-  height: 10px; border-radius: 0; border: 1px solid #000; box-shadow: inset 1px 1px 0 var(--a-bevel-lo);
-  background: linear-gradient(to right, var(--a-seek) var(--p, 0%), var(--a-panel-lo) var(--p, 0%));
-}
-html[data-skin^="amp"] input[type=range]::-moz-range-track { height: 10px; border-radius: 0; background: var(--a-panel-lo); border: 1px solid #000; }
-html[data-skin^="amp"] input[type=range]::-moz-range-progress { height: 10px; border-radius: 0; background: var(--a-seek); }
-html[data-skin^="amp"] input[type=range]::-webkit-slider-thumb {
-  width: 26px; height: 14px; margin-top: -3px; border-radius: 1px; border: 1px solid #000;
-  background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo));
-}
-html[data-skin^="amp"] input[type=range]::-moz-range-thumb { width: 24px; height: 12px; border-radius: 1px; border: 1px solid #000; background: var(--a-btn-hi); }
-/* 네모난 입체 버튼 */
-html[data-skin^="amp"] .ctrl, html[data-skin^="amp"] .icon-btn, html[data-skin^="amp"] .chip, html[data-skin^="amp"] .pill {
-  border-radius: 2px; color: var(--a-btn-ink); background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo));
-  border: 1px solid #000; box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(0,0,0,.35);
-}
-html[data-skin^="amp"] .ctrl { width: 52px; height: 40px; }
-html[data-skin^="amp"] .ctrl svg { width: 22px; height: 22px; }
-html[data-skin^="amp"] .play { width: 64px; height: 44px; background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo)); color: var(--a-btn-ink); box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(0,0,0,.35); }
-html[data-skin^="amp"] .ctrl:active, html[data-skin^="amp"] .icon-btn:active, html[data-skin^="amp"] .chip:active { box-shadow: inset 1px 1px 0 rgba(0,0,0,.4); transform: translateY(1px); }
-html[data-skin^="amp"] .icon-btn[aria-pressed="true"], html[data-skin^="amp"] .chip[aria-pressed="true"] { background: #000; color: var(--a-lcd); box-shadow: inset 1px 1px 0 rgba(0,0,0,.6); }
-html[data-skin^="amp"] .icon-btn .badge { border-radius: 0; background: #000; color: var(--a-lcd); box-shadow: none; }
-html[data-skin^="amp"] .label { transform: none; border-radius: 0; background: #000; color: var(--a-lcd); font-family: "Consolas", monospace; }
-html[data-skin^="amp"] .title { color: var(--a-text); text-shadow: 1px 1px 0 #000; }
-html[data-skin^="amp"] .title em { color: var(--a-lcd); }
-/* 가사 = 검은 화면에 LCD 글자 */
-html[data-skin^="amp"] .lyrics-box { background: #000; border: 2px inset var(--a-bevel-lo); margin-right: 12px; padding-left: 10px; }
-html[data-skin^="amp"] .lyrics-head h2, html[data-skin^="amp"] .lyrics-head button { color: var(--a-text); opacity: 1; }
-html[data-skin^="amp"] .ly { color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; font-size: 15px; }
-html[data-skin^="amp"] .ly.on { color: #fff; transform: none; text-shadow: 0 0 6px var(--a-lcd-glow); }
-/* 재생 목록 = 플레이리스트 편집기 */
-html[data-skin^="amp"] ol { gap: 0; background: #000; border: 2px inset var(--a-bevel-lo); padding: 2px; }
-html[data-skin^="amp"] .row { border-radius: 0; background: transparent; color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; }
-html[data-skin^="amp"] .row:hover { background: rgba(255,255,255,.06); transform: none; }
-html[data-skin^="amp"] .row.active { background: var(--a-sel); color: #fff; box-shadow: none; }
-html[data-skin^="amp"] .track { padding: 6px 4px 6px 8px; grid-template-columns: 24px 30px 1fr auto; }
-html[data-skin^="amp"] .thumb { width: 30px; height: 30px; border-radius: 0; }
-html[data-skin^="amp"] .track-title { font-family: "Consolas", "Courier New", monospace; font-size: 14px; font-weight: 400; }
-html[data-skin^="amp"] .track .num, html[data-skin^="amp"] .row.active .num, html[data-skin^="amp"] .charting .row .num { color: inherit; font-size: 13px; }
-html[data-skin^="amp"] .prod, html[data-skin^="amp"] .pc, html[data-skin^="amp"] .track .dur { color: inherit; opacity: .7; }
-html[data-skin^="amp"] .like, html[data-skin^="amp"] .share { min-height: 36px; }
-html[data-skin^="amp"] .list-head h2, html[data-skin^="amp"] .albums h2 { color: var(--a-text); font-family: "Tahoma", sans-serif; letter-spacing: .1em; text-transform: uppercase; font-size: 13px; }
-html[data-skin^="amp"] .album { color: var(--a-text); }
-html[data-skin^="amp"] .album .sleeve { border-radius: 0; box-shadow: none; border: 1px solid #000; }
-html[data-skin^="amp"] .album .stack { border-radius: 0; background: #000; color: var(--a-lcd); }
-html[data-skin^="amp"] .album[aria-pressed="true"] .sleeve { outline-color: var(--a-lcd); box-shadow: none; }
-html[data-skin^="amp"] .album[aria-pressed="true"] .name { color: var(--a-lcd); }
-html[data-skin^="amp"] .pool-bar, html[data-skin^="amp"] .inapp { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-bevel-lo); }
-html[data-skin^="amp"] .inapp button { border-radius: 2px; background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo)); color: var(--a-btn-ink); border: 1px solid #000; }
-html[data-skin^="amp"] .install .x { background: transparent; color: var(--a-lcd); border: 0; }
-html[data-skin^="amp"] .modal-card { border-radius: 2px; background: var(--a-panel); color: var(--a-text); box-shadow: none; border: 1px solid #000; }
-html[data-skin^="amp"] .sel-bar, html[data-skin^="amp"] .toast { border-radius: 2px; background: #000; color: var(--a-lcd); border: 1px solid var(--a-bevel-hi); }
-html[data-skin^="amp"] .chart-note, html[data-skin^="amp"] footer, html[data-skin^="amp"] .list-head span { color: var(--a-text); }
-
-/* 레트로 앰프: 짙은 회색 금속 + 초록 LCD (클래식) */
 html[data-skin="amp-classic"] {
-  --a-desk: #2b2b3a; --a-panel-hi: #5b5b72; --a-panel: #3d3d50; --a-panel-lo: #24242f; --a-bevel-hi: #7a7a94; --a-bevel-lo: #15151c;
-  --a-title: #c6a84a; --a-title-lo: #6b5a22; --a-title-ink: #1a1505; --a-text: #d6d6e2;
-  --a-lcd: #00e83a; --a-lcd-glow: rgba(0,232,58,.6); --a-seek: #c6a84a; --a-sel: #0a2ad6;
-  --a-btn-hi: #b8b8c8; --a-btn-lo: #6e6e82; --a-btn-ink: #111;
+  --a-desk: #1e1e2a; --a-win: #2c2c3c; --a-win-hi: #4a4a62; --a-win-lo: #15151e;
+  --a-gold: #b8a04a; --a-gold-lo: #5e4f1d; --a-text: #c9c9d8;
+  --a-lcd: #00e000; --a-lcd-dim: #0a7a0a; --a-glow: rgba(0,224,0,.55); --a-sel: #0000c6;
+  --a-btn: #bdbdc8; --a-btn-hi: #e6e6ee; --a-btn-lo: #6c6c7c;
+  --cream: var(--a-text); --ink: #000; --coral: var(--a-lcd); --yellow: var(--a-lcd);
 }
+html[data-skin="amp-classic"] body {
+  background: var(--a-desk); background-image: none; color: var(--a-text);
+  font-family: Arial, "Pretendard", sans-serif;
+}
+html[data-skin="amp-classic"] .title, html[data-skin="amp-classic"] .now-title, html[data-skin="amp-classic"] .track-title,
+html[data-skin="amp-classic"] .album .name, html[data-skin="amp-classic"] .ly { font-family: Arial, "Pretendard", sans-serif; font-weight: 700; }
+
+/* 머리: 작은 회색 버튼 */
+html[data-skin="amp-classic"] header { margin-bottom: 10px; }
+html[data-skin="amp-classic"] .label { transform: none; border-radius: 0; background: #000; color: var(--a-lcd); font: 700 10px/1 Arial, sans-serif; letter-spacing: .2em; padding: 4px 8px; }
+html[data-skin="amp-classic"] .title { font-size: 22px; color: var(--a-text); text-shadow: 1px 1px 0 #000; }
+html[data-skin="amp-classic"] .title em { color: var(--a-lcd); }
+
+/* 버튼: 밝은 회색, 각진 입체 */
+html[data-skin="amp-classic"] .ctrl, html[data-skin="amp-classic"] .icon-btn, html[data-skin="amp-classic"] .chip, html[data-skin="amp-classic"] .pill,
+html[data-skin="amp-classic"] .inapp button, html[data-skin="amp-classic"] .modal-card .btns button {
+  border-radius: 0; color: #111; background: var(--a-btn); border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 var(--a-btn-hi), inset -1px -1px 0 var(--a-btn-lo); font-family: Arial, sans-serif;
+}
+html[data-skin="amp-classic"] .icon-btn { width: 30px; height: 26px; }
+html[data-skin="amp-classic"] .icon-btn svg { width: 15px; height: 15px; }
+html[data-skin="amp-classic"] .icon-btn.sm { width: 26px; height: 22px; }
+html[data-skin="amp-classic"] .icon-btn[aria-pressed="true"]::after { /* 켜짐 표시 초록 불 */
+  content: ""; position: absolute; left: 3px; top: 3px; width: 4px; height: 4px; background: var(--a-lcd); box-shadow: 0 0 4px var(--a-lcd);
+}
+html[data-skin="amp-classic"] .icon-btn[aria-pressed="true"] { background: var(--a-btn); color: #111; }
+html[data-skin="amp-classic"] .icon-btn .badge { border-radius: 0; width: 13px; height: 13px; top: -4px; right: -4px; background: #000; color: var(--a-lcd); box-shadow: none; font-size: 9px; }
+html[data-skin="amp-classic"] .ctrl:active, html[data-skin="amp-classic"] .icon-btn:active, html[data-skin="amp-classic"] .chip:active, html[data-skin="amp-classic"] .pill:active {
+  box-shadow: inset 1px 1px 0 var(--a-btn-lo), inset -1px -1px 0 var(--a-btn-hi); transform: none;
+}
+html[data-skin="amp-classic"] .chip, html[data-skin="amp-classic"] .pill { min-height: 22px; padding: 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+html[data-skin="amp-classic"] .chip[aria-pressed="true"] { background: #000; color: var(--a-lcd); box-shadow: inset 1px 1px 0 #000; }
+html[data-skin="amp-classic"] .pill.solid { background: #000; color: var(--a-lcd); }
+
+/* 창: 회색 틀 + 금색 줄무늬 제목줄 (::before 줄무늬, ::after 가운데 글자) */
+html[data-skin="amp-classic"] .card, html[data-skin="amp-classic"] .lyrics, html[data-skin="amp-classic"] .albums, html[data-skin="amp-classic"] #list {
+  position: relative; border-radius: 0; box-shadow: none; color: var(--a-text);
+  background: linear-gradient(180deg, var(--a-win-hi) 0 1px, var(--a-win) 1px calc(100% - 1px), var(--a-win-lo) calc(100% - 1px));
+  border: 1px solid #000; padding: 20px 8px 8px;
+}
+html[data-skin="amp-classic"] .card::before, html[data-skin="amp-classic"] .lyrics::before,
+html[data-skin="amp-classic"] .albums::before, html[data-skin="amp-classic"] #list::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: 5px; height: 9px;
+  background: repeating-linear-gradient(180deg, var(--a-gold) 0 1px, transparent 1px 3px);
+}
+html[data-skin="amp-classic"] .card::after, html[data-skin="amp-classic"] .lyrics::after,
+html[data-skin="amp-classic"] .albums::after, html[data-skin="amp-classic"] #list::after {
+  content: "MY PLAYLIST"; position: absolute; left: 50%; top: 2px; transform: translateX(-50%);
+  padding: 0 8px; background: var(--a-win); color: var(--a-gold); font: 700 10px/14px Arial, sans-serif; letter-spacing: .28em; white-space: nowrap;
+}
+html[data-skin="amp-classic"] .lyrics::after { content: "LYRICS"; }
+html[data-skin="amp-classic"] .albums::after { content: "PRODUCER ALBUMS"; }
+html[data-skin="amp-classic"] #list::after { content: "PLAYLIST EDITOR"; }
+
+/* 메인 창 배치: [커버(시각화 자리) | LCD] / 진행바 / 버튼 */
+html[data-skin="amp-classic"] .card {
+  display: grid; grid-template-columns: 96px 1fr; grid-template-areas: "vis lcd" "seek seek" "ctl ctl"; gap: 6px 8px;
+}
+html[data-skin="amp-classic"] .cover-wrap { grid-area: vis; width: 96px; height: 96px; aspect-ratio: auto; border-radius: 0; border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--a-win-lo); }
+html[data-skin="amp-classic"] .playing .cover { animation: none; }
+html[data-skin="amp-classic"] .sticker { left: 0; right: 0; bottom: 0; border-radius: 0; padding: 2px 4px; gap: 4px; background: rgba(0,0,0,.8); color: var(--a-lcd); box-shadow: none; font: 700 9px/1.2 Arial, sans-serif; }
+html[data-skin="amp-classic"] .eq i { background: var(--a-lcd); border-radius: 0; }
+html[data-skin="amp-classic"] .now {
+  grid-area: lcd; margin: 0; min-width: 0; background: #000; border: 1px solid #000; box-shadow: inset 1px 1px 0 var(--a-win-lo), 0 0 0 1px var(--a-win-hi);
+  padding: 38px 8px 18px; position: relative; overflow: hidden;
+}
+html[data-skin="amp-classic"] .now::after { content: "MP3 · STEREO"; position: absolute; right: 8px; bottom: 4px; color: var(--a-lcd); font: 700 9px/1 Arial, sans-serif; letter-spacing: .12em; }
+html[data-skin="amp-classic"] .now-row { gap: 4px; }
+html[data-skin="amp-classic"] .now-row > div:first-child { min-width: 0; overflow: hidden; }
+html[data-skin="amp-classic"] .now-title {
+  display: inline-block; white-space: nowrap; color: var(--a-lcd); font: 700 13px/1.4 Arial, "Pretendard", sans-serif; letter-spacing: .02em; overflow-wrap: normal;
+}
+/* 재생 중엔 제목이 옆으로 흘러간다 */
+html[data-skin="amp-classic"] .playing .now-title { padding-left: 100%; animation: amp-marquee 12s linear infinite; }
+@keyframes amp-marquee { to { transform: translateX(-100%); } }
+html[data-skin="amp-classic"] .now-prod, html[data-skin="amp-classic"] .now-sub { color: var(--a-lcd); opacity: .75; font: 700 10px/1.4 Arial, sans-serif; margin: 0; }
+html[data-skin="amp-classic"] .now-row .like, html[data-skin="amp-classic"] .now-row .share { background: transparent; color: var(--a-lcd); border-radius: 0; min-height: 28px; min-width: 0; padding: 0 4px; font-size: 11px; }
+html[data-skin="amp-classic"] .now-row .like svg, html[data-skin="amp-classic"] .now-row .share svg { width: 15px; height: 15px; }
+html[data-skin="amp-classic"] .like[aria-pressed="true"] svg { fill: var(--a-lcd); stroke: var(--a-lcd); }
+/* 시간: LCD 위쪽에 큰 7세그먼트 숫자 */
+html[data-skin="amp-classic"] .progress { display: contents; }
+html[data-skin="amp-classic"] .times {
+  grid-area: lcd; align-self: start; z-index: 1; pointer-events: none; padding: 6px 8px 0;
+  display: flex; justify-content: space-between; align-items: flex-end; color: var(--a-lcd);
+}
+html[data-skin="amp-classic"] #cur { font: 700 24px/1 "DSEG7", "Consolas", monospace; text-shadow: 0 0 6px var(--a-glow); }
+html[data-skin="amp-classic"] #dur { font: 700 10px/1 "DSEG7", "Consolas", monospace; opacity: .7; padding-bottom: 2px; }
+/* 진행바: 홈 파인 길 + 회색 손잡이 */
+html[data-skin="amp-classic"] #seek { grid-area: seek; height: 16px; }
+html[data-skin="amp-classic"] input[type=range]::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 0; border: 1px solid #000; box-shadow: inset 1px 1px 0 #000;
+  background: linear-gradient(to right, #3a6a1a var(--p, 0%), #14141c var(--p, 0%));
+}
+html[data-skin="amp-classic"] input[type=range]::-moz-range-track { height: 8px; border-radius: 0; background: #14141c; border: 1px solid #000; }
+html[data-skin="amp-classic"] input[type=range]::-moz-range-progress { height: 8px; border-radius: 0; background: #3a6a1a; }
+html[data-skin="amp-classic"] input[type=range]::-webkit-slider-thumb {
+  width: 28px; height: 12px; margin-top: -3px; border-radius: 0; border: 1px solid #000;
+  background: var(--a-btn); box-shadow: inset 1px 1px 0 var(--a-btn-hi), inset -1px -1px 0 var(--a-btn-lo);
+}
+html[data-skin="amp-classic"] input[type=range]::-moz-range-thumb { width: 26px; height: 10px; border-radius: 0; border: 1px solid #000; background: var(--a-btn); }
+/* 재생 버튼 줄: 왼쪽부터 작은 네모 버튼 */
+html[data-skin="amp-classic"] .controls { grid-area: ctl; justify-content: flex-start; gap: 0; margin: 0; }
+html[data-skin="amp-classic"] .ctrl, html[data-skin="amp-classic"] .play { width: 46px; height: 32px; }
+html[data-skin="amp-classic"] .ctrl svg, html[data-skin="amp-classic"] .play svg { width: 16px; height: 16px; }
+
+/* 가사 창 */
+html[data-skin="amp-classic"] .lyrics { margin-top: 6px; }
+html[data-skin="amp-classic"] .lyrics-head { padding-right: 0; margin-bottom: 4px; }
+html[data-skin="amp-classic"] .lyrics-head h2 { display: none; }
+html[data-skin="amp-classic"] .lyrics-head { justify-content: flex-end; }
+html[data-skin="amp-classic"] .lyrics-head button { border-radius: 0; color: #111; background: var(--a-btn); border: 1px solid #000; opacity: 1; min-height: 20px; padding: 0 8px; font: 700 10px Arial, sans-serif; box-shadow: inset 1px 1px 0 var(--a-btn-hi), inset -1px -1px 0 var(--a-btn-lo); }
+html[data-skin="amp-classic"] .lyrics-box { background: #000; border: 1px solid #000; box-shadow: 0 0 0 1px var(--a-win-hi); padding-left: 10px; }
+html[data-skin="amp-classic"] .ly { color: var(--a-lcd); font: 700 14px/1.35 Arial, "Pretendard", sans-serif; opacity: .55; padding: 4px 0; }
+html[data-skin="amp-classic"] .ly.on { color: #fff; opacity: 1; transform: none; }
+html[data-skin="amp-classic"] .ly.past { opacity: .4; }
+
+/* 앨범 창 */
+html[data-skin="amp-classic"] .albums { margin: 6px 0; }
+html[data-skin="amp-classic"] .albums h2, html[data-skin="amp-classic"] .list-head h2 { color: var(--a-text); font: 700 11px Arial, sans-serif; letter-spacing: .14em; }
+html[data-skin="amp-classic"] .albums-head h2 { visibility: hidden; }
+html[data-skin="amp-classic"] .albums-head { min-height: 4px; }
+html[data-skin="amp-classic"] .album-row { background: #000; border: 1px solid #000; box-shadow: 0 0 0 1px var(--a-win-hi); padding: 8px 6px; }
+html[data-skin="amp-classic"] .album { color: var(--a-lcd); }
+html[data-skin="amp-classic"] .album .sleeve { border-radius: 0; box-shadow: none; border: 1px solid #333; }
+html[data-skin="amp-classic"] .album .stack { border-radius: 0; background: #000; color: var(--a-lcd); }
+html[data-skin="amp-classic"] .album .who { color: var(--a-lcd-dim); opacity: 1; }
+html[data-skin="amp-classic"] .album .name { font-size: 13px; }
+html[data-skin="amp-classic"] .album[aria-pressed="true"] .sleeve { outline: 2px solid var(--a-sel); box-shadow: none; }
+html[data-skin="amp-classic"] .album[aria-pressed="true"] .name { color: #fff; }
+
+/* 재생 목록 창: 검은 바탕 초록 글자, 지금 곡은 파란 줄 */
+html[data-skin="amp-classic"] .list-head { margin: 10px 2px 6px; }
+html[data-skin="amp-classic"] .list-head span, html[data-skin="amp-classic"] .chart-note, html[data-skin="amp-classic"] footer { color: var(--a-text); }
+html[data-skin="amp-classic"] .sort-bar { gap: 2px; margin: 0 2px 6px; }
+html[data-skin="amp-classic"] #list { gap: 0; padding: 20px 6px 6px; }
+html[data-skin="amp-classic"] #list > .row:first-child { border-top: 1px solid #000; }
+html[data-skin="amp-classic"] .row { border-radius: 0; background: #000; color: var(--a-lcd); font-family: Arial, sans-serif; }
+html[data-skin="amp-classic"] .row:hover { background: #0b160b; transform: none; }
+html[data-skin="amp-classic"] .row.active { background: var(--a-sel); color: #fff; box-shadow: none; }
+html[data-skin="amp-classic"] .track { padding: 3px 2px 3px 6px; grid-template-columns: auto 1fr auto; gap: 4px; }
+html[data-skin="amp-classic"] .thumb { display: none; }
+html[data-skin="amp-classic"] .track .num { color: inherit; font: 700 13px Arial, sans-serif; }
+html[data-skin="amp-classic"] .track .num .n::after { content: "."; }
+html[data-skin="amp-classic"] .track-title { font: 700 13px/1.35 Arial, "Pretendard", sans-serif; }
+html[data-skin="amp-classic"] .meta { display: none; }
+html[data-skin="amp-classic"] .charting .meta { display: flex; }
+html[data-skin="amp-classic"] .charting .prod { display: none; }
+html[data-skin="amp-classic"] .pc, html[data-skin="amp-classic"] .charting .pc { color: inherit; opacity: .8; }
+html[data-skin="amp-classic"] .charting .row .num, html[data-skin="amp-classic"] .row.active .num { color: inherit; font-size: 13px; }
+html[data-skin="amp-classic"] .track .dur { color: inherit; opacity: 1; font: 700 13px Arial, sans-serif; }
+html[data-skin="amp-classic"] .like, html[data-skin="amp-classic"] .share { min-height: 26px; min-width: 0; padding: 0 5px; font-size: 11px; color: inherit; }
+html[data-skin="amp-classic"] .like svg, html[data-skin="amp-classic"] .share svg { width: 14px; height: 14px; }
+html[data-skin="amp-classic"] .row.locked .thumb { display: none; }
+
+/* 기타 */
+html[data-skin="amp-classic"] .pool-bar, html[data-skin="amp-classic"] .inapp { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-win-hi); }
+html[data-skin="amp-classic"] .install .x { background: transparent; color: var(--a-lcd); border: 0; box-shadow: none; }
+html[data-skin="amp-classic"] .modal-card { border-radius: 0; background: var(--a-win); color: var(--a-text); box-shadow: none; border: 1px solid #000; }
+html[data-skin="amp-classic"] .modal-card p { color: var(--a-text); }
+html[data-skin="amp-classic"] .modal-card input { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-win-hi); }
+html[data-skin="amp-classic"] .sel-bar, html[data-skin="amp-classic"] .toast { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-win-hi); }
+html[data-skin="amp-classic"] button:focus-visible { outline: 1px dotted var(--a-lcd); outline-offset: 1px; }
+
 /* ───────── 스킨 고르기 창 ───────── */
 .skin-sheet { position: fixed; inset: 0; z-index: 35; display: grid; align-items: end; justify-items: center; background: rgba(0,0,0,.5); }
 .skin-sheet[hidden] { display: none; }
