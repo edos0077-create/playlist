@@ -2064,6 +2064,7 @@
 
   // 곡 길이 미리 읽기 (메타데이터만)
   function probeDurations() {
+    if (document.readyState !== "complete") { addEventListener("load", probeDurations, { once: true }); return; } // 먼저 하면 '불러오는 중' 표시가 오래 안 꺼진다
     tracks.forEach((t, i) => {
       if (isLocked(t) || (single && order[0] !== i)) return; // 잠긴 곡은 길이를 읽지 않음
       const a = new Audio();
