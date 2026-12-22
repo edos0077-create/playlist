@@ -42,7 +42,7 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git add -f playlist.json s og
+          git add -f playlist.json songs.json s og
           commit=$(git commit-tree "$(git write-tree)" -m "site: ${GITHUB_SHA::7}")
           git push -f origin "$commit:refs/heads/site"
           git reset -q

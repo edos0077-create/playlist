@@ -50,7 +50,7 @@ for t in tracks:
         else:
             image = SITE + urllib.parse.quote(t["cover"])
     desc = f"Producer. {t['producer']}" if t.get("producer") else NAME
-    if t.get("lock"):
+    if t.get("locked"):
         desc += " · 🔒 비밀번호가 필요한 곡"
     url = f"{SITE}s/{sid}/"
     e = lambda s: html.escape(s, quote=True)

@@ -1,0 +1,72 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.UI;
+
+/// 곡 목록을 불러와 버튼으로 보여주고, 누른 곡을 AudioSource 로 재생한다.
+/// 준비: Scroll View 의 Content(Vertical Layout Group) → content,
+///       자식에 Text 가 있는 Button 프리팹 → buttonPrefab, 소리가 날 AudioSource → speaker
+/// 한글이 나오는 글꼴을 버튼 Text 에 지정해야 한다. 잠긴 곡은 목록에 들어 있지 않다.
+public class PlaylistPicker : MonoBehaviour
+{
+    [Serializable] public class Song { public string id, title, producer, audio, cover, lyrics; public long added; }
+    [Serializable] class SongList { public Song[] songs; }
+
+    public string listUrl = "https://playlist-6r3.pages.dev/songs.json";
+    public Transform content;
+    public Button buttonPrefab;
+    public AudioSource speaker;
+
+    /// 곡이 재생되기 시작할 때 불린다 (멀티플레이 동기화 등에 사용: song.id 를 공유)
+    public event Action<Song> SongStarted;
+
+    Coroutine loading;
+    AudioClip clip;
+
+    IEnumerator Start()
+    {
+        using (var req = UnityWebRequest.Get(listUrl))
+        {
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogError("곡 목록을 불러오지 못했어요: " + req.error);
+                yield break;
+            }
+            foreach (var song in JsonUtility.FromJson<SongList>(req.downloadHandler.text).songs)
+            {
+                var s = song;
+                var button = Instantiate(buttonPrefab, content);
+                button.GetComponentInChildren<Text>().text = s.title + "\n" + s.producer;
+                button.onClick.AddListener(() => Play(s));
+            }
+        }
+    }
+
+    public void Play(Song song)
+    {
+        if (loading != null) StopCoroutine(loading); // 빠르게 여러 곡을 누르면 마지막 곡만
+        loading = StartCoroutine(LoadAndPlay(song));
+    }
+
+    IEnumerator LoadAndPlay(Song song)
+    {
+        using (var req = UnityWebRequestMultimedia.GetAudioClip(song.audio, AudioType.MPEG))
+        {
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogError(song.title + " 재생 실패: " + req.error);
+                yield break;
+            }
+            var next = DownloadHandlerAudioClip.GetContent(req);
+            speaker.Stop();
+            speaker.clip = next;
+            speaker.Play();
+            if (clip != null) Destroy(clip); // 이전 곡 메모리 정리
+            clip = next;
+            SongStarted?.Invoke(song);
+        }
+    }
+}

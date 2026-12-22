@@ -17,3 +17,28 @@
 
 ## 프로듀서 표시
 `music/producers.json` 에 `"곡 제목": "프로듀서 이름"` 한 줄을 추가하면 제목 아래에 `Producer. 이름` 이 작게 나옵니다. 곡 제목은 파일 이름(확장자 제외)과 똑같이 적어 주세요.
+
+## 곡 잠그기
+`python scripts/lock_song.py "곡 제목"` 을 실행하면 음악과 가사를 비밀번호로 암호화한 `music/곡 제목.locked` 파일로 바꿉니다. (먼저 `pip install cryptography`)
+- 비밀번호는 12자 이상이어야 합니다. 저장소에는 남지 않으니 따로 적어 두세요.
+- 원본 mp3 도 따로 보관하세요. 잠그면 `music` 폴더에서 지워집니다.
+- **올리기 전에** 잠그세요. 한 번이라도 원본을 커밋하면 예전 기록에서 받을 수 있습니다.
+
+## 메타버스·외부에서 쓰기
+- 곡 목록: `https://playlist-6r3.pages.dev/songs.json` (잠긴 곡 제외, 음악·커버·가사의 전체 주소 포함)
+- 웹: 곡 선택 화면을 iframe 으로 넣고, 고른 곡을 받아 재생합니다.
+
+```html
+<iframe src="https://playlist-6r3.pages.dev/picker.html" width="360" height="480"></iframe>
+<audio id="bgm" controls></audio>
+<script>
+  addEventListener("message", (e) => {
+    if (e.origin !== "https://playlist-6r3.pages.dev" || e.data?.type !== "playlist:select") return;
+    const bgm = document.getElementById("bgm");
+    bgm.src = e.data.song.audio;
+    bgm.play().catch(() => {}); // 자동재생이 막히면 재생 버튼을 누르면 된다
+  });
+</script>
+```
+
+- Unity: `metaverse/PlaylistPicker.cs` 를 프로젝트에 넣고 파일 위쪽 설명대로 연결합니다.

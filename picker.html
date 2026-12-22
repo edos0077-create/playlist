@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>곡 선택 · 내 인생, 내가 메인</title>
+<meta name="robots" content="noindex">
+<!-- 메타버스(웹)에 iframe 으로 넣는 곡 선택 화면.
+     곡을 누르면 부모 창에 postMessage({ type: "playlist:select", song }) 를 보내고, 재생은 부모 창이 한다.
+     따로 열면(iframe 이 아니면) 여기서 바로 재생한다. 잠긴 곡은 songs.json 에 없어서 나오지 않는다. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1457D9; color: #FFF3D8; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .top { position: sticky; top: 0; display: flex; gap: 8px; padding: 12px; background: #1457D9; }
+  input, select { min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: #FFF3D8; color: #14213D; font: inherit; }
+  input { flex: 1; }
+  select { max-width: 45%; }
+  ul { list-style: none; margin: 0; padding: 0 12px 12px; }
+  button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  button:hover { background: rgba(255, 255, 255, .12); }
+  button[aria-pressed="true"] { background: #FFD63E; color: #14213D; }
+  :focus-visible { outline: 3px solid #FFD63E; outline-offset: 2px; }
+  img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; }
+  .t { display: block; font-weight: 700; overflow-wrap: anywhere; }
+  .p { font-size: 13px; opacity: .85; }
+  #msg { padding: 24px; text-align: center; }
+  audio { position: sticky; bottom: 0; display: block; width: 100%; }
+</style>
+</head>
+<body>
+<div class="top">
+  <input id="q" type="search" placeholder="곡 검색" aria-label="곡 검색">
+  <select id="who" aria-label="프로듀서"><option value="">전체</option></select>
+</div>
+<ul id="list"></ul>
+<p id="msg" role="status">불러오는 중…</p>
+<audio id="audio" controls hidden></audio>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const embedded = window.parent !== window;
+  let songs = [], picked = "";
+
+  function select(song) {
+    picked = song.id;
+    render();
+    if (embedded) { window.parent.postMessage({ type: "playlist:select", song }, "*"); return; } // 공개 정보뿐이라 받는 쪽을 제한하지 않는다
+    $("audio").hidden = false;
+    $("audio").src = song.audio;
+    $("audio").play().catch(() => {});
+  }
+
+  function render() {
+    const q = $("q").value.trim().toLowerCase(), who = $("who").value;
+    const shown = songs.filter((s) => (!who || s.producer === who) && (s.title + " " + s.producer).toLowerCase().includes(q));
+    $("list").replaceChildren(...shown.map((s) => {
+      const li = document.createElement("li"), b = document.createElement("button"), img = document.createElement("img");
+      const box = document.createElement("span"), t = document.createElement("span"), p = document.createElement("span");
+      b.type = "button"; b.setAttribute("aria-pressed", String(s.id === picked));
+      img.src = s.cover; img.alt = ""; img.loading = "lazy";
+      t.className = "t"; t.textContent = s.title;
+      p.className = "p"; p.textContent = s.producer;
+      box.append(t, p); b.append(img, box); li.append(b);
+      b.addEventListener("click", () => select(s));
+      return li;
+    }));
+    $("msg").hidden = shown.length > 0;
+    $("msg").textContent = "맞는 곡이 없어요";
+  }
+
+  $("q").addEventListener("input", render);
+  $("who").addEventListener("change", render);
+  // 부모 창에서 곡이 바뀌면 { type: "playlist:playing", id } 로 표시를 맞출 수 있다
+  window.addEventListener("message", (e) => {
+    if (embedded && e.source === window.parent && e.data && e.data.type === "playlist:playing") { picked = String(e.data.id); render(); }
+  });
+  fetch("songs.json", { cache: "no-cache" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => {
+      songs = d.songs;
+      $("who").append(...[...new Set(songs.map((s) => s.producer).filter(Boolean))].map((n) => new Option(n, n)));
+      render();
+    })
+    .catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
+</script>
+</body>
+</html>
