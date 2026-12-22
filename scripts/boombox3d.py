@@ -1,7 +1,7 @@
 """레트로 카세트 스킨의 라디오 그림을 3D 로 만들어 렌더링한다 (배포와는 무관, 모양을 바꿀 때만 손으로 실행).
   pip install bpy==5.3.1 numpy
-  python scripts/boombox3d.py <p|l> <body|dial|cone|net|keys|knob> 출력.png [px/단위] [샘플]
-p = 세로 화면용(너비 360), l = 가로 화면용(너비 500). 높이는 292. 좌표는 skins.css 의 --u 단위와 같다.
+  python scripts/boombox3d.py <p|l|너비> <body|dial|cone|net|keys|knob> 출력.png [px/단위] [샘플]
+p = 세로 화면용(너비 360), l = 가로 화면용(너비 500). 545·590·635·680 = 더 길쭉한 화면을 꽉 채우는 가로 본체. 높이는 292. 좌표는 skins.css 의 --u 단위와 같다.
 dial = 주파수 창 안의 숨은 전구를 켠 모습(몸통 그림 위에 겹친다), net = 스피커 철망(움직이는 콘 위에 겹친다)."""
 import math, sys
 import bpy, numpy as np
@@ -10,7 +10,7 @@ from mathutils import Vector
 V, PART, OUT = sys.argv[1:4]
 PX = float(sys.argv[4]) if len(sys.argv) > 4 else 2
 SPP = int(sys.argv[5]) if len(sys.argv) > 5 else 48
-W, H, K = (360 if V == "p" else 500), 292, 0.01
+W, H, K = {"p": 360, "l": 500}.get(V) or int(V), 292, 0.01
 C = W / 2
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -175,7 +175,9 @@ def body():
     # 몸통: 주파수 창·데크·표시창은 안으로 파여 있다
     x0, x1, X = 64, W - 64, C - 180
     win = (x0 + 2.5, 70.5, x1 - x0 - 5, 49.6, 2); deck = (X + 115.4, 144, 129.2, 82, 2.5); lev = (X + 112.5, 248.6, 135, 28.8, 1.4)
-    box(3, 61, W - 6, 225, -90, 0, PLASTIC, 8, 3.4, holes=[(SX, SY, R + 1), (W - SX, SY, R + 1)], cuts=[win, deck, lev])
+    gap = C - 75.5 - 147; mx = 147 + gap / 2; mr = min(26, gap / 2 - 7); pr = min(mr * 0.78, 19); y2 = 272 - pr
+    port = [(mx, y2, pr), (W - mx, y2, pr)] if gap > 40 else []
+    box(3, 61, W - 6, 225, -90, 0, PLASTIC, 8, 3.4, holes=[(SX, SY, R + 1), (W - SX, SY, R + 1)] + port, cuts=[win, deck, lev])
     for x in (X + 104.6, X + 254.6): box(x, 128, 0.8, 156, -1, 0.12, HOLE, 0.2, 0.02)  # 가운데 칸 이음매
     for x in (SX, W - SX): lathe(x, SY, [(R + 1.5, -1), (R + 1.5, -40), (0.01, -40)], HOLE, 96)
     for x in (26, W - 60): box(x, 283, 34, 7, -40, -8, RUBBER, 2, 1)
@@ -217,6 +219,18 @@ def body():
         g = R * 0.045  # 고무 테두리(엣지)
         e = [(R - 0.4, -2)] + [(R * 0.93 + R * 0.075 * math.cos(math.pi * i / 10), -2 + R * 0.06 * math.sin(math.pi * i / 10)) for i in range(11)] + [(R * 0.84, -2.6)]
         lathe(x, SY, e, RUBBER, 160); lathe(x, SY, [(R * 0.87, -2.6), (R * 0.5, -13), (0.01, -13)], PAPER, 160)
+    # 넓은 본체: 우퍼와 데크 사이에 중음 스피커와 저음 구멍
+    if port:
+        q, z = mr, pr
+        for x in (mx, W - mx):
+            y = 131 + q + 8
+            box(x - q - 5, y - q - 5, 2 * q + 10, 2 * q + 10, -1, 2.4, PLATE, 5, 1.1)
+            for m in (-1, 1):
+                for k in (-1, 1): screw(x + m * (q + 0.6), y + k * (q + 0.6), 2.4)
+            lathe(x, y, [(q - 1, 2.7), (0.01, 2.7)], HOLE, 96); ring(x, y, q - 1.4, q + 1.6, 2.6, CHROME)
+            lathe(x, y, [(q * 0.42, 2.8), (q * 0.34, 4.6), (q * 0.2, 5.8), (0.01, 6.2)], STEEL, 64); lathe(x, y, [(q * 0.86, 4.2), (q * 0.45, 2.75)], PAPER, 96)
+            mesh_grille(x, y, q - 1.2, 3.2, 3.4, 1.9)
+            ring(x, y2, z + 0.2, z + 3.4, 1, CHROME); lathe(x, y2, [(z + 0.6, 0.6), (z * 0.9, -2), (z * 0.78, -7), (z * 0.72, -16), (z * 0.72, -60), (0.01, -60)], GLOSS, 96)
     y = 131
     for x in ((11, W - 33) if V == "p" else (W * 0 + 150 - 7, W - 143 - 22 + 7 - 7)):
         if V == "p": box(x, y, 22, 13, -1, 2, STEEL, 1.6, 0.7); [box(x + 4, y + 2.7 + i * 3, 14, 1.6, 1.5, 2.2, INK, 0.3, 0.05) for i in range(3)]
@@ -238,7 +252,7 @@ def body():
         if y < 248 or y > 277.8: box(X + 109.4, y, 141.2, 0.8, 0, 1.0, RIB, 0.3, 0.25)
         else: [box(x, y, 2.6, 0.8, 0, 1.0, RIB, 0.3, 0.25) for x in (X + 109.4, X + 248)]
     box(X + 111.6, 247.7, 136.8, 30.6, -2, 1.7, GLOSS, 1.8, 0.5, cuts=[lev]); box(X + 108, 246, 144, 34, -14, -6, HOLE, 1, 0.1)
-    text(SX, 280 if V == "p" else 283, "STEREO", 4.2, GREYP, 0.1); text(W - SX, 280 if V == "p" else 283, "2-WAY 4 SPEAKER", 4.2, GREYP, 0.1)
+    text(SX, 280 if V == "p" else 283, "STEREO", 4.2, GREYP, 0.1); text(W - SX, 280 if V == "p" else 283, "3-WAY 6 SPEAKER" if port else "2-WAY 4 SPEAKER", 4.2, GREYP, 0.1)
 
 
 def cone():
