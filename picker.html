@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>곡 선택 · 내 인생, 내가 메인</title>
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
 <!-- 메타버스(웹)에 iframe 으로 넣는 곡 선택 화면.
      곡을 누르면 부모 창에 postMessage({ type: "playlist:select", song }) 를 보내고, 재생은 부모 창이 한다.
      따로 열면(iframe 이 아니면) 여기서 바로 재생한다. 잠긴 곡은 songs.json 에 없어서 나오지 않는다. -->
 <style>
   :root {
+    color-scheme: only light;
     --bg: #1457D9; --page: var(--bg); --text: #FFF3D8; --sub: #FFF3D8; --field: #FFF3D8; --field-text: #14213D; --line: transparent;
     --row: transparent; --hover: rgba(255,255,255,.12); --on: #FFD63E; --on-text: #14213D; --focus: #FFD63E; --radius: 12px;
     --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

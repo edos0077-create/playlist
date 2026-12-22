@@ -15,6 +15,8 @@
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 휴대폰이 다크모드여도 브라우저가 스킨 색을 마음대로 어둡게 바꾸지 않게 한다 -->
+<meta name="color-scheme" content="only light">
 <title>내 인생, 내가 메인 · 플레이리스트</title>
 <meta name="theme-color" content="#1457D9">
 <meta property="og:title" content="내 인생, 내가 메인">
@@ -38,6 +40,7 @@
     font-weight: 700; font-display: swap;
   }
   :root {
+    color-scheme: only light;
     --blue: #1457D9; --coral: #F04B32; --yellow: #FFD63E;
     --cream: #FFF3D8; --mint: #68D5B0; --ink: #25243A;
   }
@@ -478,6 +481,7 @@
     <div class="pod-bar pod-only" aria-hidden="true"><span class="pod-st"></span><b id="podTitle">Now Playing</b><span class="pod-bat"><i></i></span></div>
     <div class="pod-menu pod-only" id="podMenu" aria-label="곡 메뉴"><div class="pod-list" id="podList" role="listbox"></div></div>
     <button class="like pod-like pod-only" id="podLike" aria-pressed="false" aria-label="좋아요" hidden></button>
+    <div class="pod-lyric pod-only" id="podLyric" aria-hidden="true"><span></span></div>
     <div class="pod-volbar pod-only" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
       <div class="pod-vtrack"><i id="podVolFill"></i></div>
@@ -1024,7 +1028,7 @@
 
   function loadLyrics(t) {
     const token = ++lyrToken;
-    lyr = []; lyrOn = -1; lyricsBox.innerHTML = ""; lyricsEl.hidden = true;
+    lyr = []; lyrOn = -1; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine("");
     if (!t.lrc && !t.lrcText) return;
     const got = t.lrcText ? Promise.resolve(t.lrcText)
       : fetch(fileUrl(t.lrc, t)).then((r) => { if (!r.ok) throw 0; return r.text(); });
@@ -1046,6 +1050,22 @@
     }).catch(() => {});
   }
 
+  // 아이파앗 스킨: 액정 맨 아래에 지금 부르는 가사 한 줄만
+  function podLine(text) {
+    const box = $("podLyric"), old = box.firstElementChild;
+    if (old.textContent === text) return;
+    const el = document.createElement("span"); // 새로 만들어야 올라오는 움직임이 줄마다 나온다
+    el.textContent = text;
+    old.replaceWith(el);
+    fitPodLine();
+  }
+  function fitPodLine() { // 긴 줄은 한 줄에 들어갈 때까지 글자를 줄인다
+    const box = $("podLyric"), el = box.firstElementChild;
+    el.style.fontSize = "";
+    if (!box.clientWidth) return; // 다른 스킨
+    for (let px = 13; px > 9 && el.scrollWidth > box.clientWidth; ) el.style.fontSize = (px -= 0.5) + "px";
+  }
+
   function syncLyrics(force) {
     if (!lyr.length) return;
     const now = audio.currentTime + 0.15; // 살짝 먼저 강조
@@ -1053,6 +1073,7 @@
     while (i + 1 < lyr.length && lyr[i + 1].t <= now) i++;
     if (i === lyrOn && !force) return;
     lyrOn = i;
+    podLine(i < 0 ? "" : lyr[i].text || "♪");
     [...lyricsBox.children].forEach((el, k) => {
       el.classList.toggle("on", k === i);
       el.classList.toggle("past", k < i);
@@ -1098,7 +1119,7 @@
     setCover(t);
     markActive();
     setSeek(0, 0);
-    if (locked) { ++lyrToken; lyr = []; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; }
+    if (locked) { ++lyrToken; lyr = []; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine(""); }
     else loadLyrics(t);
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -1684,7 +1705,7 @@
     wheel.addEventListener("wheel", (e) => { if (!isPod()) return; e.preventDefault(); step(e.deltaY > 0 ? 1 : -1); }, { passive: false });
     // 스킨이 바뀔 때: 아이파앗이면 저장한 볼륨, 아니면 메뉴 닫기
     new MutationObserver(() => {
-      if (isPod()) { outState.vol = podVol; applyOutput(false); }
+      if (isPod()) { outState.vol = podVol; applyOutput(false); fitPodLine(); }
       else { closeMenu(); scrub = false; card.classList.remove("pod-scrub", "pod-voling"); }
     }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     if (isPod()) { outState.vol = podVol; applyOutput(false); }

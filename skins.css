@@ -861,7 +861,7 @@ html[data-skin="chart-pod"] .row.active .track::after { color: #fff; }
 html[data-skin="chart-pod"] .pod-only { display: block !important; }
 html[data-skin="chart-pod"] .card {
   position: relative; width: min(340px, 100%); margin: 6px auto 0; padding: 28px 28px 30px; box-sizing: border-box;
-  display: grid; grid-template-columns: 96px 1fr; grid-template-rows: 26px 128px 40px auto; grid-template-areas: "bar bar" "vis now" "prog prog" "wheel wheel";
+  display: grid; grid-template-columns: 96px 1fr; grid-template-rows: 26px 128px 40px 22px auto; grid-template-areas: "bar bar" "vis now" "prog prog" "lyric lyric" "wheel wheel";
   border-radius: 36px; border: 0; color: #111;
   background:
     repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.025) 1px 2px),
@@ -870,7 +870,7 @@ html[data-skin="chart-pod"] .card {
 }
 /* 화면: 검은 테두리 + 흰 LCD */
 html[data-skin="chart-pod"] .pod-lcd {
-  position: absolute; z-index: 0; top: 22px; left: 22px; right: 22px; height: 206px; box-sizing: border-box;
+  position: absolute; z-index: 0; top: 22px; left: 22px; right: 22px; height: 228px; box-sizing: border-box;
   background: #fff; border: 6px solid #101010; border-radius: 8px; box-shadow: 0 0 0 1px #6f7277, inset 0 0 6px rgba(0,0,0,.18);
 }
 html[data-skin="chart-pod"] .pod-bar {
@@ -919,6 +919,13 @@ html[data-skin="chart-pod"] #seek::-moz-range-progress { height: 8px; border-rad
 html[data-skin="chart-pod"] #seek::-moz-range-thumb { width: 2px; height: 8px; border: 0; border-radius: 0; background: transparent; }
 html[data-skin="chart-pod"] .pod-scrub #seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -3px; background: #111; transform: rotate(45deg) scale(.8); }
 html[data-skin="chart-pod"] .times { display: flex; justify-content: space-between; margin-top: 2px; color: #111; font: 700 11px/1 "Helvetica Neue", Arial, sans-serif; }
+/* 가사 한 줄 (시간 아래) */
+html[data-skin="chart-pod"] .pod-lyric { grid-area: lyric; z-index: 1; margin: 0 14px; height: 20px; overflow: hidden; text-align: center; white-space: nowrap; }
+html[data-skin="chart-pod"] .pod-lyric span {
+  display: block; overflow: hidden; text-overflow: ellipsis; color: #1b63c6; font: 700 13px/20px "Helvetica Neue", Arial, "Pretendard", sans-serif; animation: pod-line .25s ease-out;
+}
+@keyframes pod-line { from { transform: translateY(100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-skin="chart-pod"] .pod-lyric span { animation: none; } }
 /* 볼륨 막대 (휠을 돌리면 진행바 자리에 잠깐) */
 html[data-skin="chart-pod"] .pod-volbar {
   grid-area: prog; z-index: 2; display: none !important; align-items: center; gap: 6px; margin: 0 6px; padding: 0 8px; background: #fff; color: #333;
@@ -929,7 +936,7 @@ html[data-skin="chart-pod"] .pod-vtrack { flex: 1; height: 9px; border: 1px soli
 html[data-skin="chart-pod"] .pod-vtrack i { display: block; height: 100%; background: linear-gradient(180deg, #a9c9f0, #3d7fd8 50%, #2a68c4 51%, #5b97e4); }
 /* 곡 메뉴 화면 */
 html[data-skin="chart-pod"] .pod-menu {
-  position: absolute; z-index: 2; top: 55px; left: 28px; right: 28px; height: 167px; background: #fff; display: none !important;
+  position: absolute; z-index: 2; top: 55px; left: 28px; right: 28px; height: 189px; background: #fff; display: none !important;
 }
 html[data-skin="chart-pod"] .pod-menu-on .pod-menu { display: block !important; }
 html[data-skin="chart-pod"] .pod-list { height: 100%; overflow-y: auto; scrollbar-width: thin; }
