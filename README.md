@@ -20,7 +20,7 @@
 
 ## 곡 잠그기
 `python scripts/lock_song.py "곡 제목"` 을 실행하면 음악과 가사를 비밀번호로 암호화한 `music/곡 제목.locked` 파일로 바꿉니다. (먼저 `pip install cryptography`)
-- 비밀번호는 12자 이상이어야 합니다. 저장소에는 남지 않으니 따로 적어 두세요.
+- 비밀번호는 4자 이상이면 되지만, 짧으면(숫자 4자리 등) 작정한 사람이 금방 알아낼 수 있습니다. 확실히 지키려면 12자 이상으로 하세요. 저장소에는 남지 않으니 따로 적어 두세요.
 - 원본 mp3 도 따로 보관하세요. 잠그면 `music` 폴더에서 지워집니다.
 - **올리기 전에** 잠그세요. 한 번이라도 원본을 커밋하면 예전 기록에서 받을 수 있습니다.
 
@@ -40,5 +40,9 @@
   });
 </script>
 ```
+
+- 스킨: 화면 위쪽 메뉴에서 고르거나 주소로 정합니다. `picker.html?skin=amp-classic`
+  (`basic` 베이직 · `tube-dark` 레드 튜브 · `chart-light` 그린 차트 · `amp-classic` 레트로 앰프 · `wave-silver` 소리파도 · `chart-pod` 클릭휠)
+  - 사용자가 스킨을 바꾸면 `{ type: "playlist:skin", skin }` 메시지가 옵니다. 같은 메시지를 iframe 에 보내면 스킨이 바뀝니다.
 
 - Unity: `metaverse/PlaylistPicker.cs` 를 프로젝트에 넣고 파일 위쪽 설명대로 연결합니다.

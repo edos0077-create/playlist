@@ -28,7 +28,8 @@ MUSIC = ROOT / "music"
 MIME = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".ogg": "audio/ogg", ".oga": "audio/ogg",
         ".wav": "audio/wav", ".flac": "audio/flac", ".opus": "audio/ogg", ".webm": "audio/webm"}
 ITERATIONS = 600_000
-MIN_LENGTH = 12  # 암호화된 파일은 누구나 받을 수 있어서 짧은 비밀번호는 금방 뚫린다
+MIN_LENGTH = 4
+SAFE_LENGTH = 12  # 암호화된 파일은 누구나 받을 수 있어서 이보다 짧으면 프로그램으로 금방 알아낼 수 있다
 
 
 def encrypt(password: str, plain: bytes) -> bytes:
@@ -47,6 +48,8 @@ def main() -> None:
     password = (os.environ.get("LOCK_PASSWORD") or getpass.getpass("비밀번호: ")).strip()
     if len(password) < MIN_LENGTH:
         sys.exit(f"비밀번호는 {MIN_LENGTH}자 이상이어야 해요")
+    if len(password) < SAFE_LENGTH:
+        print(f"주의: {SAFE_LENGTH}자보다 짧은 비밀번호는 작정한 사람이 금방 알아낼 수 있어요")
 
     lf = MUSIC / "locks.json"
     locks = json.loads(lf.read_text(encoding="utf-8")) if lf.exists() else {}
