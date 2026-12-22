@@ -164,7 +164,8 @@
   .ly.past { opacity: .6; }
   .ly.gap { font-size: 14px; letter-spacing: .3em; }
 
-  .amp-only, .amp-ico { display: none !important; }
+  .amp-only, .amp-ico, .wv-only, .wv-ico { display: none !important; }
+  #skinBtn.skin-txt { width: auto !important; min-width: 0; padding: 0 13px !important; border-radius: 999px !important; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: .1em; }
   /* 이퀄라이저: 플레이어 카드와 같은 크림색 + 남색 그림자, 켜짐·선택은 주황 */
   .eqp {
     margin-top: 22px; background: var(--cream); color: var(--ink); border-radius: 28px; padding: 16px 16px 14px;
@@ -440,9 +441,7 @@
       <h1 class="title">내 인생,<br><em>내가 메인</em></h1>
     </div>
     <div class="toggles">
-      <button class="icon-btn" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
-      </button>
+      <button class="icon-btn skin-txt" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨 선택">SKIN</button>
       <button class="icon-btn" id="installTop" aria-label="앱으로 설치" title="앱으로 설치" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>
       </button>
@@ -497,19 +496,27 @@
     <div class="controls">
       <button class="ctrl" id="prev" aria-label="이전 곡">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5.5v13L9.5 12z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" class="wv-ico"><path d="M12 6v12L3 12zM21 6v12l-9-6z"/></svg>
       </button>
       <button class="ctrl play" id="play" aria-label="재생">
         <svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M7 4.5v15L20 12z"/></svg>
         <svg viewBox="0 0 24 24" fill="currentColor" class="amp-ico"><path d="M7 4.5v15L20 12z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" class="wv-ico"><path d="M4 6v12l8-6zM14 6h2.6v12H14zM18.4 6H21v12h-2.6z"/></svg>
       </button>
       <button class="ctrl amp-only" id="ampPause" aria-label="일시정지"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
       <button class="ctrl amp-only" id="ampStop" aria-label="정지"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
       <button class="ctrl" id="next" aria-label="다음 곡">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5.5v13L14.5 12z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" class="wv-ico"><path d="M3 6v12l9-6zM12 6v12l9-6z"/></svg>
       </button>
       <button class="ctrl amp-only amp-eject" id="ampEject" aria-label="재생 목록으로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4 4 13h16zM4 16h16v3H4z"/></svg></button>
       <button class="ctrl amp-only amp-led amp-shuf" id="ampShuffle" aria-pressed="false" aria-label="셔플"><i></i>SHUFFLE</button>
       <button class="ctrl amp-only amp-led amp-rep" id="ampRepeat" aria-pressed="false" aria-label="반복"><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"><path d="M5 10V7h13M15 4l3 3-3 3M19 14v3H6M9 20l-3-3 3-3"/></svg><b id="ampRepOne" hidden>1</b></button>
+      <button class="ctrl wv-only wv-mid" id="wvTop" aria-label="맨 위로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M5 9h14"/></svg></button>
+      <button class="ctrl wv-only wv-silver wv-first" id="wvEq" aria-label="이퀄라이저로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-5 3 11 3-14 3 10 2-4h4"/></svg></button>
+      <button class="ctrl wv-only wv-silver" id="wvList" aria-label="재생 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>
+      <button class="ctrl wv-only wv-silver" id="wvMute" aria-pressed="false" aria-label="소리 끄기"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l6-5v16l-6-5H4z"/><path class="wv-x" d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
+      <button class="ctrl wv-only wv-silver" id="wvTool" aria-label="스킨 바꾸기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.3-3.3a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/><path d="M4 4l5 5M3 6l3-3"/></svg></button>
     </div>
   </section>
 
@@ -1481,6 +1488,15 @@
     audio.addEventListener("loadedmetadata", plTime);
     setInterval(plTime, 3000);
   })();
+
+  // ── 실버 웨이브 전용 버튼 ──
+  $("wvTop").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+  $("wvEq").addEventListener("click", () => $("eqPanel").scrollIntoView({ behavior: "smooth", block: "start" }));
+  $("wvList").addEventListener("click", () => $("list").scrollIntoView({ behavior: "smooth", block: "start" }));
+  $("wvMute").addEventListener("click", (e) => { audio.muted = !audio.muted; e.currentTarget.setAttribute("aria-pressed", String(audio.muted)); e.currentTarget.setAttribute("aria-label", audio.muted ? "소리 켜기" : "소리 끄기"); });
+  new MutationObserver(() => { if (document.documentElement.dataset.skin !== "wave-silver" && audio.muted) { audio.muted = false; $("wvMute").setAttribute("aria-pressed", "false"); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
+  $("wvTool").addEventListener("click", () => $("skinBtn").click());
 
   // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──
   (() => {
