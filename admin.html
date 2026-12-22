@@ -24,7 +24,8 @@
   button:disabled { opacity: .5; cursor: default; }
   :focus-visible { outline: 3px solid #7ba6ff; outline-offset: 2px; }
   label { display: block; font-weight: 600; margin: 14px 0 4px; }
-  input[type=text], input[type=password], textarea { width: 100%; padding: 10px 12px; border: 1px solid #aab0c8; border-radius: 10px; background: #fff; }
+  input[type=text], input[type=password], textarea, select { width: 100%; padding: 10px 12px; border: 1px solid #aab0c8; border-radius: 10px; background: #fff; }
+  select { min-height: 48px; } select + input { margin-top: 8px; }
   textarea { min-height: 260px; font-size: 16px; line-height: 1.6; resize: vertical; }
   input[type=file] { width: 100%; }
   .hint { color: var(--sub); font-size: 14px; margin: 4px 0; }
@@ -88,15 +89,27 @@
   function show(...kids) { urls.forEach(URL.revokeObjectURL); urls = []; view.replaceChildren(...kids.flat().filter(Boolean)); $("logout").hidden = !st; scrollTo(0, 0); }
   const blobUrl = (b) => { const u = URL.createObjectURL(b); urls.push(u); return u; };
 
+  // 등록된 프로듀서를 고르는 칸. 목록에 없으면 직접 적는다
+  function picker(id, names, first) {
+    const OTHER = "\u0000", sel = el("select", { id }, el("option", { value: "" }, first), names.map((n) => el("option", { value: n }, n)), el("option", { value: OTHER }, "목록에 없음 (직접 입력)"));
+    const box = el("input", { type: "text", maxLength: 40, hidden: true, "aria-label": "프로듀서 이름 직접 입력", placeholder: "프로듀서 이름" });
+    sel.onchange = () => { box.hidden = sel.value !== OTHER; if (!box.hidden) box.focus(); };
+    return { nodes: [sel, box], get value() { return (sel.value === OTHER ? box.value : sel.value).trim().normalize("NFC"); } };
+  }
+  const byName = (a, b) => a.localeCompare(b, "ko");
+  let known = []; // 사이트에 곡이 있는 프로듀서 (로그인 전에도 공개된 목록)
+
   // ── 로그인 ──
   function login(owner = false) {
-    const name = el("input", { type: "text", id: "name", autocomplete: "username" }), pw = el("input", { type: "password", id: "pw", autocomplete: "current-password" });
+    const name = picker("name", known, "이름을 골라 주세요"), pw = el("input", { type: "password", id: "pw", autocomplete: "current-password" });
     const go = el("button", { className: "main" }, "들어가기");
     const form = el("form", { className: "card", onsubmit: async (e) => {
-      e.preventDefault(); go.disabled = true; say("");
-      try { await api("login", { owner, name: name.value.trim().normalize("NFC"), password: pw.value }); await load(); } catch (x) { say(x.message, true); }
+      e.preventDefault(); say("");
+      if (!owner && !name.value) { say("프로듀서 이름을 골라 주세요.", true); return; }
+      go.disabled = true;
+      try { await api("login", { owner, name: name.value, password: pw.value }); await load(); } catch (x) { say(x.message, true); }
       go.disabled = false;
-    } }, !owner && [el("label", { htmlFor: "name" }, "프로듀서 이름"), name], el("label", { htmlFor: "pw" }, owner ? "운영자 비밀번호" : "받은 코드"), pw, el("div", { className: "row" }, go));
+    } }, !owner && [el("label", { htmlFor: "name" }, "프로듀서 이름"), ...name.nodes], el("label", { htmlFor: "pw" }, owner ? "운영자 비밀번호" : "받은 코드"), pw, el("div", { className: "row" }, go));
     show(el("div", { className: "tabs" }, el("button", { type: "button", "aria-pressed": String(!owner), onclick: () => login(false) }, "프로듀서"), el("button", { type: "button", "aria-pressed": String(owner), onclick: () => login(true) }, "운영자")), form);
   }
 
@@ -127,11 +140,11 @@
   async function editor(s) {
     const p = isOwner() ? { add: 1, audio: 1, lyrics: 1, cover: 1 } : st.me.perms, isNew = !s;
     const before = s?.lrc && p.lyrics ? (await api("lyrics?title=" + encodeURIComponent(s.title))).text : "";
-    const title = el("input", { type: "text", id: "title", maxLength: 80 }), prod = el("input", { type: "text", id: "prod", maxLength: 40 });
+    const title = el("input", { type: "text", id: "title", maxLength: 80 }), prod = picker("prod", isOwner() ? [...new Set([...st.producers, ...st.accounts.map((a) => a.name)])].sort(byName) : [], "프로듀서를 골라 주세요");
     const audio = el("input", { type: "file", id: "audio", accept: isNew ? "audio/*,.mp3,.m4a,.ogg,.wav,.flac" : "." + s.ext + ",audio/*" }), cover = el("input", { type: "file", id: "cover", accept: "image/*" });
     const player = el("audio", { controls: true, preload: "none" }), pic = el("img", { className: "cover", alt: "커버 미리보기", hidden: !s?.cover });
     if (s) { player.src = AUDIO + s.src; if (s.cover) pic.src = s.cover; }
-    const lyr = el("textarea", { id: "lyr", value: before, spellcheck: false, placeholder: "[00:12.50]첫 번째 가사\n[00:16.00]두 번째 가사" });
+    const lyr = el("textarea", { id: "lyr", value: before, spellcheck: false, placeholder: "첫 번째 줄\n두 번째 줄" });
     const note = el("input", { type: "text", id: "note", maxLength: 300 }), bar = el("progress", { max: 1, value: 0, hidden: true });
     let jpg = null;
     audio.onchange = () => { const f = audio.files[0]; if (f) { player.src = blobUrl(f); if (isNew && !title.value) title.value = f.name.replace(/\.[^.]*$/, ""); } };
@@ -161,6 +174,7 @@
       let text = lyr.value.trim(); const changed = text !== before.trim(), f = audio.files[0];
       if (isNew && !f) throw new Error("음악 파일을 골라 주세요.");
       if (isNew && !title.value.trim()) throw new Error("제목을 적어 주세요.");
+      if (isNew && isOwner() && !prod.value) throw new Error("프로듀서를 골라 주세요.");
       if (!isNew && !f && !jpg && !changed) throw new Error("바꾼 내용이 없어요.");
       const ext = f && f.name.split(".").pop().toLowerCase();
       if (f && !isNew && ext !== s.ext) throw new Error(`이 곡은 ${s.ext} 파일로만 바꿀 수 있어요.`);
@@ -185,7 +199,7 @@
     const listen = (isNew || p.audio) && !(isNew || p.lyrics) && player; // 가사 칸이 없을 때도 음원은 들어 볼 수 있게
     const f = (id, text, input, ...hint) => [el("label", { htmlFor: id }, text), input, ...hint];
     show(el("div", { className: "card" }, el("h2", {}, isNew ? "곡 추가" : s.title),
-      isNew && f("title", "제목", title), isNew && isOwner() && f("prod", "프로듀서", prod),
+      isNew && f("title", "제목", title), isNew && isOwner() && f("prod", "프로듀서", prod.nodes[0], prod.nodes[1]),
       (isNew || p.audio) && f("audio", isNew ? "음악 파일" : "음원 교체", audio, el("p", { className: "hint" }, isNew ? "mp3 를 권해요. 18MB 까지." : `${s.ext} 파일, 18MB 까지. 좋아요와 재생 횟수는 그대로예요.`), listen),
       (isNew || p.cover) && f("cover", "커버 이미지", cover, pic),
       (isNew || p.lyrics) && f("lyr", "가사", el("p", { className: "hint" }, "가사만 한 줄씩 붙여 넣으면 노래에 맞춰 시간이 자동으로 들어가요. 반복되는 후렴도 부르는 순서대로 모두 적어 주세요."), lyr, state,
@@ -271,7 +285,8 @@
   $("logout").onclick = act(async () => { await api("logout", {}); st = null; tab = "songs"; login(); });
   (async () => {
     try {
-      const h = await api("health");
+      const list = fetch("playlist.json").then((r) => r.json()).then((d) => { known = [...new Set(d.tracks.map((t) => t.producer).filter(Boolean))].sort(byName); }).catch(() => {});
+      const h = await api("health"); await list;
       if (!h.ready) { show(el("div", { className: "card" }, el("h2", {}, "아직 설정이 끝나지 않았어요"), el("p", {}, "Cloudflare 에 이 값을 넣고 다시 배포해 주세요."), el("ul", {}, h.missing.map((m) => el("li", {}, m))))); return; }
       await load();
     } catch (e) { if (e.status === 401) login(); else { show(el("p", { className: "card" }, "곡 관리를 열 수 없어요.")); say(e.message, true); } }
