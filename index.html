@@ -58,7 +58,10 @@
   .app { width: 100%; max-width: 440px; }
   .title, .now-title, .track-title { font-family: "GmarketSans", "Pretendard", sans-serif; }
 
-  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  header > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .title { white-space: nowrap; }
+  header .toggles { flex-wrap: nowrap; margin-left: auto; }
   .label {
     display: inline-block; background: var(--yellow); color: var(--ink);
     font-size: 12px; font-weight: 800; letter-spacing: .08em;
@@ -443,6 +446,9 @@
     </div>
     <div class="toggles">
       <button class="icon-btn skin-txt" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨 선택">SKIN</button>
+      <button class="icon-btn" id="wakeBtn" aria-pressed="false" aria-label="재생 중 화면 켜두기" title="재생 중 화면 켜두기" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M12 8.2v3.6M10.2 10h3.6"/><path d="M3.5 9.5v5M20.5 9.5v5"/></svg>
+      </button>
       <button class="icon-btn" id="installTop" aria-label="앱으로 설치" title="앱으로 설치" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>
       </button>
@@ -1685,6 +1691,37 @@
     addEventListener("resize", fit);
     new MutationObserver(() => { if (!isPod() && root.classList.contains("pod-full")) history.back(); })
       .observe(root, { attributes: true, attributeFilter: ["data-skin"] });
+  })();
+
+  // ── 재생 중 화면 켜두기 (Screen Wake Lock): 켜 두면 노래가 나오는 동안 화면이 꺼지지 않는다 ──
+  (() => {
+    const btn = $("wakeBtn");
+    if (!("wakeLock" in navigator)) return; // 지원 안 하는 브라우저는 버튼을 숨긴 채로 둔다
+    btn.hidden = false;
+    let want = false, lock = null;
+    try { want = localStorage.getItem("keepAwake") === "1"; } catch (_) {}
+    const grab = async () => {
+      if (!want || audio.paused || document.hidden || lock) return;
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        lock.addEventListener("release", () => { lock = null; });
+      } catch (_) { lock = null; }
+    };
+    const drop = () => { if (lock) { lock.release().catch(() => {}); lock = null; } };
+    const paint = () => {
+      btn.setAttribute("aria-pressed", String(want));
+      btn.setAttribute("aria-label", want ? "재생 중 화면 켜두기: 켜짐" : "재생 중 화면 켜두기: 꺼짐");
+    };
+    btn.addEventListener("click", () => {
+      want = !want; paint();
+      try { localStorage.setItem("keepAwake", want ? "1" : "0"); } catch (_) {}
+      if (want) { grab(); toast("재생하는 동안 화면이 꺼지지 않아요"); } else { drop(); toast("화면 켜두기를 껐어요"); }
+    });
+    audio.addEventListener("play", grab);
+    audio.addEventListener("playing", grab);
+    audio.addEventListener("pause", drop);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) grab(); }); // 다른 앱 갔다 오면 다시 잡는다
+    paint();
   })();
 
   // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──
