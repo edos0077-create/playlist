@@ -46,6 +46,7 @@
     if (k === "stop") c.rect(x - r * 0.55, y - r * 0.55, r * 1.1, r * 1.1);
     if (k === "next") { tri(-r * 0.45, 1); tri(r * 0.35, 1); c.rect(x + r * 0.85, y - r * 0.6, r * 0.18, r * 1.2); }
     if (k === "prev") { tri(r * 0.45, -1); tri(-r * 0.35, -1); c.rect(x - r * 1.03, y - r * 0.6, r * 0.18, r * 1.2); }
+    if (k === "eject") { c.moveTo(x, y - r * 0.8); c.lineTo(x + r * 0.9, y + r * 0.2); c.lineTo(x - r * 0.9, y + r * 0.2); c.closePath(); c.rect(x - r * 0.9, y + r * 0.45, r * 1.8, r * 0.32); }
     if (k === "pp") { c.moveTo(x - r, y - r * 0.6); c.lineTo(x, y); c.lineTo(x - r, y + r * 0.6); c.closePath(); c.rect(x + r * 0.2, y - r * 0.6, r * 0.25, r * 1.2); c.rect(x + r * 0.65, y - r * 0.6, r * 0.25, r * 1.2); }
     c.fill();
   }
@@ -154,6 +155,50 @@
     },
   };
 
+  // 레트로 카세트: 본체 그림(360×292)을 가로 960 으로. U = 그 그림의 1
+  const U = 960 / 360, BX = 60, BY = 262;
+  function tape(c, d) { // 데크에 꽂힌 테이프. 커버와 이름표
+    const t = 1.24 * U, x = BX + 118 * U, y = BY + 145.5 * U;
+    c.save(); c.translate(x, y); c.scale(t, t);
+    box(c, 0, 0, 100, 64, 3, grad(c, 0, 0, 0, 64, [[0, "#33353a"], [0.12, "#1b1c1f"], [1, "#1b1c1f"]]), "rgba(255,255,255,.2)", 0.6);
+    [[3.2, 3.2], [96.8, 3.2], [3.2, 60.8], [96.8, 60.8]].forEach(([a, b]) => { c.fillStyle = "#9a9da2"; c.beginPath(); c.arc(a, b, 0.9, 0, 7); c.fill(); });
+    c.save(); rr(c, 6, 4.5, 88, 44, 2); c.clip();
+    const m = d.img, k = Math.max(88 / m.naturalWidth, 44 / m.naturalHeight), w = m.naturalWidth * k, h = m.naturalHeight * k; c.drawImage(m, 6 - (w - 88) / 2, 4.5 - (h - 44) * 0.38, w, h);
+    c.fillStyle = "#faf6ea"; c.fillRect(6, 4.5, 88, 10); c.fillStyle = "#c01a23"; c.fillRect(6, 14.5, 88, 1.6); c.restore();
+    box(c, 8.5, 6, 6, 7.4, 0, "#1c1a19"); at(c, "A", 11.5, 9.9, `700 6px ${PRE}`, "#faf6ea", "center"); at(c, "60", 91.5, 9.9, `italic 700 5.6px ${PRE}`, "#1c1a19", "right");
+    c.font = `700 7.2px ${PRE}`; const nm = cut(c, d.title, 64); at(c, nm, 17, 10, `700 7.2px ${PRE}`, "#1c1a19");
+    box(c, 19, 28.5, 62, 16, 8, "rgba(12,12,14,.8)", "rgba(255,255,255,.4)", 0.6);
+    c.fillStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.moveTo(24, 53); c.lineTo(76, 53); c.lineTo(79, 64); c.lineTo(21, 64); c.fill(); [31, 69].forEach((a) => { c.fillStyle = "#000"; c.beginPath(); c.arc(a, 59.5, 1.5, 0, 7); c.fill(); });
+    c.restore();
+  }
+  function boombox(c, d) {
+    c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f7f5f1"], [0.5, "#e6e1d8"], [1, "#d3ccbf"]]); c.fillRect(0, 0, W, H);
+    if (d.box) shadow(c, "rgba(40,30,20,.45)", 46, 26, () => c.drawImage(d.box, BX, BY, 960, 292 * U));
+    const key = (i, k, on) => { const w = 43.2 * U, x = BX + (68 + i * 45.2) * U, y = BY + (on ? 32 : 26) * U, h = BY + 61 * U - y; c.save(); c.beginPath(); c.rect(x - 2, y - 2, w + 4, h + 2); c.clip(); box(c, x, y, w, h + 20, 8, grad(c, 0, y, 0, y + 110, on ? [[0, "#f08a8e"], [0.1, "#cf2932"], [0.55, "#a1141c"], [1, "#7d0c13"]] : [[0, "#77797e"], [0.1, "#3b3d42"], [0.55, "#1a1b1e"], [1, "#0d0d0f"]]), "#000", 3); icon(c, k, x + w / 2, y + 17 * U, 21, "#f6f4ee"); c.restore(); };
+    key(0, "prev"); key(1, "pause", true); key(2, "stop"); key(3, "next"); key(4, "eject");
+    const kx = BX + 21 * U, ky = BY + 41.8 * U, kw = 40 * U, kh = 19 * U; box(c, kx, ky, kw, kh, 6, grad(c, kx, 0, kx + kw, 0, [[0, "#6d7075"], [0.3, "#f7f7f8"], [0.6, "#b0b3b7"], [1, "#5b5e63"]]), "#3f4247", 2); c.fillStyle = "rgba(0,0,0,.3)"; for (let i = 0; i < 13; i++) c.fillRect(kx + 6 + i * 7.8, ky + 2, 2.6, kh - 4); c.fillStyle = "#c01a23"; c.fillRect(kx + kw - 20, ky + 1, 6, kh - 2);
+    tape(c, d);
+    // 케이스 속지
+    shadow(c, "rgba(40,30,20,.3)", 30, 12, () => box(c, 90, 1082, 900, 356, 14, "#fdfbf5")); c.save(); rr(c, 90, 1082, 900, 356, 14); c.clip(); c.fillStyle = "#c01a23"; c.fillRect(90, 1082, 26, 356); c.fillStyle = "rgba(31,95,174,.16)"; for (let y = 1142; y < 1438; y += 58) c.fillRect(116, y, 874, 2); c.restore();
+    pic(c, d.img, 146, 1112, 296, 8);
+    const y = text(c, d.title, 474, 1128, 480, { size: 56, size2: 50, min: 30, color: "#1c1a19", lines: 3, lh: 1.2 });
+    if (d.producer) text(c, "Producer. " + d.producer, 474, Math.min(y + 10, 1370), 480, { size: 32, weight: 600, color: "#c01a23" });
+  }
+  function boomboxLive(c, d) {
+    const ux = (v) => BX + v * U, uy = (v) => BY + v * U, T = V ? V.t : 0, lv = V ? V.lv : null;
+    [55, 305].forEach((x) => { const r = 16 * U * (lv ? 1 + lv[1] * 0.16 : 1), g = c.createRadialGradient(ux(x) - r * 0.3, uy(212) - r * 0.36, 2, ux(x), uy(212), r); g.addColorStop(0, "#a2a5aa"); g.addColorStop(0.45, "#4c4e53"); g.addColorStop(1, "#1a1b1d"); c.fillStyle = g; c.beginPath(); c.arc(ux(x), uy(212), r, 0, 7); c.fill(); });
+    for (let i = 0; i < 10; i++) { const s = i < 5 ? 4 - i : i - 5, on = lv ? lv[i] * 1.5 > s * 0.2 : s < 4; c.globalAlpha = on ? 1 : 0.22; c.fillStyle = s > 2 ? "#3ee06a" : "#ff3b36"; c.beginPath(); c.arc(ux(126 + i * 12), uy(268.7), 2.7 * U, 0, 7); c.fill(); } c.globalAlpha = 1;
+    // 테이프 감기는 모습
+    const t = 1.24 * U, wx = ux(118) + 19 * t, wy = uy(145.5) + 28.5 * t; c.save(); rr(c, wx + 2, wy + 2, 62 * t - 4, 16 * t - 4, 7.5 * t); c.clip();
+    [[29, 44 - 28 * P], [71, 16 + 28 * P]].forEach(([x, w]) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#43291b"; c.beginPath(); c.arc(cx, cy, (w / 2) * t, 0, 7); c.fill(); c.strokeStyle = "#5a3b28"; c.lineWidth = 1; for (let r = 7 * t; r < (w / 2) * t; r += 5) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); } });
+    [29, 71].forEach((x) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#f4f1ea"; c.beginPath(); c.arc(cx, cy, 6.2 * t, 0, 7); c.fill(); c.fillStyle = "#131416"; c.beginPath(); c.arc(cx, cy, 4.1 * t, 0, 7); c.fill(); c.strokeStyle = "#f4f1ea"; c.lineWidth = 1.3 * t; for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 - (T * Math.PI * 2) / 2.4, s = Math.sin(a), k = Math.cos(a); c.beginPath(); c.moveTo(cx + k * 4.4 * t, cy + s * 4.4 * t); c.lineTo(cx + k * 2.2 * t, cy + s * 2.2 * t); c.stroke(); } }); c.restore();
+    // 유리
+    c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.24)"], [0.25, "rgba(255,255,255,.05)"], [0.45, "rgba(255,255,255,0)"], [0.62, "rgba(255,255,255,.1)"], [0.75, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
+    if (d.dur) { const f = `700 ${9.5 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(76), uy(114.6), f, "#fff"); at(c, clock(d.dur), ux(288), uy(114.6), f, "#fff", "right"); }
+    const nx = ux(67 + 221 * P); c.shadowColor = "rgba(255,255,255,.6)"; c.shadowBlur = 8; c.fillStyle = grad(c, nx, 0, nx + 5 * U, 0, [[0, "#8d9095"], [0.32, "#fff"], [0.48, "#3b3d42"], [0.54, "#3b3d42"], [0.7, "#fff"], [1, "#8d9095"]]); c.fillRect(nx, uy(70), 5 * U, 50 * U); c.shadowBlur = 0;
+  }
+  DRAW["chart-tape"] = (c, d) => { boombox(c, d); foot(c, d, "#1c1a19", "#655f57"); };
+
   const btn = (c, x, yy, w, h) => { c.fillStyle = "#000"; c.fillRect(x - 2, yy - 2, w + 4, h + 4); c.fillStyle = "#bdbdc8"; c.fillRect(x, yy, w, h); c.fillStyle = "#e6e6ee"; c.fillRect(x, yy, w, 4); c.fillRect(x, yy, 4, h); c.fillStyle = "#6c6c7c"; c.fillRect(x, yy + h - 4, w, 4); c.fillRect(x + w - 4, yy, 4, h); };
   // 매 순간 바뀌는 부분: 재생바·시간·주파수·물결·가사
   const LIVE = {
@@ -195,12 +240,14 @@
     },
   };
 
+  LIVE["chart-tape"] = (c, d) => { boomboxLive(c, d); lyric(c, "#1c1a19"); };
+
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  async function prep(d) {
+  async function prep(d, skin) {
     const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
-    return { ...d, img };
+    return { ...d, img, box: skin === "chart-tape" ? await loadImg("skins/boombox.svg").catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;
@@ -209,14 +256,14 @@
   }
   // { title, producer, dur, cover } + 스킨 → JPEG Blob
   window.makeStory = async (skin, d) => {
-    d = await prep(d);
+    d = await prep(d, skin);
     const [cv, c] = canvas(W), k = DRAW[skin] ? skin : "basic";
     P = 0.38; V = null; DRAW[k](c, d); LIVE[k](c, d);
     return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("이미지를 만들지 못함"))), "image/jpeg", 0.93));
   };
   // 영상용: 안 바뀌는 그림은 한 번만 그려 두고, draw({ t, lv, line }) 마다 그 위에 바뀌는 부분만 그린다 (720×1280)
   window.makeStage = async (skin, d) => {
-    d = { ...(await prep(d)), video: true };
+    d = { ...(await prep(d, skin)), video: true };
     const k = DRAW[skin] ? skin : "basic", [back, bc] = canvas(720), [cv, c] = canvas(720);
     P = 0; V = null; DRAW[k](bc, d);
     return { canvas: cv, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
