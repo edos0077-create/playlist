@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// 한글이 나오는 글꼴을 버튼 Text 에 지정해야 한다. 잠긴 곡과 숨긴 곡은 목록에 들어 있지 않다.
 public class PlaylistPicker : MonoBehaviour
 {
-    [Serializable] public class Song { public string id, title, producer, audio, cover, lyrics; public long added; }
+    [Serializable] public class Song { public string id, title, producer, audio, cover, lyrics, played; public long added; }
     [Serializable] class SongList { public Song[] songs; }
 
     public string listUrl = "https://playlist-6r3.pages.dev/songs.json";
@@ -25,6 +25,9 @@ public class PlaylistPicker : MonoBehaviour
 
     Coroutine loading;
     AudioClip clip;
+    Song current;
+    float listened, lastTime;
+    bool counted;
     string lastJson;
     readonly List<Button> buttons = new List<Button>();
 
@@ -71,6 +74,32 @@ public class PlaylistPicker : MonoBehaviour
         loading = StartCoroutine(LoadAndPlay(song));
     }
 
+    /// 20초(40초보다 짧은 곡은 절반) 이상 들으면 플레이리스트의 재생 횟수를 1 올린다
+    void Update()
+    {
+        if (current == null || clip == null || speaker.clip != clip || !speaker.isPlaying) return;
+        if (speaker.time < 1.5f && lastTime > clip.length - 2f) { listened = 0f; counted = false; } // 반복 재생은 한 바퀴마다 1회
+        lastTime = speaker.time;
+        if (counted) return;
+        listened += Time.unscaledDeltaTime;
+        if (listened < Mathf.Min(20f, clip.length / 2f)) return;
+        counted = true;
+        StartCoroutine(CountPlay(current.played));
+    }
+
+    IEnumerator CountPlay(string url)
+    {
+        for (var n = 1; n <= 5; n++)
+        {
+            using (var req = UnityWebRequest.Get(url))
+            {
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success) yield break;
+            }
+            yield return new WaitForSecondsRealtime(1.5f * n);
+        }
+    }
+
     IEnumerator LoadAndPlay(Song song)
     {
         using (var req = UnityWebRequestMultimedia.GetAudioClip(song.audio, AudioType.MPEG))
@@ -87,6 +116,9 @@ public class PlaylistPicker : MonoBehaviour
             speaker.Play();
             if (clip != null) Destroy(clip); // 이전 곡 메모리 정리
             clip = next;
+            current = song;
+            listened = lastTime = 0f;
+            counted = false;
             SongStarted?.Invoke(song);
         }
     }

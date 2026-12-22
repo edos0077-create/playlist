@@ -57,6 +57,7 @@
 <ul id="list"></ul>
 <p id="msg" role="status">불러오는 중…</p>
 <audio id="audio" controls hidden></audio>
+<script src="metaverse.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const embedded = window.parent !== window;
@@ -85,6 +86,7 @@
     if (embedded) { window.parent.postMessage({ type: "playlist:select", song }, "*"); return; } // 공개 정보뿐이라 받는 쪽을 제한하지 않는다
     $("audio").hidden = false;
     $("audio").src = song.audio;
+    PlaylistPlays.track($("audio"), song);
     $("audio").play().catch(() => {});
   }
 
