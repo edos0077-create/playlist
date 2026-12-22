@@ -114,14 +114,27 @@
     if (e.data.type === "playlist:playing") { picked = String(e.data.id); render(); }
     if (e.data.type === "playlist:skin") applySkin(e.data.skin);
   });
-  fetch("songs.json", { cache: "no-cache" })
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((d) => {
-      songs = d.songs;
-      $("who").append(...[...new Set(songs.map((s) => s.producer).filter(Boolean))].map((n) => new Option(n, n)));
+  // 플레이리스트에 곡이 추가되면 새로고침 없이 목록에 나타나도록 1분마다 확인한다
+  let lastText = "";
+  async function refresh() {
+    try {
+      const r = await fetch("songs.json", { cache: "no-cache" });
+      if (!r.ok) throw new Error(r.status);
+      const text = await r.text();
+      if (text === lastText) return;
+      songs = JSON.parse(text).songs;
+      lastText = text;
+      const who = $("who").value, names = [...new Set(songs.map((s) => s.producer).filter(Boolean))];
+      $("who").replaceChildren(new Option("전체 프로듀서", ""), ...names.map((n) => new Option(n, n)));
+      $("who").value = names.includes(who) ? who : "";
       render();
-    })
-    .catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
+    } catch (_) {
+      if (!lastText) $("msg").textContent = "곡 목록을 불러오지 못했어요. 잠시 후 다시 시도할게요.";
+    }
+  }
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 </script>
 </body>
 </html>

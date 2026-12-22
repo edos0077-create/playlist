@@ -1,7 +1,7 @@
 """music/ 폴더의 음악 파일을 읽어 playlist.json 과 songs.json 을 만든다.
 
 playlist.json: 이 사이트가 쓰는 전체 목록 (잠긴 곡 포함)
-songs.json:    메타버스 등 외부용 목록 (잠긴 곡 제외, 전체 주소)
+songs.json:    메타버스 등 외부용 목록 (잠긴 곡과 metaverse_hidden.json 의 곡 제외, 전체 주소)
 
 정렬: 저장소에 처음 추가된 시각 순(새 곡은 맨 뒤), 같은 시각이면 파일명 순.
 GitHub Actions 배포 때마다 자동 실행되므로 직접 돌릴 필요는 없다.
@@ -89,11 +89,17 @@ def url(base: str, t: dict, key: str) -> str:
     return f"{base}{urllib.parse.quote(t[key])}?v={t['v']}" if key in t else ""
 
 
+# 메타버스 목록에서 뺄 곡 제목 (music/metaverse_hidden.json)
+hf = MUSIC / "metaverse_hidden.json"
+hidden = set(json.loads(hf.read_text(encoding="utf-8"))) if hf.exists() else set()
+for title in sorted(hidden - {t["title"] for t in tracks}):
+    print(f"주의: metaverse_hidden.json 의 '{title}' 곡이 music 폴더에 없어요 (제목을 확인하세요)")
+
 songs = [{
     "id": song_id(t["src"]), "title": t["title"], "producer": t.get("producer", ""),
     "audio": url(AUDIO, t, "src"), "cover": url(SITE, t, "cover") or SITE + "cover.jpg",
     "lyrics": url(SITE, t, "lrc"), "added": t.get("added", 0),
-} for t in tracks if "locked" not in t]
+} for t in tracks if "locked" not in t and t["title"] not in hidden]
 (ROOT / "songs.json").write_text(json.dumps({"songs": songs}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"playlist.json: {len(tracks)} tracks, songs.json: {len(songs)} songs")
 for t in tracks:
