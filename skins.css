@@ -767,21 +767,21 @@ html[data-skin="wave-silver"] button:focus-visible { outline: 2px solid #2a6fc0;
 .skin-sheet { position: fixed; inset: 0; z-index: 35; display: grid; align-items: end; justify-items: center; background: rgba(0,0,0,.5); }
 .skin-sheet[hidden] { display: none; }
 .skin-panel {
-  width: 100%; max-width: 480px; background: #fff; color: #1d1d1f; border-radius: 20px 20px 0 0;
+  width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; box-sizing: border-box; background: #fff; color: #1d1d1f; border-radius: 20px 20px 0 0;
   padding: 18px 16px max(18px, env(safe-area-inset-bottom)); font-family: "Pretendard", system-ui, sans-serif;
 }
 .skin-panel h3 { margin: 0 0 4px; font-size: 17px; }
 .skin-panel p { margin: 0 0 12px; font-size: 12px; color: #6b7280; }
-.skin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.skin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .skin-opt {
-  display: grid; gap: 6px; padding: 8px; border: 2px solid #e5e7eb; border-radius: 14px; background: #fff; color: inherit;
-  font: inherit; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 4px 4px 8px; border: 2px solid #e5e7eb; border-radius: 14px; background: #fff; color: inherit;
+  font: inherit; text-align: center; cursor: pointer; position: relative; word-break: keep-all;
 }
-.skin-opt[aria-pressed="true"] { border-color: #1d1d1f; }
-.skin-opt .sw { display: flex; height: 44px; border-radius: 8px; overflow: hidden; }
-.skin-opt .sw i { flex: 1; }
+.skin-opt[aria-pressed="true"] { border-color: #1457d9; box-shadow: 0 0 0 1px #1457d9; }
+.skin-opt[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 9px; right: 9px; width: 24px; height: 24px; border-radius: 50%; background: #1457d9; color: #fff; font: 700 14px/24px system-ui, sans-serif; box-shadow: 0 0 0 2px #fff; }
+.skin-opt img { display: block; width: 100%; height: auto; border-radius: 9px; margin-bottom: 4px; }
 .skin-opt b { font-size: 14px; }
-.skin-opt small { font-size: 11px; color: #6b7280; }
+.skin-opt small { font-size: 12px; line-height: 1.35; color: #5b6270; }
 .skin-close { margin-top: 12px; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: #f3f4f6; font: inherit; font-weight: 700; cursor: pointer; }
 html[data-skin="wave-silver"] .chip, html[data-skin="wave-silver"] .pill, html[data-skin="wave-silver"] .lyrics-head button { font-style: normal; font-family: var(--w-font); }
 

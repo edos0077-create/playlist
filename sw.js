@@ -2,7 +2,7 @@
 // - 페이지·playlist.json·가사(.lrc): 네트워크 먼저, 안 되면 저장본 (새 곡이 바로 보이도록)
 // - 커버·아이콘·글꼴: 저장본 먼저 (파일 주소에 ?v= 가 붙어 바뀌면 새로 받음)
 // - 음악(mp3)·좋아요 카운터: 건드리지 않음 (구간 이동·실시간 숫자 유지)
-const VERSION = "v18";
+const VERSION = "v19";
 const SHELL = `shell-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const PRECACHE = ["./", "index.html", "playlist.json", "cover.jpg", "manifest.webmanifest", "skins.css", "icons/icon-192.png", "icons/icon-512.png"];
@@ -40,7 +40,8 @@ async function cacheFirst(req) {
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok || res.type === "opaque") cache.put(req, res.clone());
+  // 없는 파일에는 서버가 첫 화면(HTML)을 대신 보내므로, 그림 자리에 그것이 저장되지 않게 한다
+  if ((res.ok && !/text\/html/.test(res.headers.get("content-type") || "")) || res.type === "opaque") cache.put(req, res.clone());
   return res;
 }
 

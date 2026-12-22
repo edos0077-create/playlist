@@ -2207,12 +2207,12 @@
 
   // ── 플레이어 스킨 ──
   const SKINS = [
-    { id: "basic", name: "베이직", sub: "기본 · 파랑과 노랑", sw: ["#1457D9", "#FFF3D8", "#FFD63E", "#F04B32"], theme: "#1457D9" },
-    { id: "tube-dark", name: "레드 튜브", sub: "동영상 앱 느낌", sw: ["#0f0f0f", "#272727", "#f1f1f1", "#ff0033"], theme: "#0f0f0f" },
-    { id: "chart-light", name: "그린 차트", sub: "음원 차트 앱 느낌", sw: ["#f4f5f7", "#ffffff", "#1d1d1f", "#00cd3c"], theme: "#f4f5f7" },
-    { id: "amp-classic", name: "레트로 앰프", sub: "옛날 PC 음악 플레이어", sw: ["#3d3d50", "#000000", "#00e83a", "#c6a84a"], theme: "#2b2b3a" },
-    { id: "wave-silver", name: "소리파도", sub: "2000년대 PC 음악 플레이어 · 은색 틀", sw: ["#c9ced6", "#1e3f74", "#ffffff", "#3fb7e8"], theme: "#c9ced6" },
-    { id: "chart-pod", name: "아이파앗", sub: "휴대용 MP3 플레이어 · 휠을 돌려서 조작", sw: ["#d7d8db", "#ffffff", "#2a7ae2", "#f1f1f1"], theme: "#e8e9ec" },
+    { id: "basic", name: "베이직", sub: "기본", theme: "#1457D9" },
+    { id: "tube-dark", name: "레드 튜브", sub: "동영상 앱 느낌", theme: "#0f0f0f" },
+    { id: "chart-light", name: "그린 차트", sub: "음원 차트 앱 느낌", theme: "#f4f5f7" },
+    { id: "amp-classic", name: "레트로 앰프", sub: "옛날 PC 플레이어", theme: "#2b2b3a" },
+    { id: "wave-silver", name: "소리파도", sub: "은색 PC 플레이어", theme: "#c9ced6" },
+    { id: "chart-pod", name: "아이파앗", sub: "휠을 돌려 조작", theme: "#e8e9ec" },
   ];
   const skinNow = () => document.documentElement.dataset.skin || "basic";
   function applySkin(id, persist = true) {
@@ -2232,7 +2232,7 @@
     SKINS.forEach((sk) => {
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
-      b.innerHTML = `<span class="sw">${sk.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><b></b><small></small>`;
+      b.innerHTML = `<img src="skins/${sk.id}.webp" width="390" height="624" alt="" loading="lazy" decoding="async" style="background:${sk.theme}"><b></b><small></small>`; // 실제 재생 화면을 찍은 그림
       b.querySelector("b").textContent = sk.name;
       b.querySelector("small").textContent = sk.sub;
       b.addEventListener("click", () => applySkin(sk.id));
