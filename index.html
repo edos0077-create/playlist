@@ -516,7 +516,7 @@
       <div class="cas-line" id="casLine" aria-hidden="true"><span></span></div>
       <div class="cas-door" id="casDoor"><div class="cas-slot" id="casSlot"></div><span class="cas-glass"></span></div>
     </div>
-    <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="564" height="130"></canvas></button>
+    <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
     <button class="cas-fm cas-only" id="fmBtn" aria-pressed="false" aria-label="라디오 켜기" title="실시간 FM 라디오">FM</button>
     <input class="fm-dial cas-only" type="range" id="fmDial" min="0" max="1000" step="1" value="0" aria-label="라디오 주파수">
     <div class="cas-win cas-only" aria-hidden="true"></div>
@@ -543,6 +543,7 @@
       </div>
     </div>
     <div class="fm-list cas-only" id="fmList" role="group" aria-label="라디오 방송"></div>
+    <div class="fm-site cas-only" id="fmSite"></div>
     <div class="amp-side amp-only">
       <label class="amp-vol"><span>VOL</span><input type="range" id="ampVol" min="0" max="100" step="1" value="100" aria-label="볼륨"></label>
       <button class="amp-led amp-tg" id="ampEq" aria-pressed="true" aria-label="이퀄라이저 창 보이기"><i></i>EQ</button>
@@ -924,16 +925,16 @@
     const apply = () => { const v = isTape() && !rec ? speed : 1; if (audio.defaultPlaybackRate !== v) audio.defaultPlaybackRate = v; if (audio.playbackRate !== v) audio.playbackRate = v; };
     const turn = (d) => {
       const v = Math.min(2, Math.max(0.5, speed + d));
-      if (v === speed) return;
-      speed = v; sfx("tick");
+      if (v === speed && d) return; // turn(0): 라디오를 끈 뒤 속도 표시로 되돌리기
+      speed = v; if (d) sfx("tick");
       $("spdOut").textContent = (speed % 0.5 ? speed.toFixed(2) : speed.toFixed(1)) + "×";
       $("casSpd").style.setProperty("--k", (speed - 0.5) * 8);
       $("spdDown").disabled = speed <= 0.5; $("spdUp").disabled = speed >= 2;
       apply();
     };
     $("casSpd").style.setProperty("--k", 4);
-    $("spdDown").addEventListener("click", () => turn(-0.25));
-    $("spdUp").addEventListener("click", () => turn(0.25));
+    $("spdDown").addEventListener("click", () => (radio.on ? radio.dial(-1) : turn(-0.25)));
+    $("spdUp").addEventListener("click", () => (radio.on ? radio.dial(1) : turn(0.25)));
     ["play", "loadedmetadata"].forEach((n) => audio.addEventListener(n, apply));
     let tickAt = -1; // 볼륨 손잡이도 돌릴 때 드르륵
     $("ampVol").addEventListener("input", (e) => { const k = Math.round(e.target.value / 8); if (k !== tickAt) { tickAt = k; sfx("tick", 0.6); } });
@@ -948,54 +949,81 @@
     // 음악에 맞춘 움직임: 곡마다 미리 뽑아 둔 세기(lv/<id>.bin, 1초에 30칸 × 14)를 재생 위치에 맞춰 읽는다
     const cv = $("casViz").firstElementChild, g = cv.getContext("2d"), CW = cv.width, CH = cv.height, cones = document.querySelectorAll(".cas-cone");
     let mode = 0, lvOf = null, lv = null, now = new Float32Array(14), peak = new Float32Array(12), push = 0, last = 0, frame = 0, still = false;
-    try { mode = (+localStorage.getItem("casViz") || 0) % 4; } catch (_) {}
-    $("casViz").addEventListener("click", () => { mode = (mode + 1) % 4; sfx("tick"); try { localStorage.setItem("casViz", mode); } catch (_) {} still = false; wake(); });
+    try { mode = (+localStorage.getItem("casViz5") || 0) % 5; } catch (_) {}
+    $("casViz").addEventListener("click", () => { mode = (mode + 1) % 5; sfx("tick"); try { localStorage.setItem("casViz5", mode); } catch (_) {} still = false; wake(); });
     const fetchLv = (t) => {
       lvOf = t; lv = null;
       if (t) fetch(`lv/${songId(t)}.bin?v=${t.v}`).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) lv = new Uint8Array(b); }).catch(() => {});
     };
     const at = (k, j) => { const i = Math.floor(k) * 14 + j; return lv && i >= 0 && i < lv.length ? lv[i] / 255 : 0; };
     const guess = (T, j) => (j === 0 ? Math.max(0, 1 - ((T * 2) % 1) * 4) : 0.45 + 0.3 * Math.sin(T * (2 + j * 0.7) + j * 1.9)); // 자료가 없는 곡은 어림으로
+    const INK = "#dfe6ea", VU = [[-20, 0.1], [-10, 0.3], [0, 0.5], ["+2", 0.7], ["+3", 0.86]];
+    const lit = (v, on, w = 0.09) => Math.max(0, Math.min(1, (v - on) / w));
     function paint(T) {
-      g.clearRect(0, 0, CW, CH);
-      const top = 30, bot = CH - 5, mid = (top + bot) / 2, h = bot - top;
-      if (mode === 0) { // 1. 음역 막대
-        const w = CW / 12;
-        for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) {
-          const on = now[b + 2] * 9 > k + 0.4, tip = Math.round(peak[b] * 9) - 1 === k && k > 0;
-          g.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; g.globalAlpha = on ? 1 : tip ? 0.85 : 0.1;
-          g.fillRect(b * w + 4, bot - (k + 1) * (h / 9) + 2, w - 8, h / 9 - 3);
+      g.clearRect(0, 0, CW, CH); g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
+      const top = 32, bot = CH - 6, mid = (top + bot) / 2, h = bot - top;
+      if (mode === 0) { // 1. LEVEL: 특성 곡선이 인쇄된 눈금판과 전구 10개 (가운데에서 바깥으로 켜진다)
+        const x0 = 26, w = CW - 52, y0 = 27, hh = 40, X = (u) => x0 + u * w, Y = (v) => y0 + v * hh;
+        g.fillStyle = INK; g.textAlign = "center"; g.font = "700 17px Arial"; g.fillText("L E V E L", CW / 2, 19);
+        g.strokeStyle = "rgba(223,230,234,.8)"; g.lineWidth = 1.5; g.beginPath();
+        for (let i = 0; i <= 7; i++) { g.moveTo(X(i / 7), y0); g.lineTo(X(i / 7), y0 + hh); }
+        for (let i = 0; i <= 4; i++) { g.moveTo(x0, Y(i / 4)); g.lineTo(x0 + w, Y(i / 4)); }
+        g.stroke();
+        g.fillStyle = "rgba(223,230,234,.92)"; g.beginPath(); g.moveTo(X(0.6), Y(1)); g.bezierCurveTo(X(0.82), Y(1), X(0.92), Y(0.8), X(1), Y(0.5)); g.lineTo(X(1), Y(1)); g.fill();
+        g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0.12), Y(1)); g.bezierCurveTo(X(0.36), Y(0.66), X(0.44), Y(0.24), X(0.66), Y(0.2)); g.stroke();
+        g.setLineDash([5, 7]); g.beginPath(); g.moveTo(X(0.68), Y(0.19)); g.lineTo(X(0.85), Y(0.16)); g.stroke(); g.setLineDash([]);
+        const V = [Math.max(now[1] * 0.74, now[0]), Math.max(now[1] * 0.7, (now[0] + now[6] + now[8]) / 2.8)], y = 86;
+        g.font = "700 15px Arial";
+        for (let i = 0; i < 10; i++) {
+          const k = i < 5 ? 4 - i : i - 5, a = lit(V[i < 5 ? 0 : 1], VU[k][1]), c = k > 2 ? "60,255,130" : "255,60,44", x = x0 + (w * (i + 0.5)) / 10;
+          if (a) { const q = g.createRadialGradient(x, y, 2, x, y, 26); q.addColorStop(0, `rgba(${c},${0.75 * a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - 26, y - 26, 52, 52); }
+          g.fillStyle = "#050506"; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill();
+          const b = g.createRadialGradient(x - 2, y - 3, 1, x, y, 9.5), d = k > 2 ? [18, 92, 48] : [112, 20, 16], e = k > 2 ? [110, 255, 160] : [255, 90, 66], m = d.map((p, n) => Math.round(p + (e[n] - p) * a));
+          b.addColorStop(0, a > 0.4 ? "#fff" : `rgb(${m.map((p) => Math.min(255, p + 70))})`); b.addColorStop(0.45, `rgb(${m})`); b.addColorStop(1, `rgb(${m.map((p) => Math.round(p * 0.45))})`);
+          g.fillStyle = b; g.beginPath(); g.arc(x, y, 9.5, 0, 7); g.fill();
+          g.fillStyle = INK; g.fillText(VU[k][0], x, 116);
         }
-        g.globalAlpha = 1;
-      } else if (mode === 1) { // 2. 물결
-        g.lineJoin = "round"; g.shadowColor = "#35d6ff";
-        for (const [a, lw, blur] of [[0.25, 9, 0], [1, 3, 12]]) {
-          g.globalAlpha = a; g.lineWidth = lw; g.shadowBlur = blur; g.strokeStyle = "#7fe9ff"; g.beginPath();
-          for (let x = 0; x <= CW; x += 4) {
-            const u = x / CW, edge = Math.sin(Math.PI * u); let y = 0;
-            for (let b = 0; b < 12; b += 1) y += now[b + 2] ** 1.5 * Math.sin(u * (5 + b * 6.3) + T * (5 + b * 2.1) + b * 2) / (1.6 + b * 0.45);
-            g.lineTo(x, mid + Math.max(-1, Math.min(1, y * (0.55 + now[1] * 0.45))) * edge * h * 0.47);
+      } else if (mode === 1) { // 2. 음역 막대 24줄: 형광 표시관
+        const n = 24, pad = 14, w = (CW - pad * 2) / n, R = 10, s = h / R;
+        const val = (a, i, o) => { const p = Math.max(0, Math.min(11, i / 2 - 0.25)), q = Math.floor(p), f = p - q; return a[q + o] * (1 - f) + a[Math.min(11, q + 1) + o] * f; };
+        for (let b = 0; b < n; b++) {
+          const v = val(now, b, 2) * R, tip = Math.round(val(peak, b, 0) * R) - 1, x = pad + b * w + 1.5;
+          for (let k = 0; k < R; k++) {
+            const a = Math.max(0, Math.min(1, v - k));
+            g.fillStyle = k > 8 ? "#ff4a3a" : k > 6 ? "#ffb938" : `hsl(${172 - k * 5} 90% ${56 + k * 2}%)`;
+            g.globalAlpha = k === tip && k > 0 ? 0.95 : 0.09 + a * 0.91; g.fillRect(x, bot - (k + 1) * s + 1.5, w - 3, s - 3);
           }
-          g.stroke();
         }
-        g.globalAlpha = 1; g.shadowBlur = 0;
-      } else if (mode === 2) { // 3. 흘러가는 곡 파형: 가운데가 지금, 왼쪽은 지나간 소리, 오른쪽은 올 소리
-        const step = 7, half = Math.ceil(CW / 2 / step), t = T * 15, f = t - Math.floor(t);
+        g.globalAlpha = 0.1; const q = g.createLinearGradient(0, top, 0, bot); q.addColorStop(0, "rgba(70,255,220,0)"); q.addColorStop(1, "#46ffdc"); g.fillStyle = q; g.fillRect(0, top, CW, h); g.globalAlpha = 1;
+      } else if (mode === 2) { // 3. 오실로스코프: 모눈 위에 잔상이 남는 초록 물결
+        g.strokeStyle = "rgba(90,255,160,.13)"; g.lineWidth = 1; g.beginPath();
+        for (let i = 1; i < 14; i++) { g.moveTo((i * CW) / 14, top - 4); g.lineTo((i * CW) / 14, bot + 2); }
+        for (let i = 0; i < 5; i++) { g.moveTo(8, top + (i * h) / 4); g.lineTo(CW - 8, top + (i * h) / 4); }
+        g.stroke();
+        const wave = (t) => { g.beginPath(); for (let x = 8; x <= CW - 8; x += 4) { const u = x / CW, edge = Math.sin(Math.PI * u) ** 0.8; let y = 0; for (let b = 0; b < 12; b++) y += now[b + 2] ** 1.5 * Math.sin(u * (5 + b * 6.3) + t * (5 + b * 2.1) + b * 2) / (1.6 + b * 0.45); g.lineTo(x, mid + Math.max(-1, Math.min(1, y * (0.55 + now[1] * 0.45))) * edge * h * 0.47); } };
+        for (const [d, a, lw, c] of [[0.09, 0.14, 3, "#38ff94"], [0.045, 0.28, 3, "#38ff94"], [0, 0.16, 15, "#2bff8a"], [0, 0.35, 7, "#4dffa0"], [0, 1, 2.6, "#d9ffe9"]]) { wave(T - d); g.globalAlpha = a; g.lineWidth = lw; g.strokeStyle = c; g.stroke(); }
+        g.globalAlpha = 1;
+      } else if (mode === 3) { // 4. 흘러가는 곡 파형: 가운데가 지금, 왼쪽은 지나간 소리, 오른쪽은 올 소리
+        const step = 9, half = Math.ceil(CW / 2 / step), t = T * 15, f = t - Math.floor(t), q = g.createLinearGradient(0, top, 0, bot);
+        [[0, "#ff2d2d"], [0.5, "#ffc46b"], [1, "#ff2d2d"]].forEach((c) => q.addColorStop(...c));
         for (let i = -half; i <= half + 1; i++) {
-          const k = (Math.floor(t) + i) * 2, v = radio.on ? (i <= 0 ? past[-i] || 0 : 0) : lv ? Math.max(at(k, 1), at(k + 1, 1)) * 0.75 + at(k, 0) * 0.25 : guess((Math.floor(t) + i) / 15, 3), x = CW / 2 + (i - f) * step, y = Math.max(2, v * h * 0.5);
-          g.fillStyle = i <= 0 ? "#ff453a" : "#8b9099"; g.fillRect(x - 2, mid - y, 4, y * 2);
+          const k = (Math.floor(t) + i) * 2, v = radio.on ? (i <= 0 ? past[-i] || 0 : 0) : lv ? Math.max(at(k, 1), at(k + 1, 1)) * 0.75 + at(k, 0) * 0.25 : guess((Math.floor(t) + i) / 15, 3), x = CW / 2 + (i - f) * step, y = Math.max(2.5, v ** 1.6 * h * 0.5);
+          g.globalAlpha = Math.max(0, 1 - (Math.abs(x - CW / 2) / (CW / 2)) ** 2.4); g.fillStyle = i <= 0 ? q : "#737b86"; g.beginPath(); g.roundRect(x - 2.75, mid - y, 5.5, y * 2, 2.75); g.fill();
         }
-        g.fillStyle = "#fff"; g.fillRect(CW / 2 - 1, top - 2, 2, h + 4);
-      } else { // 4. 바늘 미터 두 개
+        g.globalAlpha = 0.25; g.fillStyle = "#ffe2b0"; g.fillRect(CW / 2 - 5, top - 2, 10, h + 4); g.globalAlpha = 1; g.fillStyle = "#fff"; g.fillRect(CW / 2 - 1.25, top - 2, 2.5, h + 4);
+      } else { // 5. 바늘 미터 두 개: 뒤에서 전구가 비춘다
         [Math.max(now[1], now[0] * 0.8), (now[7] + now[8] + now[9]) / 3].forEach((v, i) => {
-          const x0 = i * (CW / 2) + 4, w = CW / 2 - 8, cx = x0 + w / 2, cy = bot + 40, R = h + 26;
-          const bg = g.createLinearGradient(0, top - 4, 0, bot); bg.addColorStop(0, "#ffe9b0"); bg.addColorStop(1, "#f0b95a"); g.fillStyle = bg; g.beginPath(); g.roundRect(x0, top - 4, w, h + 8, 6); g.fill();
-          g.save(); g.clip(); g.lineWidth = 3;
-          const arc = (a, b, c) => { g.strokeStyle = c; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2 + a, -Math.PI / 2 + b); g.stroke(); };
-          arc(-0.95, 0.45, "#2a2016"); arc(0.45, 0.95, "#c8281e");
-          for (let k = 0; k <= 10; k++) { const a = -0.95 + k * 0.19 - Math.PI / 2; g.strokeStyle = k > 7 ? "#c8281e" : "#2a2016"; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - 9), cy + Math.sin(a) * (R - 9)); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
-          const a = -Math.PI / 2 - 0.95 + Math.min(1, v) * 1.9; g.strokeStyle = "#15110c"; g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2)); g.stroke();
-          g.fillStyle = "#2a2016"; g.font = "700 15px Arial"; g.textAlign = "center"; g.fillText(i ? "HIGH" : "LOW", cx, bot - 6); g.restore();
+          const x0 = i * (CW / 2) + 14, w = CW / 2 - 28, y0 = top - 3, hh = h + 5, cx = x0 + w / 2, cy = bot + 46, R = h + 32;
+          const bg = g.createRadialGradient(cx, bot + 10, 10, cx, bot, w * 0.62); [[0, "#fff3c9"], [0.45, "#ffd98a"], [1, "#a8641c"]].forEach((c) => bg.addColorStop(...c));
+          g.fillStyle = bg; g.beginPath(); g.roundRect(x0, y0, w, hh, 7); g.fill(); g.save(); g.clip(); g.lineCap = "butt";
+          const arc = (r, a, b, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2 + a, -Math.PI / 2 + b); g.stroke(); };
+          arc(R, -0.95, 0.42, "#2a2016", 2.5); arc(R - 2, 0.42, 0.95, "#c8281e", 7);
+          for (let k = 0; k <= 20; k++) { const a = -0.95 + k * 0.095 - Math.PI / 2, l = k % 5 ? 6 : 12; g.strokeStyle = k > 14 ? "#c8281e" : "#2a2016"; g.lineWidth = k % 5 ? 1.5 : 2.5; g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - l), cy + Math.sin(a) * (R - l)); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+          g.fillStyle = "#2a2016"; g.font = "700 17px Arial"; g.textAlign = "center"; g.fillText("VU", cx, bot - 14); g.font = "700 12px Arial"; g.textAlign = "left"; g.fillText(i ? "HIGH" : "LOW", x0 + 10, bot - 4);
+          const a = -Math.PI / 2 - 0.95 + Math.min(1, v) * 1.9;
+          for (const [dx, c, lw] of [[5, "rgba(60,30,0,.3)", 5], [0, "#15110c", 3]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(cx + dx, cy + dx); g.lineTo(cx + dx + Math.cos(a) * (R - 1), cy + dx + Math.sin(a) * (R - 1)); g.stroke(); }
+          const p = lit(v, 0.8), px = x0 + w - 16, py = bot - 9; g.fillStyle = `rgb(${90 + 165 * p},${18 + 40 * p},${14 + 30 * p})`; g.beginPath(); g.arc(px, py, 5, 0, 7); g.fill(); if (p) { g.globalAlpha = 0.35 * p; g.beginPath(); g.arc(px, py, 12, 0, 7); g.fill(); g.globalAlpha = 1; }
+          const sh = g.createLinearGradient(0, y0, 0, y0 + 16); sh.addColorStop(0, "rgba(40,15,0,.55)"); sh.addColorStop(1, "rgba(40,15,0,0)"); g.fillStyle = sh; g.fillRect(x0, y0, w, 16); g.restore();
         });
       }
     }
@@ -1004,7 +1032,7 @@
       if (!isTape() || document.hidden) return;
       const air = radio.on, on = air ? radio.live : !audio.paused && !audio.ended, dt = Math.min(0.1, (ms - last) / 1000 || 0.016), T = air ? ms / 1000 : audio.currentTime || 0, k = T * 30; last = ms;
       if (!air && lvOf !== current()) fetchLv(current());
-      const ear = air && on ? hear(dt) : null;
+      const ear = air && on && !radio.s.site ? hear(dt) : null;
       let move = 0;
       for (let j = 0; j < 14; j++) {
         const f = k - Math.floor(k), to = !on ? 0 : air ? (ear ? ear[j] : guess(T, j)) : lv ? at(k, j) * (1 - f) + at(k + 1, j) * f : guess(T, j), d = to - now[j];
@@ -1019,13 +1047,14 @@
       if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
     }
     // ── 실시간 라디오 ──
-    // url: 누구나 열 수 있는 방송국 주소. site: 자기 플레이어에서만 듣게 한 방송(지상파)은 공식 페이지를 연다. 주파수는 서울 기준
+    // url: 누구나 열 수 있는 방송국 주소. site: 자기 플레이어에서만 듣게 한 방송(지상파)은 공식 플레이어를 라디오 아래에 그대로 넣는다.
+    // MBC 는 다른 사이트에 넣는 것을 막아 두어 새 창(out)으로만 연다. 주파수는 서울 기준
     const KBS = "https://onair.kbs.co.kr/index.html?sname=onair&stype=live&ch_code=", MBC = "https://mini.imbc.com/", SBS = "https://www.sbs.co.kr/live/";
     const STATIONS = [
       { f: 89.1, name: "KBS 쿨FM", site: KBS + 25 }, { f: 90.7, name: "경인방송 iFM", q: "경인방송", url: "https://stream.ifm.kr/live/aod1/playlist.m3u8" },
-      { f: 91.9, name: "MBC FM4U", site: MBC }, { f: 93.1, name: "KBS 클래식FM", site: KBS + 24 },
+      { f: 91.9, name: "MBC FM4U", site: MBC, out: true }, { f: 93.1, name: "KBS 클래식FM", site: KBS + 24 },
       { f: 93.9, name: "CBS 음악FM", q: "CBS 음악", url: "https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8" }, { f: 94.5, name: "YTN 라디오", q: "YTN", url: "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8" },
-      { f: 95.1, name: "TBS FM", q: "TBS FM", url: "https://cdnfm.tbs.seoul.kr/tbs/_definst_/tbs_fm_web_360.smil/playlist.m3u8" }, { f: 95.9, name: "MBC 표준FM", site: MBC },
+      { f: 95.1, name: "TBS FM", q: "TBS FM", url: "https://cdnfm.tbs.seoul.kr/tbs/_definst_/tbs_fm_web_360.smil/playlist.m3u8" }, { f: 95.9, name: "MBC 표준FM", site: MBC, out: true },
       { f: 97.3, name: "KBS 1라디오", site: KBS + 21 }, { f: 98.1, name: "CBS 표준FM", q: "CBS 표준", url: "https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8" },
       { f: 99.1, name: "국악방송", q: "Gugak", url: "https://mgugaklive.nowcdn.co.kr/gugakradio/gugakradio.stream/playlist.m3u8" }, { f: 101.3, name: "TBS eFM", q: "TBS eFM", url: "https://cdnefm.tbs.seoul.kr/tbs/_definst_/tbs_efm_web_360.smil/playlist.m3u8" },
       { f: 103.5, name: "SBS 러브FM", site: SBS + "S08" }, { f: 104.5, name: "EBS FM", q: "EBS FM", url: "https://ebsonair.ebs.co.kr/fmradiofamilypc/familypc1m/playlist.m3u8" },
@@ -1036,7 +1065,7 @@
     const toFreq = (v) => { const x = ((v / 1000) * 223 - 34.5) / 26, i = Math.min(5, Math.max(0, Math.floor(x))); return Math.min(108, Math.max(87.5, MARK[i] + (x - i) * (MARK[i + 1] - MARK[i]))); };
     const el = new Audio(), dial = $("fmDial"), fmList = $("fmList"), past = [];
     el.crossOrigin = "anonymous"; el.preload = "none";
-    let hls = null, tune = 0, hiss = null, ana = null, fd = null, td = null, tops = new Float32Array(14).fill(-90), bassTop = 0, base = 0, loudTop = 0, pastT = 0, quiet = 0;
+    let hls = null, tune = 0, spin = 0, hiss = null, ana = null, fd = null, td = null, tops = new Float32Array(14).fill(-90), bassTop = 0, base = 0, loudTop = 0, pastT = 0, quiet = 0;
     const ear = new Float32Array(14);
     function hear(dt) { // 지금 나오는 소리의 세기 (곡마다 뽑아 둔 자료와 같은 14칸)
       if (!ana) return null;
@@ -1070,7 +1099,7 @@
       hiss.g.gain.setTargetAtTime(vol * outState.vol, fxCtx.currentTime, 0.05);
     };
     const hlsLib = () => (window.Hls ? Promise.resolve() : new Promise((ok, no) => { const c = document.createElement("script"); c.src = "vendor/hls.light.min.js?v=1.7.5"; c.onload = ok; c.onerror = no; document.head.append(c); }));
-    const cut = () => { hls?.destroy(); hls = null; el.pause(); el.removeAttribute("src"); el.load(); };
+    const cut = () => { clearTimeout(spin); $("fmSite").replaceChildren(); hls?.destroy(); hls = null; el.pause(); el.removeAttribute("src"); el.load(); };
     async function connect(url, tok) { // 소리가 나기 시작하면 끝난다
       await hlsLib().catch(() => {});
       if (tok !== tune) return;
@@ -1091,7 +1120,17 @@
       const l = await fetch("https://de1.api.radio-browser.info/json/stations/search?countrycode=KR&hidebroken=true&order=votes&reverse=true&limit=10&name=" + encodeURIComponent(s.q)).then((r) => r.json());
       return l.map((x) => x.url_resolved || x.url).filter((u) => /^https:/.test(u) && /\.m3u8/.test(u) && !/token|policy|_lsu/i.test(u) && u !== s.url)[0];
     };
+    // 오른쪽 다이얼은 라디오를 켜면 주파수 다이얼이 된다. 가로 화면에서는 바로 나오는 방송만 돈다 (공식 플레이어는 세로 화면 아래에 있다)
+    const onDial = () => (casStage() ? STATIONS.filter((s) => s.url) : STATIONS);
+    function knob() {
+      if (!radio.on) { turn(0); $("casSpd").setAttribute("aria-label", "재생 속도"); $("spdDown").setAttribute("aria-label", "느리게"); $("spdUp").setAttribute("aria-label", "빠르게"); return; }
+      const f = radio.s.f;
+      $("spdOut").textContent = f.toFixed(1); $("casSpd").style.setProperty("--k", Math.round((STATIONS.indexOf(radio.s) / (STATIONS.length - 1)) * 12));
+      $("spdDown").disabled = $("spdUp").disabled = false;
+      $("casSpd").setAttribute("aria-label", "라디오 주파수"); $("spdDown").setAttribute("aria-label", "이전 주파수 방송"); $("spdUp").setAttribute("aria-label", "다음 주파수 방송");
+    }
     function face(note) { // 화면 글자
+      knob();
       const s = radio.s, t = current();
       document.title = radio.on ? `${s.name} ${s.f} · Bunny Player` : t ? `${t.title} · Bunny Player` : "Bunny Player";
       if (!radio.on) { if (t) { $("nowTitle").textContent = t.title; $("nowProd").textContent = t.producer ? `Producer. ${t.producer}` : ""; updateSub(); songMeta(t); } radioText = ""; casLine(lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text || "♪" : ""); return; }
@@ -1100,6 +1139,18 @@
       dial.setAttribute("aria-valuetext", `${s.f} ${s.name}`);
       fmList.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === String(s.f))));
       if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${s.name} ${s.f}`, artist: "실시간 라디오", album: "Bunny Player" }); navigator.mediaSession.setPositionState(); } catch (_) {} }
+    }
+    function embed(s) { // 방송국 공식 플레이어. 소리는 그 안에서 나므로 재생 여부는 알 수 없다: 듣는 사람이 접으면 재생 중으로 본다
+      const mk = (tag, props) => Object.assign(document.createElement(tag), props), box = $("fmSite");
+      const bar = mk("div", { className: "fs-bar" }), f = mk("iframe", { src: s.site, title: `${s.name} 공식 플레이어`, allow: "autoplay; encrypted-media" });
+      f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation");
+      const fold = mk("button", { textContent: "숨기고 듣기", type: "button" }), out = mk("a", { href: s.site, target: "_blank", rel: "noopener", textContent: "새 창 ↗" });
+      fold.addEventListener("click", () => {
+        const hid = box.classList.toggle("fold"); fold.textContent = hid ? "플레이어 보기" : "숨기고 듣기"; fold.setAttribute("aria-expanded", String(!hid));
+        if (hid && !radio.live) { air(true); face("공식 플레이어"); }
+      });
+      out.addEventListener("click", () => radio.stop()); // 새 창에서 들으면 여기서는 끈다
+      box.classList.remove("fold"); bar.append(mk("b", { textContent: `${s.name} 공식 플레이어` }), fold, out); box.append(bar, f);
     }
     const air = (v) => { radio.live = v; setPlayingUI(v); still = false; wake(); };
     radio = {
@@ -1120,7 +1171,8 @@
       },
       async start(s = radio.s) {
         const tok = ++tune; radio.s = s; dial.value = toDial(s.f); air(false); cut();
-        if (s.site) { noise(false); face("눌러서 공식 플레이어로 ↗"); return; }
+        if (s.out) { noise(false); face("눌러서 공식 플레이어로 ↗"); return; }
+        if (s.site) { noise(false); casStage(false); embed(s); face("아래 플레이어에서 ▶"); return; }
         noise(true); face("맞추는 중…");
         try {
           el.volume = outState.vol; el.muted = false;
@@ -1135,19 +1187,25 @@
         } catch (e) { if (tok === tune) { cut(); noise(false); face(e?.name === "NotAllowedError" ? "▶ 를 눌러 주세요" : "지금은 수신이 안 돼요"); } }
       },
       stop(quiet) { tune++; cut(); noise(false); air(false); if (!quiet) face("멈춤"); },
-      toggle() { radio.live ? radio.stop() : radio.s.site ? radio.open() : radio.start(); },
+      toggle() { radio.live ? radio.stop() : radio.s.out ? radio.open() : radio.start(); },
       step(d) { const l = STATIONS.filter((s) => s.url), i = l.findIndex((s) => s.f >= radio.s.f), here = l[i]?.f === radio.s.f; radio.start(l[(((i < 0 ? l.length : i) + (d > 0 ? (here ? 1 : 0) : -1)) % l.length + l.length) % l.length]); },
-      open() { if (radio.s?.site) window.open(radio.s.site, "_blank", "noopener"); },
+      dial(d) { // 여러 번 돌리는 동안은 치직거리다가, 멈추면 그 방송을 잡는다
+        const l = onDial(), n = d > 0 ? l.find((s) => s.f > radio.s.f) : l.findLast((s) => s.f < radio.s.f);
+        if (!n) return;
+        tune++; cut(); air(false); sfx("tick"); noise(true, 0.13); radio.s = n; dial.value = toDial(n.f); face("맞추는 중…");
+        spin = setTimeout(() => radio.start(n), 450);
+      },
+      open() { if (radio.s?.out) window.open(radio.s.site, "_blank", "noopener"); },
     };
     STATIONS.forEach((s) => {
-      const b = document.createElement("button"), f = document.createElement("b"); b.dataset.f = s.f; f.textContent = s.f.toFixed(1); b.append(f, " " + s.name + (s.site ? " ↗" : ""));
-      if (s.site) b.title = "방송국 공식 플레이어로 열기";
-      b.addEventListener("click", () => { radio.start(s); if (s.site) radio.open(); });
+      const b = document.createElement("button"), f = document.createElement("b"); b.dataset.f = s.f; f.textContent = s.f.toFixed(1); b.append(f, " " + s.name + (s.out ? " ↗" : ""));
+      if (s.site) b.title = s.out ? "방송국 공식 플레이어로 열기" : "방송국 공식 플레이어로 듣기";
+      b.addEventListener("click", () => { radio.start(s); radio.open(); });
       fmList.append(b);
     });
     ["pause", "ended", "waiting"].forEach((n) => el.addEventListener(n, () => { if (radio.live && el.paused) radio.stop(); }));
     $("fmBtn").addEventListener("click", () => { sfx("tick"); radio.power(!radio.on); });
-    $("casLine").addEventListener("click", (e) => { if (radio.on && radio.s.site) { e.stopPropagation(); radio.open(); } });
+    $("casLine").addEventListener("click", (e) => { if (radio.on && radio.s.out) { e.stopPropagation(); radio.open(); } });
     dial.addEventListener("input", () => { tune++; cut(); if (radio.live) air(false); noise(true, 0.16); radioText = `FM ${toFreq(+dial.value).toFixed(1)}`; casLine(""); });
     dial.addEventListener("change", () => { const f = toFreq(+dial.value); radio.start(STATIONS.reduce((a, b) => (Math.abs(b.f - f) < Math.abs(a.f - f) ? b : a))); });
     audio.addEventListener("play", () => radio.power(false)); // 곡을 고르면 라디오는 꺼진다

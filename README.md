@@ -50,7 +50,7 @@ https://playlist-6r3.pages.dev/admin 에서 곡 추가, 음원·가사·커버 �
 - 재생 횟수: 위의 `metaverse.js` 와 Unity 코드는 20초 이상 들으면 플레이리스트의 재생 횟수를 1 올립니다. 재생을 직접 만들었다면 `data-audio` 를 빼고 재생할 때 `PlaylistPlays.track(audio, song)` 을 부르거나, 20초를 들은 뒤 `song.played` 주소를 한 번 호출하세요.
 - 스킨: 화면 위쪽 메뉴에서 고르거나 주소로 정합니다. `picker.html?skin=amp-classic`
   (`basic` 베이직 · `tube-dark` 레드 튜브 · `chart-light` 그린 차트 · `amp-classic` 레트로 앰프 · `wave-silver` 소리파도 · `chart-pod` 아이파앗 · `chart-tape` 레트로 카세트)
-  레트로 카세트의 `FM` 단추는 방송국이 공개한 실시간 주소를 튼다 (`index.html` 의 `STATIONS`). KBS·MBC·SBS 는 공식 플레이어를 연다. `vendor/hls.light.min.js` 는 hls.js 1.7.5 (Apache-2.0).
+  레트로 카세트의 `FM` 단추는 방송국이 공개한 실시간 주소를 튼다 (`index.html` 의 `STATIONS`). KBS·SBS 는 공식 플레이어를 라디오 아래에 넣고, MBC 는 넣는 것을 막아 두어 새 창으로 연다. `vendor/hls.light.min.js` 는 hls.js 1.7.5 (Apache-2.0).
   - 사용자가 스킨을 바꾸면 `{ type: "playlist:skin", skin }` 메시지가 옵니다. 같은 메시지를 iframe 에 보내면 스킨이 바뀝니다.
 
 - Unity: `metaverse/PlaylistPicker.cs` 를 프로젝트에 넣고 파일 위쪽 설명대로 연결합니다.

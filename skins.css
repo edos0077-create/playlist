@@ -1041,8 +1041,8 @@ html[data-skin="chart-tape"] .cas-win { position: absolute; z-index: 2; left: ca
 .cas-line { position: absolute; left: calc(var(--u) * 72); right: calc(var(--u) * 72); top: calc(var(--u) * 105); height: calc(var(--u) * 14.8); overflow: hidden; color: #fff; font: 700 calc(var(--u) * 9.6)/calc(var(--u) * 14.8) "Pretendard", system-ui, sans-serif; white-space: nowrap; text-align: center; text-shadow: 0 1px 1px rgba(80,0,0,.6); }
 .cas-line span { display: inline-block; animation: cas-up .28s ease-out; }
 @keyframes cas-up { from { transform: translateY(70%); opacity: 0; } }
-/* 아래 표시창: 파형 (누르면 4가지 중 다음 모양) */
-html[data-skin="chart-tape"] .cas-viz { position: absolute; z-index: 1; left: calc(50% - var(--u) * 70.6); top: calc(var(--u) * 247.6); width: calc(var(--u) * 141.2); height: calc(var(--u) * 32.6); padding: 0; border: 0; border-radius: calc(var(--u) * 1.4); background: none; overflow: hidden; }
+/* 아래 표시창: 파형 (누르면 5가지 중 다음 모양) */
+html[data-skin="chart-tape"] .cas-viz { position: absolute; z-index: 1; left: calc(50% - var(--u) * 67.5); top: calc(var(--u) * 248.6); width: calc(var(--u) * 135); height: calc(var(--u) * 28.8); padding: 0; border: 0; border-radius: calc(var(--u) * 1.4); background: none; overflow: hidden; }
 .cas-viz canvas { display: block; width: 100%; height: 100%; }
 html[data-skin="chart-tape"] .cas-viz::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(112deg, transparent 12%, rgba(255,255,255,.12) 12.4%, rgba(255,255,255,.04) 29%, transparent 29.4%), linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.02) 34%, transparent 35%); box-shadow: inset 0 0 0 calc(var(--u) * .5) rgba(0,0,0,.6), inset 0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0,0,0,.45); }
 /* 크게 보기 단추: 오른쪽 통풍구 자리 */
@@ -1113,7 +1113,7 @@ html[data-skin="chart-tape"] input.fm-dial::-webkit-slider-runnable-track, html[
 html[data-skin="chart-tape"] input.fm-dial::-moz-range-track, html[data-skin="chart-tape"] input.fm-dial::-moz-range-progress, html[data-skin="chart-tape"] #seek::-moz-range-track, html[data-skin="chart-tape"] #seek::-moz-range-progress { height: 100%; background: none; }
 html[data-skin="chart-tape"] input.fm-dial::-webkit-slider-thumb, html[data-skin="chart-tape"] #seek::-webkit-slider-thumb { width: calc(var(--u) * 4); height: 100%; margin: 0; border-radius: 1px; border: 0; background: linear-gradient(90deg, #6d7075, #fff 30%, #d9dadd 48%, #fff 62%, #75787d); box-shadow: calc(var(--u) * 2.4) calc(var(--u) * 1) calc(var(--u) * 2) rgba(0,0,0,.6); }
 html[data-skin="chart-tape"] input.fm-dial::-moz-range-thumb, html[data-skin="chart-tape"] #seek::-moz-range-thumb { width: calc(var(--u) * 4); height: 100%; border-radius: 1px; border: 0; background: linear-gradient(90deg, #6d7075, #fff 30%, #d9dadd 48%, #fff 62%, #75787d); }
-html[data-skin="chart-tape"] .times { position: absolute; z-index: 2; left: calc(50% - var(--u) * 68); width: calc(var(--u) * 136); top: calc(var(--u) * 248.6); margin: 0; pointer-events: none; color: #c9ced6; font: 700 calc(var(--u) * 6.4)/1 Arial, sans-serif; }
+html[data-skin="chart-tape"] .times { position: absolute; z-index: 2; left: calc(50% - var(--u) * 65); width: calc(var(--u) * 130); top: calc(var(--u) * 249.7); margin: 0; pointer-events: none; color: #c9ced6; font: 700 calc(var(--u) * 5.2)/1 Arial, sans-serif; }
 
 /* 가로 화면: 플레이어만. 기기가 세로로 서 있으면 화면 안에서 눕힌다 */
 html.cas-stage { overflow: hidden; overscroll-behavior: none; } html.cas-stage .toast { display: none; }
@@ -1151,6 +1151,14 @@ html[data-skin="chart-tape"]:not(.cas-radio) .fm-dial, html[data-skin="chart-tap
 html[data-skin="chart-tape"] .fm-list { display: flex !important; gap: 8px; margin: 10px 0 0; padding: 4px 8px 8px; overflow-x: auto; scrollbar-width: none; }
 html[data-skin="chart-tape"] .fm-list button { flex: none; padding: 10px 14px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-surface); color: var(--s-text); font: 600 14px/1.2 "Pretendard", system-ui, sans-serif; white-space: nowrap; }
 html[data-skin="chart-tape"] .fm-list b { color: var(--s-accent); } html[data-skin="chart-tape"] .fm-list [aria-pressed="true"] { background: var(--s-accent); border-color: var(--s-accent); color: #fff; } html[data-skin="chart-tape"] .fm-list [aria-pressed="true"] b { color: #fff; }
+html[data-skin="chart-tape"]:not(.cas-radio) .fm-site, html[data-skin="chart-tape"] .fm-site:empty { display: none !important; }
+html[data-skin="chart-tape"] .fm-site { margin: 6px 8px 0; border: 1px solid var(--s-line); border-radius: 10px; overflow: hidden; background: var(--s-surface); }
+.fs-bar { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; font: 600 14px/1.3 "Pretendard", system-ui, sans-serif; color: var(--s-text); } .fs-bar b { flex: 1; min-width: 0; }
+.fs-bar button, .fs-bar a { flex: none; padding: 11px 13px; border: 0; border-radius: 8px; background: var(--s-accent); color: #fff; font: inherit; text-decoration: none; } .fs-bar a { background: none; color: var(--s-text); }
+.fm-site iframe { display: block; width: 100%; height: 440px; border: 0; background: #111; }
+/* 접어도 플레이어는 살아 있어야 소리가 이어진다 (display: none 을 쓰지 않는다) */
+.fm-site.fold iframe { height: 1px; opacity: 0; pointer-events: none; }
+html[data-skin="chart-tape"].cas-stage .fm-site { position: absolute; bottom: 0; width: 1px; height: 1px; margin: 0; border: 0; opacity: 0; pointer-events: none; }
 
 /* 지금 곡: 케이스 속지 */
 html[data-skin="chart-tape"] .now { margin: 12px 8px 0; padding: 12px 12px 12px 26px; border-radius: 6px; border: 1px solid var(--s-line); color: var(--s-text);

@@ -174,7 +174,7 @@ def body():
     for i in range(5): box(26, 6 + i * 2.5, W - 52, 1.1, -14, -12.4, PLASTIC, 0.5, 0.4)
     # 몸통: 주파수 창·데크·표시창은 안으로 파여 있다
     x0, x1, X = 64, W - 64, C - 180
-    win = (x0 + 2.5, 70.5, x1 - x0 - 5, 49.6, 2); deck = (X + 115.4, 144, 129.2, 82, 2.5); lev = (X + 109.4, 247.6, 141.2, 32.6, 1.4)
+    win = (x0 + 2.5, 70.5, x1 - x0 - 5, 49.6, 2); deck = (X + 115.4, 144, 129.2, 82, 2.5); lev = (X + 112.5, 248.6, 135, 28.8, 1.4)
     box(3, 61, W - 6, 225, -90, 0, PLASTIC, 8, 3.4, holes=[(SX, SY, R + 1), (W - SX, SY, R + 1)], cuts=[win, deck, lev])
     for x in (X + 104.6, X + 254.6): box(x, 128, 0.8, 156, -1, 0.12, HOLE, 0.2, 0.02)  # 가운데 칸 이음매
     for x in (SX, W - SX): lathe(x, SY, [(R + 1.5, -1), (R + 1.5, -40), (0.01, -40)], HOLE, 96)
@@ -232,7 +232,12 @@ def body():
             c = P(x, 191, 0); o.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(math.radians(60 * i), 4, "Y") @ Matrix.Translation(-c) @ o.matrix_basis
     box(C - 28.6, 230.6, 57.2, 10.2, 3, 4.6, HOLE, 3.4, 0.1); box(C - 27.4, 231.6, 54.8, 8.2, 3, 6.2, PLATE, 2.6, 0.9); text(C, 237.9, "AUTO STOP", 5.6, INK, 6.25)
     # 아래 표시창 (안쪽은 화면에서 그린다)
-    box(X + 107, 245.4, 146, 37, -2, 2.4, GLOSS, 2.5, 0.6, cuts=[lev]); box(X + 107, 246, 146, 36, -14, -7, HOLE, 1, 0.1)
+    box(X + 107, 245, 146, 36, -2, 2.4, GLOSS, 2.5, 0.8, cuts=[(X + 109, 246.6, 142, 32.8, 1.6)]); box(X + 108, 246, 144, 34, -3, 0.2, HOLE, 1, 0.1, cuts=[lev])
+    for i in range(22):  # 표시창 둘레의 가는 골
+        y = 247.2 + i * 1.46
+        if y < 248 or y > 277.8: box(X + 109.4, y, 141.2, 0.8, 0, 1.0, RIB, 0.3, 0.25)
+        else: [box(x, y, 2.6, 0.8, 0, 1.0, RIB, 0.3, 0.25) for x in (X + 109.4, X + 248)]
+    box(X + 111.6, 247.7, 136.8, 30.6, -2, 1.7, GLOSS, 1.8, 0.5, cuts=[lev]); box(X + 108, 246, 144, 34, -14, -6, HOLE, 1, 0.1)
     text(SX, 280 if V == "p" else 283, "STEREO", 4.2, GREYP, 0.1); text(W - SX, 280 if V == "p" else 283, "2-WAY 4 SPEAKER", 4.2, GREYP, 0.1)
 
 

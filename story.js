@@ -190,7 +190,7 @@
     if (d.box) [55, 305].forEach((x) => { const r = 43 * U * (lv ? 0.985 + Math.max(0, lv[1] - 0.35) * 0.17 : 1); c.drawImage(d.box.cone, ux(x) - r, uy(212) - r, r * 2, r * 2); c.drawImage(d.box.net, ux(x - 45), uy(167), 90 * U, 90 * U); });
     if (d.box) c.drawImage(d.box.dial, ux(66.5), uy(70.5), 227 * U, 49.6 * U);
     const vb = [0.75, 0.95, 0.85, 0.6, 0.8, 0.5, 0.65, 0.4, 0.55, 0.3, 0.42, 0.25]; // 아래 표시창의 음역 막대
-    for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(109.4 + b * 11.77 + 1), uy(278 - k * 2.45), 9.8 * U, 1.7 * U); } c.globalAlpha = 1;
+    for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(113.5 + b * 11.1 + 0.8), uy(274.6 - k * 2.05), 9.4 * U, 1.45 * U); } c.globalAlpha = 1;
     text(c, (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), ux(72), uy(106.2), 216 * U, { size: 25, min: 16, color: "#fff", align: "center" });
     // 테이프 감기는 모습
     const t = 1.24 * U, wx = ux(118) + 19 * t, wy = uy(145.5) + 28.5 * t; c.save(); rr(c, wx + 2, wy + 2, 62 * t - 4, 16 * t - 4, 7.5 * t); c.clip();
@@ -198,7 +198,7 @@
     [29, 71].forEach((x) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#f4f1ea"; c.beginPath(); c.arc(cx, cy, 6.2 * t, 0, 7); c.fill(); c.fillStyle = "#131416"; c.beginPath(); c.arc(cx, cy, 4.1 * t, 0, 7); c.fill(); c.strokeStyle = "#f4f1ea"; c.lineWidth = 1.3 * t; for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 - (T * Math.PI * 2) / 2.4, s = Math.sin(a), k = Math.cos(a); c.beginPath(); c.moveTo(cx + k * 4.4 * t, cy + s * 4.4 * t); c.lineTo(cx + k * 2.2 * t, cy + s * 2.2 * t); c.stroke(); } }); c.restore();
     // 연기색 유리
     c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = "rgba(9,9,12,.42)"; c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.2)"], [0.34, "rgba(255,255,255,.07)"], [0.345, "rgba(255,255,255,0)"], [0.43, "rgba(255,255,255,0)"], [0.435, "rgba(255,255,255,.08)"], [0.54, "rgba(255,255,255,.03)"], [0.545, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
-    if (d.dur) { const f = `700 ${6.4 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(112), uy(252), f, "#c9ced6"); at(c, clock(d.dur), ux(248), uy(252), f, "#c9ced6", "right"); }
+    if (d.dur) { const f = `700 ${5.2 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(115), uy(250.2), f, "#c9ced6"); at(c, clock(d.dur), ux(245), uy(250.2), f, "#c9ced6", "right"); }
     const nx = ux(66.5 + 223 * P); shadow(c, "rgba(0,0,0,.6)", 8, 2, () => { c.fillStyle = grad(c, nx, 0, nx + 4 * U, 0, [[0, "#6d7075"], [0.3, "#fff"], [0.48, "#d9dadd"], [0.62, "#fff"], [1, "#75787d"]]); c.fillRect(nx, uy(70.5), 4 * U, 34.1 * U); });
     // 주파수 창 유리
     c.save(); rr(c, ux(66.5), uy(70.5), 227 * U, 49.6 * U, 2 * U); c.clip(); c.fillStyle = grad(c, 0, uy(70.5), 0, uy(84), [[0, "rgba(255,255,255,.17)"], [1, "rgba(255,255,255,.03)"]]); c.fillRect(ux(66.5), uy(70.5), 227 * U, 13.5 * U);
