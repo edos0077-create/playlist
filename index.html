@@ -1636,7 +1636,8 @@
     // 기기의 빈 곳(몸체)을 누르면 기기만 화면에 꽉 차게, 뒤로가기(또는 빈 곳 다시 누르기)로 원위치
     const fit = () => {
       if (!root.classList.contains("pod-full")) return;
-      root.style.setProperty("--pz", String(Math.min(innerWidth / 340, 1.6)));
+      const h = card.offsetHeight || 560; // 기기 원래 크기(340 × h) 비율 그대로 화면에 맞춘다
+      root.style.setProperty("--pz", String(Math.min((innerWidth - 24) / 340, (innerHeight - 32) / h, 1.8)));
     };
     let keepY = 0;
     const enterFull = () => {
@@ -1650,6 +1651,11 @@
       if (root.classList.contains("pod-full")) history.back(); else enterFull();
     });
     addEventListener("popstate", () => { if (root.classList.contains("pod-full")) exitFull(); });
+    // 기기 바깥(빈 배경)을 눌러도 원위치
+    document.addEventListener("click", (e) => {
+      if (!root.classList.contains("pod-full") || card.contains(e.target) || e.target.closest("#lockModal, .toast")) return;
+      history.back();
+    });
     addEventListener("resize", fit);
     new MutationObserver(() => { if (!isPod() && root.classList.contains("pod-full")) history.back(); })
       .observe(root, { attributes: true, attributeFilter: ["data-skin"] });
