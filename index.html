@@ -670,6 +670,10 @@
     for (const c of new TextEncoder().encode(t.src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
     return "t-" + h.toString(16);
   };
+  // 카운터 서비스는 숫자를 올리기만 할 수 있어서, 취소는 곡마다 따로 둔 '취소 카운터'를 올리고
+  // 화면에는 (좋아요 − 취소) 를 보여 준다.
+  const unlikeKey = (t) => "u-" + likeKey(t).slice(2);
+  const netLikes = (t) => (t.hits == null ? null : Math.max(0, t.hits - (t.unhits || 0)));
   // 파일이 바뀌면 v 값이 바뀌어 캐시된 예전 파일 대신 새 파일을 받는다
   const fileUrl = (p, t) => encodeURI(p) + (t.v ? "?v=" + t.v : "");
   // Cloudflare Pages 는 mp3 를 중간부터 보내주지 못해(Range 미지원) 구간 이동이 안 된다.
@@ -769,17 +773,26 @@
     paintLike($("nowLike"), current());
   }
 
+  // 한 번 누르면 좋아요, 한 번 더 누르면 취소 (한 사람당 한 곡에 하나)
   function doLike(i) {
     const t = tracks[i], key = likeKey(t);
-    const btns = [list.querySelector(`.like[data-i="${i}"]`)];
-    if (order[pos] === i) btns.push($("nowLike"));
-    btns.forEach((b) => { b.classList.remove("burst"); void b.offsetWidth; b.classList.add("burst"); });
-    if (liked.has(key)) return; // 한 사람당 한 곡에 한 번
-    liked.add(key); saveLiked();
-    t.likes = (t.likes || 0) + 1; paintLikes();
-    fetch(`${LIKE_API}/hit/${LIKE_NS}/${key}`)
+    const undo = liked.has(key);
+    if (undo) {
+      liked.delete(key);
+      t.unhits = (t.unhits || 0) + 1;
+    } else {
+      liked.add(key);
+      t.hits = (t.hits || 0) + 1;
+      const btns = [list.querySelector(`.like[data-i="${i}"]`)];
+      if (order[pos] === i) btns.push($("nowLike"));
+      btns.forEach((b) => { if (!b) return; b.classList.remove("burst"); void b.offsetWidth; b.classList.add("burst"); });
+    }
+    saveLiked();
+    t.likes = netLikes(t); paintLikes();
+    const field = undo ? "unhits" : "hits";
+    fetch(`${LIKE_API}/hit/${LIKE_NS}/${undo ? unlikeKey(t) : key}`)
       .then((r) => r.json())
-      .then((d) => { if (typeof d.value === "number") { t.likes = d.value; paintLikes(); } })
+      .then((d) => { if (typeof d.value === "number") { t[field] = d.value; t.likes = netLikes(t); paintLikes(); } })
       .catch(() => {});
   }
 
@@ -845,10 +858,16 @@
   });
 
   function loadLikes() {
+    const get = (k) => fetch(`${LIKE_API}/get/${LIKE_NS}/${k}`)
+      .then((r) => (r.status === 404 ? { value: 0 } : r.json()))
+      .then((d) => (typeof d.value === "number" ? d.value : 0));
     tracks.forEach((t) => {
-      fetch(`${LIKE_API}/get/${LIKE_NS}/${likeKey(t)}`)
-        .then((r) => (r.status === 404 ? { value: 0 } : r.json()))
-        .then((d) => { t.likes = typeof d.value === "number" ? d.value : 0; paintLikes(); if (sortMode === "likes" && !single) resortSoon(); })
+      Promise.all([get(likeKey(t)), get(unlikeKey(t)).catch(() => 0)])
+        .then(([hits, unhits]) => {
+          t.hits = hits; t.unhits = unhits; t.likes = netLikes(t);
+          paintLikes();
+          if (sortMode === "likes" && !single) resortSoon();
+        })
         .catch(() => {});
     });
   }
