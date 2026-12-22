@@ -1250,7 +1250,7 @@
   function casNext() {
     const root = document.documentElement;
     if (!casStage()) { casStage(true); return; }
-    if (document.fullscreenElement || !document.fullscreenEnabled) { casStage(false); return; }
+    if (document.fullscreenElement || !document.fullscreenEnabled || !root.requestFullscreen) { casStage(false); return; }
     root.requestFullscreen({ navigationUI: "hide" }).then(() => (casStage() ? screen.orientation?.lock?.("landscape") : document.exitFullscreen()))
       .catch(() => { if (!document.fullscreenElement) casStage(false); });
   }
