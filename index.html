@@ -1234,11 +1234,12 @@
     new MutationObserver(() => { if (!isTape()) { casStage(false); radio.power(false); } still = false; apply(); wake(); fitCasLine(); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     wake();
   }
-  // 가로 화면을 빈 곳 없이 채운다: 화면 비율에 가장 가까운 너비의 본체를 고르고, 남는 몇 % 만 옆으로 맞춘다
+  // 가로 화면에 맞춘다: 화면 비율에 가장 가까운 너비의 본체를 고르고, 남는 몇 % 만 옆으로 맞춘다
   function stageFit() {
     const root = document.documentElement, L = [500, 545, 590, 635, 680];
     if (!root.classList.contains("cas-stage")) { L.forEach((w) => root.classList.remove("st-" + w)); return; }
-    const w = Math.max(innerWidth, innerHeight), h = Math.min(innerWidth, innerHeight), fit = (b) => (w * 286) / (h * (b - 4));
+    const W = Math.max(innerWidth, innerHeight), H = Math.min(innerWidth, innerHeight), gap = H * 0.075; // 둘레에 같은 여백을 두어 답답하지 않게
+    const w = W - gap * 2, h = H - gap * 2, fit = (b) => (w * 286) / (h * (b - 4));
     const b = L.reduce((p, q) => (Math.abs(Math.log(fit(q))) < Math.abs(Math.log(fit(p))) ? q : p)), fx = Math.min(1.05, Math.max(0.95, fit(b)));
     L.forEach((v) => root.classList.toggle("st-" + v, v === b));
     root.style.setProperty("--cw", b); root.style.setProperty("--fx", fx.toFixed(4)); root.style.setProperty("--su", Math.min(h / 286, w / ((b - 4) * fx)).toFixed(4) + "px");

@@ -1126,11 +1126,11 @@ html[data-skin="chart-tape"] .times { position: absolute; z-index: 2; left: calc
 
 /* 가로 화면: 플레이어만. 기기가 세로로 서 있으면 화면 안에서 눕힌다 */
 html.cas-stage { overflow: hidden; overscroll-behavior: none; } html.cas-stage .toast { display: none; }
-html.cas-stage body::before { content: ""; position: fixed; inset: 0; z-index: 38; background: radial-gradient(ellipse at 50% 42%, #a39c91, #5d5750 55%, #24211e); }
+html.cas-stage body::before { content: ""; position: fixed; inset: 0; z-index: 38; background: linear-gradient(transparent 88%, rgba(0,0,0,.5) 88.3%, rgba(0,0,0,.12) 94%), radial-gradient(ellipse at 50% 38%, #b3a898, #6d6358 52%, #2b2622); }
 html[data-skin="chart-tape"].cas-stage .card { position: fixed; z-index: 39; left: 50%; top: 50%; margin: 0; width: calc(var(--su) * var(--cw)); height: calc(var(--su) * 292); transform: translate(-50%, -50%) scaleX(var(--fx)); animation: none; }
 @media (orientation: portrait) {
   html[data-skin="chart-tape"].cas-stage .card { transform: translate(-50%, -50%) rotate(90deg) scaleX(var(--fx)); }
-  html.cas-stage body::before { background: radial-gradient(ellipse at 58% 50%, #a39c91, #5d5750 55%, #24211e); }
+  html.cas-stage body::before { background: linear-gradient(to left, transparent 88%, rgba(0,0,0,.5) 88.3%, rgba(0,0,0,.12) 94%), radial-gradient(ellipse at 62% 50%, #b3a898, #6d6358 52%, #2b2622); }
 }
 html[data-skin="chart-tape"].cas-stage .card > * { --u: calc(100cqw / var(--cw)); --r: 62; --sx: 15; --sy: 145; --kx: 52; }
 html[data-skin="chart-tape"].cas-stage .cas-net { background-image: url("skins/boombox/net-wide.webp"), radial-gradient(circle at 54% 58%, transparent 48%, rgba(0,0,0,.6) 69%); }
