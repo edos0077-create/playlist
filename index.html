@@ -1075,7 +1075,7 @@
     if (!recTap) {
       const out = eqCtx.createMediaStreamDestination(), an = eqCtx.createAnalyser();
       an.fftSize = 2048; an.smoothingTimeConstant = 0.75;
-      eqNodes.at(-1).connect(out); eqNodes.at(-1).connect(an);
+      eqFade.connect(out); eqNodes.at(-1).connect(an);
       recTap = { out, an, buf: new Uint8Array(an.frequencyBinCount) };
     }
     eqApply(); eqWake();
@@ -1092,19 +1092,28 @@
       return Math.min(1, Math.max(0.04, Math.pow(m / 255, 1.8) * (1 + i * 0.03)));
     });
   }
+  const REC_FADE = 2; // 초
+  function recFade(to, sec, from) { // 지금 크기(또는 from)에서 to 까지 sec 초 동안
+    if (!eqFade) return;
+    const g = eqFade.gain, now = eqCtx.currentTime, v = from ?? g.value;
+    g.cancelScheduledValues(now); g.setValueAtTime(v, now);
+    if (sec) g.linearRampToValueAtTime(to, now + sec); else g.setValueAtTime(to, now);
+  }
+  const recFadeOff = () => { if (eqFade) { eqFade.gain.cancelScheduledValues(0); eqFade.gain.setValueAtTime(1, eqCtx.currentTime + 0.15); } }; // 멈춘 뒤 원래 크기로
   const lineAt = (ls, s) => { let i = -1; while (i + 1 < ls.length && ls[i + 1].t <= s + 0.15) i++; return i < 0 ? "" : ls[i].text || "♪"; };
   function recState(state) {
     rec.state = state;
     $("recBefore").hidden = $("recSeekBox").hidden = state === "on" || state === "done" || state === "starting";
     $("recDuring").hidden = state !== "on" && state !== "starting";
     $("recStop").disabled = state === "starting";
+    $("recStop").textContent = "■ 멈추기";
     $("recAfter").hidden = $("recAgain").hidden = state !== "done";
     $("recEnd").hidden = state === "on" || state === "starting";
     $("recTime").classList.toggle("on", state === "on");
     $("recVideo").hidden = state !== "done";
     if (rec.stage) rec.stage.canvas.hidden = state === "done";
   }
-  const REC_TIP = "녹화하는 동안 이 화면을 켜 두세요. 최대 3분까지 되고, 인스타 스토리는 60초까지가 좋아요.";
+  const REC_TIP = "녹화하는 동안 이 화면을 켜 두세요. 시작과 끝 2초는 소리가 서서히 커지고 작아져요. 최대 3분, 인스타 스토리는 60초까지가 좋아요.";
   function recFrame() {
     const me = rec;
     if (!me || !me.stage || me.state === "done") return;
@@ -1123,8 +1132,10 @@
     if (me.state !== "on") return;
     const sec = (clock - me.began) / 1000;
     $("recTime").textContent = `${fmt(sec)} / ${fmt(Math.min(REC_MAX, me.t.duration - me.from))}`;
-    // 곡 끝(다음 곡이나 처음으로 넘어가기 직전)·최대 길이·다른 곡으로 바뀜
-    if (sec >= REC_MAX || audio.currentTime >= (audio.duration || 1e9) - 0.25 || current() !== me.t || audio.currentTime < me.from - 1 || audio.paused) stopRec();
+    if (current() !== me.t || audio.currentTime < me.from - 1 || audio.paused || (me.endAt && clock >= me.endAt)) { stopRec(); return; }
+    // 곡 끝(다음 곡이나 처음으로 넘어가기 직전)이나 최대 길이가 다가오면 스스로 마무리
+    const left = Math.min(REC_MAX - sec, (audio.duration || 1e9) - 0.25 - audio.currentTime);
+    if (left <= REC_FADE) endRec(left);
   }
   async function openRec(t) {
     if (!t || t.locked) return;
@@ -1195,6 +1206,7 @@
     $("recTime").textContent = "곧 시작해요…";
     try {
       const tap = recAudio(); // 버튼을 누른 순간에 소리 길을 열어야 아이폰에서도 된다
+      recFade(0, 0);
       await recCue(me, me.from);
       if (rec !== me) return;
       const stream = me.stage.canvas.captureStream(30);
@@ -1205,23 +1217,36 @@
       mr.onerror = () => stopRec();
       mr.onstop = () => { stream.getVideoTracks().forEach((v) => v.stop()); finishRec(me, parts, mr.mimeType || recType()); };
       mr.start(1000);
+      recFade(1, REC_FADE, 0);
       me.began = performance.now();
       recState("on");
       $("recStop").focus();
       navigator.wakeLock?.request("screen").then((l) => { me.lock = l; if (me.state !== "on") l.release(); }).catch(() => {});
     } catch (_) {
       audio.pause();
+      recFadeOff();
       if (rec !== me) return;
       recState("ready");
       $("recTime").textContent = "0:00";
       $("recTip").textContent = "녹화를 시작하지 못했어요. 한 번 더 눌러 주세요.";
     }
   }
+  // 멈추기: 바로 끊지 않고 소리를 2초 동안 줄이면서 마저 녹화한 뒤 끝낸다
+  function endRec(left = REC_FADE) {
+    const me = rec;
+    if (!me || me.state !== "on" || me.endAt) return;
+    const rest = Math.min(left, (audio.duration || 1e9) - 0.25 - audio.currentTime), sec = Math.max(0.05, Math.min(REC_FADE, rest));
+    recFade(0, sec);
+    me.endAt = performance.now() + sec * 1000 + 60;
+    $("recStop").disabled = true;
+    $("recStop").textContent = "소리를 줄이며 마무리하는 중…";
+  }
   function stopRec() {
     if (!rec?.mr || rec.mr.state === "inactive") return;
     rec.len = (performance.now() - rec.began) / 1000;
     rec.mr.stop();
     audio.pause();
+    recFadeOff();
     rec.lock?.release().catch(() => {});
   }
   async function finishRec(me, parts, type) {
@@ -1249,6 +1274,7 @@
   function dropRec() {
     if (!rec) return;
     const old = rec; rec = null;
+    if (old.state === "on" || old.state === "starting") recFadeOff();
     if (old.hear) audio.pause();
     cancelAnimationFrame(old.raf);
     if (old.mr && old.mr.state !== "inactive") { old.mr.stop(); audio.pause(); }
@@ -1569,7 +1595,7 @@
   $("nowShare").addEventListener("click", () => { if (current()) openShare(current()); });
   $("recOpen").addEventListener("click", () => { if (story) openRec(story.t); });
   $("recStart").addEventListener("click", startRec);
-  $("recStop").addEventListener("click", stopRec);
+  $("recStop").addEventListener("click", () => endRec());
   $("recSeek").addEventListener("input", () => { recSeekPaint(); if (rec?.hear && current() === rec.t) audio.currentTime = +$("recSeek").value; });
   $("recPlay").addEventListener("click", () => recHear(!rec?.hear));
   $("recPre").addEventListener("click", () => { if (rec?.state === "ready") recHear(!rec.hear); }); // 화면을 눌러도 재생·멈춤
@@ -1806,7 +1832,7 @@
       if (eqState.auto && current()) { eqPerTrack[songId(current())] = { pre: eqState.pre, bands: eqState.bands }; localStorage.setItem("eqTrack", JSON.stringify(eqPerTrack)); }
     } catch (_) {}
   };
-  let eqCtx = null, eqPreNode = null, eqNodes = [], eqMaster = null;
+  let eqCtx = null, eqPreNode = null, eqNodes = [], eqFade = null, eqMaster = null;
   function eqBuild() { // 한 번 만들면 이 페이지에서는 계속 이 경로로 소리가 나간다 (끄면 모든 값 0)
     if (eqCtx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1821,8 +1847,9 @@
         n.frequency.value = f; n.Q.value = 1.2;
         return n;
       });
+      eqFade = eqCtx.createGain(); // 녹화 시작·끝에 소리를 서서히 키우고 줄인다 (평소에는 1)
       eqMaster = eqCtx.createGain(); // 볼륨·음소거용 (아이폰은 audio.volume 을 무시해서 여기서 조절)
-      [src, eqPreNode, ...eqNodes, eqMaster].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
+      [src, eqPreNode, ...eqNodes, eqFade, eqMaster].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
       applyOutput(false);
       return true;
