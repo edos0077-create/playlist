@@ -633,15 +633,15 @@ html[data-skin="wave-silver"] .card::before, html[data-skin="wave-silver"] .eqp:
   background: linear-gradient(180deg, #f0fcff 0%, #8fdcf7 45%, #3fb2e4 52%, #9fe4fa 100%); box-shadow: inset 0 0 0 1px #5aa9cc;
 }
 html[data-skin="wave-silver"] .card::after, html[data-skin="wave-silver"] .eqp::after, html[data-skin="wave-silver"] .lyrics::after, html[data-skin="wave-silver"] .albums::after, html[data-skin="wave-silver"] #list::after {
-  content: "▶  WAVE  ◀"; top: 6px; height: 30px; padding: 0 18px; border-radius: 16px; letter-spacing: .1em;
+  content: "▶  소리파도  ◀"; top: 6px; height: 30px; padding: 0 18px; border-radius: 16px; letter-spacing: .1em;
   font: italic 900 13px/30px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 1px 1px 0 #0e3264;
   background: linear-gradient(180deg, #c8eeff 0%, #55b2e8 42%, #1a69bd 56%, #4fb0ea 100%);
   border: 2px solid #eef2f6; box-shadow: 0 0 0 1px #5d7896, 0 1px 3px rgba(0,0,0,.3);
 }
-html[data-skin="wave-silver"] .eqp::after { content: "▶  EQUALIZER  ◀"; }
-html[data-skin="wave-silver"] .lyrics::after { content: "▶  LYRICS  ◀"; }
-html[data-skin="wave-silver"] .albums::after { content: "▶  ALBUMS  ◀"; }
-html[data-skin="wave-silver"] #list::after { content: "▶  PLAYLIST  ◀"; }
+html[data-skin="wave-silver"] .eqp::after { content: "▶  소리파도  ◀"; }
+html[data-skin="wave-silver"] .lyrics::after { content: "▶  소리파도  ◀"; }
+html[data-skin="wave-silver"] .albums::after { content: "▶  소리파도  ◀"; }
+html[data-skin="wave-silver"] #list::after { content: "▶  소리파도  ◀"; }
 
 /* 메인 창: 남색 화면(위: Mode · 시간 · Spect., 곡 정보) + 파란 빛 띠(커버) / 진행바 / 버튼 줄 */
 html[data-skin="wave-silver"] .card { grid-template-columns: 1fr; grid-template-areas: "lcd" "vis" "seek" "ctl"; gap: 0; }
@@ -685,7 +685,7 @@ html[data-skin="wave-silver"] input[type=range]::-webkit-slider-thumb {
 html[data-skin="wave-silver"] input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #eef1f5; background: #2f74c4; }
 html[data-skin="wave-silver"] .controls { gap: 6px; margin-top: 8px; align-items: center; }
 html[data-skin="wave-silver"] .controls::after {
-  content: "WAVE"; margin-left: auto; padding: 4px 14px; border-radius: 13px; color: #fff; letter-spacing: .04em;
+  content: "소리파도"; margin-left: auto; padding: 4px 14px; border-radius: 13px; color: #fff; letter-spacing: .04em;
   font: italic 900 13px/1.2 "Arial Black", Arial, sans-serif; text-shadow: 1px 1px 0 #0e3264;
   background: linear-gradient(180deg, #c8eeff 0%, #55b2e8 42%, #1a69bd 56%, #4fb0ea 100%); border: 2px solid #eef2f6; box-shadow: 0 0 0 1px #5d7896;
 }
@@ -836,3 +836,5 @@ html[data-skin="wave-silver"] #wvMute[aria-pressed="true"] .wv-x { display: inli
 html[data-skin="wave-silver"] #wvMute[aria-pressed="true"] { box-shadow: 0 0 0 1px #2e2e2e, 0 0 6px #1fd2ff; }
 html[data-skin="wave-silver"] #skinBtn.skin-txt { font-style: italic; font-family: Arial, sans-serif; }
 @media (max-width: 380px) { html[data-skin="wave-silver"] .controls .ctrl { width: 27px; height: 27px; } }
+html[data-skin="wave-silver"] .card::after, html[data-skin="wave-silver"] .eqp::after, html[data-skin="wave-silver"] .lyrics::after, html[data-skin="wave-silver"] .albums::after, html[data-skin="wave-silver"] #list::after { font-family: "Black Han Sans", "Pretendard", "Malgun Gothic", sans-serif; font-style: normal; font-weight: 900; font-size: 14px; letter-spacing: .14em; }
+html[data-skin="wave-silver"] .controls::after { font-family: "Black Han Sans", "Pretendard", "Malgun Gothic", sans-serif; font-style: normal; font-weight: 900; letter-spacing: .08em; }
