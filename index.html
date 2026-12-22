@@ -482,7 +482,7 @@
 
   <section class="card" aria-label="지금 재생">
     <div class="pod-lcd pod-only" aria-hidden="true"></div>
-    <div class="pod-bar pod-only" aria-hidden="true"><span class="pod-st"></span><b id="podTitle">Now Playing</b><span class="pod-bat"><i></i></span></div>
+    <div class="pod-bar pod-only" aria-hidden="true"><span class="pod-st"></span><b id="podTitle">Now Playing</b><span class="pod-bat" id="podBat"><i></i></span></div>
     <div class="pod-menu pod-only" id="podMenu" aria-label="곡 메뉴"><div class="pod-list" id="podList" role="listbox"></div></div>
     <button class="like pod-like pod-only" id="podLike" aria-pressed="false" aria-label="좋아요" hidden></button>
     <div class="pod-lyric pod-only" id="podLyric" aria-hidden="true"><span></span></div>
@@ -1054,7 +1054,21 @@
     }).catch(() => {});
   }
 
-  // 아이파앗 스킨: 액정 맨 아래에 지금 부르는 가사 한 줄만
+  // 아이파앗 스킨: 액정의 배터리를 지금 기기의 배터리와 맞춘다 (아이폰·파이어폭스는 알려 주지 않아 기본 그림 그대로)
+  if (navigator.getBattery) navigator.getBattery().then((b) => {
+    const paint = () => {
+      const pct = Math.round(b.level * 100), el = $("podBat");
+      el.querySelector("i").style.width = `calc((100% - 2px) * ${b.level})`;
+      el.classList.toggle("low", pct <= 20 && !b.charging);
+      el.classList.toggle("charging", b.charging);
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", `배터리 ${pct}%${b.charging ? " 충전 중" : ""}`);
+    };
+    for (const ev of ["levelchange", "chargingchange"]) b.addEventListener(ev, paint);
+    paint();
+  }).catch(() => {});
+
+  // 아이파앗 스킨: 앨범 그림과 진행바 사이에 지금 부르는 가사 한 줄만
   function podLine(text) {
     const box = $("podLyric"), old = box.firstElementChild;
     if (old.textContent === text) return;

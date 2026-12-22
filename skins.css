@@ -884,6 +884,8 @@ html[data-skin="chart-pod"] .playing .pod-st::before { content: "▶"; font-size
 html[data-skin="chart-pod"] .pod-bat { position: relative; width: 22px; height: 11px; border: 1.5px solid #333; border-radius: 2px; box-sizing: border-box; }
 html[data-skin="chart-pod"] .pod-bat::after { content: ""; position: absolute; right: -4px; top: 2.5px; width: 2px; height: 4px; background: #333; border-radius: 0 1px 1px 0; }
 html[data-skin="chart-pod"] .pod-bat i { position: absolute; left: 1px; top: 1px; bottom: 1px; width: 72%; background: linear-gradient(180deg, #9be37a, #3fae2a); }
+html[data-skin="chart-pod"] .pod-bat.low i { background: linear-gradient(180deg, #ff8a7a, #d8301e); }
+html[data-skin="chart-pod"] .pod-bat.charging::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; width: 9px; height: 11px; transform: translate(-50%, -50%); background: #111; clip-path: polygon(62% 0, 8% 58%, 44% 58%, 34% 100%, 92% 40%, 54% 40%); } /* 충전 중 번개 */
 /* 지금 재생: 왼쪽 앨범 그림(반사), 오른쪽 "3 / 22", 제목, 프로듀서 */
 html[data-skin="chart-pod"] .cover-wrap {
   grid-area: vis; z-index: 1; width: 82px; height: 82px; aspect-ratio: auto; margin: 12px 0 0 8px; border-radius: 0; overflow: visible; background: none; box-shadow: none;
