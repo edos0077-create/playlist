@@ -326,6 +326,64 @@ html[data-skin="amp-classic"] .modal-card input { border-radius: 0; background: 
 html[data-skin="amp-classic"] .sel-bar, html[data-skin="amp-classic"] .toast { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-win-hi); }
 html[data-skin="amp-classic"] button:focus-visible { outline: 1px dotted var(--a-lcd); outline-offset: 1px; }
 
+/* ── 레트로 앰프 전용 버튼 (시안 구성) ── */
+html[data-skin="amp-classic"] .amp-only { display: flex !important; }
+html[data-skin="amp-classic"] .controls .amp-only { display: inline-flex !important; }
+html[data-skin="amp-classic"] .amp-ico { display: block !important; }
+html[data-skin="amp-classic"] #playIcon { display: none; }
+html[data-skin="amp-classic"] .card { grid-template-areas: "vis lcd" "vis side" "seek seek" "ctl ctl"; grid-template-rows: auto auto; }
+html[data-skin="amp-classic"] .cover-wrap { height: auto; min-height: 96px; align-self: stretch; }
+html[data-skin="amp-classic"] .amp-side { grid-area: side; align-items: center; gap: 4px; }
+html[data-skin="amp-classic"] .amp-vol { flex: 1; display: flex; align-items: center; gap: 5px; min-width: 0; }
+html[data-skin="amp-classic"] .amp-vol span { color: var(--a-gold); font: 700 9px/1 Arial, sans-serif; letter-spacing: .1em; }
+html[data-skin="amp-classic"] .amp-vol input { flex: 1; min-width: 0; height: 14px; }
+html[data-skin="amp-classic"] #ampVol::-webkit-slider-runnable-track { height: 7px; background: linear-gradient(to right, #1fc81f, #d8d21e calc(var(--p, 100%) * .7), #e8361e var(--p, 100%), #14141c var(--p, 100%)); }
+html[data-skin="amp-classic"] #ampVol::-webkit-slider-thumb { width: 14px; height: 11px; margin-top: -3px; }
+/* LED 달린 작은 회색 버튼 (EQ, PL, SHUFFLE, 반복, ON, AUTO) */
+html[data-skin="amp-classic"] .amp-led, html[data-skin="amp-classic"] .amp-pb {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+  border-radius: 0; color: #111; background: var(--a-btn); border: 1px solid #000; padding: 0 5px;
+  box-shadow: inset 1px 1px 0 var(--a-btn-hi), inset -1px -1px 0 var(--a-btn-lo); font: 700 9px/1 Arial, sans-serif; letter-spacing: .04em;
+}
+html[data-skin="amp-classic"] .amp-led i { width: 6px; height: 6px; flex: none; background: #2a4a2a; box-shadow: inset 0 0 0 1px #000; }
+html[data-skin="amp-classic"] .amp-led[aria-pressed="true"] i { background: var(--a-lcd); box-shadow: 0 0 4px var(--a-lcd); }
+html[data-skin="amp-classic"] .amp-tg { height: 16px; min-width: 30px; }
+html[data-skin="amp-classic"] .amp-led:active, html[data-skin="amp-classic"] .amp-pb:active { box-shadow: inset 1px 1px 0 var(--a-btn-lo), inset -1px -1px 0 var(--a-btn-hi); }
+/* 재생 버튼 줄: |◀ ▶ ‖ ■ ▶| 붙여서, 한 칸 띄우고 ⏏, 그 옆 SHUFFLE·반복 */
+html[data-skin="amp-classic"] .controls { align-items: center; flex-wrap: nowrap; }
+html[data-skin="amp-classic"] .controls .ctrl { width: 30px; height: 24px; margin-left: -1px; }
+html[data-skin="amp-classic"] .controls .ctrl svg { width: 12px; height: 12px; }
+html[data-skin="amp-classic"] #prev { margin-left: 0; }
+html[data-skin="amp-classic"] .controls .amp-eject { margin-left: 8px; width: 26px; }
+html[data-skin="amp-classic"] .controls .amp-led { height: 18px; width: auto; padding: 0 6px; margin-left: 6px; font-size: 9px; }
+html[data-skin="amp-classic"] .controls .amp-rep { margin-left: -1px; position: relative; }
+html[data-skin="amp-classic"] .controls .amp-rep svg { width: 13px; height: 13px; }
+html[data-skin="amp-classic"] .controls .amp-rep b { position: absolute; right: 1px; bottom: 0; font: 700 8px/1 Arial, sans-serif; }
+/* 창 숨기기 (EQ·PL 버튼) */
+html[data-skin="amp-classic"][data-amp-eq="off"] .eqp { display: none; }
+html[data-skin="amp-classic"][data-amp-pl="off"] #list, html[data-skin="amp-classic"][data-amp-pl="off"] .amp-plbar, html[data-skin="amp-classic"][data-amp-pl="off"] .sort-bar, html[data-skin="amp-classic"][data-amp-pl="off"] .chart-note { display: none !important; }
+/* 재생 목록 아래 줄: SEL MISC · 시간 · LIST OPTS */
+html[data-skin="amp-classic"] #list { border-bottom: 0; padding-bottom: 4px; }
+html[data-skin="amp-classic"] .amp-plbar {
+  align-items: center; gap: 3px; padding: 4px 8px 8px; border: 1px solid #000; border-top: 0;
+  background: linear-gradient(180deg, var(--a-win) 0 calc(100% - 1px), var(--a-win-lo) calc(100% - 1px));
+}
+html[data-skin="amp-classic"] .amp-pb { height: 18px; min-width: 32px; }
+html[data-skin="amp-classic"] #ampTop { margin-left: auto; height: 22px; font-size: 8px; line-height: 1; }
+html[data-skin="amp-classic"] .amp-pltime { margin-left: 8px; padding: 3px 6px; background: #000; color: var(--a-lcd); border: 1px solid #000; box-shadow: 0 0 0 1px var(--a-win-hi); font: 700 10px/1 Arial, sans-serif; letter-spacing: .04em; }
+/* 이퀄라이저: 시안처럼 슬라이더 칸을 더 촘촘하고 높게, 손잡이는 가로로 긴 회색 */
+html[data-skin="amp-classic"] .eqp-top { grid-template-columns: auto auto 1fr auto; }
+html[data-skin="amp-classic"] .eqp-tog, html[data-skin="amp-classic"] .eqp-btn { min-height: 16px; height: 16px; }
+html[data-skin="amp-classic"] .eqp-graph { height: 18px; align-self: center; }
+html[data-skin="amp-classic"] .eqp-scale { color: #fff; height: 100px; }
+html[data-skin="amp-classic"] .eqp-slot { width: 14px; height: 100px; }
+html[data-skin="amp-classic"] .eqp-slot input[type=range] { width: 100px; height: 14px; }
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-webkit-slider-runnable-track { height: 8px; }
+html[data-skin="amp-classic"] .eqp-slot input[type=range]::-webkit-slider-thumb {
+  width: 8px; height: 14px; margin-top: -4px;
+  background: linear-gradient(90deg, var(--a-btn) 0 3px, #6c6c7c 3px 4px, var(--a-btn) 4px);
+}
+
 /* ───────── 실버 웨이브: 2000년대 PC 음악 플레이어 (은색 틀 + 남색 화면 + 파란 구슬 버튼) ───────── */
 html[data-skin="wave-silver"] {
   --a-desk: #1e1e2a; --a-win: #2c2c3c; --a-win-hi: #4a4a62; --a-win-lo: #15151e;

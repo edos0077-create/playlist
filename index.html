@@ -164,6 +164,7 @@
   .ly.past { opacity: .6; }
   .ly.gap { font-size: 14px; letter-spacing: .3em; }
 
+  .amp-only, .amp-ico { display: none !important; }
   /* 이퀄라이저 */
   .eqp {
     margin-top: 18px; background: var(--ink); color: var(--cream); border-radius: 24px; padding: 14px 14px 12px;
@@ -478,6 +479,11 @@
         </div>
       </div>
     </div>
+    <div class="amp-side amp-only">
+      <label class="amp-vol"><span>VOL</span><input type="range" id="ampVol" min="0" max="100" step="1" value="100" aria-label="볼륨"></label>
+      <button class="amp-led amp-tg" id="ampEq" aria-pressed="true" aria-label="이퀄라이저 창 보이기"><i></i>EQ</button>
+      <button class="amp-led amp-tg" id="ampPl" aria-pressed="true" aria-label="재생 목록 창 보이기"><i></i>PL</button>
+    </div>
     <div class="progress">
       <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="재생 위치">
       <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
@@ -488,10 +494,16 @@
       </button>
       <button class="ctrl play" id="play" aria-label="재생">
         <svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M7 4.5v15L20 12z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" class="amp-ico"><path d="M7 4.5v15L20 12z"/></svg>
       </button>
+      <button class="ctrl amp-only" id="ampPause" aria-label="일시정지"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <button class="ctrl amp-only" id="ampStop" aria-label="정지"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
       <button class="ctrl" id="next" aria-label="다음 곡">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5.5v13L14.5 12z"/></svg>
       </button>
+      <button class="ctrl amp-only amp-eject" id="ampEject" aria-label="재생 목록으로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4 4 13h16zM4 16h16v3H4z"/></svg></button>
+      <button class="ctrl amp-only amp-led amp-shuf" id="ampShuffle" aria-pressed="false" aria-label="셔플"><i></i>SHUFFLE</button>
+      <button class="ctrl amp-only amp-led amp-rep" id="ampRepeat" aria-pressed="false" aria-label="반복"><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"><path d="M5 10V7h13M15 4l3 3-3 3M19 14v3H6M9 20l-3-3 3-3"/></svg><b id="ampRepOne" hidden>1</b></button>
     </div>
   </section>
 
@@ -536,6 +548,12 @@
     <button class="pill" id="poolAll">전체 듣기</button>
   </div>
   <ol id="list"></ol>
+  <div class="amp-plbar amp-only">
+    <button class="amp-pb" id="ampSel">SEL</button>
+    <button class="amp-pb" id="ampMisc" title="정렬 바꾸기">MISC</button>
+    <span class="amp-pltime" id="ampPlTime">0:00/0:00</span>
+    <button class="amp-pb" id="ampTop" title="맨 위로">LIST<br>OPTS</button>
+  </div>
   <footer>music 폴더에 곡을 올리면 자동으로 추가돼요</footer>
   <p class="single-note">공유받은 곡이에요 · 이 링크에서는 이 곡만 들을 수 있어요</p>
 
@@ -1070,7 +1088,11 @@
     if (p) p.catch(() => {});
     $("play").classList.remove("pop"); void $("play").offsetWidth; $("play").classList.add("pop");
   }
-  function toggle() { audio.paused ? play() : audio.pause(); }
+  function toggle() {
+    // 레트로 앰프에선 ▶ 는 늘 재생 (재생 중에 누르면 처음부터), 일시정지는 따로 있는 버튼으로
+    if (document.documentElement.dataset.skin === "amp-classic" && !audio.paused) { audio.currentTime = 0; return; }
+    audio.paused ? play() : audio.pause();
+  }
 
   // skipLocked: 화면을 보고 있지 않을 때(곡이 끝나 넘어갈 때, 잠금화면 버튼)는 잠긴 곡을 건너뛴다
   function next(fromEnd, skipLocked = fromEnd) {
@@ -1396,6 +1418,62 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) eqWake(); });
     new MutationObserver(eqDraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
     eqPaint();
+  })();
+
+  // ── 레트로 앰프 전용 버튼: 일시정지·정지·셔플·반복·EQ/PL 창·볼륨·목록 아래 버튼 ──
+  (() => {
+    const isAmp = () => document.documentElement.dataset.skin === "amp-classic";
+    const root = document.documentElement;
+    $("ampPause").addEventListener("click", () => audio.pause());
+    $("ampStop").addEventListener("click", () => { audio.pause(); audio.currentTime = 0; setSeek(0, audio.duration); });
+    $("ampEject").addEventListener("click", () => $("list").scrollIntoView({ behavior: "smooth", block: "start" }));
+    $("ampShuffle").addEventListener("click", () => $("shuffle").click());
+    $("ampRepeat").addEventListener("click", () => $("repeat").click());
+    const mirror = () => {
+      $("ampShuffle").setAttribute("aria-pressed", $("shuffle").getAttribute("aria-pressed"));
+      $("ampRepeat").setAttribute("aria-pressed", $("repeat").getAttribute("aria-pressed"));
+      $("ampRepeat").setAttribute("aria-label", $("repeat").getAttribute("aria-label"));
+      $("ampRepOne").hidden = $("repeatOne").hidden;
+    };
+    const mo = new MutationObserver(mirror);
+    ["shuffle", "repeat", "repeatOne"].forEach((id) => mo.observe($(id), { attributes: true }));
+    mirror();
+    // EQ / PL: 창 보이기·숨기기 (앰프 스킨에서만)
+    const win = (key, btn, attr) => {
+      let on = true;
+      try { on = localStorage.getItem(key) !== "0"; } catch (_) {}
+      const set = (v) => { on = v; btn.setAttribute("aria-pressed", String(v)); root.dataset[attr] = v ? "on" : "off"; try { localStorage.setItem(key, v ? "1" : "0"); } catch (_) {} };
+      btn.addEventListener("click", () => set(!on));
+      set(on);
+    };
+    win("ampEqWin", $("ampEq"), "ampEq");
+    win("ampPlWin", $("ampPl"), "ampPl");
+    // 볼륨: 앰프 스킨에서만 적용, 다른 스킨은 100%
+    let vol = 100;
+    try { const v = parseFloat(localStorage.getItem("ampVol")); if (!isNaN(v)) vol = v; } catch (_) {}
+    const volIn = $("ampVol");
+    const paintVol = () => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); audio.volume = isAmp() ? vol / 100 : 1; };
+    volIn.addEventListener("input", () => { vol = +volIn.value; paintVol(); try { localStorage.setItem("ampVol", String(vol)); } catch (_) {} });
+    new MutationObserver(paintVol).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
+    paintVol();
+    // 목록 아래: SEL(선택해서 듣기), MISC(정렬 차례로 바꾸기), 시간, LIST OPTS(맨 위로)
+    $("ampSel").addEventListener("click", () => $("selBtn").click());
+    $("ampMisc").addEventListener("click", () => {
+      const chips = [...document.querySelectorAll(".sort-bar .chip")];
+      const i = chips.findIndex((c) => c.getAttribute("aria-pressed") === "true");
+      chips[(i + 1) % chips.length].click();
+    });
+    $("ampTop").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+    const plTime = () => {
+      if (!isAmp()) return;
+      const total = tracks.reduce((a, t) => a + (t.duration || 0), 0);
+      const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = Math.floor(total % 60);
+      const tot = h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
+      $("ampPlTime").textContent = `${fmt(audio.currentTime || 0)}/${tot}`;
+    };
+    audio.addEventListener("timeupdate", plTime);
+    audio.addEventListener("loadedmetadata", plTime);
+    setInterval(plTime, 3000);
   })();
 
   // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──
