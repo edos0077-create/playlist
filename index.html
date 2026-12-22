@@ -17,7 +17,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 휴대폰이 다크모드여도 브라우저가 스킨 색을 마음대로 어둡게 바꾸지 않게 한다.
      삼성 인터넷은 "only light" 를 무시하므로, 다크모드를 직접 지원하는 사이트라고 알린다. 실제 색은 모두 스킨이 정한다 -->
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <title>내 인생, 내가 메인 · 플레이리스트</title>
 <meta name="theme-color" content="#1457D9">
 <meta property="og:title" content="내 인생, 내가 메인">
@@ -40,8 +40,10 @@
     src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff") format("woff");
     font-weight: 700; font-display: swap;
   }
+  /* 브라우저의 강제 다크모드 막기: 밝은 모드라고 알리는 브라우저에는 only light, 다크모드라고 알리는 브라우저에는 dark 여야 색을 건드리지 않는다 */
+  @media (prefers-color-scheme: dark) { html:root { color-scheme: dark; } }
   :root {
-    color-scheme: dark;
+    color-scheme: only light;
     --blue: #1457D9; --coral: #F04B32; --yellow: #FFD63E;
     --cream: #FFF3D8; --mint: #68D5B0; --ink: #25243A;
   }

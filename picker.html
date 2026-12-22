@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>곡 선택 · 내 인생, 내가 메인</title>
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <!-- 메타버스(웹)에 iframe 으로 넣는 곡 선택 화면.
      곡을 누르면 부모 창에 postMessage({ type: "playlist:select", song }) 를 보내고, 재생은 부모 창이 한다.
      따로 열면(iframe 이 아니면) 여기서 바로 재생한다. 잠긴 곡은 songs.json 에 없어서 나오지 않는다. -->
 <style>
+  /* 브라우저의 강제 다크모드 막기: 밝은 모드라고 알리는 브라우저에는 only light, 다크모드라고 알리는 브라우저에는 dark 여야 색을 건드리지 않는다 */
+  @media (prefers-color-scheme: dark) { html:root { color-scheme: dark; } }
   :root {
-    color-scheme: dark;
+    color-scheme: only light;
     --bg: #1457D9; --page: var(--bg); --text: #FFF3D8; --sub: #FFF3D8; --field: #FFF3D8; --field-text: #14213D; --line: transparent;
     --row: transparent; --hover: rgba(255,255,255,.12); --on: #FFD63E; --on-text: #14213D; --focus: #FFD63E; --radius: 12px;
     --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   }
   /* 색은 skins.css 의 같은 이름 스킨을 따른다 */
-  [data-skin="tube-dark"] { --bg: #0f0f0f; --text: #f1f1f1; --sub: #aaa; --field: #272727; --field-text: #f1f1f1; --hover: #181818; --on: #ff0033; --on-text: #fff; --focus: #f1f1f1; color-scheme: dark; }
+  [data-skin="tube-dark"] { --bg: #0f0f0f; --text: #f1f1f1; --sub: #aaa; --field: #272727; --field-text: #f1f1f1; --hover: #181818; --on: #ff0033; --on-text: #fff; --focus: #f1f1f1; }
   [data-skin="chart-light"] { --bg: #f4f5f7; --text: #1d1d1f; --sub: #666b74; --field: #fff; --field-text: #1d1d1f; --line: #e6e8eb; --row: #fff; --hover: #eef0f3; --on: #00cd3c; --on-text: #06240f; --focus: #1d1d1f; --radius: 0; }
-  [data-skin="amp-classic"] { --bg: #2c2c3c; --text: #00e000; --sub: #00b400; --field: #000; --field-text: #00e000; --line: #000; --row: #000; --hover: #0b260b; --on: #0000c6; --on-text: #fff; --focus: #c6a84a; --radius: 0; --font: Arial, "Pretendard", sans-serif; color-scheme: dark; }
+  [data-skin="amp-classic"] { --bg: #2c2c3c; --text: #00e000; --sub: #00b400; --field: #000; --field-text: #00e000; --line: #000; --row: #000; --hover: #0b260b; --on: #0000c6; --on-text: #fff; --focus: #c6a84a; --radius: 0; --font: Arial, "Pretendard", sans-serif; }
   [data-skin="wave-silver"] { --bg: #c9ced6; --page: linear-gradient(#e6e9ee, #b9c0ca); --text: #fff; --sub: #9cc4f0; --field: #1e3f74; --field-text: #fff; --line: #142d57; --row: #1e3f74; --hover: #2c5da5; --on: #3fb7e8; --on-text: #0b1e3f; --focus: #142d57; --radius: 0; --font: "Gulim", "굴림", "Dotum", "Pretendard", sans-serif; }
   [data-skin="chart-pod"] { --bg: #e8e9ec; --page: linear-gradient(#fbfbfc, #d6d8dc); --text: #111; --sub: #666b73; --field: #fff; --field-text: #111; --line: #dcdee2; --row: #fff; --hover: #f0f1f3; --on: linear-gradient(#3d8ae8, #1f6fd8); --on-text: #fff; --focus: #111; --radius: 0; --font: "Helvetica Neue", Helvetica, Arial, "Pretendard", sans-serif; }
   * { box-sizing: border-box; }
