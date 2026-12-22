@@ -1076,6 +1076,7 @@ html[data-skin="chart-tape"] .cover-wrap, html[data-skin="chart-tape"] .amp-tg {
 @keyframes tp-turn { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
 .tp-foot { position: absolute; left: 21%; right: 21%; bottom: 0; height: 17%; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); background:
   radial-gradient(circle at 18% 62%, #0008 0 calc(var(--t) * 1.5), transparent calc(var(--t) * 1.6)), radial-gradient(circle at 82% 62%, #0008 0 calc(var(--t) * 1.5), transparent calc(var(--t) * 1.6)), linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.08) 14%, rgba(0,0,0,.14)); }
+:root:has(.taping) { overflow-anchor: none; } /* 올라가는 동안 가사가 나타나도 화면이 밀리지 않게 */
 .tape-fly { position: fixed !important; z-index: 45; pointer-events: none; }
 
 /* 위쪽 버튼 */

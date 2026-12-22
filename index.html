@@ -902,6 +902,7 @@
       f.animate([{ transform: `translate(${dx}px, ${sy}px) scale(${z})` }, { transform: `translate(${dx * 0.4}px, ${sy * 0.45 - 20}px) scale(${1.25}) rotate(-5deg)`, offset: 0.55 }, { transform: "none" }], { duration: 720, easing: "cubic-bezier(.45,.05,.3,1)", fill: "both" });
       await nap(720);
       for (let i = 0; away && i < 12 && tok === tapeTok && Math.abs(scrollY - moveTo) > 4; i++) await nap(80); // 긴 목록 아래에서 골랐으면 다 올라올 때까지
+      if (away && tok === tapeTok && Math.abs(scrollY - moveTo) > 4) scrollTo({ top: moveTo, behavior: "instant" }); // 중간에 끊겼으면 바로 맞춘다
       if (tok !== tapeTok) { f.remove(); return; }
       slot.replaceChildren(e); f.remove();
     } else { await nap(640); if (tok !== tapeTok) return; slot.replaceChildren(e); }
