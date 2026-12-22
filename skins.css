@@ -307,9 +307,9 @@ html[data-skin="amp-classic"] .thumb { display: none; }
 html[data-skin="amp-classic"] .track .num { color: inherit; font: 700 13px Arial, sans-serif; }
 html[data-skin="amp-classic"] .track .num .n::after { content: "."; }
 html[data-skin="amp-classic"] .track-title { font: 700 13px/1.35 Arial, "Pretendard", sans-serif; }
-html[data-skin="amp-classic"] .meta { display: none; }
+html[data-skin="amp-classic"] .meta { display: flex; }
 html[data-skin="amp-classic"] .charting .meta { display: flex; }
-html[data-skin="amp-classic"] .charting .prod { display: none; }
+html[data-skin="amp-classic"] #list .prod { display: none; }
 html[data-skin="amp-classic"] .pc, html[data-skin="amp-classic"] .charting .pc { color: inherit; opacity: .8; }
 html[data-skin="amp-classic"] .charting .row .num, html[data-skin="amp-classic"] .row.active .num { color: inherit; font-size: 13px; }
 html[data-skin="amp-classic"] .track .dur { color: inherit; opacity: 1; font: 700 13px Arial, sans-serif; }
@@ -570,9 +570,9 @@ html[data-skin="wave-silver"] .thumb { display: none; }
 html[data-skin="wave-silver"] .track .num { color: inherit; font: 700 13px Arial, sans-serif; }
 html[data-skin="wave-silver"] .track .num .n::after { content: "."; }
 html[data-skin="wave-silver"] .track-title { font: 700 13px/1.35 Arial, "Pretendard", sans-serif; }
-html[data-skin="wave-silver"] .meta { display: none; }
+html[data-skin="wave-silver"] .meta { display: flex; }
 html[data-skin="wave-silver"] .charting .meta { display: flex; }
-html[data-skin="wave-silver"] .charting .prod { display: none; }
+html[data-skin="wave-silver"] #list .prod { display: none; }
 html[data-skin="wave-silver"] .pc, html[data-skin="wave-silver"] .charting .pc { color: inherit; opacity: .8; }
 html[data-skin="wave-silver"] .charting .row .num, html[data-skin="wave-silver"] .row.active .num { color: inherit; font-size: 13px; }
 html[data-skin="wave-silver"] .track .dur { color: inherit; opacity: 1; font: 700 13px Arial, sans-serif; }
