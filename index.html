@@ -477,6 +477,7 @@
     <div class="pod-lcd pod-only" aria-hidden="true"></div>
     <div class="pod-bar pod-only" aria-hidden="true"><span class="pod-st"></span><b id="podTitle">Now Playing</b><span class="pod-bat"><i></i></span></div>
     <div class="pod-menu pod-only" id="podMenu" aria-label="곡 메뉴"><div class="pod-list" id="podList" role="listbox"></div></div>
+    <button class="like pod-like pod-only" id="podLike" aria-pressed="false" aria-label="좋아요" hidden></button>
     <div class="pod-volbar pod-only" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
       <div class="pod-vtrack"><i id="podVolFill"></i></div>
@@ -962,6 +963,7 @@
   function paintLikes() {
     list.querySelectorAll(".like").forEach((btn) => paintLike(btn, tracks[btn.dataset.i]));
     paintLike($("nowLike"), current());
+    paintLike($("podLike"), current());
   }
 
   // 한 번 누르면 좋아요, 한 번 더 누르면 취소 (한 사람당 한 곡에 하나)
@@ -975,7 +977,7 @@
       liked.add(key);
       t.hits = (t.hits || 0) + 1;
       const btns = [list.querySelector(`.like[data-i="${i}"]`)];
-      if (order[pos] === i) btns.push($("nowLike"));
+      if (order[pos] === i) btns.push($("nowLike"), $("podLike"));
       btns.forEach((b) => { if (!b) return; b.classList.remove("burst"); void b.offsetWidth; b.classList.add("burst"); });
     }
     saveLiked();
@@ -1189,6 +1191,7 @@
   $("poolAll").addEventListener("click", clearPool);
   $("play").addEventListener("click", toggle);
   $("nowLike").addEventListener("click", () => doLike(order[pos]));
+  $("podLike").addEventListener("click", () => doLike(order[pos]));
   $("next").addEventListener("click", () => next(false));
   $("prev").addEventListener("click", () => prev());
   $("nowShare").innerHTML = SHARE;
@@ -1572,7 +1575,7 @@
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
   $("wvTool").addEventListener("click", () => $("skinBtn").click());
 
-  // ── 클릭휠 스킨: 휠 돌리기(볼륨·메뉴 이동·구간 이동), 네 방향 버튼, 가운데 버튼, 곡 메뉴 ──
+  // ── 아이파앗 스킨: 휠 돌리기(볼륨·메뉴 이동·구간 이동), 네 방향 버튼, 가운데 버튼, 곡 메뉴 ──
   (() => {
     const root = document.documentElement, card = document.querySelector(".card");
     const isPod = () => root.dataset.skin === "chart-pod";
@@ -1664,7 +1667,7 @@
     wheel.addEventListener("pointerup", end);
     wheel.addEventListener("pointercancel", end);
     wheel.addEventListener("wheel", (e) => { if (!isPod()) return; e.preventDefault(); step(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-    // 스킨이 바뀔 때: 클릭휠이면 저장한 볼륨, 아니면 메뉴 닫기
+    // 스킨이 바뀔 때: 아이파앗이면 저장한 볼륨, 아니면 메뉴 닫기
     new MutationObserver(() => {
       if (isPod()) { outState.vol = podVol; applyOutput(false); }
       else { closeMenu(); scrub = false; card.classList.remove("pod-scrub", "pod-voling"); }
@@ -1763,7 +1766,7 @@
     { id: "chart-light", name: "그린 차트", sub: "음원 차트 앱 느낌", sw: ["#f4f5f7", "#ffffff", "#1d1d1f", "#00cd3c"], theme: "#f4f5f7" },
     { id: "amp-classic", name: "레트로 앰프", sub: "옛날 PC 음악 플레이어", sw: ["#3d3d50", "#000000", "#00e83a", "#c6a84a"], theme: "#2b2b3a" },
     { id: "wave-silver", name: "소리파도", sub: "2000년대 PC 음악 플레이어 · 은색 틀", sw: ["#c9ced6", "#1e3f74", "#ffffff", "#3fb7e8"], theme: "#c9ced6" },
-    { id: "chart-pod", name: "클릭휠", sub: "휴대용 MP3 플레이어 · 휠을 돌려서 조작", sw: ["#d7d8db", "#ffffff", "#2a7ae2", "#f1f1f1"], theme: "#e8e9ec" },
+    { id: "chart-pod", name: "아이파앗", sub: "휴대용 MP3 플레이어 · 휠을 돌려서 조작", sw: ["#d7d8db", "#ffffff", "#2a7ae2", "#f1f1f1"], theme: "#e8e9ec" },
   ];
   const skinNow = () => document.documentElement.dataset.skin || "basic";
   function applySkin(id, persist = true) {

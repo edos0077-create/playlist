@@ -44,7 +44,7 @@
 ```
 
 - 스킨: 화면 위쪽 메뉴에서 고르거나 주소로 정합니다. `picker.html?skin=amp-classic`
-  (`basic` 베이직 · `tube-dark` 레드 튜브 · `chart-light` 그린 차트 · `amp-classic` 레트로 앰프 · `wave-silver` 소리파도 · `chart-pod` 클릭휠)
+  (`basic` 베이직 · `tube-dark` 레드 튜브 · `chart-light` 그린 차트 · `amp-classic` 레트로 앰프 · `wave-silver` 소리파도 · `chart-pod` 아이파앗)
   - 사용자가 스킨을 바꾸면 `{ type: "playlist:skin", skin }` 메시지가 옵니다. 같은 메시지를 iframe 에 보내면 스킨이 바뀝니다.
 
 - Unity: `metaverse/PlaylistPicker.cs` 를 프로젝트에 넣고 파일 위쪽 설명대로 연결합니다.
