@@ -157,19 +157,33 @@
 
   // 레트로 카세트: 본체 그림(360×292)을 가로 960 으로. U = 그 그림의 1
   const U = 960 / 360, BX = 60, BY = 262;
-  function tape(c, d) { // 데크에 꽂힌 테이프. 커버와 이름표
-    const t = 1.24 * U, x = BX + 118 * U, y = BY + 145.5 * U;
-    c.save(); c.translate(x, y); c.scale(t, t);
-    box(c, 0, 0, 100, 64, 3, grad(c, 0, 0, 0, 64, [[0, "#33353a"], [0.12, "#1b1c1f"], [1, "#1b1c1f"]]), "rgba(255,255,255,.2)", 0.6);
-    [[3.2, 3.2], [96.8, 3.2], [3.2, 60.8], [96.8, 60.8]].forEach(([a, b]) => { c.fillStyle = "#9a9da2"; c.beginPath(); c.arc(a, b, 0.9, 0, 7); c.fill(); });
-    c.save(); rr(c, 6, 4.5, 88, 44, 2); c.clip();
-    const m = d.img, k = Math.max(88 / m.naturalWidth, 44 / m.naturalHeight), w = m.naturalWidth * k, h = m.naturalHeight * k; c.drawImage(m, 6 - (w - 88) / 2, 4.5 - (h - 44) * 0.38, w, h);
-    c.fillStyle = "#faf6ea"; c.fillRect(6, 4.5, 88, 10); c.fillStyle = "#c01a23"; c.fillRect(6, 14.5, 88, 1.6); c.restore();
-    box(c, 8.5, 6, 6, 7.4, 0, "#1c1a19"); at(c, "A", 11.5, 9.9, `700 6px ${PRE}`, "#faf6ea", "center"); at(c, "60", 91.5, 9.9, `italic 700 5.6px ${PRE}`, "#1c1a19", "right");
-    c.font = `700 7.2px ${PRE}`; const nm = cut(c, d.title, 64); at(c, nm, 17, 10, `700 7.2px ${PRE}`, "#1c1a19");
-    box(c, 19, 28.5, 62, 16, 8, "rgba(12,12,14,.8)", "rgba(255,255,255,.4)", 0.6);
-    c.fillStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.moveTo(24, 53); c.lineTo(76, 53); c.lineTo(79, 64); c.lineTo(21, 64); c.fill(); [31, 69].forEach((a) => { c.fillStyle = "#000"; c.beginPath(); c.arc(a, 59.5, 1.5, 0, 7); c.fill(); });
-    c.restore();
+  // 테이프 9종: 커버 자리, 창(둥글기), 이름 자리 [x, 가운데 y, 너비]. skins.css 의 .tk0 ~ .tk8 과 같은 값
+  const CLR = { art: [4, 15, 92, 31.6], win: [3, 15, 94, 46, 0], name: [15.5, 9.9, 76], clear: 1 }, LBL = { art: [6, 15.6, 88, 25.4], win: [17, 23, 66, 18, 9], name: [15.5, 9.9, 76] };
+  const TK = [CLR, { ...CLR, hub: "#f3c62c", pack: "#1d1d21" }, { ...LBL, win: [17, 23, 66, 20, 3] }, { ...LBL, name: [15.5, 9.9, 69] }, { ...LBL, art: [7, 15.6, 86, 25.4] }, { ...CLR, art: [4, 4, 92, 38], win: [3, 3, 94, 58, 2], name: [14, 47.1, 69] },
+    { ...LBL, art: [14, 15.6, 80, 25.4], win: [19, 23, 64, 18, 9] }, { ...LBL, win: [17, 22.5, 66, 18, 3], pack: "#1d1d21" }, { ...CLR, pack: "#1d1d21" }];
+  const inTape = (c, f) => { const t = 1.24 * U; c.save(); c.translate(BX + 118 * U, BY + 145.5 * U); c.scale(t, t); f(); c.restore(); };
+  function tape(c, d) { // 데크에 꽂힌 테이프의 멈춘 부분: 케이스와 커버
+    if (!d.box) return;
+    inTape(c, () => {
+      const g = TK[d.box.kind], [x, y, w, h] = g.art, m = d.img, k = Math.max(w / m.naturalWidth, h / m.naturalHeight), a = m.naturalWidth * k, b = m.naturalHeight * k;
+      c.drawImage(d.box.tapeA, 0, 0, 100, 64); c.save(); rr(c, x, y, w, h, g.clear ? 1 : 0.1); c.clip(); if (g.clear) c.globalAlpha = 0.82; c.drawImage(m, x - (a - w) / 2, y - (b - h) * 0.36, a, b); c.restore();
+    });
+  }
+  function reels(c, d, dur) { // 감기는 테이프와 허브, 그 위의 인쇄와 이름
+    if (!d.box) return;
+    const g = TK[d.box.kind], q = window.tapeReel(P, dur), [x, y, w, h, r] = g.win;
+    inTape(c, () => {
+      c.save(); rr(c, x, y, w, h, r); c.clip(); if (!g.clear) { c.fillStyle = "rgba(24,22,22,.8)"; c.fillRect(x, y, w, h); }
+      [[29, q.l, q.al], [71, q.r, q.ar + 0.6]].forEach(([a, R, th]) => {
+        const disc = (rad, f) => { c.fillStyle = f; c.beginPath(); c.arc(a, 33, rad, 0, 7); c.fill(); };
+        disc(R + 0.4, "rgba(0,0,0,.5)"); disc(R, g.pack || "#33221a"); c.strokeStyle = "rgba(255,240,225,.07)"; c.lineWidth = 0.25; for (let i = 8; i < R; i += 0.8) { c.beginPath(); c.arc(a, 33, i, 0, 7); c.stroke(); }
+        [-1, 2.14].forEach((s) => { const f = c.createLinearGradient(a + Math.cos(s - 0.3) * R, 33 + Math.sin(s - 0.3) * R, a + Math.cos(s + 0.3) * R, 33 + Math.sin(s + 0.3) * R); f.addColorStop(0, "rgba(255,240,225,0)"); f.addColorStop(0.5, "rgba(255,240,225,.26)"); f.addColorStop(1, "rgba(255,240,225,0)"); c.fillStyle = f; c.beginPath(); c.moveTo(a, 33); c.arc(a, 33, R, s - 0.3, s + 0.3); c.fill(); });
+        disc(7.6, g.hub || "#e9e6de"); disc(4.25, "#101113"); c.strokeStyle = g.hub || "#efece4"; c.lineWidth = 1.3;
+        for (let i = 0; i < 6; i++) { const z = (i * Math.PI) / 3 + th; c.beginPath(); c.moveTo(a + Math.cos(z) * 4.5, 33 + Math.sin(z) * 4.5); c.lineTo(a + Math.cos(z) * 2.3, 33 + Math.sin(z) * 2.3); c.stroke(); }
+      });
+      c.restore(); c.drawImage(d.box.tapeB, 0, 0, 100, 64);
+      c.font = `700 6.9px ${PRE}`; at(c, cut(c, d.title, g.name[2]), g.name[0], g.name[1], c.font, "#1c1a19");
+    });
   }
   function boombox(c, d) {
     c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f7f5f1"], [0.5, "#e6e1d8"], [1, "#d3ccbf"]]); c.fillRect(0, 0, W, H);
@@ -192,12 +206,9 @@
     const vb = [0.75, 0.95, 0.85, 0.6, 0.8, 0.5, 0.65, 0.4, 0.55, 0.3, 0.42, 0.25]; // 아래 표시창의 음역 막대
     for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(113.5 + b * 11.1 + 0.8), uy(274.6 - k * 2.05), 9.4 * U, 1.45 * U); } c.globalAlpha = 1;
     text(c, (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), ux(72), uy(106.2), 216 * U, { size: 25, min: 16, color: "#fff", align: "center" });
-    // 테이프 감기는 모습
-    const t = 1.24 * U, wx = ux(118) + 19 * t, wy = uy(145.5) + 28.5 * t; c.save(); rr(c, wx + 2, wy + 2, 62 * t - 4, 16 * t - 4, 7.5 * t); c.clip();
-    [[29, 44 - 28 * P], [71, 16 + 28 * P]].forEach(([x, w]) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#43291b"; c.beginPath(); c.arc(cx, cy, (w / 2) * t, 0, 7); c.fill(); c.strokeStyle = "#5a3b28"; c.lineWidth = 1; for (let r = 7 * t; r < (w / 2) * t; r += 5) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); } });
-    [29, 71].forEach((x) => { const cx = ux(118) + x * t, cy = wy + 8 * t; c.fillStyle = "#f4f1ea"; c.beginPath(); c.arc(cx, cy, 6.2 * t, 0, 7); c.fill(); c.fillStyle = "#131416"; c.beginPath(); c.arc(cx, cy, 4.1 * t, 0, 7); c.fill(); c.strokeStyle = "#f4f1ea"; c.lineWidth = 1.3 * t; for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 - (T * Math.PI * 2) / 2.4, s = Math.sin(a), k = Math.cos(a); c.beginPath(); c.moveTo(cx + k * 4.4 * t, cy + s * 4.4 * t); c.lineTo(cx + k * 2.2 * t, cy + s * 2.2 * t); c.stroke(); } }); c.restore();
+    reels(c, d, d.dur);
     // 연기색 유리
-    c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = "rgba(9,9,12,.42)"; c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.2)"], [0.34, "rgba(255,255,255,.07)"], [0.345, "rgba(255,255,255,0)"], [0.43, "rgba(255,255,255,0)"], [0.435, "rgba(255,255,255,.08)"], [0.54, "rgba(255,255,255,.03)"], [0.545, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
+    c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = "rgba(9,9,12,.34)"; c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.2)"], [0.34, "rgba(255,255,255,.07)"], [0.345, "rgba(255,255,255,0)"], [0.43, "rgba(255,255,255,0)"], [0.435, "rgba(255,255,255,.08)"], [0.54, "rgba(255,255,255,.03)"], [0.545, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
     if (d.dur) { const f = `700 ${5.2 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(115), uy(250.2), f, "#c9ced6"); at(c, clock(d.dur), ux(245), uy(250.2), f, "#c9ced6", "right"); }
     const nx = ux(66.5 + 223 * P); shadow(c, "rgba(0,0,0,.6)", 8, 2, () => { c.fillStyle = grad(c, nx, 0, nx + 4 * U, 0, [[0, "#6d7075"], [0.3, "#fff"], [0.48, "#d9dadd"], [0.62, "#fff"], [1, "#75787d"]]); c.fillRect(nx, uy(70.5), 4 * U, 34.1 * U); });
     // 주파수 창 유리
@@ -254,7 +265,7 @@
     const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
-    return { ...d, img, box: skin === "chart-tape" ? await Promise.all(["body", "cone", "keys", "knob", "net", "dial"].map((n) => loadImg(`skins/boombox/${n}.webp`))).then(([body, cone, keys, knob, net, dial]) => ({ body, cone, keys, knob, net, dial })).catch(() => null) : null };
+    return { ...d, img, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

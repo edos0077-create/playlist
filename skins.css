@@ -1054,34 +1054,43 @@ html[data-skin="chart-tape"] .cas-full { position: absolute; z-index: 1; right: 
 .cas-slot { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 1); }
 .cas-slot .tape { --t: calc(var(--u) * 1.24); }
 .cas-glass { position: absolute; inset: 0; border-radius: calc(var(--u) * 2.5); pointer-events: none; box-shadow: inset 0 0 0 calc(var(--u) * .8) rgba(0,0,0,.7), inset 0 calc(var(--u) * 1.5) 0 rgba(255,255,255,.2), inset calc(var(--u) * 1.3) 0 0 rgba(255,255,255,.1), inset 0 calc(var(--u) * 7) calc(var(--u) * 9) rgba(0,0,0,.6), inset 0 0 calc(var(--u) * 8) rgba(0,0,0,.55);
-  background: linear-gradient(116deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 26%, transparent 26.4%, transparent 33%, rgba(255,255,255,.08) 33.4%, rgba(255,255,255,.03) 41%, transparent 41.4%), linear-gradient(rgba(9,9,12,.42), rgba(9,9,12,.5)); } /* 연기색 유리 */
+  background: linear-gradient(116deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 26%, transparent 26.4%, transparent 33%, rgba(255,255,255,.08) 33.4%, rgba(255,255,255,.03) 41%, transparent 41.4%), linear-gradient(rgba(9,9,12,.3), rgba(9,9,12,.4)); } /* 연기색 유리 */
 
-/* 카세트테이프 (--t = 너비의 1/100) */
-.tape { position: relative; width: calc(var(--t) * 100); height: calc(var(--t) * 64); border-radius: calc(var(--t) * 3); flex: none; overflow: hidden; --sh: #1b1c1f; --sl: #33353a; --st: #c01a23;
-  background:
-    radial-gradient(circle at 3.2% 5%, #9a9da2 0 calc(var(--t) * .9), transparent calc(var(--t) * 1)), radial-gradient(circle at 96.8% 5%, #9a9da2 0 calc(var(--t) * .9), transparent calc(var(--t) * 1)),
-    radial-gradient(circle at 3.2% 95%, #9a9da2 0 calc(var(--t) * .9), transparent calc(var(--t) * 1)), radial-gradient(circle at 96.8% 95%, #9a9da2 0 calc(var(--t) * .9), transparent calc(var(--t) * 1)),
-    linear-gradient(var(--sl), var(--sh) 12%, var(--sh));
-  box-shadow: inset 0 0 0 calc(var(--t) * .6) rgba(255,255,255,.16), 0 calc(var(--t) * 1.5) calc(var(--t) * 3) rgba(30,20,10,.35); }
-.tape.tk1 { --sh: #e4e0d6; --sl: #f8f6f1; --st: #1f5fae; } .tape.tk2 { --sh: #a3151d; --sl: #cf3038; --st: #1c1a19; } .tape.tk3 { --sh: #11603a; --sl: #2a8757; --st: #f2c230; }
-.tape.tk4 { --sh: #8f99a6; --sl: #cdd5de; --st: #e8731c; } .tape.tk5 { --sh: #2b2350; --sl: #4a3f80; --st: #ffcc33; }
-.tp-art { position: absolute; left: 6%; right: 6%; top: 7%; height: 69%; border-radius: calc(var(--t) * 2); overflow: hidden; background: #ddd; box-shadow: 0 0 0 calc(var(--t) * .5) rgba(0,0,0,.3); }
-.tp-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; display: block; }
-.tp-name { position: absolute; left: 6%; right: 6%; top: 7%; height: calc(var(--t) * 11.5); display: flex; align-items: center; gap: calc(var(--t) * 2); padding: 0 calc(var(--t) * 2.5); border-radius: calc(var(--t) * 2) calc(var(--t) * 2) 0 0; background: #faf6ea; color: #1c1a19; border-bottom: calc(var(--t) * 1.6) solid var(--st); box-sizing: content-box; font: 700 calc(var(--t) * 7.4)/1 "Pretendard", system-ui, sans-serif; }
-.tp-name { box-sizing: border-box; }
-.tp-name b { flex: none; padding: 0 calc(var(--t) * 1.3); background: #1c1a19; color: #faf6ea; font-size: calc(var(--t) * 6); line-height: calc(var(--t) * 7.6); }
-.tp-name span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-.tp-name i { flex: none; font-size: calc(var(--t) * 5.6); }
-.tp-win { position: absolute; left: 19%; width: 62%; top: calc(var(--t) * 29); height: calc(var(--t) * 16); border-radius: calc(var(--t) * 8); overflow: hidden; background: rgba(12,12,14,.74); box-shadow: inset 0 0 0 calc(var(--t) * .6) rgba(255,255,255,.35); }
-.tp-hub, .tp-sp { position: absolute; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
-.tp-hub.l, .tp-sp.l { left: calc(var(--t) * 10); } .tp-hub.r, .tp-sp.r { left: calc(var(--t) * 52); }
-.tp-sp { background: repeating-radial-gradient(circle, #3a2417 0 calc(var(--t) * .5), #4c3121 calc(var(--t) * .9)); }
-.tp-sp.l { width: calc(var(--t) * (44 - 28 * var(--pg, 0))); aspect-ratio: 1; } .tp-sp.r { width: calc(var(--t) * (16 + 28 * var(--pg, 0))); aspect-ratio: 1; }
-.tp-hub { width: calc(var(--t) * 12.4); height: calc(var(--t) * 12.4); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle r='10' fill='%23f4f1ea'/%3E%3Ccircle r='6.6' fill='%23131416'/%3E%3Cg stroke='%23f4f1ea' stroke-width='2'%3E%3Cpath d='M0-7V-3.6M0 7V3.6M6.06-3.5 3.1-1.8M-6.06 3.5-3.1 1.8M6.06 3.5 3.1 1.8M-6.06-3.5-3.1-1.8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%; }
-.playing .cas-slot .tp-hub { animation: tp-turn 2.4s linear infinite; }
-@keyframes tp-turn { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
-.tp-foot { position: absolute; left: 21%; right: 21%; bottom: 0; height: 17%; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); background:
-  radial-gradient(circle at 18% 62%, #0008 0 calc(var(--t) * 1.5), transparent calc(var(--t) * 1.6)), radial-gradient(circle at 82% 62%, #0008 0 calc(var(--t) * 1.5), transparent calc(var(--t) * 1.6)), linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.08) 14%, rgba(0,0,0,.14)); }
+/* 카세트테이프 (--t = 너비의 1/100). 케이스·라벨 그림 → 커버 → 이름 → 감긴 테이프와 허브 → 인쇄·창틀·나사 그림 순서로 겹친다 */
+.tape { position: relative; width: calc(var(--t) * 100); height: calc(var(--t) * 64); border-radius: calc(var(--t) * 3); flex: none; overflow: hidden; background: 0 0 / 100% 100% no-repeat; box-shadow: 0 calc(var(--t) * 1.5) calc(var(--t) * 3) rgba(30,20,10,.38); --ax: 6; --ay: 15.6; --aw: 88; --ah: 25.4; --wx: 17; --wy: 23; --ww: 66; --wh: 18; --wr: 9; --nl: 15.5; }
+.tape.tk0 { background-image: url("skins/tape/0a.webp"); } .tk0 .tp-over { background-image: url("skins/tape/0b.webp"); }
+.tape.tk1 { background-image: url("skins/tape/1a.webp"); } .tk1 .tp-over { background-image: url("skins/tape/1b.webp"); }
+.tape.tk2 { background-image: url("skins/tape/2a.webp"); } .tk2 .tp-over { background-image: url("skins/tape/2b.webp"); }
+.tape.tk3 { background-image: url("skins/tape/3a.webp"); } .tk3 .tp-over { background-image: url("skins/tape/3b.webp"); }
+.tape.tk4 { background-image: url("skins/tape/4a.webp"); } .tk4 .tp-over { background-image: url("skins/tape/4b.webp"); }
+.tape.tk5 { background-image: url("skins/tape/5a.webp"); } .tk5 .tp-over { background-image: url("skins/tape/5b.webp"); }
+.tape.tk6 { background-image: url("skins/tape/6a.webp"); } .tk6 .tp-over { background-image: url("skins/tape/6b.webp"); }
+.tape.tk7 { background-image: url("skins/tape/7a.webp"); } .tk7 .tp-over { background-image: url("skins/tape/7b.webp"); }
+.tape.tk8 { background-image: url("skins/tape/8a.webp"); } .tk8 .tp-over { background-image: url("skins/tape/8b.webp"); }
+.tp-over { position: absolute; inset: 0; background: 0 0 / 100% 100% no-repeat; }
+.tp-art { position: absolute; left: calc(var(--t) * var(--ax)); top: calc(var(--t) * var(--ay)); width: calc(var(--t) * var(--aw)); height: calc(var(--t) * var(--ah)); overflow: hidden; }
+.tp-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; display: block; }
+.tp-name { position: absolute; left: calc(var(--t) * var(--nl)); right: calc(var(--t) * 7.5); top: calc(var(--t) * 5); height: calc(var(--t) * 9.4); color: #1c1a19; font: 700 calc(var(--t) * 6.9)/calc(var(--t) * 9.4) "Pretendard", system-ui, sans-serif; }
+.tp-name { z-index: 1; } .tk3 .tp-name { right: calc(var(--t) * 15); }
+.tp-name span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-win { position: absolute; left: calc(var(--t) * var(--wx)); top: calc(var(--t) * var(--wy)); width: calc(var(--t) * var(--ww)); height: calc(var(--t) * var(--wh)); border-radius: calc(var(--t) * var(--wr)); overflow: hidden; background: rgba(24,22,22,.8); }
+.tk2, .tk7 { --wr: 3; } .tk2 { --wh: 20; } .tk6 { --wx: 19; --ww: 64; --ax: 14; --aw: 80; } .tk7 { --wy: 22.5; } .tk4 { --ay: 15.6; --ax: 7; --aw: 86; }
+/* 투명 케이스: 릴이 통째로 보이고 커버는 안쪽 종이처럼 비친다 */
+.tk0, .tk1, .tk5, .tk8 { --wx: 3; --wy: 3; --ww: 94; --wh: 58; --wr: 2; --ax: 4; --ay: 15; --aw: 92; --ah: 31.6; }
+.tk5 { --ay: 4; --ah: 38; }
+.tk0 .tp-win, .tk1 .tp-win, .tk5 .tp-win, .tk8 .tp-win { background: none; clip-path: inset(calc(var(--t) * 12) 0 0); }
+.tk5 .tp-win { clip-path: none; } .tk5 .tp-name { top: calc(var(--t) * 42.2); right: calc(var(--t) * 17); left: calc(var(--t) * 14); }
+.tk0 .tp-art, .tk1 .tp-art, .tk5 .tp-art, .tk8 .tp-art { opacity: .82; border-radius: calc(var(--t) * 1); }
+.tp-hub, .tp-sp { position: absolute; top: calc(var(--t) * (33 - var(--wy))); border-radius: 50%; transform: translate(-50%, -50%); }
+.tp-hub.l, .tp-sp.l { left: calc(var(--t) * (29 - var(--wx))); } .tp-hub.r, .tp-sp.r { left: calc(var(--t) * (71 - var(--wx))); }
+/* 감긴 테이프: 가는 결과 빛줄기. 크기(--rl, --rr)와 각도(--al, --ar)는 index.html 의 reel() 이 바꾼다 */
+.tp-sp { --d: var(--rl, 20.5); width: calc(var(--t) * 2 * var(--d)); height: calc(var(--t) * 2 * var(--d)); box-shadow: 0 0 0 calc(var(--t) * .25) rgba(0,0,0,.5), 0 calc(var(--t) * .8) calc(var(--t) * 1.6) rgba(0,0,0,.45);
+  background: conic-gradient(from 20deg, rgba(255,235,215,.0), rgba(255,235,215,.34) 8%, rgba(255,235,215,0) 17% 50%, rgba(255,235,215,.24) 58%, rgba(255,235,215,0) 67%), repeating-radial-gradient(circle, #2b1b13 0 calc(var(--t) * .28), #3a261b calc(var(--t) * .56)); }
+.tp-sp.r { --d: var(--rr, 7.6); }
+.tk1 .tp-sp, .tk8 .tp-sp, .tk7 .tp-sp { background: conic-gradient(from 20deg, rgba(255,255,255,0), rgba(255,255,255,.3) 8%, rgba(255,255,255,0) 17% 50%, rgba(255,255,255,.22) 58%, rgba(255,255,255,0) 67%), repeating-radial-gradient(circle, #17171a 0 calc(var(--t) * .28), #26262b calc(var(--t) * .56)); }
+.tp-hub { width: calc(var(--t) * 15.2); height: calc(var(--t) * 15.2); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.3'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.6' stop-color='%23efece4'/%3E%3Cstop offset='1' stop-color='%23b9b5aa'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='10' fill='url(%23g)'/%3E%3Ccircle r='8.6' fill='none' stroke='%23000' stroke-opacity='.16' stroke-width='.4'/%3E%3Cpath d='M-9.6 0H-7.6' stroke='%23000' stroke-opacity='.4' stroke-width='1.2'/%3E%3Ccircle r='5.6' fill='%23101113'/%3E%3Cg stroke='%23efece4' stroke-width='1.7'%3E%3Cpath d='M0-6V-3.1M0 6V3.1M5.2-3 2.7-1.55M-5.2 3-2.7 1.55M5.2 3 2.7 1.55M-5.2-3-2.7-1.55'/%3E%3C/g%3E%3Ccircle r='5.6' fill='none' stroke='%23000' stroke-opacity='.35' stroke-width='.5'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.tk1 .tp-hub { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.3'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.6' stop-color='%23f3c62c'/%3E%3Cstop offset='1' stop-color='%23b98a10'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle r='10' fill='url(%23g)'/%3E%3Ccircle r='8.6' fill='none' stroke='%23000' stroke-opacity='.16' stroke-width='.4'/%3E%3Cpath d='M-9.6 0H-7.6' stroke='%23000' stroke-opacity='.4' stroke-width='1.2'/%3E%3Ccircle r='5.6' fill='%23101113'/%3E%3Cg stroke='%23f3c62c' stroke-width='1.7'%3E%3Cpath d='M0-6V-3.1M0 6V3.1M5.2-3 2.7-1.55M-5.2 3-2.7 1.55M5.2 3 2.7 1.55M-5.2-3-2.7-1.55'/%3E%3C/g%3E%3Ccircle r='5.6' fill='none' stroke='%23000' stroke-opacity='.35' stroke-width='.5'/%3E%3C/svg%3E"); }
+.tp-hub.l { transform: translate(-50%, -50%) rotate(var(--al, 0rad)); } .tp-hub.r { transform: translate(-50%, -50%) rotate(var(--ar, .6rad)); }
 html[data-skin="chart-tape"] { overflow-anchor: none; } /* 가사가 늦게 나타나도 화면이 밀리지 않게 (화면 순서를 바꿔 놓아 브라우저가 기준을 잘못 잡는다) */
 .tape-fly { position: fixed !important; z-index: 45; pointer-events: none; }
 
@@ -1146,7 +1155,6 @@ html[data-skin="chart-tape"] .cas-fm { position: absolute; z-index: 2; left: cal
 .cas-radio .cas-ant i { transform: translateY(calc(var(--u) * var(--an) * -31)); transition: transform calc(.25s + var(--an) * .13s) cubic-bezier(.35,.1,.3,1) .1s; }
 html[data-skin="chart-tape"] .card > * { --ax: 71; --aa: 64deg; } html[data-skin="chart-tape"].cas-stage .card > * { --ax: 124; --aa: -71deg; }
 html[data-skin="chart-tape"]:not(.cas-radio) .fm-dial, html[data-skin="chart-tape"]:not(.cas-radio) .fm-list, html[data-skin="chart-tape"].cas-stage .fm-list, html[data-skin="chart-tape"].cas-radio .progress, html[data-skin="chart-tape"].cas-radio .now-actions { display: none !important; }
-.cas-radio .cas-slot .tp-hub { animation: none !important; }
 .cas-radio .cas-line span { white-space: pre; } .cas-radio .cas-line { cursor: pointer; }
 html[data-skin="chart-tape"] .fm-list { display: flex !important; gap: 8px; margin: 10px 0 0; padding: 4px 8px 8px; overflow-x: auto; scrollbar-width: none; }
 html[data-skin="chart-tape"] .fm-list button { flex: none; padding: 10px 14px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-surface); color: var(--s-text); font: 600 14px/1.2 "Pretendard", system-ui, sans-serif; white-space: nowrap; }

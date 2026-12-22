@@ -844,16 +844,31 @@
 
   // ── 레트로 카세트 스킨: 곡마다 커버를 입힌 테이프, 고르면 데크에 꽂는 장면 ──
   const isTape = () => document.documentElement.dataset.skin === "chart-tape";
+  // 겉모양 9가지 중 하나 (같은 곡은 늘 같은 모양). 그림은 scripts/tapes.js
+  const tapeKind = window.tapeKind = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0; return ((h ^ (h >>> 7)) >>> 0) % 9; };
+  // 감긴 양: 테이프 길이만큼 넓이가 옮겨 가고, 가는 쪽이 빨리 돈다. p = 0~1, dur = 초. 허브 반지름 7.6, 다 감기면 20.5
+  const REEL = [7.6, 20.5];
+  window.tapeReel = (p, dur) => {
+    const [a, b] = REEL, k = b * b - a * a, l = Math.sqrt(a * a + (1 - p) * k), r = Math.sqrt(a * a + p * k), c = (95 * (dur || 180)) / k;
+    return { l, r, al: -c * (b - l), ar: -c * (r - a) }; // 돈 각도(라디안)
+  };
   function tapeEl(name, art) {
     const e = document.createElement("span");
-    let h = 0;
-    for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
-    e.className = `tape cas-only tk${h % 6}`; // 겉모양 6가지 중 하나 (같은 곡은 늘 같은 모양)
+    e.className = `tape cas-only tk${tapeKind(name)}`;
     e.setAttribute("aria-hidden", "true");
-    e.innerHTML = '<span class="tp-art"><img alt="" loading="lazy" decoding="async"></span><span class="tp-name"><b>A</b><span></span><i>60</i></span><span class="tp-win"><i class="tp-sp l"></i><i class="tp-sp r"></i><i class="tp-hub l"></i><i class="tp-hub r"></i></span><span class="tp-foot"></span>';
+    e.innerHTML = '<span class="tp-art"><img alt="" loading="lazy" decoding="async"></span><span class="tp-name"><span></span></span><span class="tp-win"><i class="tp-sp l"></i><i class="tp-sp r"></i><i class="tp-hub l"></i><i class="tp-hub r"></i></span><span class="tp-over"></span>';
     e.querySelector("img").src = art;
     e.querySelector(".tp-name span").textContent = name;
     return e;
+  }
+  // 재생 위치에 맞춰 릴을 돌린다. 위치를 옮기면 그만큼 빠르게 감긴다
+  function reel() {
+    const e = $("casSlot").lastElementChild, d = audio.duration || 0;
+    if (!e || !isTape()) return;
+    const w = tapeReel(d ? Math.min(1, audio.currentTime / d) : 0, d);
+    e.style.setProperty("--rl", w.l.toFixed(2)); e.style.setProperty("--rr", w.r.toFixed(2));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.style.setProperty("--al", w.al.toFixed(3) + "rad"); e.style.setProperty("--ar", w.ar.toFixed(3) + "rad");
   }
   let tapeTok = 0, tapeNow = null, tapeFrom = null, tapeHold = false;
   // 어디서 골랐는지 기억해 두었다가 그 테이프가 날아오게 한다
@@ -1044,6 +1059,7 @@
       const z = (0.985 + push * 0.115).toFixed(4), l = (1.15 + push * 0.75).toFixed(3);
       cones.forEach((c) => { c.style.transform = `scale(${z})`; c.style.filter = `brightness(${l})`; });
       paint(T);
+      if (on && !air) reel();
       if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
     }
     // ── 실시간 라디오 ──
@@ -2066,7 +2082,7 @@
     const pct = dur ? (cur / dur) * 100 : 0;
     seek.value = pct;
     seek.style.setProperty("--p", pct + "%");
-    $("casDoor").style.setProperty("--pg", (pct / 100).toFixed(3)); // 테이프가 감긴 정도
+    reel();
     $("cur").textContent = fmt(cur);
     $("dur").textContent = fmt(dur);
   }
