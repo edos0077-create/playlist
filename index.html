@@ -439,6 +439,7 @@
   <div class="inapp" id="inapp" hidden>
     <p id="inappMsg">카카오톡 안에서는 화면을 끄면 음악이 멈춰요. 브라우저로 열면 계속 들을 수 있어요.</p>
     <button id="openExt">브라우저로 열기</button>
+    <button class="x" id="inappClose" aria-label="안내 닫기" hidden>×</button>
   </div>
   <div class="inapp install" id="install" hidden>
     <p id="installMsg">앱으로 설치하면 홈 화면에서 바로 열려요.</p>
@@ -1358,6 +1359,25 @@
       $("inapp").hidden = false;
       $("inappMsg").textContent = "앱 안에서 열면 화면을 끌 때 음악이 멈출 수 있어요. 메뉴(⋯)에서 '다른 브라우저로 열기'를 눌러 주세요.";
       $("openExt").hidden = true;
+    } else if (/SamsungBrowser/i.test(ua) && /Android/i.test(ua)) {
+      // 삼성 인터넷은 다크모드에서 스킨 색을 강제로 바꾸고 사이트가 막을 수 없어서, 원하면 크롬으로 옮겨 열게 한다
+      try { if (localStorage.getItem("chromeDismissed") === "1") return; } catch (_) {}
+      $("inapp").hidden = false;
+      $("inappMsg").textContent = "다크모드에서는 스킨 색이 다르게 보일 수 있어요. 크롬에서는 원래 색으로 나와요.";
+      $("openExt").textContent = "크롬으로 열기";
+      $("inappClose").hidden = false;
+      $("inappClose").addEventListener("click", () => {
+        $("inapp").hidden = true;
+        try { localStorage.setItem("chromeDismissed", "1"); } catch (_) {}
+      });
+      $("openExt").addEventListener("click", () => {
+        const url = new URL(location.pathname, location.href), t = current();
+        url.searchParams.set("skin", document.documentElement.dataset.skin || "basic");
+        if (t) url.searchParams.set(single ? "song" : "at", songId(t)); // song: 그 곡만, at: 전체 목록에서 그 곡부터
+        audio.pause();
+        // 크롬이 없으면 지금 페이지로 되돌아온다
+        location.href = `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;action=android.intent.action.VIEW;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+      });
     }
   })();
 
@@ -1395,7 +1415,10 @@
       } else if (sid) {
         toast("공유된 곡을 찾지 못해 전체 목록을 보여드려요");
       }
-      buildOrder();
+      // 다른 브라우저에서 옮겨 왔으면(?at=키) 전체 목록에서 보던 곡부터
+      const at = new URLSearchParams(location.search).get("at");
+      const ai = at && !single ? tracks.findIndex((t) => songId(t) === at) : -1;
+      buildOrder(ai >= 0 ? ai : undefined);
       render();
       load(false);
       probeDurations();
@@ -1836,7 +1859,8 @@
     $("skinClose").addEventListener("click", () => { sheet.hidden = true; });
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
-    applySkin(skinNow(), false); // 주소의 ?skin= 미리보기는 저장하지 않음
+    const query = new URLSearchParams(location.search);
+    applySkin(skinNow(), query.has("at")); // 주소의 ?skin= 미리보기는 저장하지 않음 (다른 브라우저에서 옮겨 온 것이면 저장)
     try { localStorage.removeItem("skinPreview"); } catch (_) {}
   })();
 
