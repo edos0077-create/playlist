@@ -7,6 +7,12 @@
   if (/\.github\.io$/i.test(location.hostname)) {
     location.replace("https://playlist-6r3.pages.dev/" + location.search + location.hash);
   }
+  // 스킨: 주소의 ?skin= 이 있으면 그걸, 없으면 지난번에 고른 것 (화면이 그려지기 전에 정해서 깜빡임 없게)
+  (() => {
+    let s = new URLSearchParams(location.search).get("skin");
+    try { s = s || localStorage.getItem("skin"); } catch (_) {}
+    if (s && s !== "basic") document.documentElement.dataset.skin = s;
+  })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>내 인생, 내가 메인 · 플레이리스트</title>
@@ -358,6 +364,7 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
+<link rel="stylesheet" href="skins.css">
 </head>
 <body>
 <main class="app" id="app">
@@ -376,6 +383,9 @@
       <h1 class="title">내 인생,<br><em>내가 메인</em></h1>
     </div>
     <div class="toggles">
+      <button class="icon-btn" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
+      </button>
       <button class="icon-btn" id="installTop" aria-label="앱으로 설치" title="앱으로 설치" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>
       </button>
@@ -471,6 +481,14 @@
     <button class="pill" id="selAll">전체</button>
     <button class="pill" id="selCancel">취소</button>
     <button class="pill solid" id="selPlay" disabled>선택 재생</button>
+  </div>
+  <div class="skin-sheet" id="skinSheet" hidden>
+    <div class="skin-panel" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
+      <h3 id="skinTitle">플레이어 스킨</h3>
+      <p>고른 스킨은 이 기기에 저장돼요.</p>
+      <div class="skin-grid" id="skinGrid"></div>
+      <button class="skin-close" id="skinClose">닫기</button>
+    </div>
   </div>
 </main>
 
@@ -1178,6 +1196,48 @@
       $("nowTitle").textContent = "플레이리스트를 불러오지 못했어요";
       list.innerHTML = '<li class="msg">잠시 후 새로고침해 주세요.</li>';
     });
+
+  // ── 플레이어 스킨 ──
+  const SKINS = [
+    { id: "basic", name: "베이직", sub: "기본 · 파랑과 노랑", sw: ["#1457D9", "#FFF3D8", "#FFD63E", "#F04B32"], theme: "#1457D9" },
+    { id: "tube-dark", name: "레드 튜브 A", sub: "동영상 앱 느낌 · 어둡게", sw: ["#0f0f0f", "#272727", "#f1f1f1", "#ff0033"], theme: "#0f0f0f" },
+    { id: "tube-light", name: "레드 튜브 B", sub: "동영상 앱 느낌 · 밝게", sw: ["#ffffff", "#f2f2f2", "#0f0f0f", "#ff0033"], theme: "#ffffff" },
+    { id: "chart-light", name: "그린 차트 A", sub: "음원 차트 앱 느낌 · 밝게", sw: ["#f4f5f7", "#ffffff", "#1d1d1f", "#00cd3c"], theme: "#f4f5f7" },
+    { id: "chart-dark", name: "그린 차트 B", sub: "음원 차트 앱 느낌 · 어둡게", sw: ["#121417", "#262a31", "#f2f4f7", "#1aff5c"], theme: "#121417" },
+    { id: "amp-classic", name: "레트로 앰프 A", sub: "옛날 PC 플레이어 · 회색 금속", sw: ["#3d3d50", "#000000", "#00e83a", "#c6a84a"], theme: "#2b2b3a" },
+    { id: "amp-steel", name: "레트로 앰프 B", sub: "옛날 PC 플레이어 · 푸른 강철", sw: ["#3a5870", "#000000", "#ffa21a", "#9fc3dd"], theme: "#10202e" },
+  ];
+  const skinNow = () => document.documentElement.dataset.skin || "basic";
+  function applySkin(id, persist = true) {
+    const sk = SKINS.find((x) => x.id === id) || SKINS[0];
+    if (sk.id === "basic") delete document.documentElement.dataset.skin;
+    else document.documentElement.dataset.skin = sk.id;
+    if (persist) try { localStorage.setItem("skin", sk.id); } catch (_) {}
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", sk.theme);
+    $("skinGrid").querySelectorAll(".skin-opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skin === sk.id)));
+  }
+  (() => {
+    const grid = $("skinGrid");
+    SKINS.forEach((sk) => {
+      const b = document.createElement("button");
+      b.className = "skin-opt"; b.dataset.skin = sk.id;
+      b.innerHTML = `<span class="sw">${sk.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><b></b><small></small>`;
+      b.querySelector("b").textContent = sk.name;
+      b.querySelector("small").textContent = sk.sub;
+      b.addEventListener("click", () => applySkin(sk.id));
+      grid.appendChild(b);
+    });
+    const sheet = $("skinSheet");
+    $("skinBtn").addEventListener("click", () => { sheet.hidden = false; grid.querySelector('[aria-pressed="true"]')?.focus(); });
+    $("skinClose").addEventListener("click", () => { sheet.hidden = true; });
+    sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
+    applySkin(skinNow(), false); // 주소의 ?skin= 미리보기는 저장하지 않음
+    // 시안 고르는 동안에는 ?skins=preview 로 연 기기에서만 스킨 버튼을 보여 준다
+    let preview = new URLSearchParams(location.search).get("skins") === "preview";
+    try { if (preview) localStorage.setItem("skinPreview", "1"); preview = preview || localStorage.getItem("skinPreview") === "1"; } catch (_) {}
+    $("skinBtn").hidden = !preview;
+  })();
 
   // ── 앱 설치 (PWA) ──
   // 크롬은 사이트를 조금 써 본 뒤에야 설치 신호(beforeinstallprompt)를 주고, 아이폰·삼성 인터넷 등은 아예 주지 않는다.

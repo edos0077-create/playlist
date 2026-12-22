@@ -1,0 +1,233 @@
+/* ── 플레이어 스킨 ──
+   기본(basic)은 index.html 의 스타일 그대로이고, 여기서는 <html data-skin="..."> 일 때만 덮어쓴다.
+   flat 계열(tube-*, chart-*)은 공통 규칙 + 색 변수만 바꾸고, amp-* 는 따로 꾸민다. */
+
+/* ───────── 공통: 평평한(flat) 스킨 ───────── */
+html[data-skin^="tube"], html[data-skin^="chart"] {
+  --cream: var(--s-text); --ink: var(--s-text); --coral: var(--s-accent); --yellow: var(--s-accent);
+}
+html[data-skin^="tube"] body, html[data-skin^="chart"] body {
+  background: var(--s-bg); background-image: none; color: var(--s-text);
+  font-family: var(--s-font, "Pretendard"), "Pretendard", system-ui, sans-serif;
+}
+html[data-skin^="tube"] .title, html[data-skin^="tube"] .now-title, html[data-skin^="tube"] .track-title, html[data-skin^="tube"] .ly, html[data-skin^="tube"] .album .name,
+html[data-skin^="chart"] .title, html[data-skin^="chart"] .now-title, html[data-skin^="chart"] .track-title, html[data-skin^="chart"] .ly, html[data-skin^="chart"] .album .name {
+  font-family: var(--s-font, "Pretendard"), "Pretendard", system-ui, sans-serif; font-weight: 700;
+}
+html[data-skin^="tube"] .label, html[data-skin^="chart"] .label { transform: none; border-radius: 4px; background: var(--s-accent); color: var(--s-on-accent); }
+html[data-skin^="tube"] .title em, html[data-skin^="chart"] .title em { color: var(--s-accent); }
+html[data-skin^="tube"] .icon-btn, html[data-skin^="chart"] .icon-btn { border: 0; background: var(--s-surface2); color: var(--s-text); }
+html[data-skin^="tube"] .icon-btn[aria-pressed="true"], html[data-skin^="chart"] .icon-btn[aria-pressed="true"] { background: var(--s-text); color: var(--s-bg); }
+html[data-skin^="tube"] .icon-btn .badge, html[data-skin^="chart"] .icon-btn .badge { background: var(--s-accent); color: var(--s-on-accent); box-shadow: 0 0 0 2px var(--s-bg); }
+html[data-skin^="tube"] .card, html[data-skin^="chart"] .card { background: var(--s-surface); color: var(--s-text); box-shadow: none; border-radius: var(--s-radius, 16px); border: 1px solid var(--s-line); }
+html[data-skin^="tube"] .cover-wrap, html[data-skin^="chart"] .cover-wrap { border-radius: calc(var(--s-radius, 16px) - 4px); }
+html[data-skin^="tube"] .sticker, html[data-skin^="chart"] .sticker { box-shadow: none; background: rgba(0,0,0,.7); color: #fff; }
+html[data-skin^="tube"] .eq i, html[data-skin^="chart"] .eq i { background: var(--s-accent); }
+html[data-skin^="tube"] .now-sub, html[data-skin^="tube"] .times, html[data-skin^="chart"] .now-sub, html[data-skin^="chart"] .times { color: var(--s-sub); }
+html[data-skin^="tube"] .now-prod, html[data-skin^="chart"] .now-prod { color: var(--s-accent); }
+html[data-skin^="tube"] input[type=range]::-webkit-slider-runnable-track, html[data-skin^="chart"] input[type=range]::-webkit-slider-runnable-track {
+  height: 4px; background: linear-gradient(to right, var(--s-accent) var(--p, 0%), var(--s-track) var(--p, 0%));
+}
+html[data-skin^="tube"] input[type=range]::-moz-range-track, html[data-skin^="chart"] input[type=range]::-moz-range-track { height: 4px; background: var(--s-track); }
+html[data-skin^="tube"] input[type=range]::-moz-range-progress, html[data-skin^="chart"] input[type=range]::-moz-range-progress { height: 4px; background: var(--s-accent); }
+html[data-skin^="tube"] input[type=range]::-webkit-slider-thumb, html[data-skin^="chart"] input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; background: var(--s-accent); border: 0; }
+html[data-skin^="tube"] input[type=range]::-moz-range-thumb, html[data-skin^="chart"] input[type=range]::-moz-range-thumb { width: 14px; height: 14px; background: var(--s-accent); border: 0; }
+html[data-skin^="tube"] .ctrl, html[data-skin^="chart"] .ctrl { color: var(--s-text); }
+html[data-skin^="tube"] .play, html[data-skin^="chart"] .play { background: var(--s-play-bg); color: var(--s-play-ink); box-shadow: none; }
+html[data-skin^="tube"] .lyrics, html[data-skin^="chart"] .lyrics { background: var(--s-surface); color: var(--s-text); box-shadow: none; border-radius: var(--s-radius, 16px); border: 1px solid var(--s-line); }
+html[data-skin^="tube"] .lyrics-head h2, html[data-skin^="chart"] .lyrics-head h2 { color: var(--s-text); }
+html[data-skin^="tube"] .lyrics-head button, html[data-skin^="chart"] .lyrics-head button { color: var(--s-sub); opacity: 1; }
+html[data-skin^="tube"] .ly.on, html[data-skin^="chart"] .ly.on { color: var(--s-lyric-on, var(--s-text)); transform: none; }
+html[data-skin^="tube"] .row, html[data-skin^="chart"] .row { background: transparent; color: var(--s-text); border-radius: 10px; }
+html[data-skin^="tube"] .row:hover, html[data-skin^="chart"] .row:hover { background: var(--s-surface2); transform: none; }
+html[data-skin^="tube"] .row.active, html[data-skin^="chart"] .row.active { background: var(--s-active-bg); color: var(--s-text); box-shadow: none; }
+html[data-skin^="tube"] .track .num, html[data-skin^="chart"] .track .num { color: var(--s-sub); }
+html[data-skin^="tube"] .row.active .num, html[data-skin^="chart"] .row.active .num { color: var(--s-accent); }
+html[data-skin^="tube"] .thumb, html[data-skin^="chart"] .thumb { border-radius: 6px; }
+html[data-skin^="tube"] .prod, html[data-skin^="tube"] .pc, html[data-skin^="tube"] .track .dur,
+html[data-skin^="chart"] .prod, html[data-skin^="chart"] .pc, html[data-skin^="chart"] .track .dur { color: var(--s-sub); opacity: 1; }
+html[data-skin^="tube"] .charting .pc, html[data-skin^="chart"] .charting .pc { color: var(--s-accent); }
+html[data-skin^="tube"] .charting .row.rank1 .num, html[data-skin^="tube"] .charting .row.rank2 .num, html[data-skin^="tube"] .charting .row.rank3 .num,
+html[data-skin^="chart"] .charting .row.rank1 .num, html[data-skin^="chart"] .charting .row.rank2 .num, html[data-skin^="chart"] .charting .row.rank3 .num { color: var(--s-accent); }
+html[data-skin^="tube"] .like[aria-pressed="true"] svg, html[data-skin^="chart"] .like[aria-pressed="true"] svg { fill: var(--s-like); stroke: var(--s-like); }
+html[data-skin^="tube"] .now-row .like, html[data-skin^="tube"] .now-row .share, html[data-skin^="chart"] .now-row .like, html[data-skin^="chart"] .now-row .share { background: var(--s-surface2); color: var(--s-text); }
+html[data-skin^="tube"] .chip, html[data-skin^="chart"] .chip { background: var(--s-surface2); color: var(--s-text); border-radius: 8px; }
+html[data-skin^="tube"] .chip[aria-pressed="true"], html[data-skin^="chart"] .chip[aria-pressed="true"] { background: var(--s-chip-on, var(--s-text)); color: var(--s-chip-on-ink, var(--s-bg)); }
+html[data-skin^="tube"] .pill, html[data-skin^="chart"] .pill { border: 1px solid var(--s-line); color: var(--s-text); border-radius: 999px; }
+html[data-skin^="tube"] .pill.solid, html[data-skin^="chart"] .pill.solid { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-accent); }
+html[data-skin^="tube"] .pool-bar, html[data-skin^="chart"] .pool-bar { background: var(--s-surface2); }
+html[data-skin^="tube"] .album, html[data-skin^="chart"] .album { color: var(--s-text); }
+html[data-skin^="tube"] .album .sleeve, html[data-skin^="chart"] .album .sleeve { box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+html[data-skin^="tube"] .album .stack, html[data-skin^="chart"] .album .stack { background: rgba(0,0,0,.75); color: #fff; }
+html[data-skin^="tube"] .album[aria-pressed="true"] .sleeve, html[data-skin^="chart"] .album[aria-pressed="true"] .sleeve { outline-color: var(--s-accent); box-shadow: none; }
+html[data-skin^="tube"] .album[aria-pressed="true"] .name, html[data-skin^="chart"] .album[aria-pressed="true"] .name { color: var(--s-accent); }
+html[data-skin^="tube"] .inapp, html[data-skin^="chart"] .inapp { background: var(--s-surface2); color: var(--s-text); }
+html[data-skin^="tube"] .inapp button, html[data-skin^="chart"] .inapp button { background: var(--s-accent); color: var(--s-on-accent); }
+html[data-skin^="tube"] .install .x, html[data-skin^="chart"] .install .x { background: transparent; color: var(--s-text); }
+html[data-skin^="tube"] .modal-card, html[data-skin^="chart"] .modal-card { background: var(--s-surface); color: var(--s-text); box-shadow: none; }
+html[data-skin^="tube"] .modal-card .ok, html[data-skin^="chart"] .modal-card .ok { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-accent); }
+html[data-skin^="tube"] .sel-bar, html[data-skin^="tube"] .toast, html[data-skin^="chart"] .sel-bar, html[data-skin^="chart"] .toast { background: var(--s-toast, #212121); color: #fff; }
+html[data-skin^="tube"] button:focus-visible, html[data-skin^="chart"] button:focus-visible { outline-color: var(--s-accent); }
+
+/* 레드 튜브 A: 어두운 화면 + 빨간 진행바 (동영상 앱 느낌) */
+html[data-skin="tube-dark"] {
+  --s-bg: #0f0f0f; --s-surface: #181818; --s-surface2: #272727; --s-text: #f1f1f1; --s-sub: #aaaaaa; --s-line: #303030;
+  --s-accent: #ff0033; --s-on-accent: #fff; --s-track: rgba(255,255,255,.2); --s-play-bg: #f1f1f1; --s-play-ink: #0f0f0f;
+  --s-active-bg: #272727; --s-like: #f1f1f1; --s-font: "Roboto"; --s-radius: 12px;
+}
+/* 레드 튜브 B: 밝은 화면 */
+html[data-skin="tube-light"] {
+  --s-bg: #ffffff; --s-surface: #ffffff; --s-surface2: #f2f2f2; --s-text: #0f0f0f; --s-sub: #606060; --s-line: #e5e5e5;
+  --s-accent: #ff0033; --s-on-accent: #fff; --s-track: rgba(0,0,0,.12); --s-play-bg: #0f0f0f; --s-play-ink: #fff;
+  --s-active-bg: #f2f2f2; --s-like: #0f0f0f; --s-font: "Roboto"; --s-radius: 12px;
+}
+html[data-skin^="tube"] .cover-wrap::after { /* 동영상 플레이어처럼 아래쪽 어둡게 */
+  content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, rgba(0,0,0,.45)); pointer-events: none;
+}
+html[data-skin^="tube"] .sticker { z-index: 1; }
+
+/* 그린 차트 A: 밝은 화면 + 초록 (음원 차트 앱 느낌) */
+html[data-skin="chart-light"] {
+  --s-bg: #f4f5f7; --s-surface: #ffffff; --s-surface2: #eef0f3; --s-text: #1d1d1f; --s-sub: #8a8f98; --s-line: #e6e8eb;
+  --s-accent: #00cd3c; --s-on-accent: #fff; --s-track: #e1e4e8; --s-play-bg: #00cd3c; --s-play-ink: #fff;
+  --s-active-bg: #eafaf0; --s-like: #00cd3c; --s-lyric-on: #00b434; --s-chip-on: #00cd3c; --s-chip-on-ink: #fff; --s-radius: 14px;
+}
+/* 그린 차트 B: 어두운 화면 + 형광 초록 */
+html[data-skin="chart-dark"] {
+  --s-bg: #121417; --s-surface: #1b1e23; --s-surface2: #262a31; --s-text: #f2f4f7; --s-sub: #8d939e; --s-line: #2b3038;
+  --s-accent: #1aff5c; --s-on-accent: #0b1a0f; --s-track: #333944; --s-play-bg: #1aff5c; --s-play-ink: #0b1a0f;
+  --s-active-bg: rgba(26,255,92,.1); --s-like: #1aff5c; --s-lyric-on: #1aff5c; --s-chip-on: #1aff5c; --s-chip-on-ink: #0b1a0f; --s-radius: 14px;
+}
+/* 차트형 목록: 카드 대신 줄 구분선, 큰 순위 숫자 */
+html[data-skin^="chart"] ol { gap: 0; background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-radius); overflow: hidden; }
+html[data-skin^="chart"] .row { border-radius: 0; border-bottom: 1px solid var(--s-line); }
+html[data-skin^="chart"] .row:last-child { border-bottom: 0; }
+html[data-skin^="chart"] .track .num { font-size: 17px; color: var(--s-text); text-align: center; }
+html[data-skin^="chart"] .track { grid-template-columns: 28px 48px 1fr auto; }
+html[data-skin^="chart"] .thumb { width: 48px; height: 48px; border-radius: 4px; }
+html[data-skin^="chart"] .header-band, html[data-skin^="chart"] header { padding-bottom: 12px; border-bottom: 3px solid var(--s-accent); }
+html[data-skin^="chart"] .play { width: 72px; height: 72px; }
+
+/* ───────── 레트로 앰프: 옛날 PC 음악 플레이어 느낌 ───────── */
+html[data-skin^="amp"] {
+  --cream: var(--a-text); --ink: #000; --coral: var(--a-hi); --yellow: var(--a-lcd);
+}
+html[data-skin^="amp"] body {
+  background: var(--a-desk); background-image: none; color: var(--a-text);
+  font-family: "Tahoma", "Verdana", "Pretendard", sans-serif;
+}
+html[data-skin^="amp"] .title, html[data-skin^="amp"] .now-title, html[data-skin^="amp"] .track-title, html[data-skin^="amp"] .album .name, html[data-skin^="amp"] .ly {
+  font-family: "Tahoma", "Verdana", "Pretendard", sans-serif; font-weight: 700;
+}
+/* 창 틀: 금속 느낌 패널 + 위쪽 제목 줄 */
+html[data-skin^="amp"] .card, html[data-skin^="amp"] .lyrics {
+  position: relative; border-radius: 3px; box-shadow: none; color: var(--a-text);
+  background: linear-gradient(180deg, var(--a-panel-hi), var(--a-panel) 40%, var(--a-panel-lo));
+  border: 1px solid #000; outline: 1px solid var(--a-bevel-hi); outline-offset: -2px;
+  padding-top: 28px;
+}
+html[data-skin^="amp"] .card::before, html[data-skin^="amp"] .lyrics::before {
+  content: "▪ MAIN PLAYER"; position: absolute; left: 4px; right: 4px; top: 4px; height: 16px; line-height: 16px;
+  font: 700 10px/16px "Tahoma", sans-serif; letter-spacing: .15em; color: var(--a-title-ink); text-align: center;
+  background: repeating-linear-gradient(180deg, var(--a-title) 0 2px, var(--a-title-lo) 2px 4px);
+}
+html[data-skin^="amp"] .lyrics::before { content: "▪ LYRICS"; }
+html[data-skin^="amp"] .cover-wrap { border-radius: 0; border: 2px solid #000; box-shadow: inset 0 0 0 1px var(--a-bevel-hi); }
+html[data-skin^="amp"] .sticker { border-radius: 0; background: #000; color: var(--a-lcd); box-shadow: none; font-family: "Consolas", "Courier New", monospace; }
+html[data-skin^="amp"] .eq i { background: var(--a-lcd); border-radius: 0; }
+/* 곡 정보 = LCD 창 */
+html[data-skin^="amp"] .now { background: #000; border: 2px inset var(--a-bevel-lo); padding: 8px 10px; margin: 12px 0 4px; }
+html[data-skin^="amp"] .now-title { color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; font-size: 18px; text-shadow: 0 0 6px var(--a-lcd-glow); }
+html[data-skin^="amp"] .now-prod, html[data-skin^="amp"] .now-sub { color: var(--a-lcd); opacity: .8; font-family: "Consolas", "Courier New", monospace; }
+html[data-skin^="amp"] .now-row .like, html[data-skin^="amp"] .now-row .share { background: transparent; color: var(--a-lcd); border-radius: 0; }
+html[data-skin^="amp"] .like[aria-pressed="true"] svg { fill: var(--a-lcd); stroke: var(--a-lcd); }
+html[data-skin^="amp"] .times { color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; background: #000; padding: 2px 6px; }
+html[data-skin^="amp"] input[type=range]::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 0; border: 1px solid #000; box-shadow: inset 1px 1px 0 var(--a-bevel-lo);
+  background: linear-gradient(to right, var(--a-seek) var(--p, 0%), var(--a-panel-lo) var(--p, 0%));
+}
+html[data-skin^="amp"] input[type=range]::-moz-range-track { height: 10px; border-radius: 0; background: var(--a-panel-lo); border: 1px solid #000; }
+html[data-skin^="amp"] input[type=range]::-moz-range-progress { height: 10px; border-radius: 0; background: var(--a-seek); }
+html[data-skin^="amp"] input[type=range]::-webkit-slider-thumb {
+  width: 26px; height: 14px; margin-top: -3px; border-radius: 1px; border: 1px solid #000;
+  background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo));
+}
+html[data-skin^="amp"] input[type=range]::-moz-range-thumb { width: 24px; height: 12px; border-radius: 1px; border: 1px solid #000; background: var(--a-btn-hi); }
+/* 네모난 입체 버튼 */
+html[data-skin^="amp"] .ctrl, html[data-skin^="amp"] .icon-btn, html[data-skin^="amp"] .chip, html[data-skin^="amp"] .pill {
+  border-radius: 2px; color: var(--a-btn-ink); background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo));
+  border: 1px solid #000; box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(0,0,0,.35);
+}
+html[data-skin^="amp"] .ctrl { width: 52px; height: 40px; }
+html[data-skin^="amp"] .ctrl svg { width: 22px; height: 22px; }
+html[data-skin^="amp"] .play { width: 64px; height: 44px; background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo)); color: var(--a-btn-ink); box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(0,0,0,.35); }
+html[data-skin^="amp"] .ctrl:active, html[data-skin^="amp"] .icon-btn:active, html[data-skin^="amp"] .chip:active { box-shadow: inset 1px 1px 0 rgba(0,0,0,.4); transform: translateY(1px); }
+html[data-skin^="amp"] .icon-btn[aria-pressed="true"], html[data-skin^="amp"] .chip[aria-pressed="true"] { background: #000; color: var(--a-lcd); box-shadow: inset 1px 1px 0 rgba(0,0,0,.6); }
+html[data-skin^="amp"] .icon-btn .badge { border-radius: 0; background: #000; color: var(--a-lcd); box-shadow: none; }
+html[data-skin^="amp"] .label { transform: none; border-radius: 0; background: #000; color: var(--a-lcd); font-family: "Consolas", monospace; }
+html[data-skin^="amp"] .title { color: var(--a-text); text-shadow: 1px 1px 0 #000; }
+html[data-skin^="amp"] .title em { color: var(--a-lcd); }
+/* 가사 = 검은 화면에 LCD 글자 */
+html[data-skin^="amp"] .lyrics-box { background: #000; border: 2px inset var(--a-bevel-lo); margin-right: 12px; padding-left: 10px; }
+html[data-skin^="amp"] .lyrics-head h2, html[data-skin^="amp"] .lyrics-head button { color: var(--a-text); opacity: 1; }
+html[data-skin^="amp"] .ly { color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; font-size: 15px; }
+html[data-skin^="amp"] .ly.on { color: #fff; transform: none; text-shadow: 0 0 6px var(--a-lcd-glow); }
+/* 재생 목록 = 플레이리스트 편집기 */
+html[data-skin^="amp"] ol { gap: 0; background: #000; border: 2px inset var(--a-bevel-lo); padding: 2px; }
+html[data-skin^="amp"] .row { border-radius: 0; background: transparent; color: var(--a-lcd); font-family: "Consolas", "Courier New", monospace; }
+html[data-skin^="amp"] .row:hover { background: rgba(255,255,255,.06); transform: none; }
+html[data-skin^="amp"] .row.active { background: var(--a-sel); color: #fff; box-shadow: none; }
+html[data-skin^="amp"] .track { padding: 6px 4px 6px 8px; grid-template-columns: 24px 30px 1fr auto; }
+html[data-skin^="amp"] .thumb { width: 30px; height: 30px; border-radius: 0; }
+html[data-skin^="amp"] .track-title { font-family: "Consolas", "Courier New", monospace; font-size: 14px; font-weight: 400; }
+html[data-skin^="amp"] .track .num, html[data-skin^="amp"] .row.active .num, html[data-skin^="amp"] .charting .row .num { color: inherit; font-size: 13px; }
+html[data-skin^="amp"] .prod, html[data-skin^="amp"] .pc, html[data-skin^="amp"] .track .dur { color: inherit; opacity: .7; }
+html[data-skin^="amp"] .like, html[data-skin^="amp"] .share { min-height: 36px; }
+html[data-skin^="amp"] .list-head h2, html[data-skin^="amp"] .albums h2 { color: var(--a-text); font-family: "Tahoma", sans-serif; letter-spacing: .1em; text-transform: uppercase; font-size: 13px; }
+html[data-skin^="amp"] .album { color: var(--a-text); }
+html[data-skin^="amp"] .album .sleeve { border-radius: 0; box-shadow: none; border: 1px solid #000; }
+html[data-skin^="amp"] .album .stack { border-radius: 0; background: #000; color: var(--a-lcd); }
+html[data-skin^="amp"] .album[aria-pressed="true"] .sleeve { outline-color: var(--a-lcd); box-shadow: none; }
+html[data-skin^="amp"] .album[aria-pressed="true"] .name { color: var(--a-lcd); }
+html[data-skin^="amp"] .pool-bar, html[data-skin^="amp"] .inapp { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-bevel-lo); }
+html[data-skin^="amp"] .inapp button { border-radius: 2px; background: linear-gradient(180deg, var(--a-btn-hi), var(--a-btn-lo)); color: var(--a-btn-ink); border: 1px solid #000; }
+html[data-skin^="amp"] .install .x { background: transparent; color: var(--a-lcd); border: 0; }
+html[data-skin^="amp"] .modal-card { border-radius: 2px; background: var(--a-panel); color: var(--a-text); box-shadow: none; border: 1px solid #000; }
+html[data-skin^="amp"] .sel-bar, html[data-skin^="amp"] .toast { border-radius: 2px; background: #000; color: var(--a-lcd); border: 1px solid var(--a-bevel-hi); }
+html[data-skin^="amp"] .chart-note, html[data-skin^="amp"] footer, html[data-skin^="amp"] .list-head span { color: var(--a-text); }
+
+/* 레트로 앰프 A: 짙은 회색 금속 + 초록 LCD (클래식) */
+html[data-skin="amp-classic"] {
+  --a-desk: #2b2b3a; --a-panel-hi: #5b5b72; --a-panel: #3d3d50; --a-panel-lo: #24242f; --a-bevel-hi: #7a7a94; --a-bevel-lo: #15151c;
+  --a-title: #c6a84a; --a-title-lo: #6b5a22; --a-title-ink: #1a1505; --a-text: #d6d6e2;
+  --a-lcd: #00e83a; --a-lcd-glow: rgba(0,232,58,.6); --a-seek: #c6a84a; --a-sel: #0a2ad6;
+  --a-btn-hi: #b8b8c8; --a-btn-lo: #6e6e82; --a-btn-ink: #111;
+}
+/* 레트로 앰프 B: 푸른 강철 + 주황 LCD */
+html[data-skin="amp-steel"] {
+  --a-desk: #10202e; --a-panel-hi: #5e7f99; --a-panel: #3a5870; --a-panel-lo: #1d3244; --a-bevel-hi: #8fb0c9; --a-bevel-lo: #0a141d;
+  --a-title: #9fc3dd; --a-title-lo: #4f7590; --a-title-ink: #07131c; --a-text: #e2eef7;
+  --a-lcd: #ffa21a; --a-lcd-glow: rgba(255,162,26,.55); --a-seek: #ffa21a; --a-sel: #7a3d00;
+  --a-btn-hi: #c9d9e6; --a-btn-lo: #7d97ab; --a-btn-ink: #0b1720;
+}
+
+/* ───────── 스킨 고르기 창 ───────── */
+.skin-sheet { position: fixed; inset: 0; z-index: 35; display: grid; align-items: end; justify-items: center; background: rgba(0,0,0,.5); }
+.skin-sheet[hidden] { display: none; }
+.skin-panel {
+  width: 100%; max-width: 480px; background: #fff; color: #1d1d1f; border-radius: 20px 20px 0 0;
+  padding: 18px 16px max(18px, env(safe-area-inset-bottom)); font-family: "Pretendard", system-ui, sans-serif;
+}
+.skin-panel h3 { margin: 0 0 4px; font-size: 17px; }
+.skin-panel p { margin: 0 0 12px; font-size: 12px; color: #6b7280; }
+.skin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.skin-opt {
+  display: grid; gap: 6px; padding: 8px; border: 2px solid #e5e7eb; border-radius: 14px; background: #fff; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.skin-opt[aria-pressed="true"] { border-color: #1d1d1f; }
+.skin-opt .sw { display: flex; height: 44px; border-radius: 8px; overflow: hidden; }
+.skin-opt .sw i { flex: 1; }
+.skin-opt b { font-size: 14px; }
+.skin-opt small { font-size: 11px; color: #6b7280; }
+.skin-close { margin-top: 12px; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: #f3f4f6; font: inherit; font-weight: 700; cursor: pointer; }
