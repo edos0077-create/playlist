@@ -512,13 +512,14 @@
     </div>
     <div class="cas-ant cas-only" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="cas cas-only" id="cas">
-      <i class="cas-cone l"></i><i class="cas-cone r"></i>
+      <i class="cas-cone l"></i><i class="cas-cone r"></i><i class="cas-net l"></i><i class="cas-net r"></i><i class="cas-lamp"></i>
       <div class="cas-line" id="casLine" aria-hidden="true"><span></span></div>
       <div class="cas-door" id="casDoor"><div class="cas-slot" id="casSlot"></div><span class="cas-glass"></span></div>
     </div>
     <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="564" height="130"></canvas></button>
     <button class="cas-fm cas-only" id="fmBtn" aria-pressed="false" aria-label="라디오 켜기" title="실시간 FM 라디오">FM</button>
     <input class="fm-dial cas-only" type="range" id="fmDial" min="0" max="1000" step="1" value="0" aria-label="라디오 주파수">
+    <div class="cas-win cas-only" aria-hidden="true"></div>
     <button class="cas-full cas-only" id="casFull" aria-label="가로 화면으로 크게 보기" title="가로 화면으로 크게 보기"></button>
     <div class="cas-spd cas-only" id="casSpd" role="group" aria-label="재생 속도">
       <span class="cas-lab"><b>−</b><output id="spdOut">1.0×</output><b>+</b></span><i class="cas-knob"></i>
@@ -939,7 +940,7 @@
     // 본체를 누르면 가로 화면 ↔ 원래 화면
     $("cas").addEventListener("click", () => casStage(!casStage()));
     $("casFull").addEventListener("click", () => casStage(!casStage()));
-    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) casStage(false); });
+    addEventListener("popstate", () => casStage(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") casStage(false); });
     addEventListener("resize", fitCasLine);
     document.fonts?.ready.then(fitCasLine);
@@ -1012,7 +1013,7 @@
       for (let b = 0; b < 12; b++) peak[b] = Math.max(now[b + 2], peak[b] - dt * 0.5);
       // 콘: 저음을 칠 때 밀려 나왔다 돌아온다. 크게 치면 크게, 조용하면 조금
       push = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : now[0] * (0.35 + 0.65 * now[1]);
-      const z = (0.985 + push * 0.115).toFixed(4), l = (0.92 + push * 0.45).toFixed(3);
+      const z = (0.985 + push * 0.115).toFixed(4), l = (1.15 + push * 0.75).toFixed(3);
       cones.forEach((c) => { c.style.transform = `scale(${z})`; c.style.filter = `brightness(${l})`; });
       paint(T);
       if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
@@ -1163,13 +1164,8 @@
     if (on === undefined || on === now) return now;
     root.classList.toggle("cas-stage", on);
     $("casFull").setAttribute("aria-label", on ? "원래 화면으로" : "가로 화면으로 크게 보기");
-    if (on) {
-      const p = root.requestFullscreen?.({ navigationUI: "hide" }); // 안 되는 기기(아이폰)에서는 화면 안에서 눕혀 보여 준다
-      p?.then(() => (casStage() ? screen.orientation?.lock?.("landscape") : document.exitFullscreen())).catch(() => {});
-    } else {
-      try { screen.orientation?.unlock?.(); } catch (_) {}
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    }
+    // 브라우저의 전체 화면 기능은 쓰지 않는다: 들어갈 때마다 브라우저가 안내 문구를 띄우고, 사이트가 끌 수 없다
+    if (on) history.pushState({ cas: 1 }, ""); else if (history.state?.cas) history.back(); // 뒤로 가기로 나올 수 있게
     requestAnimationFrame(fitCasLine);
     return on;
   };

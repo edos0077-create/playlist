@@ -1,7 +1,8 @@
 """레트로 카세트 스킨의 라디오 그림을 3D 로 만들어 렌더링한다 (배포와는 무관, 모양을 바꿀 때만 손으로 실행).
   pip install bpy==5.3.1 numpy
-  python scripts/boombox3d.py <p|l> <body|cone|keys|knob> 출력.png [px/단위] [샘플]
-p = 세로 화면용(너비 360), l = 가로 화면용(너비 500). 높이는 292. 좌표는 skins.css 의 --u 단위와 같다."""
+  python scripts/boombox3d.py <p|l> <body|dial|cone|net|keys|knob> 출력.png [px/단위] [샘플]
+p = 세로 화면용(너비 360), l = 가로 화면용(너비 500). 높이는 292. 좌표는 skins.css 의 --u 단위와 같다.
+dial = 주파수 창 안의 숨은 전구를 켠 모습(몸통 그림 위에 겹친다), net = 스피커 철망(움직이는 콘 위에 겹친다)."""
 import math, sys
 import bpy, numpy as np
 from mathutils import Vector
@@ -47,23 +48,29 @@ def sheen(m, lo=0.62, hi=1.0):
     l.new(c.outputs[0], n["Principled BSDF"].inputs["Base Color"])
 
 
-PLASTIC = mat("plastic", (0.013, 0.013, 0.014), 0, 0.42, bump=((160, 160, 160), 0.35))
+LAMP = PART == "dial"
+PLASTIC = mat("plastic", (0.016, 0.016, 0.0175), 0, 0.44, bump=((120, 120, 120), 0.85, 0.07))
+RIB = mat("rib", (0.014, 0.014, 0.015), 0, 0.33)
 GLOSS = mat("gloss", (0.008, 0.008, 0.009), 0, 0.16, 0.6)
 HOLE = mat("hole", (0.002, 0.002, 0.002), 0, 0.6)
-BRUSH = mat("brush", (0.62, 0.62, 0.63), 1, 0.3, bump=((1.2, 60, 260), 0.10, 0.09))
-PLATE = mat("plate", (0.47, 0.47, 0.48), 1, 0.36, bump=((1.4, 60, 240), 0.12, 0.10))
-sheen(BRUSH, 0.78, 1.0); sheen(PLATE, 0.62, 0.95)
+BRUSH = mat("brush", (0.62, 0.62, 0.63), 1, 0.3, bump=((1.2, 60, 260), 0.2, 0.12))
+PLATE = mat("plate", (0.47, 0.47, 0.48), 1, 0.36, bump=((1.4, 60, 240), 0.24, 0.12))
+sheen(BRUSH, 0.95, 1.6); sheen(PLATE, 0.8, 1.35)
 CHROME = mat("chrome", (0.82, 0.82, 0.84), 1, 0.09)
 STEEL = mat("steel", (0.8, 0.8, 0.82), 1, 0.25)
 RED = mat("red", (0.62, 0.012, 0.018), 0, 0.3, 0.8)
 KEYRED = mat("keyred", (0.36, 0.008, 0.012), 0.35, 0.2, 1)
 KEYBLK = mat("keyblk", (0.02, 0.02, 0.022), 0.3, 0.2, 1)
-PRINT = mat("print", (0.86, 0.84, 0.78), 0, 0.5, emit=0.35)
+PRINT = mat("print", (1, 0.74, 0.36) if LAMP else (0.8, 0.77, 0.68), 0, 0.5, emit=1.25 if LAMP else 0.1)
+FACE = mat("face", (0.095, 0.075, 0.055) if LAMP else (0.022, 0.02, 0.018), 0, 0.5)
+LINE = mat("line", (0.9, 0.03, 0.015) if LAMP else (0.3, 0.008, 0.01), 0, 0.35, 0.5, emit=0.22 if LAMP else 0)
+WELL = mat("well", (0.02, 0.02, 0.021), 0, 0.5)
 INK = mat("ink", (0.012, 0.012, 0.014), 0, 0.5)
 GREYP = mat("greyp", (0.4, 0.4, 0.42), 0, 0.5)
 RUBBER = mat("rubber", (0.016, 0.016, 0.017), 0, 0.5, bump=((90, 90, 90), 0.2))
-PAPER = mat("paper", (0.035, 0.035, 0.038), 0, 0.62, bump=((70, 70, 70), 0.5))
-CAP = mat("cap", (0.045, 0.045, 0.05), 0.2, 0.26, 0.4)
+PAPER = mat("paper", (0.06, 0.06, 0.064), 0, 0.62, bump=((70, 70, 70), 0.5))
+CAP = mat("cap", (0.55, 0.55, 0.57), 0.9, 0.24)
+for m, v in ((PLASTIC, 0.22), (RUBBER, 0.25), (WELL, 0.2), (FACE, 0.15), (LINE, 0.25)): m.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = v
 objs = {}
 
 
@@ -71,7 +78,7 @@ def add(me, m, tag):
     me.materials.append(m); o = bpy.data.objects.new(tag, me); sc.collection.objects.link(o); objs.setdefault(tag, []).append(o); return o
 
 
-def box(x, y, w, h, d0, d1, m, r=2, bev=1.0, tag="body", holes=()):
+def box(x, y, w, h, d0, d1, m, r=2, bev=1.0, tag="body", holes=(), cuts=()):
     """화면에서 (x, y, w, h), 앞뒤로 d0~d1 인 둥근 판"""
     r = min(r, w / 2 - 0.01, h / 2 - 0.01); bev = min(bev, max(r, 0.05), (d1 - d0) * 0.49)
     cu = bpy.data.curves.new("c", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"
@@ -83,6 +90,12 @@ def box(x, y, w, h, d0, d1, m, r=2, bev=1.0, tag="body", holes=()):
     for hx, hy, hr in holes:
         sp = cu.splines.new("POLY"); sp.points.add(159); sp.use_cyclic_u = True
         for i, q in enumerate(sp.points): t = -2 * math.pi * i / 160; q.co = ((hx + (hr + bev) * math.cos(t) - C) * K, -(hy + (hr + bev) * math.sin(t)) * K, 0, 1)
+    for hx, hy, hw, hh, hr in cuts:
+        hx -= bev; hy -= bev; hw += 2 * bev; hh += 2 * bev; hr += bev; q = []
+        for cx, cy, a in ((hx + hw - hr, hy + hr, -90), (hx + hw - hr, hy + hh - hr, 0), (hx + hr, hy + hh - hr, 90), (hx + hr, hy + hr, 180)):
+            for i in range(9): t = math.radians(a + i * 11.25); q.append((cx + hr * math.cos(t), cy + hr * math.sin(t)))
+        sp = cu.splines.new("POLY"); sp.points.add(len(q) - 1); sp.use_cyclic_u = True
+        for p, (a, b) in zip(sp.points, reversed(q)): p.co = ((a - C) * K, -b * K, 0, 1)
     cu.offset = -bev * K; cu.bevel_depth = bev * K; cu.bevel_resolution = 4; cu.extrude = ((d1 - d0) / 2 - bev) * K
     o = bpy.data.objects.new(tag, cu); sc.collection.objects.link(o)
     o.rotation_euler = (math.pi / 2, 0, 0); o.location = (0, -(d0 + d1) / 2 * K, 0); cu.materials.append(m)
@@ -114,20 +127,21 @@ def text(x, y, s, size, m, d, align="CENTER", sx=1, tag="body"):
     o.rotation_euler = (math.pi / 2, 0, 0); o.location = P(x, y, d); o.scale = (sx, 1, 1); objs.setdefault(tag, []).append(o)
 
 
-def mesh_grille(cx, cy, r, d, dome, pitch=2.1):
+def mesh_grille(cx, cy, r, d, dome, pitch=2.1, tag="body", hole=0.36):
     """구멍 뚫린 철망: 육각 배열 구멍을 투명하게"""
-    m = mat("grille", (0.03, 0.03, 0.032), 0.7, 0.38); n, l = m.node_tree.nodes, m.node_tree.links
+    m = mat("grille", (0.075, 0.075, 0.08), 0.75, 0.36); n, l = m.node_tree.nodes, m.node_tree.links
     N = 96; Nh = int(round(N * math.sqrt(3)))
     yy, xx = np.mgrid[0:Nh, 0:N]; u = xx / N; v = yy / Nh * math.sqrt(3)
     dd = np.full(u.shape, 9.0)
     for a, b in ((0, 0), (1, 0), (0, math.sqrt(3)), (1, math.sqrt(3)), (0.5, math.sqrt(3) / 2)): dd = np.minimum(dd, np.hypot(u - a, v - b))
-    al = np.clip((dd - 0.36) / 0.05, 0, 1); im = bpy.data.images.new("dots", N, Nh, float_buffer=True); im.colorspace_settings.name = "Non-Color"
+    al = np.clip((dd - hole) / 0.05, 0, 1); im = bpy.data.images.new("dots", N, Nh, float_buffer=True); im.colorspace_settings.name = "Non-Color"
     im.pixels.foreach_set(np.dstack([al, al, al, np.ones_like(al)]).astype("f").ravel())
     t = n.new("ShaderNodeTexImage"); t.image = im; g = n.new("ShaderNodeNewGeometry"); mp = n.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (math.radians(-90), 0, 0)
     mp.inputs["Scale"].default_value = (1 / (pitch * K), 1 / (pitch * K * math.sqrt(3)), 1); se = n.new("ShaderNodeSeparateXYZ"); co = n.new("ShaderNodeCombineXYZ")
     l.new(g.outputs["Position"], se.inputs[0]); l.new(se.outputs[0], co.inputs[0]); l.new(se.outputs[2], co.inputs[1]); mp.inputs["Rotation"].default_value = (0, 0, 0)
     l.new(co.outputs[0], mp.inputs[0]); l.new(mp.outputs[0], t.inputs[0]); l.new(t.outputs[0], n["Principled BSDF"].inputs["Alpha"])
-    lathe(cx, cy, [(r * i / 14 + 0.001, d + dome * (1 - (i / 14) ** 2)) for i in range(15)], m)
+    lathe(cx, cy, [(r * i / 14 + 0.001, d + dome * (1 - (i / 14) ** 2)) for i in range(15)], m, tag=tag)
+    b = n.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.6; b.inputs["Distance"].default_value = 0.004; l.new(t.outputs[0], b.inputs["Height"]); l.new(b.outputs[0], n["Principled BSDF"].inputs["Normal"])
 
 
 def ring(cx, cy, r0, r1, d, m, tag="body"):
@@ -158,14 +172,17 @@ def body():
         lathe(x, 74, [(4.2, -16), (4.2, -13), (3.4, -12), (0.01, -11.6)], CHROME, 48)
     box(14, 4, W - 28, 15, -28, -13, PLASTIC, 4, 3.4)
     for i in range(5): box(26, 6 + i * 2.5, W - 52, 1.1, -14, -12.4, PLASTIC, 0.5, 0.4)
-    # 몸통
-    box(3, 61, W - 6, 225, -90, 0, PLASTIC, 8, 3, holes=[(SX, SY, R + 1), (W - SX, SY, R + 1)])
+    # 몸통: 주파수 창·데크·표시창은 안으로 파여 있다
+    x0, x1, X = 64, W - 64, C - 180
+    win = (x0 + 2.5, 70.5, x1 - x0 - 5, 49.6, 2); deck = (X + 115.4, 144, 129.2, 82, 2.5); lev = (X + 109.4, 247.6, 141.2, 32.6, 1.4)
+    box(3, 61, W - 6, 225, -90, 0, PLASTIC, 8, 3.4, holes=[(SX, SY, R + 1), (W - SX, SY, R + 1)], cuts=[win, deck, lev])
+    for x in (X + 104.6, X + 254.6): box(x, 128, 0.8, 156, -1, 0.12, HOLE, 0.2, 0.02)  # 가운데 칸 이음매
     for x in (SX, W - SX): lathe(x, SY, [(R + 1.5, -1), (R + 1.5, -40), (0.01, -40)], HOLE, 96)
     for x in (26, W - 60): box(x, 283, 34, 7, -40, -8, RUBBER, 2, 1)
     # 윗판 버튼 홈과 받침
     box(KEYX - 5, 55, 5 * (KEYW + KEYG) + 7.5, 9, -44, -14, GLOSS, 1.5, 0.8)
     # 은색 띠
-    box(6, 64, W - 12, 62, -4, 3, BRUSH, 5, 1.6)
+    box(6, 64, W - 12, 62, -4, 3.4, BRUSH, 5, 2.0, cuts=[win])
     box(6, 126.4, W - 12, 1.2, -4, 0.6, HOLE, 0.5, 0.2)
     for x in (33, W - 33):
         box(x - 25, 68, 50, 54, 0, 5, PLATE, 3, 1.1)
@@ -176,22 +193,26 @@ def body():
         lathe(x, 95, [(8, 4.4), (6.6, 6.4), (4, 7.6), (0.01, 8)], STEEL, 64); lathe(x, 95, [(17, 6.2), (9, 4.3)], PAPER, 96)
         mesh_grille(x, 95, 19.4, 5.4, 3.2, 1.75)
     # 주파수 창
-    x0, x1 = 64, W - 64
-    box(x0, 68, x1 - x0, 54, 0, 4.6, CHROME, 3, 1.0); box(x0 + 2, 70, x1 - x0 - 4, 50, 3, 4.9, GLOSS, 2, 0.3)
-    dd = 5.0; f = (x1 - x0 - 4) / 228
+    box(x0, 68, x1 - x0, 54.6, 0, 6.2, CHROME, 3.4, 1.2, cuts=[win])
+    box(x0 - 2, 66, x1 - x0 + 4, 58, -14, -5.2, FACE, 1, 0.1)
+    if LAMP:  # 창틀 위아래 뒤에 숨은 전구: 전구는 안 보이고 눈금판에 번진 빛만 보인다
+        for k in range(5):
+            x = x0 + (x1 - x0) * (k + 0.5) / 5
+            light(x, 71.2, -1.6, 30, 1, 0.62, P(x, 92, -5.4), (1, .56, .2)); light(x, 119.4, -1.6, 30, 1, 0.045, P(x, 104, -5.4), (1, .5, .18))
+    dd = -4.9; f = (x1 - x0 - 4) / 228
     tx = lambda v: x0 + 2 + (v - 66) * f
     text(tx(71), 82, "FM", 6.6, PRINT, dd, "LEFT"); text(tx(71), 100.4, "AM", 6.6, PRINT, dd, "LEFT")
     text(tx(289), 81.6, "MHz", 5, PRINT, dd, "RIGHT"); text(tx(289), 100, "KHz", 5, PRINT, dd, "RIGHT")
     for i, v in enumerate(("88", "91", "95", "98", "102", "105", "108")): text(tx(103 + i * 26), 82, v, 6.8, PRINT, dd)
     for i, v in enumerate(("530", "700", "900", "1100", "1300", "1500", "1620")): text(tx(103 + i * 26), 100.4, v, 5.9, PRINT, dd)
-    box(tx(71), 86.2, tx(289) - tx(71), 2.6, 4.7, 5.1, RED, 0.3, 0.05)
+    box(tx(71), 86.2, tx(289) - tx(71), 2.6, -5.4, -4.7, LINE, 0.3, 0.05)
     for i in range(56 if V == "p" else 86):
         n = 55 if V == "p" else 85; q = i % 5 == 0
-        box(tx(92) + (tx(270) - tx(92)) * i / n, 74.2 - (1 if q else 0) - 1.6, 0.5, 2 + (1 if q else 0), 4.8, 5.0, PRINT, 0.05, 0.01)
-    box(x0 + 2.4, 105, x1 - x0 - 4.8, 14.8, 4.7, 5.15, RED, 0.6, 0.1)  # 가사가 나오는 빨간 띠
+        box(tx(92) + (tx(270) - tx(92)) * i / n, 74.2 - (1 if q else 0) - 1.6, 0.5, 2 + (1 if q else 0), -5.3, -4.9, PRINT, 0.05, 0.01)
+    box(x0 + 2.4, 105, x1 - x0 - 4.8, 14.8, -5.4, -4.7, LINE, 0.6, 0.1)  # 가사가 나오는 빨간 띠
     # 큰 스피커
     for x in (SX, W - SX):
-        ring(x, SY, R + 0.6, R + 6, 1.4, CHROME)
+        ring(x, SY, R + 0.6, R + 6.4, 2.2, CHROME); lathe(x, SY, [(R + 7.4, 0.2), (R + 6.2, 0.3)], HOLE, 160)
         lathe(x, SY, [(R + 0.8, 1), (R + 0.6, -1), (R - 0.5, -2.2)], HOLE, 160)
         g = R * 0.045  # 고무 테두리(엣지)
         e = [(R - 0.4, -2)] + [(R * 0.93 + R * 0.075 * math.cos(math.pi * i / 10), -2 + R * 0.06 * math.sin(math.pi * i / 10)) for i in range(11)] + [(R * 0.84, -2.6)]
@@ -200,19 +221,18 @@ def body():
     for x in ((11, W - 33) if V == "p" else (W * 0 + 150 - 7, W - 143 - 22 + 7 - 7)):
         if V == "p": box(x, y, 22, 13, -1, 2, STEEL, 1.6, 0.7); [box(x + 4, y + 2.7 + i * 3, 14, 1.6, 1.5, 2.2, INK, 0.3, 0.05) for i in range(3)]
     # 데크
-    X = C - 180
-    box(X + 107, 129, 146, 114, -2, 3.4, PLATE, 3, 1.2)
-    text(C, 138.8, "BUNNY", 7.2, INK, 3.45)
-    box(X + 112.6, 141.2, 134.8, 87.6, 1, 4.6, GLOSS, 4, 1.0)
-    box(X + 115.4, 144, 129.2, 82, 3, 4.75, HOLE, 2.5, 0.1)
+    box(X + 107, 129, 146, 114, -2, 4.4, PLATE, 3, 1.5, cuts=[deck]); text(C, 138.8, "BUNNY", 7.2, INK, 4.45)
+    box(X + 112.6, 141.2, 134.8, 87.6, 1, 5.6, GLOSS, 4, 1.1, cuts=[deck])
+    box(X + 113, 142, 134, 86, -30, -16, WELL, 1, 0.1)
+    for y in (150, 157): box(X + 122, y, 116, 1.4, -17, -15, RIB, 0.5, 0.3)
     for x in (X + 154, X + 206):
-        lathe(x, 191, [(7.5, 4.6), (7.5, 5.4), (6, 5.8), (0.01, 5.8)], GLOSS, 64); lathe(x, 191, [(3, 5.6), (3, 9), (2.2, 9.8), (0.01, 9.9)], STEEL, 48)
+        lathe(x, 191, [(9, -16), (9, -11), (7.4, -10), (0.01, -10)], GLOSS, 64); lathe(x, 191, [(3, -11), (3, -2), (2.2, -1), (0.01, -0.9)], STEEL, 48)
         for i in range(3):
-            o = box(x - 4.6, 190.4, 9.2, 1.2, 5.6, 8.6, STEEL, 0.3, 0.15); from mathutils import Matrix
+            o = box(x - 4.6, 190.4, 9.2, 1.2, -10, -4, STEEL, 0.3, 0.15); from mathutils import Matrix
             c = P(x, 191, 0); o.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(math.radians(60 * i), 4, "Y") @ Matrix.Translation(-c) @ o.matrix_basis
-    box(C - 28, 231, 56, 9.4, 3, 3.75, INK, 3, 0.1); box(C - 27.2, 231.8, 54.4, 7.8, 3, 3.95, PLATE, 2.4, 0.2); text(C, 237.9, "AUTO STOP", 5.6, INK, 4.0)
+    box(C - 28.6, 230.6, 57.2, 10.2, 3, 4.6, HOLE, 3.4, 0.1); box(C - 27.4, 231.6, 54.8, 8.2, 3, 6.2, PLATE, 2.6, 0.9); text(C, 237.9, "AUTO STOP", 5.6, INK, 6.25)
     # 아래 표시창 (안쪽은 화면에서 그린다)
-    box(X + 107, 245.4, 146, 37, -2, 1.8, GLOSS, 2.5, 0.8); box(X + 109.4, 247.6, 141.2, 32.6, 1, 2.0, HOLE, 1.4, 0.1)
+    box(X + 107, 245.4, 146, 37, -2, 2.4, GLOSS, 2.5, 0.6, cuts=[lev]); box(X + 107, 246, 146, 36, -14, -7, HOLE, 1, 0.1)
     text(SX, 280 if V == "p" else 283, "STEREO", 4.2, GREYP, 0.1); text(W - SX, 280 if V == "p" else 283, "2-WAY 4 SPEAKER", 4.2, GREYP, 0.1)
 
 
@@ -225,6 +245,10 @@ def cone():
         lathe(x, SY, [(q + 0.8, z + 0.1), (q, z + 0.9), (q - 0.8, z - 0.1)], PAPER, 160, "cone")
     c = R * 0.35; z = -2.2 - R * 0.29
     lathe(x, SY, [(c, z)] + [(c * math.cos(math.radians(a)), z + c * 0.62 * math.sin(math.radians(a))) for a in range(6, 91, 6)], CAP, 128, "cone")
+
+
+def net():
+    mesh_grille(SX, SY, R + 1.2, 0.2, R * 0.13, 2.15, "net", 0.37)
 
 
 def keys():
@@ -255,16 +279,17 @@ def knob(i):
 def light(x, y, d, w, h, e, look=None, c=(1, 1, 1)):
     la = bpy.data.lights.new("a", "AREA"); la.shape = "RECTANGLE"; la.size = w * K; la.size_y = h * K; la.energy = e; la.color = c
     o = bpy.data.objects.new("a", la); sc.collection.objects.link(o); o.location = P(x, y, d); t = look or P(C, 160, 0)
-    o.rotation_euler = (t - o.location).to_track_quat("-Z", "Y").to_euler()
+    o.rotation_euler = (t - o.location).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False
 
 
-light(C - 330, -230, 420, 340, 260, 420); light(C + 420, 40, 380, 160, 420, 150, c=(1, .97, .93)); light(C, 520, 460, 700, 120, 60, c=(.9, .95, 1)); light(C, -330, 60, 560, 160, 170)
+DIM = 0.12 if LAMP else 1
+light(C - 300, -260, 330, 240, 190, 560 * DIM); light(C + 420, 20, 330, 90, 420, 130, c=(1, .97, .93)); light(C, 520, 420, 700, 90, 45, c=(.9, .95, 1)); light(C, -330, 50, 560, 120, 200)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; n, l = w.node_tree.nodes, w.node_tree.links
 tc = n.new("ShaderNodeTexCoord"); sp = n.new("ShaderNodeSeparateXYZ"); cr = n.new("ShaderNodeValToRGB"); mr = n.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = -1
 l.new(tc.outputs["Generated"], sp.inputs[0]); l.new(sp.outputs[2], mr.inputs[0]); l.new(mr.outputs[0], cr.inputs[0]); l.new(cr.outputs[0], n["Background"].inputs[0])
 e = cr.color_ramp.elements; e[0].position = 0.0; e[0].color = (.02, .02, .02, 1); e[1].position = 1; e[1].color = (.75, .76, .8, 1)
 for p, v in ((.36, .05), (.47, .10), (.495, .8), (.56, .95), (.63, .16), (.8, .5)): q = e.new(p); q.color = (v, v, v * 1.02, 1)
-n["Background"].inputs[1].default_value = 0.8
+n["Background"].inputs[1].default_value = 0.16 if LAMP else 0.5
 
 cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co; co.rotation_euler = (math.pi / 2, 0, 0)
 
@@ -279,6 +304,8 @@ r.film_transparent = True; r.image_settings.file_format = "PNG"; r.image_setting
 body()
 hide = lambda: [setattr(o, "visible_camera", False) for o in objs["body"]]
 if PART == "body": shot(0, 0, W, H, OUT)
+if PART == "dial": shot(66.5, 70.5, W - 133, 49.6, OUT)
+if PART == "net": hide(); net(); shot(SX - R - 2, SY - R - 2, R * 2 + 4, R * 2 + 4, OUT)
 if PART == "cone": hide(); cone(); shot(SX - R, SY - R, R * 2, R * 2, OUT)
 if PART == "keys": hide(); keys(); shot(KEYX, 40, KEYW * 2 + KEYG, 15, OUT)
 if PART == "knob":
