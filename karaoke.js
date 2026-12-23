@@ -312,9 +312,9 @@
   const flat = (s) => s.toLowerCase().replace(/[\s_,.'()·-]/g, "");
   function look(q, mode) { const k = flat(q); if (!k) return songs; return songs.filter((s) => (mode !== "by" && mode !== "ly" && flat(s.name).includes(k)) || (mode !== "ti" && mode !== "ly" && flat(s.by).includes(k)) || ((mode === "ly" || mode === "all") && s.words && s.words.includes(k))); }
   const words = () => (words.p ||= loaded.then(() => Promise.all(songs.map((s) => lyricsOf(s).then((l) => { s.words = flat(l.map((x) => x.text).join("")); })))));
-  async function tjFind(q) {
-    if (!q) return { items: [] }; const c = tjFind.c ||= {}; if (c[q]) return c[q];
-    try { const r = await fetch("tj?q=" + encodeURIComponent(q)); if (!/json/.test(r.headers.get("content-type") || "")) return { off: true }; const d = await r.json(); if (d.items) { d.items = d.items.map((v) => { const m = v.title.replace(/^\s*\[TJ노래방[^\]]*\]\s*/, "").replace(/\s*\/\s*TJ Karaoke.*$/i, ""), i = m.lastIndexOf(" - "); return { tj: true, id: v.id, out: v.out, name: i > 0 ? m.slice(0, i) : m, by: i > 0 ? m.slice(i + 3) : "" }; }); c[q] = d; } return d; } catch (_) { return { off: true }; }
+  async function tjFind(q, by = "q") {
+    if (!q) return { items: [] }; const c = tjFind.c ||= {}, k = by + q; if (c[k]) return c[k];
+    try { const r = await fetch(`tj?${by}=${encodeURIComponent(q)}`); if (!/json/.test(r.headers.get("content-type") || "")) return { off: true }; const d = await r.json(); if (d.items) { d.items = d.items.map((v) => { const m = v.title.replace(/^\s*\[TJ노래방[^\]]*\]\s*/, "").replace(/\s*\/\s*TJ Karaoke.*$/i, ""), i = m.lastIndexOf(" - "); return { tj: true, id: v.id, out: v.out, name: i > 0 ? m.slice(0, i) : m, by: i > 0 ? m.slice(i + 3) : "" }; }); c[k] = d; } return d; } catch (_) { return { off: true }; }
   }
   const tjLink = (q) => TJ + (q ? "/search?query=" + encodeURIComponent(q) : "/videos");
   const MODE = { all: "전체", ti: "제목", by: "가수", ly: "가사", tj: "TJ 노래방" };
@@ -427,15 +427,25 @@
   let tab = "our", items = [], from = null;
   function openBook(t) { from = document.activeElement; $("book").hidden = false; setTab(t || tab); $("bookX").focus({ preventScroll: true }); }
   function closeBook() { $("book").hidden = true; if (from) from.focus({ preventScroll: true }); }
-  function setTab(t) { tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사로 찾기"; t === "tj" ? tjBook(false) : ourBook(); }
+  function setTab(t) { tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사로 찾기"; $("charts").hidden = true; t === "tj" ? tjBook(false) : ourBook(); }
   const rows = (l) => { items = l; $("bookL").innerHTML = l.map((s, i) => `<div class="it"><div><b>${esc(s.name)}</b><small><u>${s.tj ? "TJ" : s.no}</u>${esc(s.by)}</small></div><button data-r="${i}" aria-label="${esc(s.name)} 예약">예약</button><button class="p" data-s="${i}" aria-label="${esc(s.name)} 시작">${s.tj && (shut[s.id] || s.out) ? "유튜브" : "시작"}</button></div>`).join(""); $("bookL").scrollTop = 0; };
   function ourBook() { const q = $("bookQ").value; rows(look(q, "all").slice().sort((a, b) => a.name.localeCompare(b.name, "ko"))); if (!items.length) $("bookL").innerHTML = `<p class="note">찾는 노래가 없어요.</p>`; if (q && !words.p) words().then(() => tab === "our" && !$("book").hidden && ourBook()); }
   async function tjBook(go) {
     const q = $("bookQ").value.trim(), L = $("bookL"), link = `<br><a class="go" target="_blank" rel="noopener" href="${esc(tjLink(q))}">${q ? `“${esc(q)}” 유튜브에서 찾기` : "TJ 노래방 채널 열기"}</a>`;
-    if (!q || !go) { L.innerHTML = `<p class="note">곡 이름이나 가수를 넣고 찾기를 누르세요.<br>TV에서 틀 수 있는 곡은 TV로, 막힌 곡은 유튜브로 열려요.${q ? "" : link}</p>`; return; }
+    $("charts").hidden = !!q; if (!q) return tjChart();
+    if (!go) { L.innerHTML = `<p class="note">찾기를 누르면 TJ 노래방에서 찾아요.</p>`; return; }
     L.innerHTML = `<p class="note">찾는 중…</p>`; const r = await tjFind(q); if (tab !== "tj" || $("bookQ").value.trim() !== q) return;
     if (r.items && r.items.length) rows(r.items); else L.innerHTML = `<p class="note">${r.off ? "TJ 노래방 채널에서 바로 찾아볼 수 있어요." : "찾는 노래가 없어요."}${link}</p>`;
   }
+  // TJ 차트: 요즘 인기 · 애창곡 · 최신곡
+  let chart = "hot"; const CHART = { hot: "TJ가 고른 이번 주 인기곡이에요", best: "TJ 유튜브에서 가장 많이 본 곡이에요", new: "TJ에 새로 올라온 곡이에요" };
+  async function tjChart(c = chart) {
+    chart = c; document.querySelectorAll("[data-chart]").forEach((b) => { b.classList.toggle("on", b.dataset.chart === c); b.setAttribute("aria-pressed", String(b.dataset.chart === c)); });
+    const L = $("bookL"); items = []; L.innerHTML = `<p class="note">불러오는 중…</p>`; const r = await tjFind(c, "list"); if (tab !== "tj" || chart !== c || $("bookQ").value.trim()) return;
+    if (!r.items || !r.items.length) { L.innerHTML = `<p class="note">지금은 목록을 가져올 수 없어요.<br><a class="go" target="_blank" rel="noopener" href="${esc(tjLink(""))}">TJ 노래방 채널 열기</a></p>`; return; }
+    rows(r.items); if (c !== "new") L.querySelectorAll(".it u").forEach((u, i) => { u.textContent = i + 1 + "위"; }); L.insertAdjacentHTML("afterbegin", `<p class="tip">${CHART[c]}</p>`);
+  }
+  $("charts").addEventListener("click", (e) => { const b = e.target.closest("[data-chart]"); if (b) tjChart(b.dataset.chart); });
   $("bookX").addEventListener("click", closeBook); $("book").addEventListener("click", (e) => { if (e.target === $("book")) closeBook(); const t = e.target.closest("[data-tab]"); if (t) setTab(t.dataset.tab); });
   $("bookQ").addEventListener("input", () => (tab === "our" ? ourBook() : tjBook(false))); $("bookF").addEventListener("submit", (e) => { e.preventDefault(); $("bookQ").blur(); tab === "our" ? ourBook() : tjBook(true); });
   $("bookL").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const s = items[b.dataset.s ?? b.dataset.r]; if (b.dataset.s != null) { closeBook(); if (s.tj && (shut[s.id] || s.out)) { ytStop(); return ytOut(s); } if (!ac) sound(); start(s); } else { reserve(s); b.textContent = "예약됨"; } });
