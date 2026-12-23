@@ -217,6 +217,9 @@
   }
   DRAW["chart-tape"] = (c, d) => { boombox(c, d); foot(c, d, "#1c1a19", "#655f57"); };
 
+  // 심야 드라이브: 실내 그림(941×1672)이 세로 화면과 비율이 같아 그대로 꽉 채운다
+  DRAW["chart-drive"] = (c) => { c.fillStyle = "#050406"; c.fillRect(0, 0, W, H); };
+
   const btn = (c, x, yy, w, h) => { c.fillStyle = "#000"; c.fillRect(x - 2, yy - 2, w + 4, h + 4); c.fillStyle = "#bdbdc8"; c.fillRect(x, yy, w, h); c.fillStyle = "#e6e6ee"; c.fillRect(x, yy, w, 4); c.fillRect(x, yy, 4, h); c.fillStyle = "#6c6c7c"; c.fillRect(x, yy + h - 4, w, 4); c.fillRect(x + w - 4, yy, 4, h); };
   // 매 순간 바뀌는 부분: 재생바·시간·주파수·물결·가사
   const LIVE = {
@@ -260,12 +263,27 @@
 
   LIVE["chart-tape"] = (c, d) => { boomboxLive(c, d); lyric(c, "#1c1a19"); };
 
+  LIVE["chart-drive"] = (c, d) => {
+    const s = d.drv; if (!s) return;
+    const m = s.move, t = V ? V.t : d.dur * P, now = performance.now(), b = V?.lv, lv = b ? [b[0], Math.min(1, b.reduce((x, y) => x + y, 0) / 8), ...b.slice(1, 13)] : [0.62, 0.8, 0.9, 0.8, 0.7, 0.6, 0.85, 0.75, 0.55, 0.65, 0.7, 0.45, 0.5, 0.3];
+    if (V) { m.step(Math.min(0.1, (now - (s.at || now)) / 1000), lv, { playing: true }); s.at = now; } else for (let i = 0; i < 90; i++) m.step(1 / 30, lv, { playing: true });
+    s.scene.draw({ d: m.d, tm: m.tm, shut: m.shut, n: m.n, sp: m.sp, kmh: m.kmh, lv: m.lv, t, dur: d.dur, title: d.title, producer: d.producer, cover: d.img, playing: true, speed: 1, vol: 0.8, line: (V && V.line) || (V ? "" : d.title), likes: null, liked: true }, { x: 0, y: 0, w: 941 });
+    c.drawImage(s.gl, 0, 0, W, H); c.drawImage(s.hud, 0, 0, W, H);
+    shadow(c, "rgba(0,0,0,.9)", 14, 2, () => { at(c, "Bunny Player", 330, 1514, `700 36px ${PRE}`, "#fff", "center"); at(c, SITE, 330, 1562, `500 28px ${PRE}`, "rgba(255,255,255,.78)", "center"); }); // 기어 옆 왼쪽에
+  };
+
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function prep(d, skin) {
     const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
-    return { ...d, img, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    let drv = null;
+    if (skin === "chart-drive") {
+      if (!window.driveScene) await new Promise((ok, no) => { const el = document.createElement("script"); el.src = "drive.js"; el.onload = ok; el.onerror = no; document.head.append(el); });
+      const gl = document.createElement("canvas"), hud = document.createElement("canvas"); gl.keep = true; for (const k of [gl, hud]) { k.width = d.still ? 1080 : 720; k.height = (k.width * H) / W; }
+      drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
+    }
+    return { ...d, img, drv, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;
@@ -274,9 +292,9 @@
   }
   // { title, producer, dur, cover } + 스킨 → JPEG Blob
   window.makeStory = async (skin, d) => {
-    d = await prep(d, skin);
+    d = await prep({ ...d, still: true }, skin);
     const [cv, c] = canvas(W), k = DRAW[skin] ? skin : "basic";
-    P = 0.38; V = null; DRAW[k](c, d); LIVE[k](c, d);
+    P = 0.38; V = null; DRAW[k](c, d); LIVE[k](c, d); d.drv?.scene.free();
     return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("이미지를 만들지 못함"))), "image/jpeg", 0.93));
   };
   // 영상용: 안 바뀌는 그림은 한 번만 그려 두고, draw({ t, lv, line }) 마다 그 위에 바뀌는 부분만 그린다 (720×1280)
@@ -284,7 +302,7 @@
     d = { ...(await prep(d, skin)), video: true };
     const k = DRAW[skin] ? skin : "basic", [back, bc] = canvas(720), [cv, c] = canvas(720);
     P = 0; V = null; DRAW[k](bc, d);
-    return { canvas: cv, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
+    return { canvas: cv, free() { d.drv?.scene.free(); }, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
   };
 })();
 

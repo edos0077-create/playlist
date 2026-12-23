@@ -1,0 +1,250 @@
+// 심야 드라이브 스킨의 그림: 창밖(움직이는 강변도로)은 WebGL, 계기판·오디오 화면·가사(HUD)는 2D 로 그린다.
+// 화면(index.html)과 스토리·녹화(story.js)가 같이 쓴다. 좌표는 모두 실내 그림(cabin-p: 941×1672, cabin-l: 1673×940)의 픽셀
+(() => {
+  const VIEW = {
+    p: { w: 941, h: 1672, vp: [515, 470, 1.1], scr: [484, 788, 288, 138], g: [[67, 772, 48], [189, 745, 67.5], [317, 774, 47], [608, 665, 30.5]], btn: [[590, 966], [623, 966], [658, 966]], bs: 1, knob: [[522, 966, 18], [728, 966, 18]],
+      clip: [[-10, 640], [318, 640], [332, 722], [352, 748], [366, 775], [362, 812], [300, 812], [262, 815], [232, 800], [205, 792], [175, 789], [145, 793], [118, 806], [100, 815], [-10, 815]],
+      hud: [470, 268, 44, 820], nav: [506, 600, 1], lever: [612, 990, 70, 158], pad: [577, 1183, 170, 136], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
+    l: { w: 1673, h: 940, vp: [836, 190, 1.05], scr: [792, 398, 250, 119.8], g: [[418, 382, 42], [528, 354, 58], [642, 380, 40], [911, 283, 24]], btn: [[887, 541], [916, 541], [945, 541]], bs: 0.86, knob: [[829, 542, 15], [1003, 542, 15]],
+      clip: [[330, 260], [650, 260], [666, 330], [690, 368], [690, 410], [640, 416], [590, 413], [560, 400], [528, 392], [495, 397], [470, 410], [440, 416], [330, 416]],
+      hud: [880, 66, 38, 640], nav: [842, 250, 0.74], lever: [907, 559, 60, 135], pad: [885, 727, 138, 98], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
+  };
+  // 도로와 난간·가로수는 소실점에서 1/거리 만큼 옮긴 자리의 사진을 읽어 다가오게 하고, 두 벌을 번갈아 섞어 끊김을 감춘다
+  const FRAG = `precision highp float;uniform sampler2D P,L,C,B;uniform vec2 R;uniform float d,sh,tm,gl;uniform vec3 V,Z;uniform float HH;
+const vec2 T=vec2(1660.,904.),O=vec2(860.,560.);
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec4 tp(sampler2D s,vec2 p){vec4 t=texture2D(s,p/T);return vec4(lin(t.rgb/max(t.a,.004))*t.a,t.a);}
+vec3 tx(sampler2D s,vec2 p){return lin(texture2D(s,p/T).rgb);}
+float line(float q,float c,float w,float a){return smoothstep(w+a,w-a,abs(q-c));}
+vec3 ground(vec2 D,float d){float u=1./D.y,q=D.x/D.y;vec3 c=vec3(0.);
+ for(int i=0;i<2;i++){float f=fract(d/.0045+float(i)*.5),u2=u+f*.0045;vec2 p=O+D*(u/u2);c+=clamp(tp(P,p).rgb/max(tx(L,p),.0004),.0,2.6)*(1.-abs(2.*f-1.));}
+ c=mix(vec3(1.),c,smoothstep(4.,30.,D.y))*tx(L,O+D);
+ float z=fract((u+d)/.0095),on=smoothstep(.0,.04,z)*smoothstep(.42,.38,z),a=1.2/D.y,far=smoothstep(3.,14.,D.y);
+ return mix(c,lin(vec3(.86,.78,.66)),on*far*.85*max(max(line(q,-1.13,.07,a),line(q,.96,.065,a)),line(q,2.65,.07,a)));}
+vec4 side(vec2 D,float d,float k,float per){float u=1./abs(D.x);vec4 c=vec4(0.);for(int i=0;i<2;i++){float f=fract(d/k/per+float(i)*.5);c+=tp(P,O+D*(u/(u+f*per)))*(1.-abs(2.*f-1.));}return c;}
+vec3 on(vec3 c,vec4 s,float m){return c*(1.-s.a*m)+s.rgb*m;}
+vec3 lamps(vec2 D,float d,vec3 c){for(int i=0;i<5;i++){float u=(float(i)+1.-fract(d/.02))*.02+.004,x=6.6/u;if(x<62.)break;float v=smoothstep(62.,100.,x),k=x/366.;
+ vec2 hp=vec2(.78*x,-1.045*x),e=D-hp;float w=3.6*k+.35;
+ float pole=smoothstep(w+.8,w-.4,abs(D.x-x))*step(-1.05*x,D.y)*step(D.y,.05*x);
+ float t=clamp((D.x-hp.x)/(x-hp.x),0.,1.),arm=smoothstep(w*.6+.8,w*.6-.4,abs(D.y-(hp.y+t*.006*x)))*step(hp.x,D.x)*step(D.x,x+w);
+ c=mix(c,vec3(.17,.12,.07)*(1.-.5*clamp((D.y+1.05*x)/(1.05*x),0.,1.)),max(pole,arm)*v);
+ float r=length(e*vec2(.7,1.7))/k,l=length(e)/k;c+=v*(vec3(3.,2.1,1.)*exp(-r*r/70.)+vec3(1.,.55,.16)*(.6*exp(-l/15.)+.09*exp(-l/55.)));}return c;}
+vec3 bg(vec2 p,float d){vec2 D=p-O;float ax=abs(D.x);vec2 fp=p;if(D.y>14.&&D.x<0.){float y=D.y;fp.x+=(sin(y*1.7+tm*2.6+D.x*.02)+sin(y*.83-tm*1.9))*min(y*.035,1.6);}
+ vec3 c=tx(B,fp);
+ if(D.x<0.){float m=smoothstep(.126,.134,D.y/ax)*smoothstep(8.,40.,ax);if(m>0.)c=mix(c,side(D,d,3.73,.00102).rgb,m);}
+ else{float s=D.y/max(D.x,1.),hd=smoothstep(125.,190.,D.x);if(hd>0.&&s>-.98){c=on(c,side(D,d,7.,.0011),smoothstep(-.98,-.86,s)*hd);if(s>.03)c=on(c,side(D,d,5.,.0011),smoothstep(.03,.045,s)*hd);}}
+ if(D.y>2.){float q=D.x/D.y,g=smoothstep(-3.5,-3.4,q)*smoothstep(5.1,4.9,q);if(g>0.)c=mix(c,ground(D,d),g*smoothstep(2.,7.,D.y));}
+ return c;}
+void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
+ vec4 k=texture2D(C,f/R);k.rgb/=max(k.a,.004);vec2 p=O+(f-V.xy)/V.z;vec3 c=vec3(0.);
+ if(k.a<.995){for(int i=0;i<SAMP;i++){float e=d+sh*float(i)/float(SAMP);c+=lamps(p-O,e,bg(p,e));}c/=float(SAMP);}
+ float glow=.92+.55*gl*exp(-pow((fract(d/.02)-.93)*8.,2.))*smoothstep(.0,.9,f.x/R.x);
+ vec3 y=c*1.12*(1.-k.a)+lin(k.rgb)*k.a*glow;vec2 v=(f/R-.5)*vec2(1.6,1.5);y=pow(clamp(y,0.,1.),vec3(1./2.2))*(1.-.16*dot(v,v));gl_FragColor=vec4(y,1.);}`;
+  const FONT = '"Pretendard", "Noto Sans KR", system-ui, sans-serif';
+  const pics = {};
+  const load = (n) => (pics[n] ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete pics[n]; no(new Error(n)); }; i.src = `skins/drive/${n}.webp`; }));
+  const mm = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+  // 실제 차의 "turbo" 필기체를 본뜬 선. 가운데 (x, y), 너비 w
+  const TURBO = new Path2D("M4 13C10 9 18 10 27 6M16 9C10 16 5 25 5 31C5 37 13 35 21 29M29 17C24 24 21 30 24 32C28 34 36 25 41 16M41 16C36 24 34 30 37 31C40 32 45 25 50 17M50 17C48 22 46 27 44 31M47 24C52 17 57 14 61 17M80 1C72 12 65 24 62 31M66 22C71 15 80 13 81 18C82 25 71 33 64 30M81 19C86 21 90 20 94 17M106 13C98 12 91 21 92 26C94 32 105 27 107 19C108 14 103 11 99 15");
+  function turbo(x, cx, cy, w, color) { const k = w / 108; x.save(); x.translate(cx - w / 2, cy - 17 * k); x.scale(k, k); x.strokeStyle = color; x.lineWidth = 4.6; x.lineCap = x.lineJoin = "round"; x.stroke(TURBO); x.restore(); }
+
+  const ang = (f) => ((219 - 255 * f) * Math.PI) / 180;
+  function face(x, [cx, cy, R], nums, big, lab) { // 계기판 눈금과 숫자 (안 바뀌므로 한 번만 그려 둔다)
+    const at = (a, r) => [cx + Math.cos(a) * r * R, cy - Math.sin(a) * r * R], K = (nums.length - 1) * 5;
+    for (let i = 0; i <= K; i++) { const M = i % 5 === 0, a = ang(i / K); x.strokeStyle = big && i / K > 0.8 ? "#ff2a1c" : M ? "#f4efe9" : "#b3322a"; x.lineWidth = R * (M ? 0.032 : 0.016); x.beginPath(); x.moveTo(...at(a, 0.92)); x.lineTo(...at(a, M ? 0.8 : 0.86)); x.stroke(); }
+    x.fillStyle = "#f4efe9"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `600 ${R * (big ? 0.19 : 0.2)}px ${FONT}`;
+    nums.forEach((s, i) => x.fillText(s, ...at(ang(i / (nums.length - 1)), big ? 0.67 : 0.6)));
+    if (lab) { x.font = `500 ${R * 0.14}px ${FONT}`; x.fillStyle = "#a79f98"; x.fillText(lab, cx, cy + R * 0.42); }
+    if (big) turbo(x, cx, cy - R * 0.32, R * 0.66, "#f4efe9");
+  }
+  function needle(x, [cx, cy, R], n) {
+    const a = ang(n), p = (r, w) => [cx + (Math.cos(a) * r - Math.sin(a) * w) * R, cy - (Math.sin(a) * r + Math.cos(a) * w) * R], poly = (l) => { x.beginPath(); l.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.fill(); };
+    x.fillStyle = "rgba(255,50,24,.28)"; poly([p(-0.14, 0.07), p(0.86, 0.04), p(0.86, -0.04), p(-0.14, -0.07)]);
+    x.fillStyle = "#ff3420"; poly([p(-0.14, 0.03), p(0.85, 0.011), p(0.85, -0.011), p(-0.14, -0.03)]);
+    const q = x.createRadialGradient(cx - R * 0.04, cy - R * 0.05, 0, cx, cy, R * 0.14); q.addColorStop(0, "#4a4546"); q.addColorStop(1, "#121011"); x.fillStyle = q; x.beginPath(); x.arc(cx, cy, R * 0.135, 0, 7); x.fill();
+  }
+  const HEART = new Path2D("M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.1-8.5 11.1z");
+  const ICON = { like: HEART, share: new Path2D("M12 15V4M8 7.5 12 3.5l4 4M6 11v8.5h12V11"), rec: new Path2D("M4 7h11v10H4zM15 11l5-3v8l-5-3"), list: new Path2D("M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.1M4.5 12h.1M4.5 17.5h.1") };
+  const PADS = ["like", "share", "rec", "list"];
+
+  // 만들기: { gl: 창밖 캔버스, hud: 위 캔버스, view: "p"|"l", samples }
+  window.driveScene = async ({ gl: gc, hud: oc, view, samples = 4 }) => {
+    const F = VIEW[view], names = ["road", "glow", "cabin-" + view, "far-" + view, "lever-" + view], [road, glow, cabin, far, lever] = await Promise.all(names.map(load));
+    const G = gc.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: !!gc.keep, powerPreference: "low-power" });
+    let U = null, dead = false;
+    const boot = () => {
+      const pr = G.createProgram();
+      for (const [t, s] of [[G.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"], [G.FRAGMENT_SHADER, `#define SAMP ${samples}\n` + FRAG]]) { const h = G.createShader(t); G.shaderSource(h, s); G.compileShader(h); if (!G.getShaderParameter(h, G.COMPILE_STATUS)) throw new Error(G.getShaderInfoLog(h) || "shader"); G.attachShader(pr, h); }
+      G.linkProgram(pr); G.useProgram(pr);
+      G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), G.STATIC_DRAW); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0);
+      G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      [[road, "P"], [glow, "L"], [cabin, "C"], [far, "B"]].forEach(([i, n], k) => { G.activeTexture(G.TEXTURE0 + k); G.bindTexture(G.TEXTURE_2D, G.createTexture()); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, i); for (const q of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, q, G.CLAMP_TO_EDGE); for (const q of [G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER]) G.texParameteri(G.TEXTURE_2D, q, G.LINEAR); G.uniform1i(G.getUniformLocation(pr, n), k); });
+      U = (n) => (U[n] ??= G.getUniformLocation(pr, n)); G.uniform2f(U("R"), F.w, F.h); G.uniform3f(U("V"), ...F.vp);
+    };
+    try { if (!G || !G.getShaderPrecisionFormat(G.FRAGMENT_SHADER, G.HIGH_FLOAT)?.precision) throw 0; boot(); } catch (_) { dead = true; }
+    gc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; }); gc.addEventListener("webglcontextrestored", () => { try { U = null; boot(); dead = false; } catch (_) {} });
+    let flat = null; // WebGL 이 안 되는 기기: 멈춘 그림
+    const still = () => { if (flat) return flat; flat = document.createElement("canvas"); flat.width = F.w; flat.height = F.h; const x = flat.getContext("2d"), k = F.vp[2], a = [F.vp[0] - 860 * k, F.vp[1] - 560 * k, 1660 * k, 904 * k]; x.drawImage(far, ...a); x.save(); x.beginPath(); // 가로수·난간·길만 (하늘 이음매가 보이지 않게)
+      [[0, 2], [-900, 119], [-900, 900], [1500, 900], [1500, -1400], [150, -140], [150, 2]].forEach(([p, q], i) => x[i ? "lineTo" : "moveTo"](F.vp[0] + p * k, F.vp[1] + q * k)); x.clip(); x.drawImage(road, ...a); x.restore(); x.drawImage(cabin, 0, 0); return flat; };
+    const x = oc.getContext("2d"); let fc = null, fk = 0;
+    const faces = (k) => { // 눈금은 화면 크기에 맞춰 한 번만
+      if (fc && fk === k) return fc;
+      fk = k; const [, , w, h] = [0, 0, F.g[2][0] + F.g[2][2] + 8, F.g[0][1] + F.g[0][2] + 8]; fc = document.createElement("canvas"); fc.width = Math.ceil(w * k); fc.height = Math.ceil(h * k); const c = fc.getContext("2d"); c.scale(k, k);
+      face(c, F.g[0], ["0", "60", "120", "180", "240", "300"], 0, "km/h"); face(c, F.g[1], ["0", "1", "2", "3", "4", "5", "6", "7", "8"], 1); face(c, F.g[2], ["0", "2", "4", "6", "8", "10"], 0, "VOCAL");
+      fc.w = w; fc.h = h; return fc;
+    };
+    function clock([cx, cy, R], p) { // 대시보드 위 시계: 곡이 지난 만큼 한 바퀴
+      x.save(); x.beginPath(); x.rect(0, 0, F.w, cy + R * 0.93); x.clip();
+      for (let i = 0; i < 60; i += 1) { const a = (i * Math.PI) / 30, M = i % 5 === 0; x.strokeStyle = M ? "#fff" : "#c9908f"; x.lineWidth = R * (M ? 0.05 : 0.02); x.beginPath(); x.moveTo(cx + Math.cos(a) * R * 0.88, cy + Math.sin(a) * R * 0.88); x.lineTo(cx + Math.cos(a) * R * (M ? 0.7 : 0.8), cy + Math.sin(a) * R * (M ? 0.7 : 0.8)); x.stroke(); }
+      const a = p * 2 * Math.PI - Math.PI / 2; x.strokeStyle = "#fff"; x.lineWidth = R * 0.05; x.beginPath(); x.moveTo(cx - Math.cos(a) * R * 0.18, cy - Math.sin(a) * R * 0.18); x.lineTo(cx + Math.cos(a) * R * 0.72, cy + Math.sin(a) * R * 0.72); x.stroke(); x.fillStyle = "#ddd"; x.beginPath(); x.arc(cx, cy, R * 0.08, 0, 7); x.fill(); x.restore();
+    }
+    const fitText = (s, w, size, min, weight) => { let px = size; x.font = `${weight} ${px}px ${FONT}`; const m = x.measureText(s).width; if (m > w) { px = Math.max(min, (px * w) / m); x.font = `${weight} ${px}px ${FONT}`; } if (x.measureText(s).width <= w) return s; let a = [...s]; while (a.length && x.measureText(a.join("") + "…").width > w) a.pop(); return a.join("").trimEnd() + "…"; };
+    function screen(s) {
+      const [x0, y0, w, h0] = F.scr, k = w / 288, h = h0 / k; x.save(); x.translate(x0, y0); x.scale(k, k);
+      let q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#0b0c10"); q.addColorStop(1, "#050507"); x.fillStyle = q; x.beginPath(); x.roundRect(-6, -4, 300, h + 8, 6); x.fill();
+      if (s.intro > 0) { // 시동: 자동차 옆선과 turbo
+        x.globalAlpha = Math.min(1, s.intro * 4, (1 - s.intro) * 6 + 0.05); x.strokeStyle = "#e9edf2"; x.lineCap = "round"; const L = 330, on = Math.min(1, (1 - s.intro) * 2.2);
+        x.setLineDash([L * on, L]); x.lineWidth = 2.4; x.stroke(new Path2D("M46 66C68 55 92 53 112 51C130 34 146 27 172 26C200 26 220 36 238 46C250 48 254 54 256 61")); x.lineWidth = 1; x.stroke(new Path2D("M118 51C134 38 148 32 170 32C188 32 202 37 214 45C184 49 150 51 118 51")); x.setLineDash([]);
+        turbo(x, 146, 98, 92, "#f2f4f7"); x.globalAlpha = 1;
+      } else {
+        x.save(); x.beginPath(); x.roundRect(6, 8, 84, 84, 5); x.clip(); if (s.cover) { const i = s.cover, m = Math.min(i.naturalWidth, i.naturalHeight); x.drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 6, 8, 84, 84); } else { x.fillStyle = "#1a1b20"; x.fillRect(6, 8, 84, 84); } x.restore();
+        x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; x.fillText(fitText(s.title || "", 180, 23, 15, 700), 102, 30); x.fillStyle = "#9a9ca5"; x.fillText(fitText(s.producer ? "Producer. " + s.producer : "Bunny Player", 180, 11.5, 9, 400), 103, 47);
+        q = x.createLinearGradient(0, 92, 0, 54); q.addColorStop(0, "#a01522"); q.addColorStop(1, "#ff6a4a"); x.fillStyle = q;
+        for (let i = 0; i < 24; i++) { const u = (i / 23) * 11, j = Math.floor(u), z = s.sp[j] * (1 - u + j) + (s.sp[j + 1] || 0) * (u - j), b = 2 + z ** 2.4 * 38; x.fillRect(103 + i * 7.4, 92 - b, 5, b); }
+        const p = s.dur ? Math.min(1, s.t / s.dur) : 0; x.fillStyle = "#2b2d34"; x.fillRect(6, 107, 276, 3); x.fillStyle = "#e8303a"; x.fillRect(6, 107, 276 * p, 3); x.beginPath(); x.arc(6 + 276 * p, 108.5, 4, 0, 7); x.fillStyle = "#fff"; x.fill();
+        x.fillStyle = "#9a9ca5"; x.font = `500 10.5px ${FONT}`; x.fillText(mm(s.t || 0), 6, 126); x.textAlign = "right"; x.fillText(mm(s.dur || 0), 282, 126); x.textAlign = "center"; x.fillText(s.note || "B U N N Y   A U D I O", 144, 126);
+      }
+      q = x.createLinearGradient(0, 0, 288, h); q.addColorStop(0, "rgba(255,255,255,.07)"); q.addColorStop(0.35, "rgba(255,255,255,.015)"); q.addColorStop(0.36, "rgba(255,255,255,0)"); x.fillStyle = q; x.fillRect(-6, -4, 300, h + 8); x.restore();
+    }
+    // 앞유리 HUD: 계기판 아래에서 비춘 빛처럼 위가 살짝 넓고, 유리 두 겹 때문에 흐린 그림자가 하나 더 생긴다
+    const hc = document.createElement("canvas"), hx = hc.getContext("2d"); let hudKey = "";
+    function hud(s, k) { // 가사: 옅은 유리판 위의 주황 글씨
+      const [cx, cy, size, max] = F.hud, W = max + 60, H = size * 2.2, line = s.line || "", key = line + "|" + k, S = Math.min(k * 1.25, 4);
+      if (key !== hudKey) {
+        hudKey = key; const w = Math.ceil(W * S), h = Math.ceil(H * S); if (hc.width !== w || hc.height !== h) { hc.width = w; hc.height = h; } else { hx.setTransform(1, 0, 0, 1, 0, 0); hx.shadowBlur = 0; hx.clearRect(0, 0, w, h); }
+        hx.setTransform(S, 0, 0, S, 0, 0); hx.textAlign = "center"; hx.textBaseline = "middle";
+        if (line) {
+          let px = size; hx.font = `700 ${px}px ${FONT}`; let m = hx.measureText(line).width; if (m > max) { px *= max / m; hx.font = `700 ${px}px ${FONT}`; m = max; }
+          hx.shadowColor = "rgba(255,92,20,.95)"; hx.shadowBlur = size * 0.42 * S; hx.fillStyle = "rgba(255,92,20,.85)"; hx.fillText(line, W / 2, H / 2); hx.shadowBlur = size * 0.14 * S; hx.fillStyle = "#ffb072"; hx.fillText(line, W / 2, H / 2); hx.shadowBlur = 0;
+          const pw = Math.min(W - 4, m + size * 1.1), g = hx.createLinearGradient(0, H * 0.12, 0, H * 0.88); g.addColorStop(0, "rgba(150,175,210,.13)"); g.addColorStop(1, "rgba(150,175,210,.04)"); hx.beginPath(); hx.roundRect((W - pw) / 2, H * 0.12, pw, H * 0.76, size * 0.3); hx.fillStyle = g; hx.fill(); hx.strokeStyle = "rgba(190,210,235,.2)"; hx.lineWidth = 1; hx.stroke();
+        }
+      }
+      const n = 60, top = cy - H / 2 - size * 0.25, a = s.hudA ?? 1; x.save(); x.globalCompositeOperation = "lighter"; x.imageSmoothingEnabled = true;
+      for (const [dy, al] of [[size * 0.1, 0.13], [0, 0.72]]) { x.globalAlpha = al * a; for (let i = 0; i < n; i++) { const w = W * (1.03 - (0.06 * i) / n); x.drawImage(hc, 0, (hc.height * i) / n, hc.width, hc.height / n, cx - w / 2, top + (H * i) / n + dy, w, H / n); } }
+      x.restore();
+    }
+    // 도로 위 HUD: 왼쪽 속도·제한속도, 가운데 앞차와 흐르는 차선, 오른쪽 다음 곡과 남은 시간
+    const nc = document.createElement("canvas"), nx = nc.getContext("2d"), NW = 660, NH = 170; let navKey = "";
+    const CAR = new Path2D("M-13 -2L-9.5 -11Q-9 -12.5 -7 -12.5H7Q9 -12.5 9.5 -11L13 -2Q15.5 -1 15.5 2V9H-15.5V2Q-15.5 -1 -13 -2ZM-10.5 -3H10.5L8 -10.2H-8ZM-14 9H-9V12.5H-14ZM9 9H14V12.5H9Z");
+    function nav(s, k) {
+      const [cx, cy, z] = F.nav, K = Math.min(k * z * 1.2, 4), kmh = Math.round(s.kmh), left = Math.max(0, Math.ceil((s.dur || 0) - (s.t || 0))), p = s.dur ? Math.min(1, s.t / s.dur) : 0, lv = Math.round((s.lv || 0) * 24) / 24, gear = !s.playing ? "PARK" : s.sport ? "SPORT" : "DRIVE", over = kmh > 80;
+      const key = [kmh, left, lv, gear, s.next, k].join("|");
+      if (key !== navKey) {
+        navKey = key; const w = Math.ceil(NW * K), h = Math.ceil(NH * K); if (nc.width !== w || nc.height !== h) { nc.width = w; nc.height = h; } else { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, w, h); }
+        nx.setTransform(K, 0, 0, K, (NW / 2) * K, 130 * K); nx.lineCap = "round"; nx.lineJoin = "round"; nx.textBaseline = "alphabetic";
+        const glow = (c, b) => { nx.shadowColor = c; nx.shadowBlur = b * K; };
+        // 양쪽으로 날개처럼 올라가는 막대: 왼쪽 소리 크기, 오른쪽 곡 진행
+        for (const [d, v] of [[-1, lv], [1, p]]) {
+          const arc = () => { nx.beginPath(); nx.moveTo(d * 62, 4); nx.lineTo(d * 252, 1); nx.quadraticCurveTo(d * 284, -1, d * 300, -46); }, g = nx.createLinearGradient(d * 62, 0, d * 300, 0); g.addColorStop(0, "#5fe08a"); g.addColorStop(0.6, "#ffe14a"); g.addColorStop(1, "#ff5a2a");
+          nx.shadowBlur = 0; nx.setLineDash([]); nx.strokeStyle = "rgba(190,240,255,.28)"; nx.lineWidth = 3; arc(); nx.stroke(); if (v > 0.01) { glow("rgba(255,210,70,.8)", 5); nx.strokeStyle = g; nx.lineWidth = 5; nx.setLineDash([302 * v, 400]); arc(); nx.stroke(); nx.setLineDash([]); }
+        }
+        glow("rgba(140,255,190,.75)", 5); nx.fillStyle = "#eafff2"; nx.textAlign = "right"; nx.font = `700 58px ${FONT}`; nx.fillText(kmh, -172, -18); nx.textAlign = "left"; nx.font = `600 19px ${FONT}`; nx.fillStyle = "#a8f5c5"; nx.fillText("km/h", -166, -19);
+        // 제한속도 표지 (강변북로·올림픽대로 80)
+        glow(over ? "rgba(255,50,40,1)" : "rgba(255,50,40,.5)", over ? 9 : 4); nx.fillStyle = "rgba(15,10,12,.55)"; nx.strokeStyle = "#ff4438"; nx.lineWidth = 4.5; nx.beginPath(); nx.arc(-143, -57, 17, 0, 7); nx.fill(); nx.stroke(); nx.shadowBlur = 0; nx.fillStyle = "#fff"; nx.textAlign = "center"; nx.font = `700 17px ${FONT}`; nx.fillText("80", -143, -51);
+        // 다음 곡: 화살표와 제목, 남은 시간
+        glow("rgba(255,120,30,.85)", 6); nx.fillStyle = "#ff9a4a"; nx.beginPath(); [[136, -58], [153, -38], [142.5, -38], [142.5, -14], [129.5, -14], [129.5, -38], [119, -38]].forEach((q, i) => (i ? nx.lineTo(...q) : nx.moveTo(...q))); nx.closePath(); nx.fill();
+        glow("rgba(140,255,190,.6)", 4); nx.textAlign = "left"; nx.fillStyle = "#eafff2"; nx.font = `700 34px ${FONT}`; nx.fillText(mm(left), 164, -17);
+        const cut = (t, w) => { if (nx.measureText(t).width <= w) return t; let a = [...t]; while (a.length && nx.measureText(a.join("") + "…").width > w) a.pop(); return a.join("").trimEnd() + "…"; };
+        nx.font = `600 20px ${FONT}`; nx.fillStyle = "#ffd9a8"; nx.fillText(cut(s.next ? s.next : "남은 시간", 160), 164, -52);
+        glow("rgba(80,230,255,.8)", 4); nx.textAlign = "center"; nx.fillStyle = s.sport && s.playing ? "#ff8a5a" : "#7fefff"; nx.font = `700 17px ${FONT}`; nx.fillText(gear, 0, 24); nx.strokeStyle = nx.fillStyle; nx.lineWidth = 2.5; for (const d of [-1, 1]) { nx.beginPath(); nx.moveTo(d * 38, 8); nx.lineTo(d * 47, 17); nx.lineTo(d * 38, 26); nx.stroke(); } nx.shadowBlur = 0;
+      }
+      x.save(); x.globalCompositeOperation = "lighter"; x.lineCap = "round";
+      // 차선 안내: 소실점에서 다가오는 띠. 박자가 셀수록 밝다
+      const [vx, vy] = F.vp, y1 = cy - 4 * z, y0 = vy + (y1 - vy) * 0.2, Y = y1 - vy, c = (y) => vx + ((cx - vx) * (y - vy)) / Y, hw = (y) => (62 * z * (y - vy)) / Y + 1, beat = s.playing ? 0.3 + 0.3 * (s.n[1] || 0) : 0.25; // 유리에 비친 빛이라 길이 비쳐 보이게
+      x.strokeStyle = "rgba(225,255,240,.45)"; x.lineWidth = 2 * z; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(c(y0) + d * hw(y0) * 1.35, y0); x.lineTo(c(y1) + d * hw(y1) * 1.35, y1); x.stroke(); }
+      const N = 5, ph = ((s.d || 0) / 0.0095) % 1;
+      for (let i = 0; i < N; i++) { const e = (i + ph) / N, f = 0.24 + 0.76 * e ** 1.7, a = vy + Y * f, b = vy + Y * Math.min(1, f + 0.035 + 0.07 * f), q = 1 - e; x.globalAlpha = beat * Math.min(1, e * 5, (1 - e) * 4); x.fillStyle = `rgb(${Math.round(70 + 185 * q)},${Math.round(235 - 10 * q)},${Math.round(130 - 70 * q)})`; x.beginPath(); x.moveTo(c(a) - hw(a), a); x.lineTo(c(a) + hw(a), a); x.lineTo(c(b) + hw(b), b); x.lineTo(c(b) - hw(b), b); x.fill(); }
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; // 밝은 노면 위에서도 읽히게 글자 뒤를 살짝 어둡게
+      for (const d of [-1, 1]) { const ex = cx + d * 185 * z, ey = cy - 36 * z; x.save(); x.translate(ex, ey); x.scale(1, 0.42); const g = x.createRadialGradient(0, 0, 0, 0, 0, 150 * z); g.addColorStop(0, "rgba(4,6,12,.42)"); g.addColorStop(0.55, "rgba(4,6,12,.26)"); g.addColorStop(1, "rgba(4,6,12,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 150 * z, 0, 7); x.fill(); x.restore(); }
+      for (const [dy, al] of [[3 * z, 0.12], [0, 0.7]]) { x.globalAlpha = al; x.drawImage(nc, cx - (NW / 2) * z, cy - 130 * z + dy, NW * z, NH * z); }
+      // 앞차
+      const cs = z * 1.05, ay = vy + Y * 0.3; x.globalAlpha = 0.6; x.translate(c(ay), ay - 6 * cs); x.scale(cs, cs); x.fillStyle = "#dffcff"; x.fill(CAR, "evenodd"); x.fillStyle = `rgba(255,60,50,${0.55 + 0.45 * (s.n[1] || 0)})`; x.fillRect(-14, 1, 6, 3); x.fillRect(8, 1, 6, 3);
+      x.restore();
+    }
+    function buttons(s) {
+      const z = F.bs, tri = (cx, cy, d) => { x.beginPath(); x.moveTo(cx - d * 2.2 * z, cy - 3.2 * z); x.lineTo(cx + d * 2.2 * z, cy); x.lineTo(cx - d * 2.2 * z, cy + 3.2 * z); x.fill(); };
+      F.btn.forEach(([bx, by], i) => {
+        if (s.press === ["prev", "play", "next"][i]) { x.fillStyle = "rgba(0,0,0,.38)"; x.beginPath(); x.roundRect(bx - 14 * z, by - 7 * z, 28 * z, 14 * z, 2.5 * z); x.fill(); }
+        x.fillStyle = "#141416"; if (i === 1) { if (s.playing) { x.fillRect(bx - 3 * z, by - 3.2 * z, 2 * z, 6.4 * z); x.fillRect(bx + z, by - 3.2 * z, 2 * z, 6.4 * z); } else { x.beginPath(); x.moveTo(bx - 2.6 * z, by - 3.6 * z); x.lineTo(bx + 3.4 * z, by); x.lineTo(bx - 2.6 * z, by + 3.6 * z); x.fill(); } } else { const d = i ? 1 : -1; tri(bx - 2.2 * z, by, d); tri(bx + 2.2 * z, by, d); }
+      });
+      F.knob.forEach(([cx, cy, r], i) => { const v = i ? (s.speed - 0.5) / 1.5 : s.vol, a = (0.75 + 1.5 * v) * Math.PI, c = Math.cos(a), n = Math.sin(a); x.lineCap = "round"; x.strokeStyle = "rgba(255,58,42,.35)"; x.lineWidth = r * 0.24; x.beginPath(); x.moveTo(cx + c * r * 0.3, cy + n * r * 0.3); x.lineTo(cx + c * r * 0.6, cy + n * r * 0.6); x.stroke(); x.strokeStyle = "#ff4a38"; x.lineWidth = r * 0.11; x.stroke(); });
+    }
+    function pad(s) { // 기어 아래 단추 4개: 좋아요 · 공유 · 녹화 · 곡 목록
+      const [px, py, w, h] = F.pad, g = w * 0.03, bw = (w - g * 3) / 2, bh = (h - g * 3) / 2;
+      let q = x.createLinearGradient(0, py, 0, py + h); q.addColorStop(0, "#17181a"); q.addColorStop(1, "#0c0c0e"); x.fillStyle = q; x.beginPath(); x.roundRect(px, py, w, h, w * 0.035); x.fill();
+      PADS.forEach((n, i) => {
+        const X = px + g + (i % 2) * (bw + g), Y = py + g + (i > 1 ? bh + g : 0), dn = s.press === n;
+        q = x.createLinearGradient(0, Y, 0, Y + bh); q.addColorStop(0, dn ? "#17181b" : "#33353a"); q.addColorStop(1, dn ? "#202226" : "#1b1c20"); x.fillStyle = q; x.beginPath(); x.roundRect(X, Y, bw, bh, w * 0.03); x.fill(); x.strokeStyle = "rgba(255,255,255,.10)"; x.lineWidth = w * 0.006; x.stroke();
+        const lit = n === "like" && s.liked, z = (bh * 0.52) / 24, cnt = n === "like" && s.likes != null, off = cnt ? -bw * 0.17 : 0;
+        x.save(); x.translate(X + bw / 2 - 12 * z + off, Y + bh / 2 - 12 * z); x.scale(z, z); x.lineWidth = 2.2; x.lineCap = x.lineJoin = "round"; x.strokeStyle = lit ? "#ff3b3b" : "#d6d8dc"; if (lit) { x.fillStyle = "#ff3b3b"; x.fill(ICON.like); } x.stroke(ICON[n]); x.restore();
+        if (cnt) { x.fillStyle = "#d6d8dc"; x.font = `700 ${bh * 0.3}px ${FONT}`; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(fitText(String(s.likes), bw * 0.4, bh * 0.3, bh * 0.16, 700), X + bw / 2 + bw * 0.05, Y + bh / 2); }
+      });
+    }
+    function gear(s) { // 봉은 아래가 붙어 있고 위로 갈수록 많이 움직인다
+      const [lx, ly, w, h] = F.lever, n = 24, iw = lever.naturalWidth, ih = lever.naturalHeight, dx = (s.gx || 0) * w * 0.2, dy = (s.gy || 0) * h * 0.085;
+      x.save(); x.globalAlpha = 0.35; x.fillStyle = "#000"; x.filter = "none"; x.beginPath(); x.ellipse(lx + w / 2 + dx * 0.6 + w * 0.1, ly + h * 0.62, w * 0.42, h * 0.32, 0, 0, 7); x.fill(); x.restore();
+      for (let i = 0; i < n; i++) { const f = 1 - i / n, f2 = 1 - (i + 1) / n, y = ly + (h * i) / n + dy * f, y2 = ly + (h * (i + 1)) / n + dy * f2; x.drawImage(lever, 0, (ih * i) / n, iw, ih / n, lx + dx * f, y, w, y2 - y + 0.6); }
+      // 단 표시: P 멈춤 · D 재생 · S 스포트
+      const gx = lx + w * (view === "p" ? 1.5 : 1.55), gy = ly + h * 0.62, z = w * 0.17; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `700 ${z}px ${FONT}`;
+      ["P", "D", "S"].forEach((c, i) => { const on = c === (s.playing ? (s.sport ? "S" : "D") : "P"); x.fillStyle = on ? "#ff4a38" : "rgba(214,216,220,.32)"; if (on) { x.shadowColor = "#ff4a38"; x.shadowBlur = 8; } x.fillText(c, gx, gy + i * z * 1.45); x.shadowBlur = 0; });
+    }
+    let gKey = "";
+    return {
+      F, view, get flat() { return dead; },
+      // cam: 보이는 네모의 왼쪽 위 [x, y] 와 배율(css px / 그림 px), dpr 은 캔버스마다 따로
+      draw(s, cam) {
+        const gk = gc.width / cam.w, k = oc.width / cam.w;
+        if (!dead) { const key = `${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, oc.width, oc.height); x.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+        if (dead) x.drawImage(still(), 0, 0);
+        x.save(); x.beginPath(); F.clip.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.clip(); const f = faces(k); x.drawImage(f, 0, 0, f.width / fk, f.height / fk); for (let i = 0; i < 3; i++) needle(x, F.g[i], s.n[i]); x.restore();
+        clock(F.g[3], s.dur ? Math.min(1, s.t / s.dur) : 0);
+        screen(s); buttons(s); pad(s); gear(s); nav(s, k); hud(s, k);
+      },
+      hit(px, py) { // 누른 곳의 이름
+        const inn = ([a, b, w, h], m = 0) => px >= a - m && px <= a + w + m && py >= b - m && py <= b + h + m;
+        if (inn(F.lever, F.lever[2] * 0.22)) return "gear";
+        if (inn(F.pad, 4)) return PADS[(px > F.pad[0] + F.pad[2] / 2 ? 1 : 0) + (py > F.pad[1] + F.pad[3] / 2 ? 2 : 0)];
+        for (let i = 0; i < 2; i++) { const [cx, cy, r] = F.knob[i]; if (Math.hypot(px - cx, py - cy) < r * 1.7) return i ? "speed" : "vol"; }
+        for (let i = 0; i < 3; i++) { const [cx, cy] = F.btn[i]; if (Math.abs(px - cx) < 17 * F.bs && Math.abs(py - cy) < 20 * F.bs) return ["prev", "play", "next"][i]; }
+        const [sx, sy, sw, sh] = F.scr, u = (px - sx) / sw, v = (py - sy) / sh; if (u > -0.03 && u < 1.03 && v > 0.68 && v < 1) return "seek"; if (u > 0 && u < 0.33 && v > 0 && v < 0.68) return "cover";
+        if (inn(F.unit)) return "unit"; if (inn(F.glass)) return "glass"; return "";
+      },
+      seekAt: (px) => Math.min(1, Math.max(0, ((px - F.scr[0]) / (F.scr[2] / 288) - 6) / 276)),
+      free() { G?.getExtension("WEBGL_lose_context")?.loseContext(); },
+    };
+  };
+
+  // 바늘·속도: 소리 세기(lv: 14칸 — 박자, 크기, 음역 12개)를 받아 실제 바늘처럼 무게감 있게 따라간다
+  window.driveMotion = () => {
+    const n = [0, 0, 0], v = [0, 0, 0], sp = new Float32Array(12); let run = 0, d = 0, tm = 0, sweep = 0;
+    const m = {
+      n, sp, d: 0, tm: 0, shut: 0, kmh: 0, lv: 0,
+      start() { sweep = 1.25; }, // 시동: 바늘이 끝까지 올라갔다 온다
+      step(dt, lv, { playing, sport, calm }) {
+        dt = Math.min(dt, 0.1); const avg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += lv[i]; return s / (b - a); };
+        const on = playing && lv, tg = on ? [lv[1] * 0.8, lv[0] * 0.95, avg(6, 10)] : [0, 0, 0]; if (sweep > 0) { sweep -= dt; tg.fill(sweep > 0.55 ? 1 : 0); }
+        const N = Math.max(1, Math.ceil(dt / 0.008)), h = dt / N;
+        for (let i = 0; i < 3; i++) for (let j = 0; j < N; j++) { const k = sweep > 0 ? 160 : i === 0 ? 40 : tg[i] > n[i] ? 420 : 90, z = i === 0 || sweep > 0 ? 1 : 0.8; v[i] += (k * (tg[i] - n[i]) - 2 * z * Math.sqrt(k) * v[i]) * h; n[i] += v[i] * h; if (n[i] < 0 || n[i] > 1) { n[i] = Math.min(1, Math.max(0, n[i])); v[i] = 0; } }
+        for (let b = 0; b < 12; b++) { const t = on ? lv[b + 2] : 0; sp[b] += (t - sp[b]) * Math.min(1, dt * (t > sp[b] ? 28 : 9)); }
+        const want = playing ? (0.0115 + 0.008 * n[0]) * (sport ? 1.75 : 1) : 0; run += (want - run) * Math.min(1, dt * (playing ? 1.1 : 1.6)); if (!playing && run < 0.00012) run = 0;
+        if (!calm) { d += run * dt; if (run || playing) tm += dt; }
+        m.d = d; m.tm = tm; m.shut = calm ? 0 : (run / 60) * 1.1; m.kmh = run * 4300; m.lv = on ? Math.min(1, lv[1]) : 0;
+        return playing || run > 0 || sweep > 0 || n.some((q, i) => q > 0.002 || Math.abs(v[i]) > 0.01) || sp.some((q) => q > 0.004);
+      },
+    };
+    return m;
+  };
+  window.driveTurbo = turbo;
+})();

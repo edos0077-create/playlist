@@ -11,7 +11,7 @@
   (() => {
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
-    if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape"].includes(s)) document.documentElement.dataset.skin = s;
+    if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-drive"].includes(s)) document.documentElement.dataset.skin = s;
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -174,7 +174,7 @@
   .ly.past { opacity: .6; }
   .ly.gap { font-size: 14px; letter-spacing: .3em; }
 
-  .amp-only, .amp-ico, .wv-only, .wv-ico, .pod-only, .cas-only { display: none !important; }
+  .amp-only, .amp-ico, .wv-only, .wv-ico, .pod-only, .cas-only, .drv-only { display: none !important; }
   #skinBtn.skin-txt { width: auto !important; min-width: 0; padding: 0 13px !important; border-radius: 999px !important; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: .1em; }
   /* 이퀄라이저: 플레이어 카드와 같은 크림색 + 남색 그림자, 켜짐·선택은 주황 */
   .eqp {
@@ -525,6 +525,11 @@
       <span class="cas-lab"><b>−</b><output id="spdOut">1.0×</output><b>+</b></span><i class="cas-knob"></i>
       <button id="spdDown" aria-label="느리게"></button><button id="spdUp" aria-label="빠르게"></button>
     </div>
+    <div class="drv drv-only" id="drv">
+      <canvas class="drv-gl" aria-hidden="true"></canvas><canvas class="drv-hud" role="img" aria-label="밤길을 달리는 스포츠카 실내. 아래 버튼으로도 모두 조작할 수 있어요"></canvas>
+      <button class="drv-gear" id="drvGear" aria-label="기어 봉: 누르면 재생·멈춤, 위쪽 화살표는 다음 곡, 아래쪽은 이전 곡, 오른쪽은 스포트"></button>
+    </div>
+    <p class="drv-tip drv-only" id="drvTip"><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>오디오</b>를 누르면 크게 · <b>창밖</b>을 누르면 가로 화면</p>
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
@@ -844,6 +849,8 @@
 
   // ── 레트로 카세트 스킨: 곡마다 커버를 입힌 테이프, 고르면 데크에 꽂는 장면 ──
   const isTape = () => document.documentElement.dataset.skin === "chart-tape";
+  const isDrive = () => document.documentElement.dataset.skin === "chart-drive";
+  let casSpeed = null; // 재생 속도 { get, turn } (casSetup 에서 만든다)
   // 겉모양 9가지 중 하나 (같은 곡은 늘 같은 모양). 그림은 scripts/tapes.js
   const tapeKind = window.tapeKind = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0; return ((h ^ (h >>> 7)) >>> 0) % 9; };
   // 감긴 양: 테이프 길이만큼 넓이가 옮겨 가고, 가는 쪽이 빨리 돈다. p = 0~1, dur = 초. 허브 반지름 7.6, 다 감기면 20.5
@@ -899,7 +906,7 @@
     } catch (_) { fxCtx = null; }
   }
   function sfx(kind, vol = 1, delay = 0) {
-    if (!fxCtx || !isTape() || document.hidden) return;
+    if (!fxCtx || !(isTape() || isDrive()) || document.hidden) return;
     const c = fxCtx, t0 = c.currentTime + 0.005 + delay, out = c.createGain();
     out.gain.value = vol * outState.vol * 0.75; out.connect(c.destination);
     const env = (g, t, top, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(top, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
@@ -925,8 +932,8 @@
     const root = document.documentElement;
     // 버튼: 눌리는 동안 내려가 있고, 떼면 딸깍 올라온다
     const keys = ["prev", "play", "ampStop", "next", "ampEject"].map($);
-    document.addEventListener("pointerdown", () => { if (isTape()) fxWake(); }, { capture: true, passive: true });
-    document.addEventListener("click", () => { if (isTape()) fxWake(); }, true);
+    document.addEventListener("pointerdown", () => { if (isTape() || isDrive()) fxWake(); }, { capture: true, passive: true });
+    document.addEventListener("click", () => { if (isTape() || isDrive()) fxWake(); }, true);
     keys.forEach((b) => {
       let at = 0, live = false;
       const down = () => { if (!isTape()) return; live = true; at = performance.now(); b.classList.add("dn"); fxWake(); sfx("down"); };
@@ -937,7 +944,7 @@
     });
     // 오른쪽 다이얼: 0.25 씩 재생 속도 (이 스킨에서만, 녹화할 때는 늘 제 속도)
     let speed = 1;
-    const apply = () => { const v = isTape() && !rec ? speed : 1; if (audio.defaultPlaybackRate !== v) audio.defaultPlaybackRate = v; if (audio.playbackRate !== v) audio.playbackRate = v; };
+    const apply = () => { const v = (isTape() || isDrive()) && !rec ? speed : 1; if (audio.defaultPlaybackRate !== v) audio.defaultPlaybackRate = v; if (audio.playbackRate !== v) audio.playbackRate = v; };
     const turn = (d) => {
       const v = Math.min(2, Math.max(0.5, speed + d));
       if (v === speed && d) return; // turn(0): 라디오를 끈 뒤 속도 표시로 되돌리기
@@ -948,6 +955,7 @@
       apply();
     };
     $("casSpd").style.setProperty("--k", 4);
+    casSpeed = { get: () => speed, turn };
     $("spdDown").addEventListener("click", () => (radio.on ? radio.dial(-1) : turn(-0.25)));
     $("spdUp").addEventListener("click", () => (radio.on ? radio.dial(1) : turn(0.25)));
     ["play", "loadedmetadata"].forEach((n) => audio.addEventListener(n, apply));
@@ -1269,6 +1277,168 @@
     requestAnimationFrame(fitCasLine);
     return on;
   };
+  // ── 심야 드라이브 스킨: 그림은 drive.js, 여기서는 누르고 미는 것과 지금 곡의 상태를 잇는다 ──
+  let drvLib = null;
+  const loadDrive = () => (window.driveScene ? Promise.resolve() : drvLib ??= new Promise((ok, no) => {
+    const el = document.createElement("script"); el.src = "drive.js"; el.onload = ok; el.onerror = () => { drvLib = null; el.remove(); no(new Error("drive.js")); }; document.head.append(el);
+  }));
+  function drvSetup() {
+    const root = document.documentElement, box = $("drv"), [gl, hud] = box.querySelectorAll("canvas"), gear = $("drvGear"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const scenes = {}; // 세로(p)·가로(l) 그림. 가로는 처음 눕힐 때 받는다
+    let view = "", scene = null, move = null, frame = 0, last = 0, idle = 0, seen = true, zoom = 0, zoomTo = 0, base = null, near = null, cam = null, press = "", intro = 0, introDone = false, sport = false, gx = 0, gy = 0, gtx = 0, gty = 0;
+    let lvOf = null, lv = null, cover = null, coverSrc = "", line = "", lineAt0 = 0, q = 1, slow = 0, half = false, skip = false, refit = false, hold = 0;
+    const row = new Float32Array(14), Q = [1, 0.75, 0.55];
+    const portraitStage = () => casStage() && innerHeight > innerWidth; // 휴대폰을 세운 채 눕혀 그린 화면
+    const busy = () => !!rec || !!document.querySelector(".modal:not([hidden])");
+
+    function fit() { // 보이는 범위와 캔버스 크기
+      if (!isDrive() || !scene) return;
+      const w = box.clientWidth, h = box.clientHeight, a = h / w, F = scene.F;
+      if (!w || !h) return;
+      if (view === "p") base = { x: 0, y: 168, w: F.w }; else { const bw = Math.min(F.w, F.h / a); base = { x: (F.w - bw) * 0.42, y: Math.max(0, Math.min(14, F.h - bw * a)), w: bw }; }
+      const [ux, uy, uw, uh] = F.unit, nw = Math.max(uw * 1.04, (uh * 1.06) / a); // 오디오를 크게
+      near = { x: ux + uw / 2 - nw / 2, y: Math.min(uy - uh * 0.03, F.h - nw * a), w: nw };
+      const dpr = Math.min(devicePixelRatio || 1, 3), set = (c, k) => { const cw = Math.round(w * k), ch = Math.round(h * k); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } };
+      set(hudc, Math.min(dpr, view === "p" ? 3 : 2)); set(glc, Math.min(Math.min(dpr, 2), (view === "p" ? 800 : 1300) / w) * Q[q - 1]);
+      place();
+    }
+    function place() { // 지금 시점과 기어 봉 단추 자리
+      const e = zoom * zoom * (3 - 2 * zoom);
+      const w = 1 / (1 / base.w + (1 / near.w - 1 / base.w) * e), t = near.w === base.w ? 0 : (base.w - w) / (base.w - near.w); // 크기와 자리가 함께 다가가게
+      cam = { w, x: base.x + (near.x - base.x) * t, y: base.y + (near.y - base.y) * t };
+      const k = box.clientWidth / cam.w, [x, y, W, H] = scene.F.lever, pad = Math.max(0, (44 - W * k) / 2);
+      gear.style.cssText = `left:${(x - cam.x) * k - pad}px;top:${(y - cam.y) * k - 4}px;width:${W * k + pad * 2}px;height:${H * k + 4}px`;
+    }
+    const zoomIn = (on) => { if (zoomTo === +on) return; zoomTo = +on; box.classList.toggle("near", on); sfx("tick", 0.5); wake(); };
+    const fetchLv = (t) => { lvOf = t; lv = null; if (t) fetch(`lv/${songId(t)}.bin?v=${t.v}`).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) lv = new Uint8Array(b); }).catch(() => {}); };
+    function levels(T) { // 곡마다 뽑아 둔 소리 세기 (1초에 30칸). 자료가 없는 곡은 어림으로
+      const i = Math.floor(T * 30) * 14;
+      for (let j = 0; j < 14; j++) row[j] = lv ? (lv[i + j] || 0) / 255 : j === 0 ? Math.max(0, 1 - ((T * 2) % 1) * 4) : 0.45 + 0.3 * Math.sin(T * (2 + j * 0.7) + j * 1.9);
+      return row;
+    }
+    function tick(now) {
+      frame = 0;
+      if (!isDrive() || document.hidden || !seen || busy() || !scene || !cam) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      if (now - last < 13) { frame = requestAnimationFrame(tick); return; } // 120Hz 화면에서도 초당 60장까지만 (배터리)
+      if (half && (skip = !skip)) { frame = requestAnimationFrame(tick); return; }
+      last = now;
+      if (refit) { refit = false; fit(); } // 크기를 바꾸면 캔버스가 비므로 그리기 바로 앞에서
+      const t = current(), playing = !audio.paused && !audio.ended, src = t ? fileUrl(coverOf(t), t) : "cover.jpg";
+      if (t !== lvOf) fetchLv(t);
+      if (src !== coverSrc) { coverSrc = src; const im = new Image(); im.onload = () => { if (coverSrc === src) { cover = im; wake(); } }; im.src = src; }
+      const words = lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text || "♪" : t ? t.title : "";
+      if (words !== line) { line = words; lineAt0 = now; }
+      const live = move.step(dt, levels(audio.currentTime || 0), { playing, sport, calm: calm.matches });
+      if (zoom !== zoomTo) { zoom = calm.matches ? zoomTo : zoomTo > zoom ? Math.min(1, zoom + dt / 0.42) : Math.max(0, zoom - dt / 0.36); place(); }
+      const g = Math.min(1, dt * 22); gx += (gtx - gx) * g; gy += (gty - gy) * g;
+      if (intro > 0) intro = Math.max(0, intro - dt / 2);
+      const fade = Math.min(1, (now - lineAt0) / 350);
+      scene.draw({ d: move.d, tm: move.tm, shut: move.shut, n: move.n, sp: move.sp, kmh: move.kmh, lv: move.lv, t: audio.currentTime || 0, dur: audio.duration || t?.duration || 0, title: t?.title, producer: t?.producer, cover, playing, speed: casSpeed.get(), vol: outState.vol, note: hold > now ? holdText : "", line, hudA: fade, next: nextName(), likes: t?.likes, liked: !!t && liked.has(likeKey(t)), press, intro, sport, gx, gy }, cam);
+      const moving = live || zoom !== zoomTo || intro > 0 || fade < 1 || Math.abs(gtx - gx) + Math.abs(gty - gy) > 0.004 || press;
+      if (moving && dt > 0) { // 힘에 부치는 기기에서는 창밖 그림의 크기를 줄이고, 그래도 느리면 초당 30장으로
+        slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
+        if (slow > 45 && !half) { slow = 0; if (q < Q.length) { q++; refit = true; } else half = true; }
+      }
+      if (moving) frame = requestAnimationFrame(tick);
+      else { clearTimeout(idle); idle = setTimeout(wake, 600); }
+    }
+    // 마지막 곡 뒤에 순서를 새로 섞을 때는 아직 정해지지 않았다
+    const nextName = () => { const last = pos >= order.length - 1; return audio.loop ? "한 번 더" : last && shuffle ? "" : tracks[order[last ? 0 : pos + 1]]?.title || ""; };
+    let holdText = "";
+    const say = (s) => { holdText = s; hold = performance.now() + 1100; };
+    function wake() { clearTimeout(idle); if (!frame && isDrive() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
+    async function show() {
+      if (!isDrive()) { zoom = zoomTo = 0; box.classList.remove("near"); return; }
+      const want = casStage() ? "l" : "p";
+      if (view === want && scene) { fit(); wake(); return; }
+      try {
+        await loadDrive(); move ??= driveMotion();
+        // 캔버스 하나로 두 그림을 번갈아 쓰지 않도록, 보는 방향이 바뀌면 캔버스를 새로 만든다
+        scenes[want] ??= (async () => { const mk = (c) => { const e = document.createElement("canvas"); e.className = c; return e; }, a = mk("drv-gl"), b = mk("drv-hud"); return { a, b, s: await driveScene({ gl: a, hud: b, view: want }) }; })();
+        const got = await scenes[want].catch((e) => { delete scenes[want]; throw e; });
+        if (!isDrive() || (casStage() ? "l" : "p") !== want) return;
+        view = want; scene = got.s; zoom = zoomTo = 0; box.classList.remove("near");
+        swap(got.a, got.b); fit(); wake(); box.classList.add("ready");
+      } catch (e) { console.warn("drive", e); }
+    }
+    let glc = gl, hudc = hud;
+    function swap(a, b) { a.setAttribute("aria-hidden", "true"); for (const n of ["role", "aria-label"]) b.setAttribute(n, hudc.getAttribute(n)); glc.replaceWith(a); hudc.replaceWith(b); glc = a; hudc = b; }
+
+    // 누르기: 오디오는 먼저 크게 다가간 다음 조작한다
+    let down = null;
+    const spot = (e) => { const r = box.clientWidth / cam.w; let x = e.clientX, y = e.clientY; const b = box.getBoundingClientRect(); if (portraitStage()) [x, y] = [y - b.top, b.right - x]; else { x -= b.left; y -= b.top; } return [cam.x + x / r, cam.y + y / r]; };
+    const small = () => box.clientWidth / cam.w < 1.1; // 화면이 넓어 이미 크면 다가가지 않는다
+    const AUDIO = ["prev", "play", "next", "vol", "speed", "seek", "cover", "unit"];
+    const setVol = (v) => { const i = $("ampVol"); i.value = Math.round(Math.min(1, Math.max(0, v)) * 100); i.dispatchEvent(new Event("input", { bubbles: true })); say(`V O L   ${i.value}`); };
+    const spd = (d) => { casSpeed.turn(d); say(`S P E E D   ${casSpeed.get()}×`); };
+    box.addEventListener("pointerdown", (e) => {
+      if (!cam || e.target === gear || (e.button && e.pointerType === "mouse")) return;
+      const [x, y] = spot(e), k = scene.hit(x, y); down = { k, x, y, sx: x, sy: y, moved: 0, id: e.pointerId, lazy: AUDIO.includes(k) && small() && !zoomTo };
+      if (!down.lazy && ["prev", "play", "next", "like", "share", "rec", "list"].includes(k)) { press = k; sfx("down", 0.7); wake(); }
+      if (zoomTo && !down.lazy) { try { box.setPointerCapture(e.pointerId); } catch (_) {} if (k === "seek") seekTo(x); }
+    });
+    const seekTo = (x) => { const d = audio.duration; if (d) { audio.currentTime = scene.seekAt(x) * d; wake(); } };
+    box.addEventListener("pointermove", (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const [x, y] = spot(e), r = box.clientWidth / cam.w; down.moved = Math.max(down.moved, Math.hypot(x - down.sx, y - down.sy) * r);
+      if (down.lazy) return;
+      const by = (x - down.x - (y - down.y)) * r; // 오른쪽이나 위로 돌리면 커진다
+      if (down.k === "vol" && Math.abs(by) > 2) { setVol(outState.vol + by / 130); down.x = x; down.y = y; }
+      if (down.k === "speed" && Math.abs(by) > 20) { spd(by > 0 ? 0.25 : -0.25); down.x = x; down.y = y; }
+      if (down.k === "seek" && zoomTo) seekTo(x);
+    });
+    const end = () => { if (press) { const was = press; setTimeout(() => { if (press === was) { press = ""; sfx("up", 0.7); wake(); } }, 110); } };
+    ["pointercancel", "pointerleave"].forEach((n) => box.addEventListener(n, () => { if (down) { down = null; end(); } }));
+    let done = null; // 동작은 click 에서: 손을 떼는 순간 열린 창이 같은 누름에 닫히지 않고, 아이폰이 소리를 허락하는 때이기도 하다
+    box.addEventListener("pointerup", () => { done = down; down = null; end(); });
+    box.addEventListener("click", (e) => {
+      const d = done; done = null; if (!d || d.moved > 12 || e.target === gear) return;
+      fxWake();
+      const go = (id) => { if (casStage()) casStage(false); $(id).click(); };
+      if (d.lazy) { zoomIn(true); return; }
+      if (d.k === "prev") prev(); else if (d.k === "next") next(false); else if (d.k === "play") toggle();
+      else if (d.k === "vol") setVol(outState.vol + (d.x > scene.F.knob[0][0] ? 0.1 : -0.1)); else if (d.k === "speed") spd(d.x > scene.F.knob[1][0] ? 0.25 : -0.25);
+      else if (d.k === "seek") seekTo(d.x);
+      else if (d.k === "like") $("nowLike").click(); else if (d.k === "share") go("nowShare"); else if (d.k === "rec") { const t = current(); if (t) { if (casStage()) casStage(false); canRecord() ? openRec(t) : openShare(t); } }
+      else if (d.k === "list" || d.k === "cover") { zoomIn(false); if (casStage()) casStage(false); setTimeout(() => $("list").scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
+      else if (zoomTo) { if (d.k !== "unit") zoomIn(false); }
+      else if (d.k === "glass" || casStage()) casNext();
+      wake();
+    });
+
+    // 기어 봉: 위로 다음 곡, 아래로 이전 곡, 오른쪽 스포트, 톡 누르면 재생·멈춤
+    let g0 = null, slid = false;
+    const shift = (d) => {
+      sfx("insert", 0.8); try { navigator.vibrate?.(12); } catch (_) {}
+      if (d === "up") { gty = -1; next(false); say("N E X T"); } else if (d === "down") { gty = 1; prev(); say("P R E V"); } else { gtx = 1; sport = !sport; say(sport ? "S P O R T" : "N O R M A L"); }
+      wake();
+    };
+    const back = () => { gtx = gty = 0; wake(); };
+    gear.addEventListener("pointerdown", (e) => { if (e.button && e.pointerType === "mouse") return; slid = false; g0 = { x: e.clientX, y: e.clientY, done: "" }; try { gear.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    gear.addEventListener("pointermove", (e) => {
+      if (!g0 || g0.done) return;
+      let x = e.clientX - g0.x, y = e.clientY - g0.y; if (portraitStage()) [x, y] = [y, -x];
+      if (Math.max(Math.abs(y), x) > 26) { g0.done = x > Math.abs(y) ? "right" : y < 0 ? "up" : "down"; gtx = +(g0.done === "right"); gty = { up: -1, down: 1 }[g0.done] || 0; sfx("tick", 0.8); wake(); return; } // 끝까지 밀리면 걸리고, 놓으면 바뀐다
+      gtx = Math.max(0, Math.min(1, x / 40)); gty = Math.max(-1, Math.min(1, y / 40)); wake();
+    });
+    gear.addEventListener("pointerup", (e) => { const g = g0; g0 = null; if (!g) return; slid = !!g.done; if (g.done) shift(g.done); else gty = 0.5; setTimeout(back, 110); wake(); });
+    gear.addEventListener("pointercancel", () => { g0 = null; back(); });
+    gear.addEventListener("click", () => { if (slid) { slid = false; return; } sfx("tick"); toggle(); }); // 키보드·화면 낭독기도 여기로
+    gear.addEventListener("keydown", (e) => { const d = { ArrowUp: "up", ArrowDown: "down", ArrowRight: "right" }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); shift(d); setTimeout(back, 160); } });
+
+    audio.addEventListener("play", () => { if (isDrive() && !introDone) { introDone = true; if (!calm.matches) { intro = 1; move?.start(); } } wake(); });
+    ["pause", "seeked", "loadedmetadata", "ratechange"].forEach((n) => audio.addEventListener(n, wake));
+    document.addEventListener("visibilitychange", wake);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") zoomIn(false); });
+    new IntersectionObserver((l) => { seen = l.at(-1).isIntersecting; if (seen) wake(); }, { rootMargin: "60px" }).observe(box);
+    new ResizeObserver(() => { fit(); cancelAnimationFrame(frame); skip = true; last = performance.now() - 16; tick(performance.now()); }).observe(box);
+    let was = root.dataset.skin, staged = false;
+    new MutationObserver(() => { const s = casStage(); if (root.dataset.skin === was && s === staged) return; if (root.dataset.skin !== was) { was = root.dataset.skin; introDone = !audio.paused; if (s) casStage(false); } staged = casStage(); show(); }).observe(root, { attributes: true, attributeFilter: ["data-skin", "class"] });
+    new MutationObserver(wake).observe(app, { attributes: true, attributeFilter: ["class"] });
+    document.querySelectorAll(".modal").forEach((m) => new MutationObserver(wake).observe(m, { attributes: true, attributeFilter: ["hidden"] }));
+    show();
+  }
   function tapeCancel() { if (app.classList.contains("taping")) tapeSet(current()); }
   function tapeEject() {
     tapeSet(current()); audio.pause();
@@ -1797,7 +1967,7 @@
     cancelAnimationFrame(old.raf);
     if (old.mr && old.mr.state !== "inactive") { old.mr.stop(); audio.pause(); }
     old.lock?.release().catch(() => {});
-    old.stage?.canvas.remove();
+    old.stage?.canvas.remove(); old.stage?.free?.();
     $("recVideo").pause(); $("recVideo").removeAttribute("src"); $("recVideo").load();
     if (old.url) URL.revokeObjectURL(old.url);
   }
@@ -2527,11 +2697,12 @@
     let vol = 100;
     try { const v = parseFloat(localStorage.getItem("ampVol")); if (!isNaN(v)) vol = v; } catch (_) {}
     const volIn = $("ampVol");
-    const paintVol = (fromGesture) => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); volIn.parentElement.style.setProperty("--k", Math.round(vol * 0.12)); outState.vol = isAmp() || isTape() ? vol / 100 : 1; applyOutput(fromGesture === true); };
+    const paintVol = (fromGesture) => { volIn.value = vol; volIn.style.setProperty("--p", vol + "%"); volIn.parentElement.style.setProperty("--k", Math.round(vol * 0.12)); outState.vol = isAmp() || isTape() || isDrive() ? vol / 100 : 1; applyOutput(fromGesture === true); };
     volIn.addEventListener("input", () => { vol = +volIn.value; paintVol(true); try { localStorage.setItem("ampVol", String(vol)); } catch (_) {} });
     new MutationObserver(() => paintVol(false)).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     paintVol(false);
     casSetup();
+    drvSetup();
     // 목록 아래: SEL(선택해서 듣기), MISC(정렬 차례로 바꾸기), 시간, LIST OPTS(맨 위로)
     $("ampSel").addEventListener("click", () => $("selBtn").click());
     $("ampMisc").addEventListener("click", () => {
@@ -2757,6 +2928,7 @@
     { id: "wave-silver", name: "소리파도", sub: "은색 PC 플레이어", theme: "#c9ced6" },
     { id: "chart-pod", name: "아이파앗", sub: "휠을 돌려 조작", theme: "#e8e9ec" },
     { id: "chart-tape", name: "레트로 카세트", sub: "테이프를 꽂아 듣기", theme: "#ece8e1" },
+    { id: "chart-drive", name: "심야 드라이브", sub: "한강 야경을 달리며 듣기", theme: "#0b0a0c" },
   ];
   const skinNow = () => document.documentElement.dataset.skin || "basic";
   function applySkin(id, persist = true) {

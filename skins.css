@@ -1203,3 +1203,36 @@ html[data-skin="chart-tape"] .row.active { border-color: var(--s-accent); box-sh
 
 /* 밝은 차트 계열: 어두운 선택 막대 위의 버튼 글자 */
 html[data-skin^="chart"] .sel-bar .pill:not(.solid) { color: #fff; border-color: rgba(255,255,255,.4); }
+
+/* ───────── 심야 드라이브 ───────── */
+html[data-skin="chart-drive"] {
+  color-scheme: dark; --s-bg: #0b0a0c; --s-surface: #17151a; --s-surface2: #242127; --s-line: #322d35; --s-text: #f3efee; --s-sub: #a8a0a5; --s-accent: #f0463c; --s-on-accent: #1a0504; --s-track: #3a343c;
+  --s-play-bg: linear-gradient(#c8232e, #8e131c); --s-play-ink: #fff; --s-active-bg: #2a1a1d; --s-like: #ff4a4a; --s-radius: 14px; --s-toast: #2a262d;
+}
+html[data-skin="chart-drive"] .drv-only { display: block !important; }
+html[data-skin="chart-drive"] body { background: linear-gradient(#0b0a0c, #161015 700px, #0d0b0e); }
+html[data-skin="chart-drive"] .app { display: flex; flex-direction: column; }
+html[data-skin="chart-drive"] .app > * { min-width: 0; }
+html[data-skin="chart-drive"] .inapp, html[data-skin="chart-drive"] header { order: -3; }
+html[data-skin="chart-drive"] header { margin-bottom: 14px; }
+html[data-skin="chart-drive"] .card { order: -2; position: relative; padding: 0 0 16px; overflow: hidden; }
+html[data-skin="chart-drive"] .eqp, html[data-skin="chart-drive"] .lyrics { order: -1; }
+html[data-skin="chart-drive"] .albums { margin-top: 26px; }
+html[data-skin="chart-drive"] { overflow-anchor: none; }
+html[data-skin="chart-drive"] .cover-wrap { display: none; }
+html[data-skin="chart-drive"] .drv { position: relative; aspect-ratio: 941 / 1166; background: #050406; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; cursor: pointer; }
+html[data-skin="chart-drive"] .drv.near { touch-action: none; }
+html[data-skin="chart-drive"] .drv canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; pointer-events: none; }
+html[data-skin="chart-drive"] .drv.ready canvas { opacity: 1; }
+html[data-skin="chart-drive"] .drv-gear { position: absolute; z-index: 1; padding: 0; border: 0; border-radius: 12px; background: none; touch-action: none; cursor: grab; }
+html[data-skin="chart-drive"] .drv-gear:active { cursor: grabbing; }
+html[data-skin="chart-drive"] .drv-tip { margin: 0; padding: 9px 16px 8px; color: var(--s-sub); background: #100e12; border-bottom: 1px solid var(--s-line); font-size: 11.5px; line-height: 1.6; text-align: center; word-break: keep-all; }
+html[data-skin="chart-drive"] .drv-tip b { color: var(--s-text); font-weight: 700; }
+html[data-skin="chart-drive"] .now, html[data-skin="chart-drive"] .progress, html[data-skin="chart-drive"] .controls { margin-left: 16px; margin-right: 16px; }
+/* 가로 화면: 실내가 화면을 꽉 채운다 */
+html[data-skin="chart-drive"].cas-stage body::before { background: #000; }
+html[data-skin="chart-drive"].cas-stage .card { position: fixed; z-index: 39; left: 50%; top: 50%; width: max(100vw, 100vh); height: min(100vw, 100vh); margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; transform: translate(-50%, -50%); animation: none; }
+@supports (width: 100dvw) { html[data-skin="chart-drive"].cas-stage .card { width: max(100dvw, 100dvh); height: min(100dvw, 100dvh); } }
+@media (orientation: portrait) { html[data-skin="chart-drive"].cas-stage .card { transform: translate(-50%, -50%) rotate(90deg); } }
+html[data-skin="chart-drive"].cas-stage .card > :not(.drv) { display: none !important; }
+html[data-skin="chart-drive"].cas-stage .drv { aspect-ratio: auto; width: 100%; height: 100%; }
