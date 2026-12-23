@@ -4,10 +4,10 @@
   const VIEW = {
     p: { w: 941, h: 1672, vp: [515, 470, 1.1], scr: [484, 788, 288, 138], g: [[67, 772, 48], [189, 745, 67.5], [317, 774, 47], [608, 665, 30.5]], btn: [[590, 966], [623, 966], [658, 966]], bs: 1, knob: [[522, 966, 18], [728, 966, 18]],
       clip: [[-10, 640], [318, 640], [332, 722], [352, 748], [366, 775], [362, 812], [300, 812], [262, 815], [232, 800], [205, 792], [175, 789], [145, 793], [118, 806], [100, 815], [-10, 815]],
-      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], wxb: [580, 1186, 164, 42], wip: { 1: [[[520, 694]], 545, 2.6], 2: [[[165, 690], [590, 690]], 455, 1.95] }, lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
+      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], wxb: [580, 1186, 164, 42], wip: [[[165, 690], [590, 690]], 455, 1.95], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
     l: { w: 1673, h: 940, vp: [836, 190, 1.05], scr: [792, 398, 250, 119.8], g: [[418, 382, 42], [528, 354, 58], [642, 380, 40], [911, 283, 24]], btn: [[887, 541], [916, 541], [945, 541]], bs: 0.86, knob: [[829, 542, 15], [1003, 542, 15]],
       clip: [[330, 260], [650, 260], [666, 330], [690, 368], [690, 410], [640, 416], [590, 413], [560, 400], [528, 392], [495, 397], [470, 410], [440, 416], [330, 416]],
-      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], wxb: [866, 722, 130, 33], wip: { 1: [[[850, 296]], 560, 2.6], 2: [[[520, 292], [950, 292]], 400, 1.95] }, lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
+      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], wxb: [866, 722, 130, 33], wip: [[[520, 292], [950, 292]], 400, 1.95], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
   };
   // 도로와 난간·가로수는 소실점에서 1/거리 만큼 옮긴 자리의 사진을 읽어 다가오게 하고, 두 벌을 번갈아 섞어 끊김을 감춘다
   const FRAG = `precision highp float;uniform sampler2D P,L,C,B;uniform vec2 R;uniform float d,sh,tm,gl;uniform vec3 V,Z;uniform float HH,wx;uniform vec4 pv,wp;
@@ -52,7 +52,7 @@ vec3 white(vec2 D,vec3 c){float l=dot(c,vec3(.3,.55,.15));if(D.x>30.&&D.y<0.){fl
  if(D.y>3.){float q=D.x/D.y,n=h1(floor(vec2(q*22.,(1./D.y+d)*2600.))),w=smoothstep(.10,.42,min(abs(abs(q+.09)-.58),.5))*.62+.12*n;w*=smoothstep(-3.6,-3.2,q)*smoothstep(5.2,4.6,q)*smoothstep(3.,16.,D.y);c=mix(c,vec3(.74,.84,1.)*(l*1.9+.03),w);}return c;}
 void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
  vec4 k=texture2D(C,f/R);k.rgb/=max(k.a,.004);vec2 p=O+(f-V.xy)/V.z;vec3 c=vec3(0.),b=vec3(0.);float W=0.;
- if(wx>.5&&k.a<.995){float t=since(f,pv.xy);if(pv.z>0.)t=min(t,since(f,pv.zw));W=smoothstep(.03,wx<1.5?2.6:4.5,t);float A=wx<1.5?W*(t>8.?1.:.8):W*(t>8.?.36:.26);b=beads(f,wx<1.5?21.:16.,A);vec3 b2=beads(f+7.,wx<1.5?11.:9.,A*.85);if(b2.z>b.z)b=b2;if(wx<1.5){vec3 b3=runs(f,A);if(b3.z>b.z)b=b3;}p-=b.xy*(wx<1.5?vec2(34.,30.):vec2(6.));}
+ if(wx>.5&&k.a<.995){float t=min(since(f,pv.xy),since(f,pv.zw));W=smoothstep(.03,wx<1.5?2.6:4.5,t);float A=wx<1.5?W*(t>8.?1.:.8):W*(t>8.?.36:.26);b=beads(f,wx<1.5?21.:16.,A);vec3 b2=beads(f+7.,wx<1.5?11.:9.,A*.85);if(b2.z>b.z)b=b2;if(wx<1.5){vec3 b3=runs(f,A);if(b3.z>b.z)b=b3;}p-=b.xy*(wx<1.5?vec2(34.,30.):vec2(6.));}
  if(k.a<.995){for(int i=0;i<SAMP;i++){float e=d+sh*float(i)/float(SAMP);vec3 q=bg(p,e);if(wx>1.5)q=white(p-O,q);c+=lamps(p-O,e,q);}c/=float(SAMP);
   if(wx>.5){vec2 D=p-O,E=(f-V.xy)/V.z;float hz=exp(-abs(D.y+18.)/(wx<1.5?95.:120.));c=mix(c,wx<1.5?vec3(.055,.06,.085):vec3(.115,.125,.16),hz*(wx<1.5?.38:.5)+.05);
    if(wx<1.5){float a=rain(f,E,6.,3.1)*.07+rain(f+31.,E,11.,2.5)*.10;c+=a*(vec3(.30,.33,.40)+c*1.6);c=mix(c,vec3(.075,.085,.11)+c*.55,W*.30);c*=1.-.35*b.z*smoothstep(-.2,1.,-b.y);c+=b.z*vec3(.10,.11,.13)*smoothstep(.35,1.,b.y*.8-b.x*.5);}
@@ -114,8 +114,8 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       face(c, F.g[0], ["0", "60", "120", "180", "240", "300"], 0, "km/h"); face(c, F.g[1], ["0", "1", "2", "3", "4", "5", "6", "7", "8"], 1); face(c, F.g[2], ["0", "2", "4", "6", "8", "10"], 0, "VOCAL");
       fc.w = w; fc.h = h; return fc;
     };
-    function wipers(s) { // 1: 레이싱카처럼 가운데 축에서 도는 1개짜리, 2: 도로용처럼 나란한 2개. 셰이더의 닦인 자리(since)와 같은 시각에 지나간다
-      const [ax, L, A] = F.wip[wiN()], u = Math.min(1, wipe(s)[0] / 1.5), tri = u < 0.5 ? 2 * u : 2 - 2 * u; if (tri <= 0) return;
+    function wipers(s) { // 나란한 2개가 함께 돈다. 셰이더의 닦인 자리(since)와 같은 시각에 지나간다
+      const [ax, L, A] = F.wip, u = Math.min(1, wipe(s)[0] / 1.5), tri = u < 0.5 ? 2 * u : 2 - 2 * u; if (tri <= 0) return;
       const poly = (l, c) => { x.fillStyle = c; x.beginPath(); l.forEach((q, i) => (i ? x.lineTo(q[0] * L, q[1] * L) : x.moveTo(q[0] * L, q[1] * L))); x.closePath(); x.fill(); };
       for (const [px, py] of ax) {
       x.save(); x.translate(px, py); x.rotate(-(0.03 + (A * (1 - Math.cos(Math.PI * tri))) / 2)); const d = u < 0.5 ? -1 : 1; // 날은 나아가는 쪽 앞에 있다
@@ -128,7 +128,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       x.strokeStyle = wxOf(s) === 1 ? "rgba(200,215,240,.30)" : "rgba(235,240,250,.5)"; x.lineWidth = wxOf(s) === 1 ? 1.4 : 3; x.beginPath(); x.moveTo(0.21 * L, d * 0.0145 * L); x.lineTo(0.995 * L, d * 0.0115 * L); x.stroke(); // 날 앞에 밀려 모인 물·눈
       x.restore(); }
     }
-    const wiN = () => (window.driveWiper === 2 ? 2 : 1), wxOf = (s) => s.wx ?? window.driveWx ?? 0, wipe = (s) => { const T = wxOf(s) === 2 ? 5 : 3.2; return [(s.tm || 0) % T, T]; };
+    const wxOf = (s) => s.wx ?? window.driveWx ?? 0, wipe = (s) => { const T = wxOf(s) === 2 ? 5 : 3.2; return [(s.tm || 0) % T, T]; };
     function clock([cx, cy, R], p) { // 대시보드 위 시계: 곡이 지난 만큼 한 바퀴
       x.save(); x.beginPath(); x.rect(0, 0, F.w, cy + R * 0.93); x.clip();
       for (let i = 0; i < 60; i += 1) { const a = (i * Math.PI) / 30, M = i % 5 === 0; x.strokeStyle = M ? "#fff" : "#c9908f"; x.lineWidth = R * (M ? 0.05 : 0.02); x.beginPath(); x.moveTo(cx + Math.cos(a) * R * 0.88, cy + Math.sin(a) * R * 0.88); x.lineTo(cx + Math.cos(a) * R * (M ? 0.7 : 0.8), cy + Math.sin(a) * R * (M ? 0.7 : 0.8)); x.stroke(); }
@@ -252,7 +252,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       // cam: 보이는 네모의 왼쪽 위 [x, y] 와 배율(css px / 그림 px), dpr 은 캔버스마다 따로
       draw(s, cam) {
         const gk = gc.width / cam.w, k = oc.width / cam.w;
-        if (!dead) { const key = `${wxOf(s)}|${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); G.uniform1f(U("wx"), wxOf(s)); { const [ax, L, A] = F.wip[wiN()]; G.uniform4f(U("pv"), ...ax[0], ...(ax[1] || [0, 0])); G.uniform4f(U("wp"), ...wipe(s), L, A); } G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
+        if (!dead) { const key = `${wxOf(s)}|${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); G.uniform1f(U("wx"), wxOf(s)); { const [ax, L, A] = F.wip; G.uniform4f(U("pv"), ...ax[0], ...ax[1]); G.uniform4f(U("wp"), ...wipe(s), L, A); } G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
         x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, oc.width, oc.height); x.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
         if (dead) x.drawImage(still(), 0, 0);
         // HUD 는 앞유리에 비치므로 시계·대시보드·핸들 뒤로 간다: 실내 그림이 있는 자리는 지운다
