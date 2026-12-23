@@ -229,8 +229,9 @@
   function mark(s, ok) { if (ok) okTV[s.id] = { name: s.name, by: s.by, tag: s.tag, t: Date.now() }; else if (okTV[s.id]) delete okTV[s.id]; else return; store.set("tv", okTV); }
   const tvSongs = () => Object.entries(okTV).map(([id, v]) => ({ tj: true, id, ...v })).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   // 같은 곡의 다른 버전: 열린 적 있는 것 → 보통 버전 → 남자키·여자키 → 멜로디제거. 마지막에 처음 것을 한 번 더 해 본다
+  // 한국에서는 TJ 영상이 거의 다 거절된다(403곡 중 2곡만 됨). 되는 곡이 10곡도 없는 기기에서는 찾기 한도(하루 약 100번)를 쓰지 않는다
   async function versions(s) {
-    const k = sameSong(s), r = await Promise.race([tjFind(`${s.name} ${s.by}`.trim().slice(0, 60)), new Promise((d) => setTimeout(d, 3500, {}))]), seen = new Set([s.id]), rank = (v) => (okTV[v.id] ? 0 : !v.tag ? 1 : /키/.test(v.tag) ? 2 : 3);
+    const k = sameSong(s), r = Object.keys(okTV).length < 10 ? {} : await Promise.race([tjFind(`${s.name} ${s.by}`.trim().slice(0, 60)), new Promise((d) => setTimeout(d, 3500, {}))]), seen = new Set([s.id]), rank = (v) => (okTV[v.id] ? 0 : !v.tag ? 1 : /키/.test(v.tag) ? 2 : 3);
     return [...tvSongs(), ...(r.items || [])].filter((v) => sameSong(v) === k && !v.out && !seen.has(v.id) && seen.add(v.id)).sort((a, b) => rank(a) - rank(b)).slice(0, 6).concat(s.out ? [] : s);
   }
   const ytApi = () => (ytReady ||= new Promise((ok, no) => { if (window.YT && YT.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const j = document.createElement("script"); j.src = "https://www.youtube.com/iframe_api"; j.onerror = () => { ytReady = null; no(); }; document.head.append(j); setTimeout(no, 12000); }));
