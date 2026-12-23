@@ -10,6 +10,7 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 /* 방: 위치는 karaoke.js 의 layout() 이 정한다 */
 #stage { position: sticky; top: 0; z-index: 5; overflow: hidden; background: #07040f; }
 #room { position: absolute; }
+#stage { touch-action: pan-y; } .turn #stage { touch-action: none; } .turn #find div { touch-action: auto; }
 #roomImg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #tv { position: absolute; overflow: hidden; background: #000; container-type: size; font-family: Jua, sans-serif; }
 #tv.off #bg { opacity: 0; }
@@ -77,6 +78,7 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 .panel + .panel { margin-top: 10px; }
 #p1 { grid-template-columns: repeat(28, 1fr); } #p2 { grid-template-columns: repeat(5, 1fr); } #p3 { grid-template-columns: repeat(40, 1fr); gap: 6px 4px; }
 .k { min-width: 0; min-height: 42px; padding: 0 1px; border-radius: 9px; color: #1a1a1e; background: linear-gradient(#fbfbf4, #d8d8cd); box-shadow: 0 3px 0 #8f8f86, 0 4px 5px #000, inset 0 1px 1px #fff; font-size: 12px; font-weight: 800; letter-spacing: -.05em; line-height: 1.15; white-space: pre-line; }
+.k[data-k^="i-"] { touch-action: none; -webkit-touch-callout: none; }
 .k:active, .k.dn { transform: translateY(2px); box-shadow: 0 1px 0 #8f8f86, inset 0 2px 4px rgba(0,0,0,.35); }
 .k.y { background: linear-gradient(#f7f492, #dcd549); box-shadow: 0 3px 0 #948e24, 0 4px 5px #000, inset 0 1px 1px #fff; } .k.u { background: linear-gradient(#9dc2f3, #5d8edb); box-shadow: 0 3px 0 #335c9c, 0 4px 5px #000, inset 0 1px 1px #fff; }
 .k.n { font-size: 25px; font-style: italic; min-height: 48px; } .k.big { font-size: 16px; min-height: 48px; } .k.s { font-size: 11px; min-height: 38px; }
@@ -126,3 +128,4 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 .turn body { position: fixed; left: 0; top: 0; width: var(--W); height: var(--H); min-height: 0; transform-origin: 0 0; transform: translateX(var(--H)) rotate(90deg); }
 .turn { overflow: hidden; background: #000; }
 @media (prefers-reduced-motion: reduce) { #bg div.on { animation: none; } }
+#lyr.mv { position: absolute; inset: 0; }

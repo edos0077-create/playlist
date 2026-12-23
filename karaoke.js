@@ -184,7 +184,14 @@
     const go = () => { const a = L[i % 2], b = L[(i + 1) % 2]; a.style.backgroundImage = `url("${list[i % list.length]}")`; a.classList.add("on"); b.classList.remove("on"); i++; };
     clearInterval(back.t); go(); back.t = setInterval(go, 24000);
   }
-  async function start(s) {
+  let cur = null, hist = []; // 지금(또는 방금) 부른 곡과 그전에 부른 곡들
+  function goNext() { if (!queue.length) return osd("예약한 다음 곡이 없어요", 2000); const s = queue[0]; next(); osd(`다음 곡 ▶ ${s.name}`, 2000); }
+  function goPrev() {
+    const on = now || ytv || pend, s = on ? hist.pop() : cur; if (!s) return osd("이전 곡이 없어요", 2000);
+    if (on && cur) queue.unshift(cur); start(s, true); osd(`◀ 이전 곡 ${s.name}`, 2000); // 부르던 곡은 다음 곡 자리로 돌려놓는다
+  }
+  async function start(s, back2) {
+    if (!back2 && cur && cur !== s) { hist.push(cur); if (hist.length > 50) hist.shift(); } cur = s;
     clearTimeout(over); over = 0; hideFind(); num("");
     if (s.tj) return openTJ(s);
     ytStop(); const me = ++token; pend = null; stopNotes(); audio.pause(); clearLyr();
@@ -214,14 +221,14 @@
     over = setTimeout(() => { over = 0; queue.length ? next() : idle(); }, pt != null ? 7500 : 4500);
   }
   function next() { const s = queue.shift(); bar(); if (!s) return idle(); start(s); }
-  // TJ 곡: 유튜브 재생기를 TV 자리에 띄운다. TJ 영상은 대부분 유튜브 밖에서 못 틀게 막혀 있어(오류 101·150) 그때는 유튜브로 여는 단추를 보여 준다
+  // TJ 곡: 유튜브 재생기를 TV 자리에 띄운다. 유튜브가 바깥 재생을 거절하면(오류 101·150) 그때는 유튜브로 여는 단추를 보여 준다
   let ytv = null, ytp = null, ytReady = null;
-  const ytUrl = (s) => `https://www.youtube.com/watch?v=${encodeURIComponent(s.id)}`, shut = Object.fromEntries(Object.entries(store.get("shut", {})).filter(([, t]) => Date.now() - t < 864e5)); // 막힌 곡은 하루 동안 기억한다
+  const ytUrl = (s) => `https://www.youtube.com/watch?v=${encodeURIComponent(s.id)}`, shut = {}; // 이번에 연 동안만 기억한다 (접속한 나라나 때에 따라 달라질 수 있다)
   const ytApi = () => (ytReady ||= new Promise((ok, no) => { if (window.YT && YT.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const j = document.createElement("script"); j.src = "https://www.youtube.com/iframe_api"; j.onerror = () => { ytReady = null; no(); }; document.head.append(j); setTimeout(no, 12000); }));
   function ytStop() { ytv = null; $("ytOpen").hidden = true; $("yt").hidden = true; tv.classList.remove("ytv"); if (ytp) { try { ytp.destroy(); } catch (_) {} ytp = null; } $("yt").innerHTML = ""; }
   function ytShut(s, why) { ytStop(); pend = s; back(); card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>${why}</p><button data-go>유튜브에서 부르기</button>`); }
   function ytOut(s) { pend = null; window.open(ytUrl(s), "_blank", "noopener"); card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>유튜브에서 부르는 중이에요</p>${queue.length ? "<small>돌아와서 시작을 누르면 다음 곡</small>" : ""}`); }
-  const BLOCK = "이 곡은 TJ가 유튜브에서만 틀 수 있게 해 두었어요";
+  const BLOCK = "이 곡은 TV에서 틀 수 없대요. 유튜브에서 불러요";
   async function openTJ(s) {
     if (now) { stopNotes(); audio.pause(); clearLyr(); now = null; } ytStop(); pend = null; const me = ++token; bar();
     if (shut[s.id] || s.out) return ytShut(s, BLOCK);
@@ -230,7 +237,7 @@
     ytv = s; $("yt").innerHTML = "<div></div>"; $("yt").hidden = false; $("ytOpen").hidden = false; tv.classList.add("ytv"); if (land()) peek(); card("");
     ytp = new YT.Player($("yt").firstChild, { videoId: s.id, width: "100%", height: "100%", playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin }, events: {
       onReady: (e) => { if (me === token) { ytVol(); e.target.playVideo(); } },
-      onError: (e) => { if (me !== token) return; const no = e.data === 101 || e.data === 150; if (no) { shut[s.id] = Date.now(); store.set("shut", shut); } ytShut(s, no ? BLOCK : "이 영상을 TV에서 틀 수 없어요"); },
+      onError: (e) => { if (me !== token) return; const no = e.data === 101 || e.data === 150; if (no) { shut[s.id] = Date.now(); } ytShut(s, no ? BLOCK : "이 영상을 TV에서 틀 수 없어요"); },
       onStateChange: (e) => { if (me !== token || e.data !== 0) return; token++; ytStop(); applause(); card("<h2>수고하셨습니다</h2>"); over = setTimeout(() => { over = 0; queue.length ? next() : idle(); }, 4000); },
     } });
   }
@@ -344,6 +351,8 @@
       case "ok": if (!find && ytv) { try { ytp.getPlayerState() === 1 ? ytp.pauseVideo() : ytp.playVideo(); } catch (_) {} return; } return find ? press("start") : pause();
       case "rew": case "fwd": if (ytv) { try { ytp.seekTo(Math.max(0, ytp.getCurrentTime() + (k === "rew" ? -5 : 5)), true); } catch (_) {} return; } if (running()) { audio.currentTime = clamp(audio.currentTime + (k === "rew" ? -5 : 5), 0, (audio.duration || 1e9) - 1); osd(k === "rew" ? "◀◀ 5초" : "5초 ▶▶"); } return;
       case "jump": return jump();
+      case "prev": return goPrev();
+      case "nexts": return goNext();
       case "mf": { set.key = set.key === 0 ? 5 : set.key === 5 ? -5 : 0; stopNotes(); apply(); return osd(set.key ? `${set.key > 0 ? "여자 음정 +5" : "남자 음정 -5"}` : "원래 음정"); }
       case "reset": set.key = set.tempo = 0; stopNotes(); apply(); return osd("음정·템포 원래대로");
       case "medley": { const a = songs.slice().sort(() => Math.random() - 0.5); queue = a; bar(); if (!now && !ytv) next(); return osd(`메들리 ${a.length}곡`); }
@@ -368,8 +377,8 @@
   $("p1").innerHTML = ["+", "-"].map((d) => sets.map((k) => B(k + d, (d === "+" ? "▲" : "▼") + "\n" + NAME[k], 4, "s o1")).join("")).join("")
     + [["mf", "남/여음정"], ["reset", "원래음정"], ["guide", "원곡듣기", 1], ["roll", "악보표출", 1], ["score", "정밀채점", 1], ["ear", "이어폰", 1], ["medley", "메들리"], ["fav", "애창곡"], ["new", "신곡안내"], ["book", "노래책"], ["i-4", "박수"], ["full", "전체화면"]].map(([k, t, g]) => B(k, t, 7, "y o2", g)).join("")
     + B("rew", "◀◀", 6) + B("fwd", "▶▶", 7) + [1, 2, 3].map((n) => B(n, n, 5, "n")).join("") + B("jump", "간주점프", 13, "big") + [4, 5, 6].map((n) => B(n, n, 5, "n")).join("") + B("up", "▲", 6) + B("down", "▼", 7) + [7, 8, 9].map((n) => B(n, n, 5, "n")).join("") + B("ok", "선택 / 멈춤", 13, "big") + B("cancel", "취소", 5, "u big") + B(0, 0, 5, "n") + B("start", "시작", 5, "u big")
-    + B("list", "예약확인", 7) + B("unres", "예약취소", 7) + B("first", "우선예약", 7) + B("res", "예약", 7, "y big");
-  $("p2").innerHTML = `<h4>악기 · 두드리면 소리가 나요</h4>` + PLAY.map((p, i) => B("i-" + i, `${ICON[p.id]}${p.name}`, 1)).join("") + `<h4>싸이키 조명</h4>` + ["끄기", "번쩍번쩍", "미러볼", "레이저"].map((t, i) => B("psy-" + i, t, 1, i ? "y" : "", 1)).join("") + B("shake", "흔들어\n탬버린", 1, "", 1);
+    + B("list", "예약확인", 7) + B("unres", "예약취소", 7) + B("first", "우선예약", 7) + B("res", "예약", 7, "y big") + B("prev", "◀ 이전곡", 14) + B("nexts", "다음곡 ▶", 14);
+  $("p2").innerHTML = `<h4>악기 · 누르고 있으면 계속 나요</h4>` + PLAY.map((p, i) => B("i-" + i, `${ICON[p.id]}${p.name}`, 1)).join("") + `<h4>싸이키 조명</h4>` + ["끄기", "번쩍번쩍", "미러볼", "레이저"].map((t, i) => B("psy-" + i, t, 1, i ? "y" : "", 1)).join("") + B("shake", "흔들어\n탬버린", 1, "", 1);
   let eng = false;
   function pad() {
     const rows = eng ? ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] : ["ㅃㅉㄸㄲㅆㅖㅒ", "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"], r = (s) => [...s].map((c) => B("c-" + c, eng ? c.toUpperCase() : c, 4)).join("");
@@ -377,7 +386,15 @@
   }
   pad();
   $("remote").addEventListener("click", (e) => { const b = e.target.closest(".k"); if (b && !b.dataset.k.startsWith("i-")) press(b.dataset.k); });
-  $("remote").addEventListener("pointerdown", (e) => { const b = e.target.closest('.k[data-k^="i-"]'); if (b) press(b.dataset.k); }); // 악기는 손이 닿는 순간 소리 낸다
+  // 악기는 손이 닿는 순간 소리 나고, 누르고 있으면 뗄 때까지 박자를 타며 계속 난다 (여러 손가락으로 여러 악기도 된다)
+  const GAP = [150, 165, 125, 300, 230], held = new Map();
+  $("remote").addEventListener("pointerdown", (e) => {
+    const b = e.target.closest('.k[data-k^="i-"]'); if (!b || e.button) return; const i = +b.dataset.k.slice(2); let n = 0; press(b.dataset.k); b.classList.add("dn");
+    const again = () => { n++; strike(i, (n % 4 ? (n % 2 ? 0.6 : 0.78) : 1) * rnd(0.92, 1.06)); h.t = setTimeout(again, GAP[i] * rnd(0.97, 1.03)); }, h = { b, t: setTimeout(again, 280) }; letGo(e.pointerId); held.set(e.pointerId, h);
+  });
+  function letGo(id) { const h = held.get(id); if (h) { clearTimeout(h.t); held.delete(id); if (![...held.values()].some((q) => q.b === h.b)) h.b.classList.remove("dn"); } }
+  ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, (e) => letGo(e.pointerId))); const letAll = () => [...held.keys()].forEach(letGo); addEventListener("blur", letAll); document.addEventListener("visibilitychange", letAll);
+  $("remote").addEventListener("contextmenu", (e) => { if (e.target.closest(".k")) e.preventDefault(); });
   $("remote").addEventListener("keydown", (e) => { const b = e.target.closest('.k[data-k^="i-"]'); if (b && !e.repeat && (e.key === "Enter" || e.key === " ")) press(b.dataset.k); });
   $("quick").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); });
   // 마우스로도 목록을 잡아끌 수 있게 (손가락은 브라우저가 알아서 민다)
@@ -391,6 +408,15 @@
     if (e.target.closest("[data-go]")) return press("start");
     if (land()) { peek(); return; } if (!find) pause();
   });
+  // TV(와 그 아래 반주기)를 옆으로 밀면 왼쪽 = 다음 예약곡, 오른쪽 = 이전 곡
+  let sw = null, swiped = false;
+  const slide = (x) => ["lyr", "card"].forEach((i) => { $(i).classList.toggle("mv", !!x); $(i).style.transform = x ? `translateX(${x}px)` : ""; $(i).style.opacity = x ? 1 - Math.min(0.6, Math.abs(x) / 400) : ""; });
+  const moved = (e) => { const a = e.clientX - sw.x, b = e.clientY - sw.y; return document.documentElement.classList.contains("turn") ? [b, -a] : [a, b]; }; // 눕혀 그린 화면에서는 가로·세로가 바뀐다
+  $("stage").addEventListener("pointerdown", (e) => { swiped = false; sw = !e.isPrimary || find || e.target.closest("#quick, #find, #yt") ? null : { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  addEventListener("pointermove", (e) => { if (!sw || e.pointerId !== sw.id) return; const [x, y] = moved(e); if (!sw.on && Math.abs(y) > 14 && Math.abs(y) > Math.abs(x)) { sw = null; return; } if (Math.abs(x) > 12) sw.on = swiped = true; if (sw.on) slide(x); });
+  addEventListener("pointerup", (e) => { if (!sw || e.pointerId !== sw.id) return; const [x, y] = moved(e), go = sw.on && Math.abs(x) > Math.max(46, tv.clientWidth * 0.14) && Math.abs(x) > Math.abs(y) * 1.5; sw = null; slide(0); if (go) press(x < 0 ? "nexts" : "prev"); });
+  addEventListener("pointercancel", () => { if (sw) { sw = null; slide(0); } });
+  $("stage").addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true); // 민 것을 누른 것으로 치지 않는다
   addEventListener("keydown", (e) => {
     if (e.target.matches("input") || e.ctrlKey || e.metaKey || e.altKey || $("door").parentNode) return;
     if (!$("book").hidden) { if (e.key === "Escape") closeBook(); return; }
