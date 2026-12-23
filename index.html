@@ -527,14 +527,16 @@
     </div>
     <div class="drv drv-only" id="drv">
       <canvas class="drv-gl" aria-hidden="true"></canvas><canvas class="drv-hud" role="img" aria-label="밤길을 달리는 스포츠카 실내. 아래 버튼으로도 모두 조작할 수 있어요"></canvas>
+      <button class="drv-gear drv-wheel" id="drvWheel" aria-label="핸들: 잡고 좌우로 돌리면 차선을 옮겨요. 왼쪽·오른쪽 화살표로도 돼요"></button>
       <button class="drv-gear" id="drvGear" aria-label="기어 봉: 누르면 재생·멈춤, 위쪽 화살표는 다음 곡, 아래쪽은 이전 곡, 오른쪽은 스포트"></button>
       <button class="drv-gear drv-gas" id="drvGas" aria-label="가속 페달: 누르고 있으면 배기음을 내며 달려요"></button>
       <button class="drv-gear drv-gas" id="drvBrk" aria-label="브레이크 페달: 누르고 있으면 속도가 줄어 완전히 멈춰요. 노래는 계속 나와요"></button>
       <button class="drv-gear drv-gas" id="drvBoost" aria-label="터보 부스터: 한 곡에 한 번, 5초 동안 시속 350까지"></button>
       <button class="drv-gear drv-gas" id="drvHorn" aria-label="크락션: 누르고 있는 동안 울려요"></button>
+      <button class="drv-fix" id="drvFix" hidden>다시 출발</button>
     </div>
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
-    <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙, 시속 320까지 (300 넘으면 경고음) · <b>가운데 페달</b> 꾹 = 브레이크, 완전히 멈춤<br><b>핸들 오른쪽 아래 빨간 버튼</b> 터보 부스터: 5초 동안 시속 350까지, <b>한 곡에 딱 한 번</b><br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
+    <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙, 시속 320까지 (300 넘으면 경고음) · <b>가운데 페달</b> 꾹 = 브레이크, 완전히 멈춤<br><b>핸들 오른쪽 아래 빨간 버튼</b> 터보 부스터: 5초 동안 시속 350까지, <b>한 곡에 딱 한 번</b><br><b>핸들</b>을 잡고 돌리면 차선 이동 · 비·눈길은 미끄러워요. <b>비·눈길에서 시속 300을 넘기면 사고</b>가 나 노래가 멈춰요 (<b>다시 출발</b>을 누르면 이어져요)<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
@@ -1288,10 +1290,10 @@
     const el = document.createElement("script"); el.src = "drive.js"; el.onload = ok; el.onerror = () => { drvLib = null; el.remove(); no(new Error("drive.js")); }; document.head.append(el);
   }));
   function drvSetup() {
-    const root = document.documentElement, box = $("drv"), [gl, hud] = box.querySelectorAll("canvas"), gear = $("drvGear"), gasB = $("drvGas"), hornB = $("drvHorn"), brkB = $("drvBrk"), bstB = $("drvBoost"), PED = [gear, gasB, hornB, brkB, bstB], calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const root = document.documentElement, box = $("drv"), [gl, hud] = box.querySelectorAll("canvas"), gear = $("drvGear"), gasB = $("drvGas"), hornB = $("drvHorn"), brkB = $("drvBrk"), bstB = $("drvBoost"), wheelB = $("drvWheel"), fixB = $("drvFix"), PED = [gear, gasB, hornB, brkB, bstB, wheelB, fixB], calm = matchMedia("(prefers-reduced-motion: reduce)");
     const scenes = {}; // 세로(p)·가로(l) 그림. 가로는 처음 눕힐 때 받는다
     let view = "", scene = null, move = null, frame = 0, last = 0, idle = 0, seen = true, zoom = 0, zoomTo = 0, base = null, near = null, cam = null, press = "", intro = 0, introDone = false, sport = false, gx = 0, gy = 0, gtx = 0, gty = 0;
-    let lvOf = null, lv = null, cover = null, coverSrc = "", line = "", lineAt0 = 0, q = 1, slow = 0, half = false, half2 = false, skip = false, refit = false, hold = 0, gas = false, brake = false, usedOn = null, bstDown = false, turbo = null, engine = null, honk = false, horn = null, chime = null, chimeAt = 0, panX = 0, panY = 0, toX = 0, toY = 0;
+    let lvOf = null, lv = null, cover = null, coverSrc = "", line = "", lineAt0 = 0, q = 1, slow = 0, half = false, half2 = false, skip = false, refit = false, hold = 0, gas = false, brake = false, usedOn = null, hand = null, wreck = null, haz = false, tilted = false, bstDown = false, turbo = null, engine = null, honk = false, horn = null, chime = null, chimeAt = 0, panX = 0, panY = 0, toX = 0, toY = 0;
     const row = new Float32Array(14), Q = [1, 0.75, 0.55];
     const portraitStage = () => casStage() && innerHeight > innerWidth; // 휴대폰을 세운 채 눕혀 그린 화면
     const busy = () => !!rec || !!document.querySelector(".modal:not([hidden])");
@@ -1323,6 +1325,7 @@
       brkB.style.cssText = `left:${(bx - cam.x) * k}px;top:${(by - cam.y) * k}px;width:${bw * k}px;height:${bh * k}px`;
       { const [x, y, W, H] = scene.F.bstHit; bstB.style.cssText = `left:${(x - cam.x) * k}px;top:${(y - cam.y) * k}px;width:${W * k}px;height:${H * k}px`; }
       gasB.style.cssText = `left:${gl0}px;top:${(ay - cam.y) * k - gp}px;width:${Math.max(48, (ax + aw - cam.x) * k + gp - gl0)}px;height:${ah * k + gp * 2}px`;
+      { const [x, y, W, H] = scene.F.rim; wheelB.style.cssText = `left:${(x - W - cam.x) * k}px;top:${(y - H - cam.y) * k}px;width:${W * 2 * k}px;height:${H * 2 * k}px;border-radius:50%`; }
       const [hx, hy, hr] = scene.F.horn; hornB.style.cssText = `left:${(hx - hr - cam.x) * k}px;top:${(hy - hr - cam.y) * k}px;width:${hr * 2 * k}px;height:${hr * 2 * k}px;border-radius:50%`;
     }
     const zoomIn = (on) => { if (zoomTo === +on) return; zoomTo = +on; box.classList.toggle("near", on); sfx("tick", 0.5); wake(); };
@@ -1345,16 +1348,17 @@
       if (src !== coverSrc) { coverSrc = src; const im = new Image(); im.onload = () => { if (coverSrc === src) { cover = im; wake(); } }; im.src = src; }
       const words = lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text || "♪" : t ? t.title : "";
       if (words !== line) { line = words; lineAt0 = now; }
-      const live = move.step(dt, levels(audio.currentTime || 0), { playing, sport, calm: calm.matches, gas, brake, wx });
-      half2 = !!wx && !playing && !gas && !brake; // 멈춘 채 비·눈만 내릴 때는 초당 30장
+      const live = move.step(dt, levels(audio.currentTime || 0), { playing, sport, calm: calm.matches, gas, brake, wx, hand });
+      crashed(playing);
+      half2 = move.crash > 6 || !!wx && !playing && !gas && !brake && hand == null && !move.crash; // 멈춘 채 비·눈만 내릴 때는 초당 30장
       if (fxCtx && (gas || move.boost || engine)) { engine ??= driveEngine(fxCtx, carOut()); engine.set(move.rpm, move.on, move.cut, outState.vol * 0.6, undefined, move.boost); }
-      if (move.kmh > 300 && playing && fxCtx?.state === "running" && now > chimeAt) { chimeAt = now + 420; chime ??= driveChime(fxCtx, carOut()); chime(outState.vol * 0.42); } // 시속 300 을 넘으면 경고음
+      if (move.kmh > 300 && playing && !move.crash && fxCtx?.state === "running" && now > chimeAt) { chimeAt = now + 420; chime ??= driveChime(fxCtx, carOut()); chime(outState.vol * 0.42); } // 시속 300 을 넘으면 경고음
       if (zoom !== zoomTo) { zoom = calm.matches ? zoomTo : zoomTo > zoom ? Math.min(1, zoom + dt / 0.42) : Math.max(0, zoom - dt / 0.36); place(); }
       if (Math.abs(toX - panX) + Math.abs(toY - panY) > 0.002) { const m = Math.min(1, dt * 7); panX += (toX - panX) * m; panY += (toY - panY) * m; place(); }
       const g = Math.min(1, dt * 22); gx += (gtx - gx) * g; gy += (gty - gy) * g;
       if (intro > 0) intro = Math.max(0, intro - dt / 2);
       const fade = Math.min(1, (now - lineAt0) / 350);
-      scene.draw({ d: move.d, tm: move.tm, shut: move.shut, n: move.n, sp: move.sp, kmh: move.kmh, lv: move.lv, t: audio.currentTime || 0, dur: audio.duration || t?.duration || 0, title: t?.title, producer: t?.producer, cover, playing, speed: casSpeed.get(), vol: outState.vol, note: hold > now ? holdText : "", line, hudA: fade, next: nextName(), likes: t?.likes, liked: !!t && liked.has(likeKey(t)), press, intro, sport, gx, gy, gas: move.gas, brake: move.brake, boost: move.boost, boostUsed: usedOn !== null, bstDown, horn: honk }, jolt(now));
+      scene.draw({ d: move.d, tm: move.tm, shut: move.shut, n: move.n, sp: move.sp, kmh: move.kmh, lv: move.lv, t: audio.currentTime || 0, dur: audio.duration || t?.duration || 0, title: t?.title, producer: t?.producer, cover, playing, speed: casSpeed.get(), vol: outState.vol, note: hold > now ? holdText : "", line, hudA: fade, next: nextName(), likes: t?.likes, liked: !!t && liked.has(likeKey(t)), press, intro, sport, gx, gy, gas: move.gas, brake: move.brake, boost: move.boost, boostUsed: usedOn !== null, bstDown, horn: honk, steer: move.steer, lat: move.lat, yaw: move.yaw, roll: move.roll, slip: move.slip, crash: move.crash, haz: move.haz }, jolt(now));
       const moving = live || Math.abs(toX - panX) + Math.abs(toY - panY) > 0.002 || zoom !== zoomTo || intro > 0 || fade < 1 || Math.abs(gtx - gx) + Math.abs(gty - gy) > 0.004 || press;
       if (moving && dt > 0) { // 힘에 부치는 기기에서는 창밖 그림의 크기를 줄이고, 그래도 느리면 초당 30장으로
         slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
@@ -1369,10 +1373,34 @@
     const say = (s) => { holdText = s; hold = performance.now() + 1100; };
     let carBus = null; const carOut = () => (carBus ??= driveOut(fxCtx));
     function jolt(now) { // 부스터: 몸이 밀리며 화면이 살짝 다가오고 떨린다
+      const q = move.shake; if (q || move.crash && move.crash < 1) { const z = q * 0.028 + (move.crash ? 0.006 : 0); return { w: cam.w * (1 - 2 * z), x: cam.x + cam.w * z * (1 + 0.9 * Math.sin(now * 0.071)), y: cam.y + cam.w * z * (1 + 0.9 * Math.sin(now * 0.097 + 2)) }; }
       const b = move.boost; if (!b || calm.matches) return cam;
       const e = 1 - b, a = Math.min(1, b * 5) * Math.max(0, Math.min(1, (e - 0.07) * 14)), hit = Math.exp(-(((e - 0.1) * 14) ** 2)), w = cam.w * (1 - 0.022 * a - 0.02 * hit), m = (0.7 + 2.6 * hit) * a, h = (cam.w - w) * (box.clientHeight / box.clientWidth);
       return { w, x: cam.x + (cam.w - w) / 2 + Math.sin(now * 0.11) * m, y: cam.y + h * 0.35 + Math.sin(now * 0.143 + 1) * m };
     }
+    function crashed() { // 미끄러지는 소리, 사고의 소리와 뒤처리
+      const C = move.crash, on = fxCtx?.state === "running", v = outState.vol;
+      if (on && (move.slip > 0.15 || move.ev || C)) wreck ??= driveCrash(fxCtx, carOut());
+      if (on && move.slip > 0.15) wreck.skid(v * 0.5 * Math.min(1, move.slip) * Math.min(1, move.kmh / 60 + (C ? 1 : 0)));
+      if (move.ev === "skid") { turbo?.cut(); say(""); release(); }
+      if (move.ev === "bump") { if (on) wreck.bump(v * 0.6); try { navigator.vibrate?.(35); } catch (_) {} }
+      if (move.ev === "hit") { if (on) wreck.hit(v * 0.75); try { navigator.vibrate?.([90, 40, 60]); } catch (_) {} hand = null; if (zoomTo) zoomIn(false); if (!audio.paused) audio.pause(); } // 부딪히는 순간 노래가 멈춘다
+      if (haz !== move.haz) { haz = move.haz; if (on && C) wreck.tick(v * 0.4, haz); }
+      const spin = C > 0.9 && C < 3.4 && !calm.matches, t = spin ? `rotate(${(Math.sin((C - 0.9) * 5.2) * 7 * Math.min(1, (3.4 - C) * 1.2)).toFixed(2)}deg) scale(1.16)` : ""; if (spin || tilted) { glc.style.transform = hudc.style.transform = t; tilted = spin; } // 차가 구르는 동안 몸도 흔들린다
+      if (fixB.hidden !== !(C > 3.2)) fixB.hidden = !(C > 3.2);
+    }
+    const mend = (go) => { if (!move?.crash) return; move.mend(); fixB.hidden = true; say("D R I V E"); if (go && audio.paused) toggle(); wake(); };
+    fixB.addEventListener("click", () => { fxWake(); mend(true); });
+    audio.addEventListener("play", () => mend(false)); // 다른 단추로 재생해도 다시 출발
+    // 핸들: 잡고 돌린 각만큼 돈다 (손가락이 가운데를 도는 각). 놓으면 스스로 풀린다
+    let w0 = null; const TURN = 1.9, wAng = (e) => { const [x, y] = spot(e), [cx, cy] = scene.F.rim; return Math.atan2(y - cy, x - cx); };
+    wheelB.addEventListener("pointerdown", (e) => { if (!cam || move.crash || (e.button && e.pointerType === "mouse")) return; e.preventDefault(); w0 = { a: wAng(e), id: e.pointerId }; hand = move.steer; fxWake(); try { wheelB.setPointerCapture(e.pointerId); } catch (_) {} wake(); });
+    wheelB.addEventListener("pointermove", (e) => { if (!w0 || e.pointerId !== w0.id || hand == null) return; const a = wAng(e), d = ((a - w0.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; w0.a = a; hand = Math.max(-TURN, Math.min(TURN, hand + d)); wake(); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => wheelB.addEventListener(n, () => { if (w0) { w0 = null; hand = null; wake(); } }));
+    wheelB.addEventListener("click", () => { if (zoomTo) zoomIn(false); });
+    wheelB.addEventListener("contextmenu", (e) => e.preventDefault());
+    wheelB.addEventListener("keydown", (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && !move?.crash) { e.preventDefault(); e.stopPropagation(); hand = d * 1.2; wake(); } });
+    ["keyup", "blur"].forEach((n) => wheelB.addEventListener(n, () => { if (!w0 && hand != null) { hand = null; wake(); } }));
     function wake() { clearTimeout(idle); if (!frame && isDrive() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     // 사용 방법: 접어 두면 다음에도 접힌 채로
     try { if (localStorage.getItem("drvTip") === "0") $("drvTip").open = false; } catch (_) {}
@@ -1504,7 +1532,7 @@
     // 터보 부스터: 한 곡에 딱 한 번. 곡이 바뀌거나 끝까지 듣고 다시 시작하면 또 쓸 수 있다
     bstB.addEventListener("pointerdown", () => { bstDown = true; sfx("down", 0.7); wake(); }); ["pointerup", "pointercancel", "pointerleave"].forEach((n) => bstB.addEventListener(n, () => { bstDown = false; wake(); }));
     bstB.addEventListener("click", () => {
-      const t = current(); if (!move || !t) return; fxWake();
+      const t = current(); if (!move || !t || move.crash) return; fxWake();
       if (usedOn !== null) { say("부스터는 다음 곡에서"); sfx("tick", 0.6); } else if (audio.paused) { say("재생 중에 쓸 수 있어요"); sfx("tick", 0.6); }
       else { usedOn = t; move.fire(); try { navigator.vibrate?.([30, 40, 90]); } catch (_) {} if (fxCtx) { turbo ??= driveBoost(fxCtx, carOut()); turbo.fire(outState.vol * 0.7, 5); } say("T U R B O   B O O S T"); }
       wake();
@@ -1512,7 +1540,7 @@
     audio.addEventListener("ended", () => { usedOn = null; });
     ["pause", "emptied"].forEach((n) => audio.addEventListener(n, () => turbo?.cut()));
     held(gasB, step, fxWake); held(brkB, stop, fxWake); held(hornB, beep, lateBeep);
-    const release = () => { step(false); stop(false); beep(false); };
+    const release = () => { w0 = null; hand = null; step(false); stop(false); beep(false); };
     window.addEventListener("blur", release); document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
 
     audio.addEventListener("play", () => { if (isDrive() && !introDone) { introDone = true; if (!calm.matches) { intro = 1; move?.start(); } } wake(); });
