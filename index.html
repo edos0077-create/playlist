@@ -532,7 +532,7 @@
       <button class="drv-gear drv-gas" id="drvHorn" aria-label="크락션: 누르고 있는 동안 울려요"></button>
     </div>
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
-    <p class="drv-tip drv-only" id="drvTip"><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p>
+    <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
@@ -1362,6 +1362,9 @@
     let holdText = "";
     const say = (s) => { holdText = s; hold = performance.now() + 1100; };
     function wake() { clearTimeout(idle); if (!frame && isDrive() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
+    // 사용 방법: 접어 두면 다음에도 접힌 채로
+    try { if (localStorage.getItem("drvTip") === "0") $("drvTip").open = false; } catch (_) {}
+    $("drvTip").addEventListener("toggle", () => { try { localStorage.setItem("drvTip", $("drvTip").open ? "1" : "0"); } catch (_) {} });
     // 창밖 날씨: 고른 것을 기억한다
     let wx = 0; try { wx = Math.min(2, Math.max(0, +localStorage.getItem("drvWx") || 0)); } catch (_) {}
     const setWx = (v, tell) => { wx = v; if (window.driveScene) window.driveWx = v; try { localStorage.setItem("drvWx", v); } catch (_) {} $("drvWx").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.wx === v))); if (tell) say(["C L E A R", "R A I N", "S N O W"][v]); wake(); };
