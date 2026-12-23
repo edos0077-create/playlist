@@ -4,10 +4,10 @@
   const VIEW = {
     p: { w: 941, h: 1672, vp: [515, 470, 1.1], scr: [484, 788, 288, 138], g: [[67, 772, 48], [189, 745, 67.5], [317, 774, 47], [608, 665, 30.5]], btn: [[590, 966], [623, 966], [658, 966]], bs: 1, knob: [[522, 966, 18], [728, 966, 18]],
       clip: [[-10, 640], [318, 640], [332, 722], [352, 748], [366, 775], [362, 812], [300, 812], [262, 815], [232, 800], [205, 792], [175, 789], [145, 793], [118, 806], [100, 815], [-10, 815]],
-      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], wxb: [580, 1186, 164, 42], wip: [[[165, 690], [590, 690]], 455, 1.95], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
+      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], wxb: [580, 1186, 164, 42], wip: [[[150, 690], [590, 690]], 535, 2.86], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
     l: { w: 1673, h: 940, vp: [836, 190, 1.05], scr: [792, 398, 250, 119.8], g: [[418, 382, 42], [528, 354, 58], [642, 380, 40], [911, 283, 24]], btn: [[887, 541], [916, 541], [945, 541]], bs: 0.86, knob: [[829, 542, 15], [1003, 542, 15]],
       clip: [[330, 260], [650, 260], [666, 330], [690, 368], [690, 410], [640, 416], [590, 413], [560, 400], [528, 392], [495, 397], [470, 410], [440, 416], [330, 416]],
-      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], wxb: [866, 722, 130, 33], wip: [[[520, 292], [950, 292]], 400, 1.95], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
+      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], wxb: [866, 722, 130, 33], wip: [[[500, 292], [960, 292]], 450, 2.86], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
   };
   // 도로와 난간·가로수는 소실점에서 1/거리 만큼 옮긴 자리의 사진을 읽어 다가오게 하고, 두 벌을 번갈아 섞어 끊김을 감춘다
   const FRAG = `precision highp float;uniform sampler2D P,L,C,B;uniform vec2 R;uniform float d,sh,tm,gl;uniform vec3 V,Z;uniform float HH,wx;uniform vec4 pv,wp;
@@ -37,10 +37,8 @@ vec3 bg(vec2 p,float d){vec2 D=p-O;float ax=abs(D.x);vec2 fp=p;if(D.y>14.&&D.x<0
  if(D.y>2.){float q=D.x/D.y,g=smoothstep(-3.5,-3.4,q)*smoothstep(5.1,4.9,q);if(g>0.)c=mix(c,ground(D,d),g*smoothstep(2.,7.,D.y));}
  return c;}
 // 와이퍼가 지나간 뒤 흐른 시간 (닦인 자리는 물방울이 없다가 다시 맺힌다)
-float since(vec2 f,vec2 o){vec2 q=f-o;float a=(atan(-q.y,q.x)-.03)/wp.w,l=length(q);if(a<0.||a>1.||l>wp.z||l<wp.z*.2)return 9.;
- float t=acos(1.-2.*a)/3.14159*.75,u=1.5-t;return wp.x>=u?wp.x-u:wp.x>=t?wp.x-t:wp.x+wp.y-u;}
-// 와이퍼가 밀어낸 물·눈이 닦인 자리 바깥 테두리에 모인다
-float ridge(vec2 f,vec2 o,float w){vec2 q=f-o;float a=atan(-q.y,q.x)-.03,l=length(q)-wp.z;return a<0.||a>wp.w?0.:smoothstep(w,0.,l)*step(0.,l);}
+vec2 since(vec2 f,vec2 o){vec2 q=f-o;float l=length(q),a0=(atan(-q.y,q.x)-.03)/wp.w,a=clamp(q.y>0.&&q.x<0.?1.:a0,0.,1.); // x 닦인 뒤 지난 시간, y 닦이는 자리인지 (가장자리는 서서히)
+ float t=acos(1.-2.*a)/3.14159*.9,u=1.8-t,w=30.+40.*sin(q.x*.021+o.x)*sin(q.x*.047);return vec2(wp.x>=u?wp.x-u:wp.x>=t?wp.x-t:wp.x+wp.y-u,smoothstep(wp.z,wp.z-30.-abs(w),l)*smoothstep(-.03,.0,a0));}
 float vn(vec2 p){vec2 i=floor(p),e=fract(p);e=e*e*(3.-2.*e);return mix(mix(h1(i),h1(i+vec2(1.,0.)),e.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),e.x),e.y);}
 // 유리에 닿은 눈송이: 하얗게 달라붙었다가 녹아 물방울이 된다. x 흰 눈, yz 물방울의 휘는 방향, w 물방울
 vec4 flakes(vec2 f,float s,float A,float out1){vec2 g=f/s,id=floor(g);float h=h1(id+s),n=h1(id*1.7+s),m=h1(id*2.9+s*2.),age=out1>.5?fract(tm*.055+h)*1.25:A*1.12-h;if(age<=0.||n<.18)return vec4(0.);
@@ -65,21 +63,21 @@ vec3 white(vec2 D,vec3 c){float l=dot(c,vec3(.3,.55,.15));if(D.x>30.&&D.y<0.){fl
  if(D.y>3.){float q=D.x/D.y,n=h1(floor(vec2(q*22.,(1./D.y+d)*2600.))),w=smoothstep(.10,.42,min(abs(abs(q+.09)-.58),.5))*.62+.12*n;w*=smoothstep(-3.6,-3.2,q)*smoothstep(5.2,4.6,q)*smoothstep(3.,16.,D.y);c=mix(c,vec3(.74,.84,1.)*(l*1.9+.03),w);}return c;}
 void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
  vec4 k=texture2D(C,f/R);k.rgb/=max(k.a,.004);vec2 p=O+(f-V.xy)/V.z;vec3 c=vec3(0.),b=vec3(0.);float W=0.;
- vec4 fl=vec4(0.);float fr=0.,rg=0.;vec2 J=vec2(0.);
- if(wx>.5&&k.a<.995){float t=min(since(f,pv.xy),since(f,pv.zw)),o1=step(8.,t);rg=max(ridge(f,pv.xy,wx<1.5?10.:26.),ridge(f,pv.zw,wx<1.5?10.:26.))*o1;
-  if(wx<1.5){W=smoothstep(.05,3.6,t);float A=W*mix(1.,.95,o1);b=beads(f,17.,A);vec3 b2=beads(f+7.,8.,A*.9);if(b2.z>b.z)b=b2;b2=beads(f+3.,34.,A*.62);if(b2.z>b.z)b=b2;b2=runs(f,A);if(b2.z>b.z)b=b2;
+ vec4 fl=vec4(0.);float fr=0.;vec2 J=vec2(0.);
+ if(wx>.5&&k.a<.995){vec2 s1=since(f,pv.xy),s2=since(f,pv.zw);float full=wx<1.5?3.6:5.4,w1=mix(.62,smoothstep(.05,full,s1.x)*.92,s1.y),w2=mix(.62,smoothstep(.05,full,s2.x)*.92,s2.y),o1=step(max(s1.y,s2.y),.35);W=min(w1,w2);
+  if(wx<1.5){float A=W;b=beads(f,17.,A);vec3 b2=beads(f+7.,8.,A*.9);if(b2.z>b.z)b=b2;b2=beads(f+3.,34.,A*.62);if(b2.z>b.z)b=b2;b2=runs(f,A);if(b2.z>b.z)b=b2;
    vec2 u=f/vec2(30.,52.)-vec2(0.,tm*.22);float v0=vn(u);p+=vec2(vn(u+vec2(.35,0.))-v0,vn(u+vec2(0.,.35))-v0)*W*W*26.*(1.-b.z); // 물막: 풍경이 일렁인다
    p-=b.xy*(.35+.65*dot(b.xy,b.xy))*vec2(95.,80.);J=vec2(W*W*4.2*(1.-b.z));}
-  else{W=smoothstep(.05,5.4,t);fl=flakes(f,17.,W,o1);vec4 g=flakes(f+9.,30.,W*.9,o1);if(g.x>fl.x)fl.x=g.x;if(g.w>fl.w)fl.yzw=g.yzw;g=flakes(f+21.,11.,W,o1);if(g.x>fl.x)fl.x=g.x;if(g.w>fl.w)fl.yzw=g.yzw;
-   float nz=vn(f/27.)*.34+vn(f/9.+7.)*.30+vn(f/3.6)*.26+vn(f/1.7)*.18;fr=smoothstep(.98-.50*W,1.42-.50*W,nz)*W*(.55+.6*vn(f/2.1+3.));rg*=smoothstep(.15,.6,nz);p-=fl.yz*vec2(30.,26.);J=vec2(W*W*3.6*(1.-fl.w));}
+  else{fl=flakes(f,17.,W,o1);vec4 g=flakes(f+9.,30.,W*.9,o1);if(g.x>fl.x)fl.x=g.x;if(g.w>fl.w)fl.yzw=g.yzw;g=flakes(f+21.,11.,W,o1);if(g.x>fl.x)fl.x=g.x;if(g.w>fl.w)fl.yzw=g.yzw;
+   float nz=vn(f/27.)*.34+vn(f/9.+7.)*.30+vn(f/3.6)*.26+vn(f/1.7)*.18;fr=smoothstep(.98-.50*W,1.42-.50*W,nz)*W*(.55+.6*vn(f/2.1+3.));p-=fl.yz*vec2(30.,26.);J=vec2(W*W*3.6*(1.-fl.w));}
   float q=h1(gl_FragCoord.xy)*6.283;J*=vec2(cos(q),sin(q));}
  if(k.a<.995){for(int i=0;i<SAMP;i++){float e=d+sh*float(i)/float(SAMP);vec3 q=bg(p+J,e);J=vec2(-J.y,J.x);if(wx>1.5)q=white(p-O,q);c+=lamps(p-O,e,q);}c/=float(SAMP);
   if(wx>.5){vec2 D=p-O,E=(f-V.xy)/V.z;float hz=exp(-abs(D.y+18.)/(wx<1.5?95.:120.));c=mix(c,wx<1.5?vec3(.055,.06,.085):vec3(.115,.125,.16),hz*(wx<1.5?.34:.38)+.05);
    vec3 li=tx(L,p)*1.1+max(lamps(E,d,vec3(0.))-.05,0.)*.30+vec3(.010,.012,.018); // 그 자리에 닿는 빛
    if(wx<1.5){c=mix(c,li*.55+vec3(.022,.026,.034)+c*.52,W*W*.55);if(b.z<.5)c+=li*(rain(f,E,2.6,2.3,26.)*.60+rain(f+31.,E,4.6,2.0,21.)*.75+rain(f+77.,E,9.,1.7,17.)*.45);
     if(E.y>26.){vec2 g=vec2(E.x/E.y*46.,900./E.y)+d*0.;vec2 id=floor(g);float n=h1(id+floor(tm*14.+h1(id)*9.));vec2 e=fract(g)-.5;c+=li*step(.965,n)*smoothstep(.45,.05,length(e*vec2(1.,1.6)))*.9;} // 길에 튀는 빗방울
-    float e2=dot(b.xy,b.xy);c*=1.-.45*b.z*smoothstep(.45,1.,e2);c+=b.z*(li*.25+vec3(.10,.11,.13)*smoothstep(.55,.95,-b.y*.8-b.x*.45)*smoothstep(1.,.7,e2))+rg*(li*.5+vec3(.03,.035,.045));}
-   else{c=mix(c,li*.6+vec3(.045,.05,.065)+c*.5,W*W*.5);c+=snow(E)*(li*2.+vec3(.27,.30,.35));float e2=dot(fl.yz,fl.yz);c*=1.-.4*fl.w*smoothstep(.4,1.,e2);c+=fl.w*vec3(.12,.13,.16)*smoothstep(.45,.9,-fl.z*.8-fl.y*.45);vec3 sn=li*1.5+vec3(.20,.225,.27);c=mix(c,sn*.82,fr*.8);c=mix(c,sn,min(1.,fl.x*.92+rg*.8));}}}
+    float e2=dot(b.xy,b.xy);c*=1.-.45*b.z*smoothstep(.45,1.,e2);c+=b.z*(li*.25+vec3(.10,.11,.13)*smoothstep(.55,.95,-b.y*.8-b.x*.45)*smoothstep(1.,.7,e2));}
+   else{c=mix(c,li*.6+vec3(.045,.05,.065)+c*.5,W*W*.5);c+=snow(E)*(li*2.+vec3(.27,.30,.35));float e2=dot(fl.yz,fl.yz);c*=1.-.4*fl.w*smoothstep(.4,1.,e2);c+=fl.w*vec3(.12,.13,.16)*smoothstep(.45,.9,-fl.z*.8-fl.y*.45);vec3 sn=li*1.5+vec3(.20,.225,.27);c=mix(c,sn*.82,fr*.8);c=mix(c,sn,min(1.,fl.x*.92));}}}
  float glow=.92+.55*gl*exp(-pow((fract(d/.02)-.93)*8.,2.))*smoothstep(.0,.9,f.x/R.x);
  vec3 y=c*1.12*(1.-k.a)+lin(k.rgb)*k.a*glow;vec2 v=(f/R-.5)*vec2(1.6,1.5);y=pow(clamp(y,0.,1.),vec3(1./2.2))*(1.-.16*dot(v,v));gl_FragColor=vec4(y,1.);}`;
   const FONT = '"Pretendard", "Noto Sans KR", system-ui, sans-serif';
@@ -138,7 +136,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       fc.w = w; fc.h = h; return fc;
     };
     function wipers(s) { // 나란한 2개가 함께 돈다. 셰이더의 닦인 자리(since)와 같은 시각에 지나간다
-      const [ax, L, A] = F.wip, u = Math.min(1, wipe(s)[0] / 1.5), tri = u < 0.5 ? 2 * u : 2 - 2 * u; if (tri <= 0) return;
+      const [ax, L, A] = F.wip, u = Math.min(1, wipe(s)[0] / 1.8), tri = u < 0.5 ? 2 * u : 2 - 2 * u; if (tri <= 0) return;
       const poly = (l, c) => { x.fillStyle = c; x.beginPath(); l.forEach((q, i) => (i ? x.lineTo(q[0] * L, q[1] * L) : x.moveTo(q[0] * L, q[1] * L))); x.closePath(); x.fill(); };
       for (const [px, py] of ax) {
       x.save(); x.translate(px, py); x.rotate(-(0.03 + (A * (1 - Math.cos(Math.PI * tri))) / 2)); const d = u < 0.5 ? -1 : 1; // 날은 나아가는 쪽 앞에 있다
