@@ -39,24 +39,32 @@ vec3 bg(vec2 p,float d){vec2 D=p-O;float ax=abs(D.x);vec2 fp=p;if(D.y>14.&&D.x<0
 // 와이퍼가 지나간 뒤 흐른 시간 (닦인 자리는 물방울이 없다가 다시 맺힌다)
 float since(vec2 f,vec2 o){vec2 q=f-o;float a=(atan(-q.y,q.x)-.03)/wp.w,l=length(q);if(a<0.||a>1.||l>wp.z||l<wp.z*.2)return 9.;
  float t=acos(1.-2.*a)/3.14159*.75,u=1.5-t;return wp.x>=u?wp.x-u:wp.x>=t?wp.x-t:wp.x+wp.y-u;}
-vec3 beads(vec2 f,float s,float amt){vec2 g=f/s,id=floor(g);float n=h1(id+s),m=h1(id*1.7+s*3.);vec2 c=.5+(vec2(n,m)-.5)*.5,e=fract(g)-c;
- float life=fract(tm*.09+n*7.),r=(.10+.24*m*m)*smoothstep(0.,.08,life)*smoothstep(1.,.75,life)*step(h1(id*2.3+s),amt);if(r<.01)return vec3(0.);
- float k=smoothstep(r,r*.72,length(e*vec2(1.,.86)));return vec3(e/r*k,k);}
-vec3 runs(vec2 f,float amt){float x=floor(f.x/46.),n=h1(vec2(x,7.));vec2 q=vec2(f.x/46.,f.y/150.-tm*(.10+.22*n)-n*9.);float y=floor(q.y),m=h1(vec2(x,y));if(m>amt*.55)return vec3(0.);
- vec2 e=vec2(fract(q.x)-.5-.22*(m*4.-1.)*.5-.05*sin(f.y*.07+n*9.),fract(q.y)-.72);float k=smoothstep(.15,.10,length(e*vec2(1.,2.9))),t=smoothstep(.05,.02,abs(e.x))*smoothstep(-.6,0.,e.y)*step(e.y,0.)*.5;return vec3(e*vec2(6.,14.)*k+vec2(e.x*8.*t,0.),max(k,t));}
-float rain(vec2 p,vec2 D,float s,float v){vec2 u=normalize(vec2(D.x*.0009+.05,1.)),q=vec2(p.x-p.y*u.x,p.y)/vec2(s,s*9.);q.y-=tm*v*1.7;float x=floor(q.x);q.y+=h1(vec2(x,s))*7.;float n=h1(vec2(x,floor(q.y)+s));vec2 e=fract(q);
- return step(.70,n)*smoothstep(.16,.0,abs(e.x-.5))*smoothstep(0.,.5,e.y)*smoothstep(1.,.75,e.y);}
-float snow(vec2 D){float a=0.;for(int i=0;i<6;i++){float z=fract(float(i)/6.+d*7.+tm*.035),s=mix(17.,190.,z*z);vec2 q=D/s+vec2(sin(tm*.5+float(i)*2.)*.15,-tm*.32*(1.-.4*z))+float(i)*17.3;vec2 id=floor(q);float n=h1(id),m=h1(id+9.1);
-  vec2 e=fract(q)-.5-(vec2(n,m)-.5)*.62;e.x+=.05*sin(tm*1.3+n*20.);float r=.05+.055*m;a+=smoothstep(r,r*.25,length(e))*step(.28,n)*smoothstep(0.,.18,z)*smoothstep(1.,.78,z)*(.55+.45*m);}return a;}
+// 유리에 맺힌 방울: 둥글지 않고 크기가 제각각 (대부분 작고 가끔 크다)
+vec3 beads(vec2 f,float s,float amt){vec2 g=f/s,id=floor(g);float n=h1(id+s),m=h1(id*1.7+s*3.);if(h1(id*2.3+s)>amt)return vec3(0.);vec2 c=.5+(vec2(n,m)-.5)*.56,e=(fract(g)-c)*vec2(1.,.84);
+ float life=fract(tm*.05+n*7.),a=atan(e.y,e.x),r=(.055+.26*pow(h1(id+4.4),3.))*(1.+.20*sin(a*2.+n*6.3)+.13*sin(a*3.+m*9.))*smoothstep(0.,.05,life)*smoothstep(1.,.85,life),l=length(e);if(r<.02||l>r)return vec3(0.);
+ return vec3(e/r,smoothstep(r,r*.80,l));}
+vec3 runs(vec2 f,float amt){float x=floor(f.x/58.),n=h1(vec2(x,7.));vec2 q=vec2(f.x/58.,f.y/210.-tm*(.05+.16*n)-n*9.);float y=floor(q.y),m=h1(vec2(x,y));if(m>amt*.4)return vec3(0.);
+ vec2 e=vec2(fract(q.x)-.5-.4*(m*2.5-.5)-.045*sin(f.y*.05+n*9.)-.02*sin(f.y*.13),fract(q.y)-.74);float k=smoothstep(.075,.05,length(e*vec2(1.,2.6))),t=smoothstep(.03,.01,abs(e.x))*smoothstep(-.6,0.,e.y)*step(e.y,0.)*.45;return vec3(e*vec2(12.,26.)*k+vec2(e.x*14.*t,0.),max(k,t));}
+// 빗줄기: 굵기·길이·밝기가 줄마다 다르고, 빛이 닿는 곳에서만 보인다 (밝기는 부르는 쪽에서 곱한다)
+float rain(vec2 p,vec2 D,float s,float v,float L){vec2 u=normalize(vec2(D.x*.0007+.07+.02*sin(tm*.4+s),1.)),q=vec2(p.x-p.y*u.x,p.y)/vec2(s,s*L);float x=floor(q.x),k=h1(vec2(x,s));q.y-=tm*v*(.85+.3*k);q.y+=k*17.;float y=floor(q.y),n=h1(vec2(x,y+s)),m=h1(vec2(y,x*1.3+s));vec2 e=fract(q);
+ float len=.25+.6*m,o=e.y/len;if(n<.72||o>1.)return 0.;return smoothstep(.20+.12*m,0.,abs(e.x-.3-.4*m))*sin(o*3.1416)*o*(.25+.75*k*m);}
+// 눈: 멀리는 잔 눈발이 촘촘하고 흐릿하게, 가까이는 몇 송이만 초점이 나간 채 스쳐 간다. 달릴수록 진행 방향으로 늘어진다
+float snow(vec2 D){float a=0.;vec2 dir=normalize(D+vec2(.001,-14.)),nr=vec2(-dir.y,dir.x);for(int i=0;i<9;i++){float fi=float(i),z=fract(fi/9.+d*8.+tm*.03),s=mix(9.,150.,z*z);
+  vec2 q=D/s+vec2(sin(tm*.35+fi*2.1)*.35+tm*.10,-tm*(.45-.25*z))+fi*17.3;vec2 id=floor(q);float n=h1(id),m=h1(id+9.1),b=h1(id+3.7);if(n<.30)continue;
+  vec2 e=fract(q)-.5-(vec2(b,m)-.5)*.5;e.x+=.06*sin(tm*(.8+m)+n*20.);float st=1.+min(sh*5200.*z,2.2),r=(.022+.05*m*m)*(1.+.35*z);vec2 w=vec2(dot(e,dir)/st,dot(e,nr))/r;float l=dot(w,w);
+  a+=exp(-l*(1.25-.5*z))*(.18+.82*b*b)*smoothstep(0.,.15,z)*smoothstep(1.,.70,z)*mix(.9,.38,z);}return a;}
 vec3 white(vec2 D,vec3 c){float l=dot(c,vec3(.3,.55,.15));if(D.x>30.&&D.y<0.){float g=smoothstep(.004,.05,c.g-c.b*1.25)*smoothstep(30.,140.,D.x)*(1.-smoothstep(.30,.7,l));c=mix(c,vec3(.80,.90,1.08)*l*2.1,g*.8);}
  if(D.y>3.){float q=D.x/D.y,n=h1(floor(vec2(q*22.,(1./D.y+d)*2600.))),w=smoothstep(.10,.42,min(abs(abs(q+.09)-.58),.5))*.62+.12*n;w*=smoothstep(-3.6,-3.2,q)*smoothstep(5.2,4.6,q)*smoothstep(3.,16.,D.y);c=mix(c,vec3(.74,.84,1.)*(l*1.9+.03),w);}return c;}
 void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
  vec4 k=texture2D(C,f/R);k.rgb/=max(k.a,.004);vec2 p=O+(f-V.xy)/V.z;vec3 c=vec3(0.),b=vec3(0.);float W=0.;
- if(wx>.5&&k.a<.995){float t=min(since(f,pv.xy),since(f,pv.zw));W=smoothstep(.03,wx<1.5?2.6:4.5,t);float A=wx<1.5?W*(t>8.?1.:.8):W*(t>8.?.36:.26);b=beads(f,wx<1.5?21.:16.,A);vec3 b2=beads(f+7.,wx<1.5?11.:9.,A*.85);if(b2.z>b.z)b=b2;if(wx<1.5){vec3 b3=runs(f,A);if(b3.z>b.z)b=b3;}p-=b.xy*(wx<1.5?vec2(34.,30.):vec2(6.));}
+ if(wx>.5&&k.a<.995){float t=min(since(f,pv.xy),since(f,pv.zw));W=smoothstep(.03,wx<1.5?2.8:4.8,t);float A=wx<1.5?W*(t>8.?.95:.72):W*(t>8.?.30:.16);if(wx<1.5)b=beads(f,17.,A);vec3 b2=beads(f+7.,8.,A*.8);if(b2.z>b.z)b=b2;if(wx<1.5){b2=beads(f+3.,34.,A*.42);if(b2.z>b.z)b=b2;vec3 b3=runs(f,A);if(b3.z>b.z)b=b3;}p-=b.xy*(.35+.65*dot(b.xy,b.xy))*(wx<1.5?vec2(95.,80.):vec2(26.));}
  if(k.a<.995){for(int i=0;i<SAMP;i++){float e=d+sh*float(i)/float(SAMP);vec3 q=bg(p,e);if(wx>1.5)q=white(p-O,q);c+=lamps(p-O,e,q);}c/=float(SAMP);
-  if(wx>.5){vec2 D=p-O,E=(f-V.xy)/V.z;float hz=exp(-abs(D.y+18.)/(wx<1.5?95.:120.));c=mix(c,wx<1.5?vec3(.055,.06,.085):vec3(.115,.125,.16),hz*(wx<1.5?.38:.5)+.05);
-   if(wx<1.5){float a=rain(f,E,6.,3.1)*.07+rain(f+31.,E,11.,2.5)*.10;c+=a*(vec3(.30,.33,.40)+c*1.6);c=mix(c,vec3(.075,.085,.11)+c*.55,W*.30);c*=1.-.35*b.z*smoothstep(-.2,1.,-b.y);c+=b.z*vec3(.10,.11,.13)*smoothstep(.35,1.,b.y*.8-b.x*.5);}
-   else{c=mix(c,vec3(.12,.13,.16)+c*.6,W*.26);c+=snow(E)*(vec3(.52,.56,.64)+c*.8)*.85;c=mix(c,vec3(.50,.55,.64)+c*.5,b.z*.62);}}}
+  if(wx>.5){vec2 D=p-O,E=(f-V.xy)/V.z;float hz=exp(-abs(D.y+18.)/(wx<1.5?95.:120.));c=mix(c,wx<1.5?vec3(.055,.06,.085):vec3(.115,.125,.16),hz*(wx<1.5?.34:.38)+.05);
+   vec3 li=tx(L,p)*1.1+max(lamps(E,d,vec3(0.))-.05,0.)*.30+vec3(.010,.012,.018); // 그 자리에 닿는 빛
+   if(wx<1.5){c=mix(c,li*.35+c*.72,W*.20);if(b.z<.5)c+=li*(rain(f,E,2.6,2.3,26.)*.60+rain(f+31.,E,4.6,2.0,21.)*.75+rain(f+77.,E,9.,1.7,17.)*.45);
+    if(E.y>26.){vec2 g=vec2(E.x/E.y*46.,900./E.y)+d*0.;vec2 id=floor(g);float n=h1(id+floor(tm*14.+h1(id)*9.));vec2 e=fract(g)-.5;c+=li*step(.965,n)*smoothstep(.45,.05,length(e*vec2(1.,1.6)))*.9;} // 길에 튀는 빗방울
+    float e2=dot(b.xy,b.xy);c*=1.-.45*b.z*smoothstep(.45,1.,e2);c+=b.z*(li*.25+vec3(.10,.11,.13)*smoothstep(.55,.95,-b.y*.8-b.x*.45)*smoothstep(1.,.7,e2));}
+   else{c=mix(c,li*.4+vec3(.035,.04,.05)+c*.75,W*.18);c+=snow(E)*(li*2.+vec3(.27,.30,.35));c+=b.z*(li*.8+vec3(.10,.115,.14))*smoothstep(1.1,.1,dot(b.xy,b.xy));}}}
  float glow=.92+.55*gl*exp(-pow((fract(d/.02)-.93)*8.,2.))*smoothstep(.0,.9,f.x/R.x);
  vec3 y=c*1.12*(1.-k.a)+lin(k.rgb)*k.a*glow;vec2 v=(f/R-.5)*vec2(1.6,1.5);y=pow(clamp(y,0.,1.),vec3(1./2.2))*(1.-.16*dot(v,v));gl_FragColor=vec4(y,1.);}`;
   const FONT = '"Pretendard", "Noto Sans KR", system-ui, sans-serif';
@@ -102,7 +110,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       [[road, "P"], [glow, "L"], [cabin, "C"], [far, "B"]].forEach(([i, n], k) => { G.activeTexture(G.TEXTURE0 + k); G.bindTexture(G.TEXTURE_2D, G.createTexture()); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, i); for (const q of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, q, G.CLAMP_TO_EDGE); for (const q of [G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER]) G.texParameteri(G.TEXTURE_2D, q, G.LINEAR); G.uniform1i(G.getUniformLocation(pr, n), k); });
       U = (n) => (U[n] ??= G.getUniformLocation(pr, n)); G.uniform2f(U("R"), F.w, F.h); G.uniform3f(U("V"), ...F.vp);
     };
-    try { if (!G || !G.getShaderPrecisionFormat(G.FRAGMENT_SHADER, G.HIGH_FLOAT)?.precision) throw 0; boot(); } catch (_) { dead = true; }
+    try { if (!G || !G.getShaderPrecisionFormat(G.FRAGMENT_SHADER, G.HIGH_FLOAT)?.precision) throw 0; boot(); } catch (e) { dead = true; if (e) console.warn("drive: 셰이더", e); }
     gc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; }); gc.addEventListener("webglcontextrestored", () => { try { U = null; boot(); dead = false; } catch (_) {} });
     let flat = null; // WebGL 이 안 되는 기기: 멈춘 그림
     const still = () => { if (flat) return flat; flat = document.createElement("canvas"); flat.width = F.w; flat.height = F.h; const x = flat.getContext("2d"), k = F.vp[2], a = [F.vp[0] - 860 * k, F.vp[1] - 560 * k, 1660 * k, 904 * k]; x.drawImage(far, ...a); x.save(); x.beginPath(); // 가로수·난간·길만 (하늘 이음매가 보이지 않게)
