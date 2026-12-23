@@ -115,7 +115,8 @@
     if (mic) { to(mic.in.gain, (set.mic / 7) ** 1.6); to(mic.out.gain, ear ? 1 : 0); to(mic.echo.gain, set.echo / 10 * 0.55); to(mic.fb.gain, 0.2 + set.echo / 10 * 0.35); to(mic.rev.gain, set.rev / 10 * 0.7); }
   }
   function adjust(k, d) {
-    set[k] = clamp(set[k] + d, ...LIM[k]); apply();
+    if (ytv && (k === "key" || k === "tempo" || k === "mel")) return osd("TJ 영상은 음정·템포를 바꿀 수 없어요", 2200);
+    set[k] = clamp(set[k] + d, ...LIM[k]); apply(); if (ytv && k === "music") ytVol();
     osd(`${NAME[k]} ${k === "key" || k === "tempo" ? (set[k] > 0 ? "+" : "") + set[k] : "■".repeat(set[k]) + "□".repeat(LIM[k][1] - set[k])}`);
     if (k === "key" || k === "tempo") stopNotes();
   }
@@ -177,7 +178,7 @@
   let osdT; function osd(text, ms = 1500) { const o = $("osd"); o.textContent = text; o.classList.add("on"); clearTimeout(osdT); osdT = setTimeout(() => o.classList.remove("on"), ms); }
   const label = (s) => (s.tj ? `<u>TJ</u>${esc(s.name)}<s> - ${esc(s.by)}</s>` : `<u>${s.no}</u>${esc(s.name)}${s.by ? `<s> - ${esc(s.by)}</s>` : ""}`);
   function bar() { $("bar").hidden = !now; if (now) $("barT").innerHTML = label(now.s); $("barQ").textContent = queue.length ? `예약 ${queue.length}곡` : ""; }
-  function idle() { clearLyr(); now = null; bar(); back(); card(`<h2>노래를 선택해 주세요</h2><p>번호를 누르고 시작, 또는 노래책</p><small>우리 노래 ${songs.length}곡 · TJ 노래방 검색</small>`); }
+  function idle() { ytStop(); clearLyr(); now = null; bar(); back(); card(`<h2>노래를 선택해 주세요</h2><p>번호를 누르고 시작, 또는 노래책</p><small>우리 노래 ${songs.length}곡 · TJ 노래방 검색</small>`); }
   function back(s) { // 배경 영상: 별밤 → 한강 야경 → 곡 커버가 돌아가며 나온다
     const list = ["skins/karaoke/sky.webp", "skins/drive/far-l.webp"]; if (s && s.cover) list.splice(1, 0, url(s.cover, s.v)); let i = 0; const L = [...$("bg").children];
     const go = () => { const a = L[i % 2], b = L[(i + 1) % 2]; a.style.backgroundImage = `url("${list[i % list.length]}")`; a.classList.add("on"); b.classList.remove("on"); i++; };
@@ -186,7 +187,7 @@
   async function start(s) {
     clearTimeout(over); over = 0; hideFind(); num("");
     if (s.tj) return openTJ(s);
-    const me = ++token; pend = null; stopNotes(); audio.pause(); clearLyr();
+    ytStop(); const me = ++token; pend = null; stopNotes(); audio.pause(); clearLyr();
     now = { s, lines: [], notes: [], ni: 0, si: -1, need: 0, sang: 0, fit: 0, mr: false, ready: false }; bar(); back(s); if (mic) mic.hist = [];
     card(`<small>${s.no}</small><h2>${esc(s.name)}</h2><p>${s.by ? "노래 " + esc(s.by) : ""}</p>`);
     const n = now, [lines, m] = await Promise.all([lyricsOf(s), melodyOf(s)]); if (me !== token) return;
@@ -212,13 +213,29 @@
     } else { card(`<h2>수고하셨습니다</h2><p>${scoring && mic ? "노래가 너무 짧아 점수를 내지 못했어요" : "정밀채점을 켜면 점수가 나와요"}</p>`); applause(); }
     over = setTimeout(() => { over = 0; queue.length ? next() : idle(); }, pt != null ? 7500 : 4500);
   }
-  function next() { const s = queue.shift(); bar(); if (!s) return idle(); if (s.tj) { pend = s; back(); card(`<small>다음 곡 · TJ 노래방</small><h2>${esc(s.name)}</h2><button data-go>유튜브에서 부르기</button>`); } else start(s); }
-  function openTJ(s) { // TJ 영상은 다른 사이트 안에서 틀 수 없게 막혀 있어 유튜브로 연다
-    pend = null; if (now) { token++; stopNotes(); audio.pause(); clearLyr(); now = null; } bar();
-    window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(s.id)}`, "_blank", "noopener");
-    card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>유튜브에서 부르는 중이에요</p>${queue.length ? "<small>돌아와서 시작을 누르면 다음 곡</small>" : ""}`);
+  function next() { const s = queue.shift(); bar(); if (!s) return idle(); start(s); }
+  // TJ 곡: 유튜브 재생기를 TV 자리에 띄운다. TJ 영상은 대부분 유튜브 밖에서 못 틀게 막혀 있어(오류 101·150) 그때는 유튜브로 여는 단추를 보여 준다
+  let ytv = null, ytp = null, ytReady = null;
+  const ytUrl = (s) => `https://www.youtube.com/watch?v=${encodeURIComponent(s.id)}`, shut = Object.fromEntries(Object.entries(store.get("shut", {})).filter(([, t]) => Date.now() - t < 864e5)); // 막힌 곡은 하루 동안 기억한다
+  const ytApi = () => (ytReady ||= new Promise((ok, no) => { if (window.YT && YT.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const j = document.createElement("script"); j.src = "https://www.youtube.com/iframe_api"; j.onerror = () => { ytReady = null; no(); }; document.head.append(j); setTimeout(no, 12000); }));
+  function ytStop() { ytv = null; $("ytOpen").hidden = true; $("yt").hidden = true; tv.classList.remove("ytv"); if (ytp) { try { ytp.destroy(); } catch (_) {} ytp = null; } $("yt").innerHTML = ""; }
+  function ytShut(s, why) { ytStop(); pend = s; back(); card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>${why}</p><button data-go>유튜브에서 부르기</button>`); }
+  function ytOut(s) { pend = null; window.open(ytUrl(s), "_blank", "noopener"); card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>유튜브에서 부르는 중이에요</p>${queue.length ? "<small>돌아와서 시작을 누르면 다음 곡</small>" : ""}`); }
+  const BLOCK = "이 곡은 TJ가 유튜브에서만 틀 수 있게 해 두었어요";
+  async function openTJ(s) {
+    if (now) { stopNotes(); audio.pause(); clearLyr(); now = null; } ytStop(); pend = null; const me = ++token; bar();
+    if (shut[s.id] || s.out) return ytShut(s, BLOCK);
+    card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>불러오는 중…</p>`);
+    try { await ytApi(); } catch (_) { if (me === token) ytShut(s, "TV에 불러오지 못했어요"); return; } if (me !== token) return;
+    ytv = s; $("yt").innerHTML = "<div></div>"; $("yt").hidden = false; $("ytOpen").hidden = false; tv.classList.add("ytv"); if (land()) peek(); card("");
+    ytp = new YT.Player($("yt").firstChild, { videoId: s.id, width: "100%", height: "100%", playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin }, events: {
+      onReady: (e) => { if (me === token) { ytVol(); e.target.playVideo(); } },
+      onError: (e) => { if (me !== token) return; const no = e.data === 101 || e.data === 150; if (no) { shut[s.id] = Date.now(); store.set("shut", shut); } ytShut(s, no ? BLOCK : "이 영상을 TV에서 틀 수 없어요"); },
+      onStateChange: (e) => { if (me !== token || e.data !== 0) return; token++; ytStop(); applause(); card("<h2>수고하셨습니다</h2>"); over = setTimeout(() => { over = 0; queue.length ? next() : idle(); }, 4000); },
+    } });
   }
-  function reserve(s, first) { if (!now && !pend && !over && !s.tj) return start(s); first ? queue.unshift(s) : queue.push(s); bar(); osd(`${first ? "우선예약" : "예약"}: ${s.name}`); num(""); }
+  function ytVol() { try { ytp.setVolume(set.music * 10); } catch (_) {} }
+  function reserve(s, first) { if (!now && !pend && !over && !ytv) return start(s); first ? queue.unshift(s) : queue.push(s); bar(); osd(`${first ? "우선예약" : "예약"}: ${s.name}`); num(""); }
   audio.addEventListener("ended", () => { if (running()) finish(); });
   audio.addEventListener("error", () => { if (running() && audio.src) { if (now.mr && !guide) { now.mr = false; load(audio.currentTime || 0); } else { token++; now = null; bar(); clearLyr(); card("<h2>곡을 불러오지 못했어요</h2><p>인터넷 연결을 확인해 주세요</p>"); } } });
   audio.addEventListener("seeked", stopNotes); audio.addEventListener("pause", stopNotes);
@@ -290,7 +307,7 @@
   const words = () => (words.p ||= loaded.then(() => Promise.all(songs.map((s) => lyricsOf(s).then((l) => { s.words = flat(l.map((x) => x.text).join("")); })))));
   async function tjFind(q) {
     if (!q) return { items: [] }; const c = tjFind.c ||= {}; if (c[q]) return c[q];
-    try { const r = await fetch("tj?q=" + encodeURIComponent(q)); if (!/json/.test(r.headers.get("content-type") || "")) return { off: true }; const d = await r.json(); if (d.items) { d.items = d.items.map((v) => { const m = v.title.replace(/^\s*\[TJ노래방[^\]]*\]\s*/, "").replace(/\s*\/\s*TJ Karaoke.*$/i, ""), i = m.lastIndexOf(" - "); return { tj: true, id: v.id, name: i > 0 ? m.slice(0, i) : m, by: i > 0 ? m.slice(i + 3) : "" }; }); c[q] = d; } return d; } catch (_) { return { off: true }; }
+    try { const r = await fetch("tj?q=" + encodeURIComponent(q)); if (!/json/.test(r.headers.get("content-type") || "")) return { off: true }; const d = await r.json(); if (d.items) { d.items = d.items.map((v) => { const m = v.title.replace(/^\s*\[TJ노래방[^\]]*\]\s*/, "").replace(/\s*\/\s*TJ Karaoke.*$/i, ""), i = m.lastIndexOf(" - "); return { tj: true, id: v.id, out: v.out, name: i > 0 ? m.slice(0, i) : m, by: i > 0 ? m.slice(i + 3) : "" }; }); c[q] = d; } return d; } catch (_) { return { off: true }; }
   }
   const tjLink = (q) => TJ + (q ? "/search?query=" + encodeURIComponent(q) : "/videos");
   const MODE = { all: "전체", ti: "제목", by: "가수", ly: "가사", tj: "TJ 노래방" };
@@ -299,8 +316,10 @@
   function search() { if (!find) return; if (find.fixed) find = { mode: "ti", keys: find.keys, at: 0, list: [] }; const f = find, q = compose(f.keys); f.at = 0; f.off = false; if (f.mode === "tj") { f.list = []; f.tip = q ? "찾기를 누르세요" : "글자판으로 곡이나 가수를 입력하세요"; } else { f.list = look(q, f.mode); f.tip = "찾는 노래가 없어요"; if (f.mode === "ly" && !songs.every((s) => s.words != null)) words().then(() => { if (find === f) { f.list = look(compose(f.keys), f.mode); drawFind(); } }); } drawFind(); }
   async function searchTJ() { const f = find, q = compose(f.keys); if (!q) return; f.tip = "찾는 중…"; drawFind(); const r = await tjFind(q); if (find !== f || compose(f.keys) !== q) return; f.list = r.items || []; f.off = !!r.off; f.tip = "찾는 노래가 없어요"; drawFind(); }
   function drawFind() {
-    const f = find, q = compose(f.keys), from = clamp(f.at - 2, 0, Math.max(0, f.list.length - 5)); $("find").hidden = false;
-    $("find").innerHTML = `<h3>${f.fixed || MODE[f.mode]} ${f.fixed ? "" : `<u>${esc(q)}</u>`} <span>${f.list.length ? `${f.at + 1}/${f.list.length}` : ""}</span></h3><div>${f.list.slice(from, from + 5).map((s, i) => `<button data-i="${from + i}" class="${from + i === f.at ? "on" : ""}"><b>${s.tj ? "TJ" : s.no}</b><span>${esc(s.name)}</span><i>${esc(s.by)}</i></button>`).join("") || (f.off ? `<p>아래를 누르면 유튜브 TJ 채널에서 찾아요</p><button class="on" data-yt>“${esc(q)}” 유튜브에서 찾기</button>` : `<p>${f.tip || ""}</p>`)}</div>`;
+    const f = find, q = compose(f.keys), same = drawFind.l === f.list, top = same && $("find").querySelector("div") ? $("find").querySelector("div").scrollTop : 0; drawFind.l = f.list; $("find").hidden = false;
+    $("find").innerHTML = `<h3>${f.fixed || MODE[f.mode]} ${f.fixed ? "" : `<u>${esc(q)}</u>`} <span>${f.list.length ? `${f.at + 1}/${f.list.length}` : ""}</span></h3><div>${f.list.map((s, i) => `<button data-i="${i}" class="${i === f.at ? "on" : ""}"><b>${s.tj ? "TJ" : s.no}</b><span>${esc(s.name)}</span><i>${esc(s.by)}</i></button>`).join("") || (f.off ? `<p>아래를 누르면 유튜브 TJ 채널에서 찾아요</p><button class="on" data-yt>“${esc(q)}” 유튜브에서 찾기</button>` : `<p>${f.tip || ""}</p>`)}</div>`;
+    const box = $("find").querySelector("div"), on = box.querySelector(".on"); box.scrollTop = top; // 고른 줄이 안 보일 때만 따라간다
+    if (on && f.list.length) { const a = on.offsetTop - box.offsetTop, b = a + on.offsetHeight; if (a < box.scrollTop) box.scrollTop = a; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; }
   }
   const chosen = () => (find && find.list[find.at]) || byNo(digits);
 
@@ -316,18 +335,18 @@
     if (k.startsWith("i-")) return strike(+k.slice(2));
     if (k.startsWith("psy-")) return setPsy(+k.slice(4));
     switch (k) {
-      case "start": { const s = chosen(); if (find && !s && find.off) return goTJ(compose(find.keys)); if (find && !s && find.mode === "tj") return searchTJ(); if (s) return start(s); if (digits) return osd("없는 번호예요"); if (pend) return openTJ(pend); if (over) { clearTimeout(over); over = 0; } if (running() && audio.paused) return pause(); if (!now && queue.length) return next(); if (!now) return openBook("our"); return; }
-      case "cancel": if (digits) return num(""); if (find) return hideFind(); if (over) { clearTimeout(over); over = 0; return queue.length ? next() : idle(); } if (pend) { pend = null; return queue.length ? next() : idle(); } if (now) return finish(true); return idle();
+      case "start": { const s = chosen(); if (find && !s && find.off) return goTJ(compose(find.keys)); if (find && !s && find.mode === "tj") return searchTJ(); if (s) return start(s); if (digits) return osd("없는 번호예요"); if (pend) return ytOut(pend); if (over) { clearTimeout(over); over = 0; } if (running() && audio.paused) return pause(); if (ytv) { try { ytp.playVideo(); } catch (_) {} return; } if (!now && queue.length) return next(); if (!now) return openBook("our"); return; }
+      case "cancel": if (digits) return num(""); if (find) return hideFind(); if (over) { clearTimeout(over); over = 0; return queue.length ? next() : idle(); } if (pend) { pend = null; return queue.length ? next() : idle(); } if (ytv) { token++; ytStop(); return queue.length ? next() : idle(); } if (now) return finish(true); return idle();
       case "res": case "first": { const s = chosen(); if (!s) return osd(digits ? "없는 번호예요" : "곡을 먼저 골라 주세요"); return reserve(s, k === "first"); }
       case "list": return queue.length ? openFind("예약한 노래", queue.slice()) : osd("예약한 노래가 없어요");
       case "unres": { const s = queue.pop(); bar(); return osd(s ? `예약취소: ${s.name}` : "예약한 노래가 없어요"); }
       case "up": case "down": if (find && find.list.length) { find.at = (find.at + (k === "up" ? -1 : 1) + find.list.length) % find.list.length; drawFind(); } return;
-      case "ok": return find ? press("start") : pause();
-      case "rew": case "fwd": if (running()) { audio.currentTime = clamp(audio.currentTime + (k === "rew" ? -5 : 5), 0, (audio.duration || 1e9) - 1); osd(k === "rew" ? "◀◀ 5초" : "5초 ▶▶"); } return;
+      case "ok": if (!find && ytv) { try { ytp.getPlayerState() === 1 ? ytp.pauseVideo() : ytp.playVideo(); } catch (_) {} return; } return find ? press("start") : pause();
+      case "rew": case "fwd": if (ytv) { try { ytp.seekTo(Math.max(0, ytp.getCurrentTime() + (k === "rew" ? -5 : 5)), true); } catch (_) {} return; } if (running()) { audio.currentTime = clamp(audio.currentTime + (k === "rew" ? -5 : 5), 0, (audio.duration || 1e9) - 1); osd(k === "rew" ? "◀◀ 5초" : "5초 ▶▶"); } return;
       case "jump": return jump();
       case "mf": { set.key = set.key === 0 ? 5 : set.key === 5 ? -5 : 0; stopNotes(); apply(); return osd(set.key ? `${set.key > 0 ? "여자 음정 +5" : "남자 음정 -5"}` : "원래 음정"); }
       case "reset": set.key = set.tempo = 0; stopNotes(); apply(); return osd("음정·템포 원래대로");
-      case "medley": { const a = songs.slice().sort(() => Math.random() - 0.5); queue = a; bar(); if (!now) next(); return osd(`메들리 ${a.length}곡`); }
+      case "medley": { const a = songs.slice().sort(() => Math.random() - 0.5); queue = a; bar(); if (!now && !ytv) next(); return osd(`메들리 ${a.length}곡`); }
       case "roll": showRoll = !showRoll; $("roll").hidden = !showRoll; sync(); return osd(showRoll ? "악보 켬" : "악보 끔");
       case "score": if (scoring) { scoring = false; if (!ear) micOff(); } else { if (!(await micOn())) return; scoring = true; if (now) now.need = now.sang = now.fit = 0; } sync(); return osd(scoring ? "정밀채점 켬 · 마이크에 대고 부르세요" : "정밀채점 끔", 2500);
       case "ear": { const on = !ear; if (on && !ear) { micOff(); ear = true; if (!(await micOn())) { ear = false; if (scoring) scoring = false; sync(); return; } } else { ear = false; micOff(); if (scoring) await micOn(); } apply(); sync(); return osd(ear ? "이어폰 켬 · 내 목소리가 들려요" : "이어폰 끔", 2500); }
@@ -361,7 +380,13 @@
   $("remote").addEventListener("pointerdown", (e) => { const b = e.target.closest('.k[data-k^="i-"]'); if (b) press(b.dataset.k); }); // 악기는 손이 닿는 순간 소리 낸다
   $("remote").addEventListener("keydown", (e) => { const b = e.target.closest('.k[data-k^="i-"]'); if (b && !e.repeat && (e.key === "Enter" || e.key === " ")) press(b.dataset.k); });
   $("quick").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); });
+  // 마우스로도 목록을 잡아끌 수 있게 (손가락은 브라우저가 알아서 민다)
+  let grab = null, dragged = false;
+  tv.addEventListener("pointerdown", (e) => { dragged = false; const b = e.pointerType === "mouse" && e.target.closest("#find div"); if (b) grab = { b, y: e.clientY, top: b.scrollTop }; });
+  addEventListener("pointermove", (e) => { if (!grab) return; const d = e.clientY - grab.y; if (Math.abs(d) > 5) dragged = true; if (dragged) grab.b.scrollTop = grab.top - d; }); addEventListener("pointerup", () => { grab = null; });
   tv.addEventListener("click", (e) => {
+    if (dragged) { dragged = false; return; }
+    if (e.target.closest("#yt")) return;
     const r = e.target.closest("#find button"); if (r) { if (r.dataset.yt != null) return goTJ(compose(find.keys)); const i = +r.dataset.i; if (i === find.at) press("start"); else { find.at = i; drawFind(); osd("한 번 더 누르면 시작", 1600); } return; }
     if (e.target.closest("[data-go]")) return press("start");
     if (land()) { peek(); return; } if (!find) pause();
@@ -377,17 +402,17 @@
   function openBook(t) { from = document.activeElement; $("book").hidden = false; setTab(t || tab); $("bookX").focus({ preventScroll: true }); }
   function closeBook() { $("book").hidden = true; if (from) from.focus({ preventScroll: true }); }
   function setTab(t) { tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사로 찾기"; t === "tj" ? tjBook(false) : ourBook(); }
-  const rows = (l) => { items = l; $("bookL").innerHTML = l.map((s, i) => `<div class="it"><div><b>${esc(s.name)}</b><small><u>${s.tj ? "TJ" : s.no}</u>${esc(s.by)}</small></div><button data-r="${i}" aria-label="${esc(s.name)} 예약">예약</button><button class="p" data-s="${i}" aria-label="${esc(s.name)} 시작">${s.tj ? "유튜브" : "시작"}</button></div>`).join(""); $("bookL").scrollTop = 0; };
+  const rows = (l) => { items = l; $("bookL").innerHTML = l.map((s, i) => `<div class="it"><div><b>${esc(s.name)}</b><small><u>${s.tj ? "TJ" : s.no}</u>${esc(s.by)}</small></div><button data-r="${i}" aria-label="${esc(s.name)} 예약">예약</button><button class="p" data-s="${i}" aria-label="${esc(s.name)} 시작">${s.tj && (shut[s.id] || s.out) ? "유튜브" : "시작"}</button></div>`).join(""); $("bookL").scrollTop = 0; };
   function ourBook() { const q = $("bookQ").value; rows(look(q, "all").slice().sort((a, b) => a.name.localeCompare(b.name, "ko"))); if (!items.length) $("bookL").innerHTML = `<p class="note">찾는 노래가 없어요.</p>`; if (q && !words.p) words().then(() => tab === "our" && !$("book").hidden && ourBook()); }
   async function tjBook(go) {
     const q = $("bookQ").value.trim(), L = $("bookL"), link = `<br><a class="go" target="_blank" rel="noopener" href="${esc(tjLink(q))}">${q ? `“${esc(q)}” 유튜브에서 찾기` : "TJ 노래방 채널 열기"}</a>`;
-    if (!q || !go) { L.innerHTML = `<p class="note">곡 이름이나 가수를 넣고 찾기를 누르세요.<br>TJ 곡은 유튜브에서 재생돼요.${q ? "" : link}</p>`; return; }
+    if (!q || !go) { L.innerHTML = `<p class="note">곡 이름이나 가수를 넣고 찾기를 누르세요.<br>TV에서 틀 수 있는 곡은 TV로, 막힌 곡은 유튜브로 열려요.${q ? "" : link}</p>`; return; }
     L.innerHTML = `<p class="note">찾는 중…</p>`; const r = await tjFind(q); if (tab !== "tj" || $("bookQ").value.trim() !== q) return;
     if (r.items && r.items.length) rows(r.items); else L.innerHTML = `<p class="note">${r.off ? "TJ 노래방 채널에서 바로 찾아볼 수 있어요." : "찾는 노래가 없어요."}${link}</p>`;
   }
   $("bookX").addEventListener("click", closeBook); $("book").addEventListener("click", (e) => { if (e.target === $("book")) closeBook(); const t = e.target.closest("[data-tab]"); if (t) setTab(t.dataset.tab); });
   $("bookQ").addEventListener("input", () => (tab === "our" ? ourBook() : tjBook(false))); $("bookF").addEventListener("submit", (e) => { e.preventDefault(); $("bookQ").blur(); tab === "our" ? ourBook() : tjBook(true); });
-  $("bookL").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const s = items[b.dataset.s ?? b.dataset.r]; if (b.dataset.s != null) { closeBook(); if (!ac) sound(); start(s); } else { reserve(s); b.textContent = "예약됨"; } });
+  $("bookL").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const s = items[b.dataset.s ?? b.dataset.r]; if (b.dataset.s != null) { closeBook(); if (s.tj && (shut[s.id] || s.out)) { ytStop(); return ytOut(s); } if (!ac) sound(); start(s); } else { reserve(s); b.textContent = "예약됨"; } });
 
   // ── 조명 ──
   let psy = 0, hit = 0, shaking = false, energy = 0, avg = 0, flash = 0;
@@ -457,6 +482,7 @@
   addEventListener("resize", layout); layout();
   let peekT; function peek() { $("quick").classList.add("on"); clearTimeout(peekT); peekT = setTimeout(() => $("quick").classList.remove("on"), 3500); }
   $("stage").addEventListener("click", (e) => { if (land() && !e.target.closest("#quick,#tv")) peek(); });
+  $("ytOpen").addEventListener("click", () => { const s = ytv; if (!s) return; token++; ytStop(); back(); ytOut(s); });
   $("goWide").addEventListener("click", async () => { if (!ac) await sound(); goWide(); });
   $("openRc").addEventListener("click", () => { $("remote").classList.add("open"); $("closeRc").focus({ preventScroll: true }); }); $("closeRc").addEventListener("click", () => { $("remote").classList.remove("open"); peek(); $("openRc").focus({ preventScroll: true }); });
 

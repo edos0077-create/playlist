@@ -46,7 +46,9 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 #osd { position: absolute; z-index: 2; left: 50%; top: 18%; transform: translateX(-50%); font-size: 6.4cqh; white-space: nowrap; background: rgba(0,0,0,.76); border-radius: 99px; padding: 1.2cqh 3cqw; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 94%; overflow: hidden; text-overflow: ellipsis; } #osd.on { opacity: 1; }
 #find { position: absolute; inset: 0; background: rgba(4,8,38,.97); padding: 3cqh 3cqw; font-size: 6.6cqh; display: flex; flex-direction: column; }
 #find h3 { font-weight: 400; font-size: 7cqh; color: #ffe466; white-space: nowrap; overflow: hidden; } #find h3 u { text-decoration: none; color: #fff; border-right: .5cqh solid #67d3ff; padding-right: .4cqw; }
-#find div { flex: 1; min-height: 0; margin-top: 1.5cqh; } #find button { display: flex; width: 100%; height: 14.6cqh; align-items: center; gap: 2cqw; background: none; text-align: left; padding: 0 1.5cqw; border-radius: 1cqh; white-space: nowrap; font: inherit; }
+#find div { flex: 1; min-height: 0; margin-top: 1.5cqh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #67d3ff transparent; }
+#yt { position: absolute; inset: 0; background: #000; } #yt iframe { width: 100%; height: 100%; border: 0; display: block; }
+#tv.ytv #glass, #tv.ytv #bar { display: none; } #find button { display: flex; width: 100%; height: 14.6cqh; flex: none; align-items: center; gap: 2cqw; background: none; text-align: left; padding: 0 1.5cqw; border-radius: 1cqh; white-space: nowrap; font: inherit; }
 #find button.on { background: #2657d8; } #find button b { font-weight: 400; color: #67d3ff; min-width: 5ch; } #find button span { overflow: hidden; text-overflow: ellipsis; flex: 1; } #find button i { font-style: normal; color: #ffe466; font-size: .82em; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
 #find p { font-size: 6cqh; padding: 3cqh 1cqw; }
 #led { position: absolute; }
@@ -63,6 +65,8 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 #strobe { background: #fff; opacity: 0; mix-blend-mode: screen; }
 #quick { position: absolute; z-index: 6; left: 0; right: 0; top: 0; display: flex; gap: 8px; padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); pointer-events: none; }
 #quick > * { pointer-events: auto; min-height: 36px; padding: 0 13px; border-radius: 99px; background: rgba(12,8,28,.66); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; } #quick a { margin-right: auto; }
+#ytOpen { background: #d3122e !important; }
+@media (max-width: 420px) { #quick { gap: 5px; } #quick > * { padding: 0 9px; font-size: 12px; } }
 #openRc { display: none !important; }
 
 /* 리모컨 */
