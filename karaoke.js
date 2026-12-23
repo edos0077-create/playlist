@@ -438,12 +438,12 @@
     if (r.items && r.items.length) rows(r.items); else L.innerHTML = `<p class="note">${r.off ? "TJ 노래방 채널에서 바로 찾아볼 수 있어요." : "찾는 노래가 없어요."}${link}</p>`;
   }
   // TJ 차트: 요즘 인기 · 애창곡 · 최신곡
-  let chart = "hot"; const CHART = { hot: "TJ가 고른 이번 주 인기곡이에요", best: "TJ 유튜브에서 가장 많이 본 곡이에요", new: "TJ에 새로 올라온 곡이에요" };
+  let chart = "hot"; const CHART = { hot: "TJ가 고른 이번 주 인기곡이에요", best: "TJ 유튜브에서 가장 많이 본 곡이에요", new: "TJ에 새로 올라온 곡이에요", xmas: "크리스마스에 부르기 좋은 곡이에요", medley: "여러 곡을 이어 부르는 메들리예요", ost: "드라마·영화에 나온 노래예요", ball: "KBO 야구 응원가예요" };
   async function tjChart(c = chart) {
     chart = c; document.querySelectorAll("[data-chart]").forEach((b) => { b.classList.toggle("on", b.dataset.chart === c); b.setAttribute("aria-pressed", String(b.dataset.chart === c)); });
     const L = $("bookL"); items = []; L.innerHTML = `<p class="note">불러오는 중…</p>`; const r = await tjFind(c, "list"); if (tab !== "tj" || chart !== c || $("bookQ").value.trim()) return;
     if (!r.items || !r.items.length) { L.innerHTML = `<p class="note">지금은 목록을 가져올 수 없어요.<br><a class="go" target="_blank" rel="noopener" href="${esc(tjLink(""))}">TJ 노래방 채널 열기</a></p>`; return; }
-    rows(r.items); if (c !== "new") L.querySelectorAll(".it u").forEach((u, i) => { u.textContent = i + 1 + "위"; }); L.insertAdjacentHTML("afterbegin", `<p class="tip">${CHART[c]}</p>`);
+    rows(r.items); if (c === "hot" || c === "best") L.querySelectorAll(".it u").forEach((u, i) => { u.textContent = i + 1 + "위"; }); L.insertAdjacentHTML("afterbegin", `<p class="tip">${CHART[c]}</p>`);
   }
   $("charts").addEventListener("click", (e) => { const b = e.target.closest("[data-chart]"); if (b) tjChart(b.dataset.chart); });
   $("bookX").addEventListener("click", closeBook); $("book").addEventListener("click", (e) => { if (e.target === $("book")) closeBook(); const t = e.target.closest("[data-tab]"); if (t) setTab(t.dataset.tab); });
