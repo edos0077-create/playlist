@@ -1229,7 +1229,8 @@ html[data-skin="chart-drive"] .drv-gear:active { cursor: grabbing; }
 html[data-skin="chart-drive"] .drv-gas { cursor: pointer; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 html[data-skin="chart-drive"] .drv-gas:active { cursor: pointer; }
 html[data-skin="chart-drive"] .drv-wheel { touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-html[data-skin="chart-drive"] .drv-fix { position: absolute; z-index: 2; left: 50%; top: 27%; transform: translate(-50%, -50%); min-width: 148px; min-height: 52px; padding: 0 26px; border: 1px solid rgba(255,255,255,.35); border-radius: 26px; background: #e8303a; color: #fff; font: inherit; font-size: 17px; font-weight: 800; box-shadow: 0 8px 30px rgba(0,0,0,.6); cursor: pointer; }
+html[data-skin="chart-drive"] .drv-fix { position: absolute; z-index: 2; left: 50%; top: 76%; transform: translate(-50%, -50%); min-width: 148px; min-height: 52px; padding: 0 26px; border: 1px solid rgba(255,255,255,.35); border-radius: 26px; background: #e8303a; color: #fff; font: inherit; font-size: 17px; font-weight: 800; box-shadow: 0 8px 30px rgba(0,0,0,.6); cursor: pointer; }
+html[data-skin="chart-drive"] .drv.wreck .drv-gear { pointer-events: none; }
 html[data-skin="chart-drive"] .drv-fix[hidden] { display: none; }
 /* 날씨는 차 안 버튼으로 고른다. 이 단추들은 키보드·화면 낭독기용 */
 html[data-skin="chart-drive"] .drv-wx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

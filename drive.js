@@ -12,6 +12,7 @@
   };
   // 도로와 난간·가로수는 소실점에서 1/거리 만큼 옮긴 자리의 사진을 읽어 다가오게 하고, 두 벌을 번갈아 섞어 끊김을 감춘다
   const FRAG = `precision highp float;uniform sampler2D P,L,C,B;uniform vec2 R,X;uniform float d,sh,tm,gl;uniform vec3 V,Z;uniform float HH,wx;uniform vec4 pv,wp;uniform vec3 M; // M: 옆으로 옮긴 만큼(차선), 구른 각의 cos·sin
+uniform sampler2D K;uniform vec4 Ka,Kb,Kc,Ho;uniform vec2 Kh;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 const vec2 T=vec2(1660.,904.),O=vec2(860.,560.);
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
@@ -64,8 +65,12 @@ vec3 white(vec2 D,vec3 c){float l=dot(c,vec3(.3,.55,.15));if(D.x>30.&&D.y<0.){fl
  if(D.y>3.){float q=D.x/D.y+M.x,n=h1(floor(vec2(q*22.,(1./D.y+d)*2600.))),w=smoothstep(.10,.42,min(abs(abs(q+.09)-.58),.5))*.62+.12*n;w*=smoothstep(-3.6,-3.2,q)*smoothstep(5.2,4.6,q)*smoothstep(3.,16.,D.y);c=mix(c,vec3(.74,.84,1.)*(l*1.9+.03),w);}return c;}
 void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
  vec4 k=texture2D(C,vec2(f.x-X.x,f.y)/vec2(X.y,R.y));k.rgb/=max(k.a,.004);vec2 r0=(f-V.xy)/V.z;r0=vec2(M.y*r0.x+M.z*r0.y,M.y*r0.y-M.z*r0.x);vec2 p=O+r0;vec3 c=vec3(0.),b=vec3(0.);float W=0.;
- vec4 fl=vec4(0.);float fr=0.;vec2 J=vec2(0.);
- if(wx>.5&&k.a<.995){vec2 s1=since(f,pv.xy),s2=since(f,pv.zw);float full=wx<1.5?3.6:5.4,w1=mix(.62,smoothstep(.05,full,s1.x)*.92,s1.y),w2=mix(.62,smoothstep(.05,full,s2.x)*.92,s2.y),o1=step(max(s1.y,s2.y),.35);W=min(w1,w2);
+ vec4 fl=vec4(0.);float fr=0.,cr=0.,rim=0.,open=0.,sheen=0.;vec2 J=vec2(0.);
+ if(Ka.z>0.&&k.a<.995){vec2 q=(f-Ho.xy)/Ho.zw;float a=atan(q.y,q.x)*4.6155+14.5,i=floor(a),e=fract(a),sd=9.; // 29각의 들쭉날쭉한 구멍
+  if(Kh.y>0.){float j0=h1(vec2(mod(i,29.),3.)),j1=h1(vec2(mod(i+1.,29.),3.)),R0=(.74+.34*mix(j0,j1,e)+.10*sin(a*.433+1.))*Kh.y;sd=length(q)-R0;}
+  if(sd<0.)open=1.;else{vec3 m=texture2D(K,(f-vec2(X.x,0.))/vec2(X.y,Kh.x)).rgb;float n=vn(f/38.)*150.,rv=max(smoothstep(0.,60.,Ka.z-length(f-Ka.xy)-n),max(smoothstep(0.,60.,Kb.z-length(f-Kb.xy)-n)*step(1.,Kb.z),smoothstep(0.,60.,Kc.z-length(f-Kc.xy)-n)*step(1.,Kc.z)));
+   vec2 o=(m.xy-.50196)*2.*rv;p+=o*95.;cr=m.b*rv;sheen=max(0.,dot(o,vec2(-.55,-.83)));rim=smoothstep(.045,.0,sd);if(rim>0.){p+=normalize(q)*rim*vec2(60.,46.);cr=max(cr,rim*(.25+.75*pow(vn(vec2(a*2.3,4.)),2.))*smoothstep(.0,.006,sd));}}}
+ if(wx>.5&&k.a<.995&&open<.5){vec2 s1=since(f,pv.xy),s2=since(f,pv.zw);float full=wx<1.5?3.6:5.4,w1=mix(.62,smoothstep(.05,full,s1.x)*.92,s1.y),w2=mix(.62,smoothstep(.05,full,s2.x)*.92,s2.y),o1=step(max(s1.y,s2.y),.35);W=min(w1,w2);
   if(wx<1.5){float A=W;b=beads(f,17.,A);vec3 b2=beads(f+7.,8.,A*.9);if(b2.z>b.z)b=b2;b2=beads(f+3.,34.,A*.62);if(b2.z>b.z)b=b2;b2=runs(f,A);if(b2.z>b.z)b=b2;
    vec2 u=f/vec2(30.,52.)-vec2(0.,tm*.22);float v0=vn(u);p+=vec2(vn(u+vec2(.35,0.))-v0,vn(u+vec2(0.,.35))-v0)*W*W*26.*(1.-b.z); // 물막: 풍경이 일렁인다
    p-=b.xy*(.35+.65*dot(b.xy,b.xy))*vec2(95.,80.);J=vec2(W*W*4.2*(1.-b.z));}
@@ -79,6 +84,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     if(E.y>26.){vec2 g=vec2(E.x/E.y*46.,900./E.y)+d*0.;vec2 id=floor(g);float n=h1(id+floor(tm*14.+h1(id)*9.));vec2 e=fract(g)-.5;c+=li*step(.965,n)*smoothstep(.45,.05,length(e*vec2(1.,1.6)))*.9;} // 길에 튀는 빗방울
     float e2=dot(b.xy,b.xy);c*=1.-.45*b.z*smoothstep(.45,1.,e2);c+=b.z*(li*.25+vec3(.10,.11,.13)*smoothstep(.55,.95,-b.y*.8-b.x*.45)*smoothstep(1.,.7,e2));}
    else{c=mix(c,li*.6+vec3(.045,.05,.065)+c*.5,W*W*.5);c+=snow(E)*(li*2.+vec3(.27,.30,.35));float e2=dot(fl.yz,fl.yz);c*=1.-.4*fl.w*smoothstep(.4,1.,e2);c+=fl.w*vec3(.12,.13,.16)*smoothstep(.45,.9,-fl.z*.8-fl.y*.45);vec3 sn=li*1.5+vec3(.20,.225,.27);c=mix(c,sn*.82,fr*.8);c=mix(c,sn,min(1.,fl.x*.92));}}}
+ if(cr>0.||sheen>0.){vec3 li=tx(L,p)*1.25+tx(B,p)*.5+vec3(.045,.055,.065);c=c*(1.-.45*cr)+li*(cr*cr*2.2+cr*.55)+vec3(.05,.058,.066)*cr+li*sheen*.35;c=mix(c,c*vec3(.72,1.,.93)+vec3(.0,.012,.011),rim*.8);}
  float glow=.92+.55*gl*exp(-pow((fract(d/.02)-.93)*8.,2.))*smoothstep(.0,.9,f.x/R.x);
  vec3 y=c*1.12*(1.-k.a)+lin(k.rgb)*k.a*glow;vec2 v=(f/R-.5)*vec2(1.6,1.5);y=pow(clamp(y,0.,1.),vec3(1./2.2))*(1.-.16*dot(v,v));gl_FragColor=vec4(y,1.);}`;
   const FONT = '"Pretendard", "Noto Sans KR", system-ui, sans-serif';
@@ -114,7 +120,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
   window.driveScene = async ({ gl: gc, hud: oc, view, samples = 4 }) => {
     const F = VIEW[view], names = ["road", "glow", "room-" + view, "far-" + view, "lever-" + view, "wheel-" + view], [road, glow, cabin, far, lever, wheel] = await Promise.all(names.map(load));
     const G = gc.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: !!gc.keep, powerPreference: "low-power" });
-    let U = null, dead = false;
+    let U = null, dead = false, cracked = false;
     const boot = () => {
       const pr = G.createProgram();
       for (const [t, s] of [[G.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"], [G.FRAGMENT_SHADER, `#define SAMP ${samples}\n` + FRAG]]) { const h = G.createShader(t); G.shaderSource(h, s); G.compileShader(h); if (!G.getShaderParameter(h, G.COMPILE_STATUS)) throw new Error(G.getShaderInfoLog(h) || "shader"); G.attachShader(pr, h); }
@@ -122,6 +128,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), G.STATIC_DRAW); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0);
       G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       [[road, "P"], [glow, "L"], [cabin, "C"], [far, "B"]].forEach(([i, n], k) => { G.activeTexture(G.TEXTURE0 + k); G.bindTexture(G.TEXTURE_2D, G.createTexture()); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, i); for (const q of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, q, G.CLAMP_TO_EDGE); for (const q of [G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER]) G.texParameteri(G.TEXTURE_2D, q, G.LINEAR); G.uniform1i(G.getUniformLocation(pr, n), k); });
+      G.activeTexture(G.TEXTURE4); G.bindTexture(G.TEXTURE_2D, G.createTexture()); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, 1, 1, 0, G.RGBA, G.UNSIGNED_BYTE, new Uint8Array([128, 128, 0, 255])); for (const q of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, q, G.CLAMP_TO_EDGE); for (const q of [G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER]) G.texParameteri(G.TEXTURE_2D, q, G.LINEAR); G.uniform1i(G.getUniformLocation(pr, "K"), 4); cracked = false;
       U = (n) => (U[n] ??= G.getUniformLocation(pr, n)); G.uniform2f(U("R"), F.w, F.h); G.uniform2f(U("X"), F.ox, F.iw); G.uniform3f(U("V"), ...F.vp);
     };
     try { if (!G || !G.getShaderPrecisionFormat(G.FRAGMENT_SHADER, G.HIGH_FLOAT)?.precision) throw 0; boot(); } catch (e) { dead = true; if (e) console.warn("drive: 셰이더", e); }
@@ -295,27 +302,56 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       });
     }
     // 사고: 깨진 앞유리 (부딪힌 자리마다 한 번만 그려 둔다), 튀는 유리 조각, 김
-    const rnd = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, webs = [];
+    const rnd = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
     const HITS = [[1.0, 0.30, 0.62], [1.62, 0.74, 0.40], [2.3, 0.52, 0.80]]; // 시각, 자리
-    const web = (n) => webs[n] ??= (() => {
-      const [, u, v] = HITS[n], H = F.glass[1] + F.glass[3] + 40, c = document.createElement("canvas"); c.width = F.iw; c.height = Math.ceil(H); const g = c.getContext("2d"), X = u * F.w - F.ox, Y = F.glass[1] + F.glass[3] * v, K = 23, L = 11, R = F.w * 0.95, P = [];
-      for (let i = 0; i < K; i++) { const a0 = ((i + 0.75 * (rnd(n * 99 + i) - 0.5)) / K) * Math.PI * 2, l = []; let a = a0; for (let j = 0; j <= L; j++) { a += (rnd(n * 7 + i * 31 + j) - 0.5) * 0.09; const q = 5 + R * (j / L) ** 2.1 * (0.85 + 0.3 * rnd(i * 17 + j * 5 + n)); l.push([X + Math.cos(a) * q, Y + Math.sin(a) * q]); } P.push(l); }
-      const line = (l, w, al) => { for (const [d, c2] of [[1.1, `rgba(0,4,10,${al * 0.75})`], [0, `rgba(226,238,250,${al})`]]) { g.strokeStyle = c2; g.lineWidth = w; g.beginPath(); l.forEach((q, i) => g[i ? "lineTo" : "moveTo"](q[0] + d, q[1] + d)); g.stroke(); } };
-      for (let i = 0; i < K; i++) for (let j = 0; j < L; j++) { const A = P[i], B = P[(i + 1) % K], z = rnd(i * 13 + j * 71 + n * 3); // 조각마다 빛을 다르게 받는다
-        g.fillStyle = z > 0.6 ? `rgba(205,222,240,${(0.03 + 0.30 * (z - 0.6) + 0.18 * (1 - j / L) ** 3).toFixed(3)})` : `rgba(0,3,8,${(0.10 + 0.18 * z).toFixed(3)})`; g.beginPath(); g.moveTo(...A[j]); g.lineTo(...A[j + 1]); g.lineTo(...B[j + 1]); g.lineTo(...B[j]); g.fill(); }
-      P.forEach((l, i) => line(rnd(i + n * 5) > 0.25 ? l : l.slice(0, 7), 0.9 + rnd(i * 3) * 0.9, 0.75));
-      for (let j = 1; j < L; j++) for (let i = 0; i < K; i++) if (rnd(i * 5 + j * 29 + n * 11) > 0.16 + (j / L) * 0.5) { const a = P[i][j], b = P[(i + 1) % K][j], m = [(a[0] + b[0]) / 2 * 0.97 + X * 0.03, (a[1] + b[1]) / 2 * 0.97 + Y * 0.03]; line([a, m, b], 0.7 + 0.5 * rnd(i + j), 0.62); }
-      for (let i = 0; i < 260; i++) { const a = rnd(i + n * 40) * 7, q = 34 * rnd(i * 2.3 + n) ** 1.6; g.fillStyle = `rgba(235,243,250,${0.25 + 0.5 * rnd(i * 9)})`; g.beginPath(); const z = 1 + 3 * rnd(i * 4.1), b = rnd(i * 6.7) * 7; for (let k = 0; k < 3; k++) g.lineTo(X + Math.cos(a) * q + Math.cos(b + k * 2.1) * z, Y + Math.sin(a) * q + Math.sin(b + k * 2.1) * z); g.fill(); } // 부딪힌 자리는 하얗게 으스러진다
-      return c; })();
+    // 금 간 유리의 지도: 빨강·초록은 조각마다 빛이 꺾이는 방향, 파랑은 금의 밝기. white 면 흰 선만 (WebGL 이 안 되는 기기)
+    function web(white) {
+      const Z = white ? 1 : 1.5, H = F.glass[1] + F.glass[3] + 50, c = document.createElement("canvas"); c.width = Math.round(F.iw * Z); c.height = Math.round(H * Z); const g = c.getContext("2d"), D = F.w; g.scale(Z, Z); g.translate(-F.ox, 0); g.lineCap = "round";
+      if (!white) { g.fillStyle = "rgb(128,128,0)"; g.fillRect(F.ox, 0, F.iw, H); }
+      const C = HITS.map(([, u, v]) => [u * F.w, F.glass[1] + F.glass[3] * v]), mine = (n, x0, y0, m = 1) => { const d = Math.hypot(x0 - C[n][0], y0 - C[n][1]); return C.every((q, i) => i === n || d <= Math.hypot(x0 - q[0], y0 - q[1]) * m); };
+      const nets = C.map(([X, Y], n) => { const K = [31, 27, 35][n], L = 15, P = []; for (let i = 0; i < K; i++) { let a = ((i + 0.9 * (rnd(n * 99 + i) - 0.5)) / K) * Math.PI * 2, bend = (rnd(i * 3 + n) - 0.5) * 0.05; const l = []; for (let j = 0; j <= L; j++) { a += bend + (rnd(n * 7 + i * 31 + j) - 0.5) * 0.045; const q = 3 + D * 1.15 * (j / L) ** 2.7 * (0.78 + 0.44 * rnd(i * 17 + j * 5 + n)); l.push([X + Math.cos(a) * q, Y + Math.sin(a) * q * 0.86]); } P.push(l); } return [P, K, L]; });
+      if (!white) nets.forEach(([P, K, L], n) => { for (let i = 0; i < K; i++) for (let j = 0; j < L; j++) { const A = P[i], B = P[(i + 1) % K], mx = (A[j][0] + B[j + 1][0]) / 2, my = (A[j][1] + B[j + 1][1]) / 2; if (!mine(n, mx, my)) continue; // 가까울수록 많이 어긋난다
+        const e = Math.max(0.05, 0.62 * (1 - j / L) ** 1.6) * (0.35 + 0.65 * rnd(i * 13 + j * 71 + n)), a = rnd(i * 41 + j * 19 + n * 3) * 7; g.fillStyle = `rgb(${Math.round(128 + 127 * e * Math.cos(a))},${Math.round(128 + 127 * e * Math.sin(a))},0)`; g.beginPath(); g.moveTo(...A[j]); g.lineTo(...A[j + 1]); g.lineTo(...B[j + 1]); g.lineTo(...B[j]); g.fill(); } });
+      g.globalCompositeOperation = "lighter"; const seg = (a, b, v, w) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]), q = v * (0.30 + 0.70 * Math.abs(Math.cos(t - 0.9)) ** 3); g.strokeStyle = white ? `rgba(225,238,248,${q.toFixed(3)})` : `rgb(0,0,${Math.round(255 * Math.min(1, q))})`; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }; // 금은 놓인 각도에 따라 빛나거나 거의 안 보인다
+      const crack = (l, n, v, w) => { for (let j = 0; j < l.length - 1; j++) { const [a, b] = [l[j], l[j + 1]], m = 5; if (j > 2 && !mine(n, b[0], b[1], 1.18)) return; let p = a; for (let k = 1; k <= m; k++) { const t = k / m, h = Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.018, q = k === m ? b : [a[0] + (b[0] - a[0]) * t + (rnd(j * 9 + k + a[0]) - 0.5) * h, a[1] + (b[1] - a[1]) * t + (rnd(j * 5 + k + a[1]) - 0.5) * h]; seg(p, q, v * (0.45 + 0.75 * rnd(k + j * 7 + a[0])), w * (1.15 - (0.6 * j) / l.length)); p = q; } } };
+      nets.forEach(([P, K, L], n) => { const [X, Y] = C[n];
+        P.forEach((l, i) => { crack(rnd(i + n * 5) > 0.45 ? l : l.slice(0, 6 + Math.floor(rnd(i * 2) * 5)), n, 0.95, 1.25); if (rnd(i * 7 + n) > 0.55) { const j = 5 + Math.floor(rnd(i) * 5), a = l[j], d = Math.atan2(l[j + 1][1] - a[1], l[j + 1][0] - a[0]) + (rnd(i * 9) > 0.5 ? 0.5 : -0.5), q = D * (0.05 + 0.16 * rnd(i * 4)); crack([a, [a[0] + Math.cos(d) * q * 0.5, a[1] + Math.sin(d) * q * 0.5], [a[0] + Math.cos(d * 0.96) * q, a[1] + Math.sin(d * 0.96) * q]], n, 0.7, 0.8); } }); // 방사 금과 곁가지
+        for (let j = 1; j < L - 1; j++) for (let i = 0; i < K; i++) if (rnd(i * 5 + j * 29 + n * 11) > 0.10 + 0.95 * (j / L) ** 1.1) { const a = P[i][j], b = P[(i + 1) % K][j]; if (mine(n, a[0], a[1], 1.1)) crack([a, [(a[0] + b[0]) / 2 * 0.985 + X * 0.015, (a[1] + b[1]) / 2 * 0.985 + Y * 0.015], b], n, 0.75, 0.85); } // 거미줄 모양 금
+        for (let i = 0; i < 900; i++) { const a = rnd(i + n * 40) * 7, q = D * 0.05 * rnd(i * 2.3 + n) ** 1.9, b = rnd(i * 6.7) * 7, z = 0.6 + 2.6 * rnd(i * 4.1), t = [X + Math.cos(a) * q, Y + Math.sin(a) * q * 0.86]; seg(t, [t[0] + Math.cos(b) * z, t[1] + Math.sin(b) * z], 0.75 * rnd(i * 9), 0.8); } }); // 부딪힌 자리는 가루가 된다
+      return c;
+    }
+    const grow = (e) => (e <= 0 ? 0 : F.w * (0.42 * (1 - Math.exp(-e * 26)) + 0.10 * e) + 90);
+    function crackUp(s) { // 셰이더에 금의 자리와 번진 만큼을 알린다
+      const C = s.crash || 0; if (C && !cracked) { cracked = true; G.activeTexture(G.TEXTURE4); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, web(false)); }
+      HITS.forEach(([at, u, v], n) => { const e = C - at; G.uniform4f(U("K" + "abc"[n]), u * F.w, F.glass[1] + F.glass[3] * v, n === 2 && e > 0 ? 300 + e * 9000 : grow(e), 0); });
+      G.uniform4f(U("Ho"), HITS[2][1] * F.w, F.glass[1] + F.glass[3] * 0.52, F.w * 0.215, F.glass[3] * 0.36); G.uniform2f(U("Kh"), F.glass[1] + F.glass[3] + 50, C > HITS[2][0] ? Math.min(1, (C - HITS[2][0]) / 0.16) : 0);
+    }
+    let webFlat = null;
     function broken(s) { // 앞유리에 그리는 것 (실내 그림 뒤로 간다)
-      const C = s.crash || 0; HITS.forEach(([at, u, v], n) => { const e = C - at; if (e <= 0) return; const X = u * F.w, Y = F.glass[1] + F.glass[3] * v; x.save(); x.beginPath(); x.arc(X, Y, 30 + e * 7200, 0, 7); x.clip(); x.drawImage(web(n), F.ox, 0); x.restore(); });
+      const C = s.crash || 0; if (dead && C > 1) x.drawImage((webFlat ??= web(true)), F.ox, 0);
       if (C > 2.6) { const a = Math.min(1, (C - 2.6) / 1.5), y = F.glass[1] + F.glass[3]; for (let i = 0; i < 9; i++) { const z = (C * 0.16 + i / 9) % 1, X = F.w * (0.34 + 0.42 * rnd(i * 3)) + Math.sin(C * 0.7 + i) * 30, r = F.w * (0.07 + 0.17 * z), g = x.createRadialGradient(X, y - z * F.glass[3] * 1.05, 0, X, y - z * F.glass[3] * 1.05, r); g.addColorStop(0, `rgba(190,198,208,${(0.17 * a * Math.sin(z * Math.PI)).toFixed(3)})`); g.addColorStop(1, "rgba(190,198,208,0)"); x.fillStyle = g; x.fillRect(X - r, y - z * F.glass[3] * 1.05 - r, r * 2, r * 2); } } // 앞쪽에서 오르는 김
       if (s.haz) { x.globalCompositeOperation = "lighter"; for (const u of [0.04, 0.96]) { const X = u * F.w, y = F.glass[1] + F.glass[3], r = F.w * 0.42, g = x.createRadialGradient(X, y, 0, X, y, r); g.addColorStop(0, "rgba(255,140,20,.42)"); g.addColorStop(1, "rgba(255,120,10,0)"); x.fillStyle = g; x.fillRect(X - r, y - r, r * 2, r * 2); } x.globalCompositeOperation = "source-over"; } // 비상등이 밖을 비춘다
     }
-    function shards(s) { // 안으로 튀는 유리 조각
-      const C = s.crash || 0; HITS.forEach(([at, u, v], n) => { const e = C - at; if (e <= 0 || e > 1.5) return; x.save();
-        for (let i = 0; i < 90; i++) { const a = rnd(i + n * 50) * 7, sp = F.w * (0.2 + 1.1 * rnd(i * 2.7 + n)), X = u * F.w + Math.cos(a) * sp * e, Y = F.glass[1] + F.glass[3] * v + Math.sin(a) * sp * 0.6 * e + F.w * 0.95 * e * e, z = F.w * (0.0015 + 0.0085 * rnd(i * 5.1) ** 2.5) * (1 + 1.6 * e), b = rnd(i) * 7 + e * (6 + 14 * rnd(i * 8)), f = Math.abs(Math.sin(b * 1.3));
-          x.globalAlpha = Math.min(1, (1.5 - e) * 2) * (0.18 + 0.55 * f ** 3); x.fillStyle = "#c4d6e4"; x.beginPath(); for (let k = 0; k < 4; k++) { const q = b + k * 1.6 + 0.7 * rnd(i * 3 + k), h = z * (0.45 + 0.8 * rnd(i * 7 + k)); x.lineTo(X + Math.cos(q) * h, Y + Math.sin(q) * h * (0.25 + 0.75 * f)); } x.closePath(); x.fill(); x.globalAlpha *= 1.3; x.strokeStyle = "#fff"; x.lineWidth = 0.7; x.stroke(); } x.restore(); });
+    let mirror = null;
+    function shards(s, cam) { // 떨어져 나온 유리 조각: 두께가 있는 판이 공중에서 돌고, 뒤의 화면이 꺾여 비친다. 빛을 정면으로 받는 순간만 번쩍인다
+      const C = s.crash || 0; if (C <= 1 || C > 4.4) return; const hh = (cam.w * oc.height) / oc.width;
+      mirror ??= document.createElement("canvas"); const mw = Math.ceil(oc.width / 2), mh = Math.ceil(oc.height / 2); if (mirror.width !== mw || mirror.height !== mh) { mirror.width = mw; mirror.height = mh; } { const g = mirror.getContext("2d"); g.clearRect(0, 0, mw, mh); if (!dead) g.drawImage(gc, 0, 0, mw, mh); g.drawImage(oc, 0, 0, mw, mh); }
+      x.save(); x.lineJoin = "round"; x.lineCap = "round";
+      HITS.forEach(([at, u, v], n) => { const e = C - at, T = 2.0; if (e <= 0 || e > T) return; const N = [26, 26, 44][n], M = [90, 90, 170][n], fade = Math.min(1, (T - e) * 2.5);
+        for (let i = 0; i < N + M; i++) { const big = i < N, r1 = rnd(i * 2.7 + n * 13), r2 = rnd(i * 5.1 + n * 7), r3 = rnd(i * 8.3 + n), a = rnd(i + n * 50) * 7, sp = F.w * (0.12 + 1.15 * r1) * (big ? 0.62 : 1), sz = F.w * (big ? 0.014 + 0.040 * r2 ** 1.8 : 0.0012 + 0.0042 * r2 ** 2) * (1 + (big ? 1.9 : 1.2) * e);
+          const X = u * F.w + Math.cos(a) * sp * e, Y = F.glass[1] + F.glass[3] * v + Math.sin(a) * sp * 0.75 * e + F.w * 0.42 * e * e; if (X < cam.x - sz * 2 || X > cam.x + cam.w + sz * 2 || Y < cam.y - sz * 2 || Y > cam.y + hh + sz * 2) continue;
+          const t1 = r1 * 7 + e * (1.5 + 6 * r3) * (r2 > 0.5 ? 1 : -1), t2 = r2 * 7 + e * (1 + 5 * r1), t3 = r3 * 7 + e * 2 * (r1 - 0.5), c1 = Math.cos(t1), s1 = Math.sin(t1), c2 = Math.cos(t2), s2 = Math.sin(t2), c3 = Math.cos(t3), s3 = Math.sin(t3);
+          const pr = (px, py) => { const ya = py * c1, za = py * s1, xa = px * c2 + za * s2; return [X + (xa * c3 - ya * s3), Y + (xa * s3 + ya * c3)]; }, nz = c1 * c2, nx0 = c1 * s2, ny0 = -s1, f = Math.abs(nz), K = big ? 3 + Math.floor(r3 * 3) : 4, long = big ? 1 + 1.7 * rnd(i * 11 + n) : 1, P = [];
+          for (let k = 0; k < K; k++) { const q = ((k + 0.7 * (rnd(i * 3 + k * 7 + n) - 0.5)) / K) * Math.PI * 2, h = sz * (0.62 + 0.6 * rnd(i * 7 + k * 5)); P.push(pr(Math.cos(q) * h * long, Math.sin(q) * h / Math.sqrt(long))); }
+          const face = () => { x.beginPath(); P.forEach((q) => x.lineTo(...q)); x.closePath(); }, flash = Math.max(0, Math.abs(nx0 * -0.42 + ny0 * 0.55 + nz * 0.72)) ** 26, fres = (1 - f) ** 2.5;
+          if (!big) { x.globalAlpha = fade * Math.min(1, 0.10 + 0.25 * fres + 0.95 * flash); x.fillStyle = flash > 0.3 ? "#fffaf0" : "#b9d2da"; face(); x.fill(); continue; }
+          const th = sz * 0.042, dx = (nx0 * c3 - ny0 * s3) * th, dy = (nx0 * s3 + ny0 * c3) * th + th * 0.12; // 두께
+          x.globalAlpha = fade; for (let k = 0; k < K; k++) { const A = P[k], B = P[(k + 1) % K], g = Math.abs(Math.cos(Math.atan2(B[1] - A[1], B[0] - A[0]) + 0.6)); x.fillStyle = `rgba(${Math.round(30 + 120 * g ** 7)},${Math.round(48 + 122 * g ** 7)},${Math.round(50 + 120 * g ** 7)},.72)`; x.beginPath(); x.moveTo(...A); x.lineTo(...B); x.lineTo(B[0] + dx, B[1] + dy); x.lineTo(A[0] + dx, A[1] + dy); x.fill(); }
+          x.save(); face(); x.clip(); const m = 1.10 + 0.22 * r2, R = sz * long * 1.35, q = mw / cam.w, sx = X - nx0 * sz * 1.1 / m - R / m, sy = Y - ny0 * sz * 1.1 / m - R / m; x.drawImage(mirror, (sx - cam.x) * q, (sy - cam.y) * q, (2 * R * q) / m, (2 * R * q) / m, X - R, Y - R, 2 * R, 2 * R); // 꺾여 비친 뒤쪽
+          const g = x.createLinearGradient(X - R * 0.7, Y - R * 0.7, X + R * 0.7, Y + R * 0.7), al = 0.05 + 0.42 * fres, w = Math.min(0.92, flash * 1.05); g.addColorStop(0, `rgba(206,226,234,${(al + w * 0.9).toFixed(3)})`); g.addColorStop(0.42, `rgba(170,205,205,${(al * 0.35 + w * 0.35).toFixed(3)})`); g.addColorStop(0.46, `rgba(150,195,190,${(0.03 + w * 0.12).toFixed(3)})`); g.addColorStop(1, `rgba(190,215,220,${(al * 0.6 + w * 0.5).toFixed(3)})`); x.fillStyle = g; x.fillRect(X - R * 2, Y - R * 2, R * 4, R * 4); x.restore();
+          for (let k = 0; k < K; k++) { const A = P[k], B = P[(k + 1) % K], q = Math.abs(Math.cos(Math.atan2(B[1] - A[1], B[0] - A[0]) - t3 - 0.8)) ** 5; x.globalAlpha = fade * (0.10 + 0.85 * q); x.strokeStyle = "#f3fbfd"; x.lineWidth = 0.45 + 0.9 * q; x.beginPath(); x.moveTo(...A); x.lineTo(...B); x.stroke(); } // 모서리는 빛을 받는 쪽만 가늘게 빛난다
+        } });
+      x.restore();
     }
     function hazard(s) { // 계기판의 양쪽 깜빡이
       if (!s.haz) return; const [cx, cy, R] = F.g[1], z = R * 0.17; x.save(); x.fillStyle = "#39ff6a"; x.shadowColor = "#20ff50"; x.shadowBlur = 12; for (const d of [-1, 1]) { const X = cx + d * R * 1.0, Y = cy - R * 0.83; x.beginPath(); [[1.3, 0], [0.1, -1.1], [0.1, -0.5], [-1.1, -0.5], [-1.1, 0.5], [0.1, 0.5], [0.1, 1.1]].forEach((q, i) => x[i ? "lineTo" : "moveTo"](X + d * q[0] * z, Y + q[1] * z)); x.fill(); } x.restore();
@@ -363,14 +399,14 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       // cam: 보이는 네모의 왼쪽 위 [x, y] 와 배율(css px / 그림 px), dpr 은 캔버스마다 따로
       draw(s, cam) {
         const gk = gc.width / cam.w, k = oc.width / cam.w;
-        if (!dead) { const key = `${wxOf(s)}|${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${s.boost || 0}|${s.lat || 0}|${s.yaw || 0}|${s.roll || 0}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); { const b = s.boost || 0, z = 1 + 0.12 * Math.min(1, b * 5, (1 - b) * 8) * (b > 0); G.uniform3f(U("V"), F.vp[0] - (s.yaw || 0) * F.w * 0.1, F.vp[1], F.vp[2] * z); G.uniform3f(U("M"), s.lat || 0, Math.cos(s.roll || 0), Math.sin(s.roll || 0)); } /* 부스터: 앞으로 빨려 들듯 */ G.uniform1f(U("wx"), wxOf(s)); { const [ax, L, A] = F.wip; G.uniform4f(U("pv"), ...ax[0], ...ax[1]); G.uniform4f(U("wp"), ...wipe(s), L, A); } G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
+        if (!dead) { const key = `${wxOf(s)}|${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${s.boost || 0}|${s.lat || 0}|${s.yaw || 0}|${s.roll || 0}|${Math.min(4, s.crash || 0)}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); { const b = s.boost || 0, z = 1 + 0.12 * Math.min(1, b * 5, (1 - b) * 8) * (b > 0); G.uniform3f(U("V"), F.vp[0] - (s.yaw || 0) * F.w * 0.1, F.vp[1], F.vp[2] * z); G.uniform3f(U("M"), s.lat || 0, Math.cos(s.roll || 0), Math.sin(s.roll || 0)); } crackUp(s); /* 부스터: 앞으로 빨려 들듯 */ G.uniform1f(U("wx"), wxOf(s)); { const [ax, L, A] = F.wip; G.uniform4f(U("pv"), ...ax[0], ...ax[1]); G.uniform4f(U("wp"), ...wipe(s), L, A); } G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
         x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, oc.width, oc.height); x.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
         if (dead) x.drawImage(still(), F.ox, 0);
         // HUD 는 앞유리에 비치므로 시계·대시보드·핸들 뒤로 간다: 실내 그림이 있는 자리는 지운다
-        if (wxOf(s)) wipers(s); rush(s); if (!s.crash) { nav(s, k); hud(s, k); } else broken(s); if (dead) x.drawImage(cabin, F.ox, 0); else { x.globalCompositeOperation = "destination-out"; x.drawImage(cabin, F.ox, 0); x.globalCompositeOperation = "source-over"; }
+        if (wxOf(s) && !(s.crash > 1)) wipers(s); rush(s); if (!s.crash) { nav(s, k); hud(s, k); } else broken(s); if (dead) x.drawImage(cabin, F.ox, 0); else { x.globalCompositeOperation = "destination-out"; x.drawImage(cabin, F.ox, 0); x.globalCompositeOperation = "source-over"; }
         x.save(); x.beginPath(); F.clip.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.clip(); const f = faces(k); x.drawImage(f, 0, 0, f.width / fk, f.height / fk); for (let i = 0; i < 3; i++) needle(x, F.g[i], s.n[i]); x.restore();
         clock(F.g[3], s.dur ? Math.min(1, s.t / s.dur) : 0);
-        hazard(s); screen(s, cam); buttons(s); weather(s); brake(s); gas(s); gear(s); steer(s); if (s.crash) shards(s);
+        hazard(s); screen(s, cam); buttons(s); weather(s); brake(s); gas(s); gear(s); steer(s); if (s.crash) shards(s, cam);
       },
       hit(px, py) { // 누른 곳의 이름
         const inn = ([a, b, w, h], m = 0) => px >= a - m && px <= a + w + m && py >= b - m && py <= b + h + m;
@@ -494,7 +530,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     };
   };
   // 자동차 소리가 한꺼번에 나도 찢어지지 않게 부드럽게 눌러 준다 (노래에는 걸지 않는다)
-  window.driveOut = (c) => { const p = c.createDynamicsCompressor(), g = c.createWaveShaper(); p.threshold.value = -14; p.knee.value = 8; p.ratio.value = 8; p.attack.value = 0.002; p.release.value = 0.12; g.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.85 * Math.tanh(((i - 1024) / 1024) * 1.15)); p.connect(g).connect(c.destination); return p; };
+  window.driveOut = (c) => { const p = c.createDynamicsCompressor(), g = c.createWaveShaper(); p.threshold.value = -14; p.knee.value = 8; p.ratio.value = 8; p.attack.value = 0.002; p.release.value = 0.12; g.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.85 * Math.tanh(((i - 1024) / 1024) * 1.15)); const up = c.createGain(); p.connect(up).connect(g).connect(c.destination); p.push = (v, t) => up.gain.setTargetAtTime(v, t, 0.05); return p; };
   window.driveEngine = (c, out) => {
     const R0 = 3000, sr = c.sampleRate, cyc = Math.round((sr * 120) / R0), CY = 24, buf = c.createBuffer(1, cyc * CY, sr), b = buf.getChannelData(0), fire = cyc / 6, amp = [1, 0.78, 0.94, 0.7, 1.06, 0.84];
     for (let k = 0; k < CY * 6; k++) { const at = Math.round(k * fire + (Math.random() - 0.5) * fire * 0.05), A = amp[k % 6] * (0.93 + Math.random() * 0.14); for (let i = 0; i < fire * 3; i++) { const u = i / fire, e = (1 - Math.exp(-u * 16)) * Math.exp(-u * 3.4); b[(at + i + b.length) % b.length] += A * e * (Math.cos(u * 5.2) + 0.35 * Math.sin(u * 17) + 0.3 * (Math.random() * 2 - 1)); } }
@@ -506,16 +542,22 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     src.connect(drive).connect(ws).connect(node("highpass", { frequency: 45 })).connect(lp); let z = lp; const low = []; for (const f of [[125, 1.1, 5], [310, 1.4, 7], [820, 1.6, 6], [2100, 1.2, 3]]) { const q = node("peaking", { frequency: f[0], Q: f[1], gain: f[2] }); z.connect(q); z = q; low.push(q); }
     z.connect(g).connect(comp); air.connect(abp).connect(ag).connect(comp); comp.connect(out); src.start(); air.start();
     let was = false, hot = false, last = 0, pops = 0;
+    const corn = (t, v) => { // 팝콘 한 알: 아주 짧고 마른 "팍"과 배를 치는 낮은 "퉁"
+      const n = c.createBufferSource(), f = node("bandpass", { frequency: 1100 + Math.random() * 2300, Q: 0.8 }), e = c.createGain(), d = 0.018 + Math.random() * 0.035, o = c.createOscillator(), h = c.createGain(); n.buffer = nb;
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v * 2.6, t + 0.0012); e.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(f).connect(e).connect(out); n.start(t, Math.random() * 0.8, d + 0.02);
+      o.frequency.setValueAtTime(190 + Math.random() * 60, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.06); h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(v * 0.8, t + 0.002); h.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.connect(h).connect(out); o.start(t); o.stop(t + 0.08);
+    };
     const pop = (t, v) => { const n = c.createBufferSource(), f = node("lowpass", { frequency: 700 + Math.random() * 1500, Q: 1.5 }), e = c.createGain(), d = 0.03 + Math.random() * 0.05; n.buffer = nb; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(f).connect(e).connect(comp); n.start(t, Math.random() * 0.8, d + 0.02); };
     return {
       set(rpm, gas, cut, vol, at, boost = 0) { // 매 장면마다 부른다. 부르지 않으면 (화면이 가려지면) 스스로 잦아든다
         const t = at ?? c.currentTime, u = Math.min(1, Math.max(0, (rpm - 900) / 6700)), on = rpm > 960 || gas, to = (p, v, k) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
         const B = boost > 0 ? Math.min(1, boost * 8, (1 - boost) * 12) : 0; to(low[0].gain, 5 + 7 * B, 0.06); to(low[1].gain, 7 + 4 * B, 0.06); // 부스터: 더 굵고 크게
+        out.push?.(1 + 1.1 * B, t);
         to(src.playbackRate, rpm / R0, 0.018); to(drive.gain, gas ? 0.55 + 0.75 * u + 0.8 * B : 0.28 + 0.2 * u, 0.04); to(lp.frequency, gas ? 700 + 5200 * u + 2600 * B : 420 + 1500 * u, 0.05);
-        to(g.gain, on ? vol * (cut ? 0.12 : gas ? (0.3 + 0.3 * u) * (1 + 0.65 * B) : 0.5 * Math.min(1, u * 1.8)) : 0, cut ? 0.008 : 0.035); g.gain.setTargetAtTime(0, t + 0.25, 0.06);
+        to(g.gain, on ? vol * (cut ? 0.12 : gas ? (0.3 + 0.3 * u) * (1 + 1.2 * B) : 0.5 * Math.min(1, u * 1.8)) : 0, cut ? 0.008 : 0.035); g.gain.setTargetAtTime(0, t + 0.25, 0.06);
         to(ag.gain, gas && !cut ? vol * 0.09 * u : 0, 0.05); ag.gain.setTargetAtTime(0, t + 0.25, 0.06); to(abp.frequency, 900 + 2600 * u, 0.05);
-        if (hot && !boost) { pops = Math.max(pops, 11); last = t; pop(t + 0.02, vol * 1.5); pop(t + 0.11, vol * 1.3); pop(t + 0.19, vol * 1.5); } hot = boost > 0; // 끝나는 순간 "펑펑"
-        if (was && !gas && u > 0.45) pops = 5 + Math.floor(Math.random() * 5); if (cut && t - last > 0.3) { last = t; pop(t + 0.03, vol * 0.8); }
+        if (hot && !boost) { out.push?.(1.7, t); let q = 0.03; for (let i = 0; i < 30; i++) { corn(t + q, vol * (i % 5 ? 1 : 1.7) * (1.5 - 0.7 * (i / 30))); q += 0.028 + Math.random() * (0.05 + 0.13 * (i / 30)); } out.push?.(1, t + q); } // 끝나는 순간 팝콘 터지듯 "파바바박 팡팡" hot = boost > 0; // 끝나는 순간 "펑펑"
+        if (was && !gas && u > 0.45) pops = 5 + Math.floor(Math.random() * 5); if (cut && t - last > 0.3) { last = t; if (boost) for (let i = 0; i < 5; i++) corn(t + 0.02 + i * 0.03 + Math.random() * 0.03, vol * (0.9 + Math.random() * 0.6)); pop(t + 0.03, vol * 0.8); }
         if (gas) pops = 0; else if (pops > 0 && t - last > 0.05 && Math.random() < 0.35) { pops--; last = t; pop(t + 0.01, vol * (0.35 + Math.random() * 0.5)); }
         was = gas;
       },
