@@ -335,7 +335,7 @@
       case "fav": { const c = store.get("fav", {}), l = songs.filter((s) => c[s.id]).sort((a, b) => c[b.id] - c[a.id]); return l.length ? openFind("애창곡", l) : osd("아직 부른 노래가 없어요"); }
       case "new": return openFind("신곡안내", songs.slice().sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 10));
       case "book": return openBook();
-      case "full": return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen().catch(() => {}) : osd("휴대폰을 옆으로 눕히면 크게 보여요", 3000);
+      case "full": if (!big.matches) return goWide(); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen().catch(() => {}) : osd("휴대폰을 옆으로 눕히면 크게 보여요", 3000);
       case "shake": return shake();
       case "del": if (find) { find.keys.pop(); search(); } else num(digits.slice(0, -1)); return;
       case "space": if (find && find.keys.length) { find.keys.push(" "); search(); } return;
@@ -429,10 +429,22 @@
   $("mach").innerHTML = KEYS.map(([k, t]) => `<button data-k="${k}" tabindex="-1" class="${/^\d$/.test(k) ? "d" : ""}">${t}</button>`).join("");
   $("mach").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) press(b.dataset.k); });
   let box = { x: 0, y: 0, w: 1, h: 1 };
-  const big = matchMedia("(min-width:900px) and (min-height:520px)"), side = matchMedia("(orientation: landscape) and (max-height: 519px)"), land = () => side.matches, lying = matchMedia("(orientation: landscape)");
+  const big = matchMedia("(min-width:900px) and (min-height:520px)"), side = matchMedia("(orientation: landscape) and (max-height: 519px)"), lying = matchMedia("(orientation: landscape)");
+  let lay = false; // "가로 화면" 단추를 누른 상태
+  const turned = () => lay && !lying.matches && !big.matches, land = () => side.matches || turned(); // turned: 휴대폰이 화면을 못 돌리면(iPhone·세로로 고정된 앱) 화면을 통째로 눕혀 그린다
+  async function goWide() {
+    lay = !lay; const el = document.documentElement;
+    if (lay) { if (el.requestFullscreen) await Promise.race([el.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation.lock("landscape")).catch(() => {}), new Promise((d) => setTimeout(d, 900))]); if (!lay) return; if (turned()) osd("휴대폰을 왼쪽으로 눕혀 주세요", 3000); }
+    else { try { screen.orientation.unlock(); } catch (_) {} if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); $("remote").classList.remove("open"); }
+    layout(); if (land()) peek();
+  }
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && lay) { lay = false; layout(); } });
   function layout() {
-    const G = big.matches || lying.matches ? L : P, st = $("stage"), rm = $("room"); let W, x, y;
-    if (land()) { W = Math.min(innerHeight * 0.955 * G.w / G.tv[3], innerWidth * 0.97 * G.w / G.tv[2]); st.style.height = ""; x = innerWidth / 2 - (G.tv[0] + G.tv[2] / 2) * W / G.w; y = Math.max(-(G.tv[1] - 9) * W / G.w, (innerHeight - G.tv[3] * W / G.w) / 2 - G.tv[1] * W / G.w); y = Math.min(0, y); }
+    const G = big.matches || lying.matches || turned() ? L : P, st = $("stage"), rm = $("room"), H0 = document.documentElement, tn = turned(), VW = tn ? innerHeight : innerWidth, VH = tn ? innerWidth : innerHeight; let W, x, y;
+    H0.classList.toggle("land", land()); H0.classList.toggle("turn", tn); H0.style.setProperty("--W", VW + "px"); H0.style.setProperty("--H", VH + "px");
+    const pic = `skins/karaoke/room-${G === L ? "l" : "p"}.webp`; if ($("roomImg").getAttribute("src") !== pic) $("roomImg").src = pic;
+    $("goWide").textContent = land() ? "세로 화면" : "가로 화면"; $("goWide").hidden = big.matches || (side.matches && !lay);
+    if (land()) { W = Math.min(VH * 0.955 * G.w / G.tv[3], VW * 0.97 * G.w / G.tv[2]); st.style.height = ""; x = VW / 2 - (G.tv[0] + G.tv[2] / 2) * W / G.w; y = Math.max(-(G.tv[1] - 9) * W / G.w, (VH - G.tv[3] * W / G.w) / 2 - G.tv[1] * W / G.w); y = Math.min(0, y); }
     else if (big.matches) { st.style.height = ""; const w = st.clientWidth, h = st.clientHeight; W = Math.max(w, h * G.w / G.h); if (G.tv[2] * W / G.w > w * 0.98) W = w * 0.98 * G.w / G.tv[2]; x = (w - W) / 2; y = 0; }
     else { const w = document.documentElement.clientWidth, top = G === P ? 26 : 0, bot = G === P ? 990 : 620; W = Math.min(w, (innerHeight * 0.6) * G.w / (bot - top)); W = Math.max(W, w); st.style.height = Math.min((bot - top) * W / G.w, innerHeight * 0.62) + "px"; x = (w - W) / 2; y = -top * W / G.w; }
     const k = W / G.w, H = G.h * k; rm.style.cssText = `width:${W}px;height:${H}px;left:${x}px;top:${y}px`;
@@ -445,6 +457,7 @@
   addEventListener("resize", layout); layout();
   let peekT; function peek() { $("quick").classList.add("on"); clearTimeout(peekT); peekT = setTimeout(() => $("quick").classList.remove("on"), 3500); }
   $("stage").addEventListener("click", (e) => { if (land() && !e.target.closest("#quick,#tv")) peek(); });
+  $("goWide").addEventListener("click", async () => { if (!ac) await sound(); goWide(); });
   $("openRc").addEventListener("click", () => { $("remote").classList.add("open"); $("closeRc").focus({ preventScroll: true }); }); $("closeRc").addEventListener("click", () => { $("remote").classList.remove("open"); peek(); $("openRc").focus({ preventScroll: true }); });
 
   // ── 매 프레임 ──

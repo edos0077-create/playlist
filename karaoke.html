@@ -14,7 +14,7 @@
 <main id="app">
   <section id="stage" aria-label="노래방 화면">
     <div id="room">
-      <picture><source media="(min-width:900px) and (min-height:520px), (orientation:landscape)" srcset="skins/karaoke/room-l.webp"><img id="roomImg" src="skins/karaoke/room-p.webp" alt=""></picture>
+      <img id="roomImg" src="skins/karaoke/room-p.webp" alt="">
       <div id="lights" aria-hidden="true"><i></i><i></i><i></i></div>
       <div id="tv">
         <div id="bg" aria-hidden="true"><div></div><div></div></div>
@@ -33,7 +33,7 @@
       <canvas id="laser" aria-hidden="true"></canvas>
       <div id="strobe" aria-hidden="true"></div>
     </div>
-    <nav id="quick"><a href="./" aria-label="플레이어로 돌아가기">← 플레이어</a><button data-k="book">노래책</button><button id="openRc">리모컨</button></nav>
+    <nav id="quick"><a href="./" aria-label="플레이어로 돌아가기">← 플레이어</a><button id="goWide">가로 화면</button><button data-k="book">노래책</button><button id="openRc">리모컨</button></nav>
   </section>
   <section id="remote" aria-label="리모컨">
     <button id="closeRc" aria-label="리모컨 닫기">닫기</button>
@@ -46,6 +46,7 @@
     <details class="help"><summary>사용 방법</summary><ul>
       <li>노래책에서 곡을 고르거나, 곡 번호를 누르고 <b>시작</b>을 누르세요. 부르는 중에는 <b>예약</b>으로 다음 곡을 넣어요.</li>
       <li>아래 글자판으로 제목·가수·가사를 찾으면 TV에 목록이 나와요. TJ곡을 고르면 유튜브가 열려요.</li>
+      <li>위쪽의 <b>가로 화면</b>을 누르면 TV가 화면에 꽉 차요. 화면을 누르면 리모컨 버튼이 나와요.</li>
       <li><b>정밀채점</b>을 켜면 마이크로 음정을 듣고 점수를 내요. 목소리는 저장하거나 보내지 않아요.</li>
       <li><b>이어폰</b>을 켜면 내 목소리가 에코와 함께 들려요. 스피커로 들을 때 켜면 "삐" 소리가 날 수 있어요.</li>
       <li>반주는 원곡에서 목소리를 빼서 만들어, 코러스나 목소리가 조금 남을 수 있어요.</li>

@@ -103,11 +103,22 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
   #door { background-image: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-l.webp); }
   .sheet { border-radius: 20px; margin: auto; } #book { align-items: center; }
 }
-@media (orientation: landscape) and (max-height: 519px) {
-  body { overflow: hidden; } #stage { position: fixed; inset: 0; } #openRc { display: inline-flex !important; } #closeRc { display: block; position: sticky; top: 0; z-index: 3; margin: 0 0 8px auto; min-height: 40px; padding: 0 18px; border-radius: 99px; background: #ff2d5e; font-weight: 800; font-size: 14px; }
-  #remote { position: fixed; z-index: 10; right: 0; top: 0; bottom: 0; width: min(400px, 60vw); overflow-y: auto; transform: translateX(102%); visibility: hidden; transition: transform .25s, visibility .25s; background: rgba(12,7,26,.9); } #remote.open { transform: none; visibility: visible; }
-  #quick { opacity: 0; transition: opacity .3s; } #quick.on, #quick:focus-within { opacity: 1; } #quick:not(.on):not(:focus-within) > * { pointer-events: none; }
-  #door { background-image: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-l.webp); } #door h1 { font-size: 26px; } #door h1 span { font-size: 44px; } #enter { margin: 12px 0 6px; min-height: 48px; } #door a { margin-top: 2px; }
-  .sheet { height: 96dvh; }
-}
+/* 가로 화면: karaoke.js 의 layout() 이 html 에 .land 를 붙인다. .turn 은 화면을 통째로 눕혀 그릴 때 */
+.land body { overflow: hidden; }
+.land #stage { position: fixed; inset: 0; }
+.land #openRc { display: inline-flex !important; }
+.land #closeRc { display: block; position: sticky; top: 0; z-index: 3; margin: 0 0 8px auto; min-height: 40px; padding: 0 18px; border-radius: 99px; background: #ff2d5e; font-weight: 800; font-size: 14px; }
+.land #remote { position: fixed; z-index: 10; right: 0; top: 0; bottom: 0; width: min(400px, calc(var(--W) * .6)); overflow-y: auto; transform: translateX(102%); visibility: hidden; transition: transform .25s, visibility .25s; background: rgba(12,7,26,.9); }
+.land #remote.open { transform: none; visibility: visible; }
+.land #quick { opacity: 0; transition: opacity .3s; }
+.land #quick.on, .land #quick:focus-within { opacity: 1; }
+.land #quick:not(.on):not(:focus-within) > * { pointer-events: none; }
+.land #door { background-image: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-l.webp); }
+.land #door h1 { font-size: 26px; }
+.land #door h1 span { font-size: 44px; }
+.land #enter { margin: 12px 0 6px; min-height: 48px; }
+.land #door a { margin-top: 2px; }
+.land .sheet { height: calc(var(--H) * .96); }
+.turn body { position: fixed; left: 0; top: 0; width: var(--W); height: var(--H); min-height: 0; transform-origin: 0 0; transform: translateX(var(--H)) rotate(90deg); }
+.turn { overflow: hidden; background: #000; }
 @media (prefers-reduced-motion: reduce) { #bg div.on { animation: none; } }
