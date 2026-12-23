@@ -530,7 +530,6 @@
       <button class="drv-gear" id="drvGear" aria-label="기어 봉: 누르면 재생·멈춤, 위쪽 화살표는 다음 곡, 아래쪽은 이전 곡, 오른쪽은 스포트"></button>
       <button class="drv-gear drv-gas" id="drvGas" aria-label="가속 페달: 누르고 있으면 배기음을 내며 달려요"></button>
       <button class="drv-gear drv-gas" id="drvHorn" aria-label="크락션: 누르고 있는 동안 울려요"></button>
-      <span class="drv-hint" id="drvHint" aria-hidden="true"></span>
     </div>
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
     <p class="drv-tip drv-only" id="drvTip"><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p>
@@ -1367,14 +1366,10 @@
     let wx = 0; try { wx = Math.min(2, Math.max(0, +localStorage.getItem("drvWx") || 0)); } catch (_) {}
     const setWx = (v, tell) => { wx = v; if (window.driveScene) window.driveWx = v; try { localStorage.setItem("drvWx", v); } catch (_) {} $("drvWx").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.wx === v))); if (tell) say(["C L E A R", "R A I N", "S N O W"][v]); wake(); };
     $("drvWx").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { sfx("tick", 0.6); setWx(+b.dataset.wx, true); } });
-    // 앞유리를 누르면 어떻게 되는지 잠깐 알려 준다
-    let hintT = 0;
-    const hint = (ms) => { const h = $("drvHint"); clearTimeout(hintT); h.textContent = !casStage() ? "앞유리를 누르면 전체 화면" : document.fullscreenEnabled && !document.fullscreenElement ? "한 번 더 누르면 주소창까지 사라져요" : "누르면 원래 화면으로"; h.classList.add("on"); hintT = setTimeout(() => h.classList.remove("on"), ms); };
-    document.addEventListener("fullscreenchange", () => { if (isDrive() && casStage() && document.fullscreenElement) hint(2000); });
     async function show() {
       if (!isDrive()) { zoom = zoomTo = 0; box.classList.remove("near"); return; }
       const want = casStage() ? "l" : "p";
-      if (view === want && scene) { fit(); wake(); hint(want === "l" ? 2000 : 5000); return; }
+      if (view === want && scene) { fit(); wake(); return; }
       try {
         await loadDrive(); move ??= driveMotion(); setWx(wx);
         // 캔버스 하나로 두 그림을 번갈아 쓰지 않도록, 보는 방향이 바뀌면 캔버스를 새로 만든다
@@ -1382,7 +1377,7 @@
         const got = await scenes[want].catch((e) => { delete scenes[want]; throw e; });
         if (!isDrive() || (casStage() ? "l" : "p") !== want) return;
         view = want; scene = got.s; zoom = zoomTo = 0; panX = panY = toX = toY = 0; zero = null; box.classList.remove("near");
-        swap(got.a, got.b); fit(); wake(); box.classList.add("ready"); hint(want === "l" ? 2000 : 5000);
+        swap(got.a, got.b); fit(); wake(); box.classList.add("ready");
       } catch (e) { console.warn("drive", e); }
     }
     let glc = gl, hudc = hud;
