@@ -39,10 +39,18 @@ vec3 bg(vec2 p,float d){vec2 D=p-O;float ax=abs(D.x);vec2 fp=p;if(D.y>14.&&D.x<0
 // 와이퍼가 지나간 뒤 흐른 시간 (닦인 자리는 물방울이 없다가 다시 맺힌다)
 float since(vec2 f,vec2 o){vec2 q=f-o;float a=(atan(-q.y,q.x)-.03)/wp.w,l=length(q);if(a<0.||a>1.||l>wp.z||l<wp.z*.2)return 9.;
  float t=acos(1.-2.*a)/3.14159*.75,u=1.5-t;return wp.x>=u?wp.x-u:wp.x>=t?wp.x-t:wp.x+wp.y-u;}
+// 와이퍼가 밀어낸 물·눈이 닦인 자리 바깥 테두리에 모인다
+float ridge(vec2 f,vec2 o,float w){vec2 q=f-o;float a=atan(-q.y,q.x)-.03,l=length(q)-wp.z;return a<0.||a>wp.w?0.:smoothstep(w,0.,l)*step(0.,l);}
+float vn(vec2 p){vec2 i=floor(p),e=fract(p);e=e*e*(3.-2.*e);return mix(mix(h1(i),h1(i+vec2(1.,0.)),e.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),e.x),e.y);}
+// 유리에 닿은 눈송이: 하얗게 달라붙었다가 녹아 물방울이 된다. x 흰 눈, yz 물방울의 휘는 방향, w 물방울
+vec4 flakes(vec2 f,float s,float A,float out1){vec2 g=f/s,id=floor(g);float h=h1(id+s),n=h1(id*1.7+s),m=h1(id*2.9+s*2.),age=out1>.5?fract(tm*.055+h)*1.25:A*1.12-h;if(age<=0.||n<.18)return vec4(0.);
+ float melt=smoothstep(.16,.62,age),a,l;vec2 e=fract(g)-.5-(vec2(n,m)-.5)*.42;e.y-=.10*melt*melt;a=atan(e.y,e.x);l=length(e);float R=(.13+.17*m)*(.65+.35*smoothstep(0.,.05,age));
+ float rw=R*(.62+.55*vn(e*7.+id*3.7)+.38*vn(e*19.+id*5.1))*(1.-.45*melt),rd=R*.62*(1.+.12*sin(a*2.+n*5.));
+ float w=smoothstep(rw,rw*.25,l)*(1.-melt)*(.62+.38*vn(f*.9)),d0=smoothstep(rd,rd*.8,l)*smoothstep(.12,.5,age)*smoothstep(1.25,1.05,age);return vec4(w,e/rd*d0,d0);}
 // 유리에 맺힌 방울: 둥글지 않고 크기가 제각각 (대부분 작고 가끔 크다)
-vec3 beads(vec2 f,float s,float amt){vec2 g=f/s,id=floor(g);float n=h1(id+s),m=h1(id*1.7+s*3.);if(h1(id*2.3+s)>amt)return vec3(0.);vec2 c=.5+(vec2(n,m)-.5)*.56,e=(fract(g)-c)*vec2(1.,.84);
- float life=fract(tm*.05+n*7.),a=atan(e.y,e.x),r=(.055+.26*pow(h1(id+4.4),3.))*(1.+.20*sin(a*2.+n*6.3)+.13*sin(a*3.+m*9.))*smoothstep(0.,.05,life)*smoothstep(1.,.85,life),l=length(e);if(r<.02||l>r)return vec3(0.);
- return vec3(e/r,smoothstep(r,r*.80,l));}
+vec3 beads(vec2 f,float s,float amt){vec2 g=f/s,id=floor(g);float n=h1(id+s),m=h1(id*1.7+s*3.);float ag=amt-h1(id*2.3+s);if(ag<=0.)return vec3(0.);float hit=exp(-ag*34.);vec2 c=.5+(vec2(n,m)-.5)*.56,e=(fract(g)-c)*vec2(1.,.84);
+ float life=fract(tm*.05+n*7.),a=atan(e.y,e.x),r=(.055+.26*pow(h1(id+4.4),3.))*(1.+.20*sin(a*2.+n*6.3)+.13*sin(a*3.+m*9.))*smoothstep(0.,.05,life)*smoothstep(1.,.85,life)*(1.+1.1*hit),l=length(e);if(r<.02||l>r)return vec3(0.);
+ return vec3(e/r,smoothstep(r,r*.80,l)*(hit>.25?mix(1.,smoothstep(.35,.85,l/r),hit):1.));}
 vec3 runs(vec2 f,float amt){float x=floor(f.x/58.),n=h1(vec2(x,7.));vec2 q=vec2(f.x/58.,f.y/210.-tm*(.05+.16*n)-n*9.);float y=floor(q.y),m=h1(vec2(x,y));if(m>amt*.4)return vec3(0.);
  vec2 e=vec2(fract(q.x)-.5-.4*(m*2.5-.5)-.045*sin(f.y*.05+n*9.)-.02*sin(f.y*.13),fract(q.y)-.74);float k=smoothstep(.075,.05,length(e*vec2(1.,2.6))),t=smoothstep(.03,.01,abs(e.x))*smoothstep(-.6,0.,e.y)*step(e.y,0.)*.45;return vec3(e*vec2(12.,26.)*k+vec2(e.x*14.*t,0.),max(k,t));}
 // 빗줄기: 굵기·길이·밝기가 줄마다 다르고, 빛이 닿는 곳에서만 보인다 (밝기는 부르는 쪽에서 곱한다)
@@ -57,14 +65,21 @@ vec3 white(vec2 D,vec3 c){float l=dot(c,vec3(.3,.55,.15));if(D.x>30.&&D.y<0.){fl
  if(D.y>3.){float q=D.x/D.y,n=h1(floor(vec2(q*22.,(1./D.y+d)*2600.))),w=smoothstep(.10,.42,min(abs(abs(q+.09)-.58),.5))*.62+.12*n;w*=smoothstep(-3.6,-3.2,q)*smoothstep(5.2,4.6,q)*smoothstep(3.,16.,D.y);c=mix(c,vec3(.74,.84,1.)*(l*1.9+.03),w);}return c;}
 void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
  vec4 k=texture2D(C,f/R);k.rgb/=max(k.a,.004);vec2 p=O+(f-V.xy)/V.z;vec3 c=vec3(0.),b=vec3(0.);float W=0.;
- if(wx>.5&&k.a<.995){float t=min(since(f,pv.xy),since(f,pv.zw));W=smoothstep(.03,wx<1.5?2.8:4.8,t);float A=wx<1.5?W*(t>8.?.95:.72):W*(t>8.?.30:.16);if(wx<1.5)b=beads(f,17.,A);vec3 b2=beads(f+7.,8.,A*.8);if(b2.z>b.z)b=b2;if(wx<1.5){b2=beads(f+3.,34.,A*.42);if(b2.z>b.z)b=b2;vec3 b3=runs(f,A);if(b3.z>b.z)b=b3;}p-=b.xy*(.35+.65*dot(b.xy,b.xy))*(wx<1.5?vec2(95.,80.):vec2(26.));}
- if(k.a<.995){for(int i=0;i<SAMP;i++){float e=d+sh*float(i)/float(SAMP);vec3 q=bg(p,e);if(wx>1.5)q=white(p-O,q);c+=lamps(p-O,e,q);}c/=float(SAMP);
+ vec4 fl=vec4(0.);float fr=0.,rg=0.;vec2 J=vec2(0.);
+ if(wx>.5&&k.a<.995){float t=min(since(f,pv.xy),since(f,pv.zw)),o1=step(8.,t);rg=max(ridge(f,pv.xy,wx<1.5?10.:26.),ridge(f,pv.zw,wx<1.5?10.:26.))*o1;
+  if(wx<1.5){W=smoothstep(.05,3.6,t);float A=W*mix(1.,.95,o1);b=beads(f,17.,A);vec3 b2=beads(f+7.,8.,A*.9);if(b2.z>b.z)b=b2;b2=beads(f+3.,34.,A*.62);if(b2.z>b.z)b=b2;b2=runs(f,A);if(b2.z>b.z)b=b2;
+   vec2 u=f/vec2(30.,52.)-vec2(0.,tm*.22);float v0=vn(u);p+=vec2(vn(u+vec2(.35,0.))-v0,vn(u+vec2(0.,.35))-v0)*W*W*26.*(1.-b.z); // 물막: 풍경이 일렁인다
+   p-=b.xy*(.35+.65*dot(b.xy,b.xy))*vec2(95.,80.);J=vec2(W*W*4.2*(1.-b.z));}
+  else{W=smoothstep(.05,5.4,t);fl=flakes(f,17.,W,o1);vec4 g=flakes(f+9.,30.,W*.9,o1);if(g.x>fl.x)fl.x=g.x;if(g.w>fl.w)fl.yzw=g.yzw;g=flakes(f+21.,11.,W,o1);if(g.x>fl.x)fl.x=g.x;if(g.w>fl.w)fl.yzw=g.yzw;
+   float nz=vn(f/27.)*.34+vn(f/9.+7.)*.30+vn(f/3.6)*.26+vn(f/1.7)*.18;fr=smoothstep(.98-.50*W,1.42-.50*W,nz)*W*(.55+.6*vn(f/2.1+3.));rg*=smoothstep(.15,.6,nz);p-=fl.yz*vec2(30.,26.);J=vec2(W*W*3.6*(1.-fl.w));}
+  float q=h1(gl_FragCoord.xy)*6.283;J*=vec2(cos(q),sin(q));}
+ if(k.a<.995){for(int i=0;i<SAMP;i++){float e=d+sh*float(i)/float(SAMP);vec3 q=bg(p+J,e);J=vec2(-J.y,J.x);if(wx>1.5)q=white(p-O,q);c+=lamps(p-O,e,q);}c/=float(SAMP);
   if(wx>.5){vec2 D=p-O,E=(f-V.xy)/V.z;float hz=exp(-abs(D.y+18.)/(wx<1.5?95.:120.));c=mix(c,wx<1.5?vec3(.055,.06,.085):vec3(.115,.125,.16),hz*(wx<1.5?.34:.38)+.05);
    vec3 li=tx(L,p)*1.1+max(lamps(E,d,vec3(0.))-.05,0.)*.30+vec3(.010,.012,.018); // 그 자리에 닿는 빛
-   if(wx<1.5){c=mix(c,li*.35+c*.72,W*.20);if(b.z<.5)c+=li*(rain(f,E,2.6,2.3,26.)*.60+rain(f+31.,E,4.6,2.0,21.)*.75+rain(f+77.,E,9.,1.7,17.)*.45);
+   if(wx<1.5){c=mix(c,li*.55+vec3(.022,.026,.034)+c*.52,W*W*.55);if(b.z<.5)c+=li*(rain(f,E,2.6,2.3,26.)*.60+rain(f+31.,E,4.6,2.0,21.)*.75+rain(f+77.,E,9.,1.7,17.)*.45);
     if(E.y>26.){vec2 g=vec2(E.x/E.y*46.,900./E.y)+d*0.;vec2 id=floor(g);float n=h1(id+floor(tm*14.+h1(id)*9.));vec2 e=fract(g)-.5;c+=li*step(.965,n)*smoothstep(.45,.05,length(e*vec2(1.,1.6)))*.9;} // 길에 튀는 빗방울
-    float e2=dot(b.xy,b.xy);c*=1.-.45*b.z*smoothstep(.45,1.,e2);c+=b.z*(li*.25+vec3(.10,.11,.13)*smoothstep(.55,.95,-b.y*.8-b.x*.45)*smoothstep(1.,.7,e2));}
-   else{c=mix(c,li*.4+vec3(.035,.04,.05)+c*.75,W*.18);c+=snow(E)*(li*2.+vec3(.27,.30,.35));c+=b.z*(li*.8+vec3(.10,.115,.14))*smoothstep(1.1,.1,dot(b.xy,b.xy));}}}
+    float e2=dot(b.xy,b.xy);c*=1.-.45*b.z*smoothstep(.45,1.,e2);c+=b.z*(li*.25+vec3(.10,.11,.13)*smoothstep(.55,.95,-b.y*.8-b.x*.45)*smoothstep(1.,.7,e2))+rg*(li*.5+vec3(.03,.035,.045));}
+   else{c=mix(c,li*.6+vec3(.045,.05,.065)+c*.5,W*W*.5);c+=snow(E)*(li*2.+vec3(.27,.30,.35));float e2=dot(fl.yz,fl.yz);c*=1.-.4*fl.w*smoothstep(.4,1.,e2);c+=fl.w*vec3(.12,.13,.16)*smoothstep(.45,.9,-fl.z*.8-fl.y*.45);vec3 sn=li*1.5+vec3(.20,.225,.27);c=mix(c,sn*.82,fr*.8);c=mix(c,sn,min(1.,fl.x*.92+rg*.8));}}}
  float glow=.92+.55*gl*exp(-pow((fract(d/.02)-.93)*8.,2.))*smoothstep(.0,.9,f.x/R.x);
  vec3 y=c*1.12*(1.-k.a)+lin(k.rgb)*k.a*glow;vec2 v=(f/R-.5)*vec2(1.6,1.5);y=pow(clamp(y,0.,1.),vec3(1./2.2))*(1.-.16*dot(v,v));gl_FragColor=vec4(y,1.);}`;
   const FONT = '"Pretendard", "Noto Sans KR", system-ui, sans-serif';
@@ -136,7 +151,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       x.strokeStyle = wxOf(s) === 1 ? "rgba(200,215,240,.30)" : "rgba(235,240,250,.5)"; x.lineWidth = wxOf(s) === 1 ? 1.4 : 3; x.beginPath(); x.moveTo(0.21 * L, d * 0.0145 * L); x.lineTo(0.995 * L, d * 0.0115 * L); x.stroke(); // 날 앞에 밀려 모인 물·눈
       x.restore(); }
     }
-    const wxOf = (s) => s.wx ?? window.driveWx ?? 0, wipe = (s) => { const T = wxOf(s) === 2 ? 5 : 3.2; return [(s.tm || 0) % T, T]; };
+    const wxOf = (s) => s.wx ?? window.driveWx ?? 0, wipe = (s) => { const T = wxOf(s) === 2 ? 6.6 : 4.4; return [(s.tm || 0) % T, T]; };
     function clock([cx, cy, R], p) { // 대시보드 위 시계: 곡이 지난 만큼 한 바퀴
       x.save(); x.beginPath(); x.rect(0, 0, F.w, cy + R * 0.93); x.clip();
       for (let i = 0; i < 60; i += 1) { const a = (i * Math.PI) / 30, M = i % 5 === 0; x.strokeStyle = M ? "#fff" : "#c9908f"; x.lineWidth = R * (M ? 0.05 : 0.02); x.beginPath(); x.moveTo(cx + Math.cos(a) * R * 0.88, cy + Math.sin(a) * R * 0.88); x.lineTo(cx + Math.cos(a) * R * (M ? 0.7 : 0.8), cy + Math.sin(a) * R * (M ? 0.7 : 0.8)); x.stroke(); }
