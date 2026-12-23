@@ -46,7 +46,7 @@
     </div>
     <details class="help"><summary>사용 방법</summary><ul>
       <li>노래책에서 곡을 고르거나, 곡 번호를 누르고 <b>시작</b>을 누르세요. 부르는 중에는 <b>예약</b>으로 다음 곡을 넣어요.</li>
-      <li>아래 글자판으로 제목·가수·가사를 찾으면 TV에 목록이 나와요. 목록은 위아래로 밀어서 넘겨요. TJ곡은 TV에서 틀 수 있으면 TV로, 막힌 곡은 유튜브로 열려요.</li>
+      <li>아래 글자판으로 제목·가수·가사를 찾으면 TV에 목록이 나와요. 목록은 위아래로 밀어서 넘겨요. TJ곡은 TV에서 틀 수 있으면 TV로, 막힌 곡은 다른 버전을 찾아보고 그래도 안 되면 유튜브로 열려요.</li>
       <li>TV 화면을 <b>왼쪽으로 밀면 다음 예약곡</b>, <b>오른쪽으로 밀면 이전 곡</b>이에요. 유튜브 영상이 나올 때는 반주기 쪽을 밀거나 이전곡·다음곡 버튼을 쓰세요.</li>
       <li>위쪽의 <b>가로 화면</b>을 누르면 TV가 화면에 꽉 차요. 화면을 누르면 리모컨 버튼이 나와요.</li>
       <li><b>정밀채점</b>을 켜면 마이크로 음정을 듣고 점수를 내요. 목소리는 저장하거나 보내지 않아요.</li>
@@ -59,7 +59,8 @@
   <div class="sheet">
     <header><div class="tabs"><button data-tab="our" class="on">우리 노래</button><button data-tab="tj">TJ 노래방</button></div><button id="bookX" aria-label="노래책 닫기">✕</button></header>
     <form id="bookF"><input id="bookQ" type="search" autocomplete="off" placeholder="제목, 가수, 가사로 찾기" aria-label="노래 찾기"><button>찾기</button></form>
-    <div id="charts" hidden><button data-chart="hot">요즘 인기</button><button data-chart="best">애창곡</button><button data-chart="new">최신곡</button><button data-chart="xmas">크리스마스</button><button data-chart="medley">메들리</button><button data-chart="ost">드라마 OST</button><button data-chart="ball">야구 응원가</button></div>
+    <div id="charts" hidden><button data-chart="tv">TV 되는 곡</button><button data-chart="hot">요즘 인기</button><button data-chart="best">애창곡</button><button data-chart="new">최신곡</button><button data-chart="xmas">크리스마스</button><button data-chart="medley">메들리</button><button data-chart="ost">드라마 OST</button><button data-chart="ball">야구 응원가</button></div>
+    <div id="scan" hidden><div id="scanTV"></div><p><span id="scanT" role="status"></span><button type="button" id="scanX">그만 찾기</button></p></div>
     <div id="bookL"></div>
   </div>
 </div>
