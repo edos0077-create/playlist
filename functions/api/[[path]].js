@@ -148,6 +148,8 @@ const drop = (env, s) => Promise.all([s.audio, s.cover].filter(Boolean).map((f) 
 async function handle(req, env, path) {
   const kv = env.BUNNY_KV, way = `${req.method} ${path[0] || ""}`;
   if (way === "GET health") return json({ ready: !missing(env).length, missing: missing(env) });
+  // 노래방 "TV 되는 곡": 누구나 보고, 운영자 기기에서 찾은 곡만 더해진다 (karaoke.js 가 찾는 대로 보낸다)
+  if (way === "GET tv") return json({ items: (kv && (await kv.get("tv", "json"))) || [] }, 200, { "cache-control": "public, max-age=30" });
   if (missing(env).length) throw new Fail(503, "아직 설정이 끝나지 않았어요: " + missing(env).join(", "));
   // 다른 사이트에서 몰래 보내는 요청 막기 (쿠키도 SameSite=Strict)
   if (req.method !== "GET" && req.headers.get("x-bunny") !== "1") throw new Fail(403, "잘못된 요청이에요.");
@@ -168,6 +170,7 @@ async function handle(req, env, path) {
   if (way === "POST logout") return json({ ok: true }, 200, { "set-cookie": "bunny=; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0" });
 
   const me = await whoami(req, env);
+  if (way === "GET me") return json({ role: me ? me.role : null });
   if (!me) throw new Fail(401, "로그인이 필요해요.");
   const owner = me.role === "owner", onlyOwner = () => { if (!owner) throw new Fail(403, "운영자만 할 수 있어요."); };
 
@@ -244,6 +247,16 @@ async function handle(req, env, path) {
     await kv.put("sub:" + id, JSON.stringify({ ...s, lyrics: undefined }), { expirationTtl: 60 * DAY, metadata: { by: tag(s.by), status: s.status } });
     await drop(env, s);
     return json({ ok: true });
+  }
+  if (way === "POST tv") {
+    onlyOwner();
+    const b = await req.json(), all = new Map(((await kv.get("tv", "json")) || []).map((v) => [v[0], v])), had = all.size;
+    for (const v of Array.isArray(b.items) ? b.items.slice(0, 5000) : []) {
+      if (!Array.isArray(v) || !/^[\w-]{11}$/.test(v[0]) || !String(v[1] || "").trim() || all.size >= 5000) continue;
+      if (!all.has(v[0])) all.set(v[0], [v[0], ...[1, 2, 3].map((i) => String(v[i] || "").slice(0, 120))]);
+    }
+    if (all.size !== had) await kv.put("tv", JSON.stringify([...all.values()]));
+    return json({ ok: true, total: all.size, added: all.size - had });
   }
   if (way === "POST accounts") {
     onlyOwner();
