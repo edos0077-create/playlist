@@ -5,10 +5,10 @@
   const VIEW = {
     p: { w: 941, h: 1672, ox: -300, iw: 1641, panX: [-284, 384], vp: [515, 470, 1.1], scr: [484, 788, 288, 138], lcd: [[465.5, 781], [792.5, 781], [777, 934], [475.5, 934]], g: [[67, 772, 48], [189, 745, 67.5], [317, 774, 47], [608, 665, 30.5]], btn: [[590, 966], [623, 966], [658, 966]], bs: 1, knob: [[522, 966, 18], [728, 966, 18]],
       clip: [[-10, 640], [318, 640], [332, 722], [352, 748], [366, 775], [362, 812], [300, 812], [262, 815], [232, 800], [205, 792], [175, 789], [145, 793], [118, 806], [100, 815], [-10, 815]],
-      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], horn: [175, 892, 78], wxb: [[581, 1192.5, 41, 17.5], [627.5, 1192.5, 60, 17.5], [693.5, 1192.5, 41, 17.5]], wip: [[[150, 690], [590, 690]], 535, 2.86], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [-300, 180, 1641, 470] },
+      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], brk: [[257, 1129], [300, 1112], [312, 1104], [344, 1104], [336, 1152], [266, 1154]], brkHit: [198, 1098, 158, 130], bst: [282, 975, 23], bstHit: [254, 926, 118, 118], horn: [175, 892, 78], wxb: [[581, 1192.5, 41, 17.5], [627.5, 1192.5, 60, 17.5], [693.5, 1192.5, 41, 17.5]], wip: [[[150, 690], [590, 690]], 535, 2.86], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [-300, 180, 1641, 470] },
     l: { w: 1673, h: 940, ox: 0, iw: 1673, vp: [836, 190, 1.05], scr: [792, 398, 250, 119.8], lcd: [[773, 389.8], [1064.5, 389.8], [1048, 515], [784.5, 515]], g: [[418, 382, 42], [528, 354, 58], [642, 380, 40], [911, 283, 24]], btn: [[887, 541], [916, 541], [945, 541]], bs: 0.86, knob: [[829, 542, 15], [1003, 542, 15]],
       clip: [[330, 260], [650, 260], [666, 330], [690, 368], [690, 410], [640, 416], [590, 413], [560, 400], [528, 392], [495, 397], [470, 410], [440, 416], [330, 416]],
-      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], horn: [510, 483, 55], wxb: [[888, 726.5, 31.5, 14], [922, 726.5, 48.5, 14], [973.5, 726.5, 31, 14]], wip: [[[500, 292], [960, 292]], 450, 2.86], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
+      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], brk: [[597, 684], [630, 671], [655, 652], [668, 652], [660, 692], [603, 695]], brkHit: [564, 648, 104, 96], bst: [584, 541, 16.5], bstHit: [566, 502, 88, 90], horn: [510, 483, 55], wxb: [[888, 726.5, 31.5, 14], [922, 726.5, 48.5, 14], [973.5, 726.5, 31, 14]], wip: [[[500, 292], [960, 292]], 450, 2.86], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
   };
   // 도로와 난간·가로수는 소실점에서 1/거리 만큼 옮긴 자리의 사진을 읽어 다가오게 하고, 두 벌을 번갈아 섞어 끊김을 감춘다
   const FRAG = `precision highp float;uniform sampler2D P,L,C,B;uniform vec2 R,X;uniform float d,sh,tm,gl;uniform vec3 V,Z;uniform float HH,wx;uniform vec4 pv,wp;
@@ -133,7 +133,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     const faces = (k) => { // 눈금은 화면 크기에 맞춰 한 번만
       if (fc && fk === k) return fc;
       fk = k; const [, , w, h] = [0, 0, F.g[2][0] + F.g[2][2] + 8, F.g[0][1] + F.g[0][2] + 8]; fc = document.createElement("canvas"); fc.width = Math.ceil(w * k); fc.height = Math.ceil(h * k); const c = fc.getContext("2d"); c.scale(k, k);
-      face(c, F.g[0], ["0", "60", "120", "180", "240", "300"], 0, "km/h"); face(c, F.g[1], ["0", "1", "2", "3", "4", "5", "6", "7", "8"], 1); face(c, F.g[2], ["0", "2", "4", "6", "8", "10"], 0, "VOCAL");
+      face(c, F.g[0], ["0", "60", "120", "180", "240", "300", "360"], 0, "km/h"); face(c, F.g[1], ["0", "1", "2", "3", "4", "5", "6", "7", "8"], 1); face(c, F.g[2], ["0", "2", "4", "6", "8", "10"], 0, "VOCAL");
       fc.w = w; fc.h = h; return fc;
     };
     function wipers(s) { // 나란한 2개가 함께 돈다. 셰이더의 닦인 자리(since)와 같은 시각에 지나간다
@@ -221,8 +221,8 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     const nc = document.createElement("canvas"), nx = nc.getContext("2d"), NW = 660, NH = 170; let navKey = "";
     const CAR = new Path2D("M-13 -2L-9.5 -11Q-9 -12.5 -7 -12.5H7Q9 -12.5 9.5 -11L13 -2Q15.5 -1 15.5 2V9H-15.5V2Q-15.5 -1 -13 -2ZM-10.5 -3H10.5L8 -10.2H-8ZM-14 9H-9V12.5H-14ZM9 9H14V12.5H9Z");
     function nav(s, k) {
-      const [cx, cy, z] = F.nav, K = Math.min(k * z * 1.2, 4), kmh = Math.round(s.kmh), left = Math.max(0, Math.ceil((s.dur || 0) - (s.t || 0))), p = s.dur ? Math.min(1, s.t / s.dur) : 0, lv = Math.round((s.lv || 0) * 24) / 24, gear = !s.playing ? "PARK" : s.sport ? "SPORT" : "DRIVE", over = kmh > 80;
-      const key = [kmh, left, lv, gear, s.next, k].join("|");
+      const [cx, cy, z] = F.nav, K = Math.min(k * z * 1.2, 4), kmh = Math.round(s.kmh), left = Math.max(0, Math.ceil((s.dur || 0) - (s.t || 0))), p = s.dur ? Math.min(1, s.t / s.dur) : 0, lv = Math.round((s.lv || 0) * 24) / 24, gear = !s.playing ? "PARK" : s.boost > 0 ? "BOOST" : s.sport ? "SPORT" : "DRIVE", over = kmh > 80, warn = kmh > 300 ? 1 + (Math.floor((s.tm || 0) * 3.4) % 2) : 0;
+      const key = [kmh, warn, left, lv, gear, s.next, k].join("|");
       if (key !== navKey) {
         navKey = key; const w = Math.ceil(NW * K), h = Math.ceil(NH * K); if (nc.width !== w || nc.height !== h) { nc.width = w; nc.height = h; } else { nx.setTransform(1, 0, 0, 1, 0, 0); nx.clearRect(0, 0, w, h); }
         nx.setTransform(K, 0, 0, K, (NW / 2) * K, 130 * K); nx.lineCap = "round"; nx.lineJoin = "round"; nx.textBaseline = "alphabetic";
@@ -232,7 +232,8 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
           const arc = () => { nx.beginPath(); nx.moveTo(d * 62, 4); nx.lineTo(d * 252, 1); nx.quadraticCurveTo(d * 284, -1, d * 300, -46); }, g = nx.createLinearGradient(d * 62, 0, d * 300, 0); g.addColorStop(0, "#5fe08a"); g.addColorStop(0.6, "#ffe14a"); g.addColorStop(1, "#ff5a2a");
           nx.shadowBlur = 0; nx.setLineDash([]); nx.strokeStyle = "rgba(190,240,255,.28)"; nx.lineWidth = 3; arc(); nx.stroke(); if (v > 0.01) { glow("rgba(255,210,70,.8)", 5); nx.strokeStyle = g; nx.lineWidth = 5; nx.setLineDash([302 * v, 400]); arc(); nx.stroke(); nx.setLineDash([]); }
         }
-        glow("rgba(140,255,190,.75)", 5); nx.fillStyle = "#eafff2"; nx.textAlign = "right"; nx.font = `700 58px ${FONT}`; nx.fillText(kmh, -172, -18); nx.textAlign = "left"; nx.font = `600 19px ${FONT}`; nx.fillStyle = "#a8f5c5"; nx.fillText("km/h", -166, -19);
+        glow(warn ? "rgba(255,40,24,1)" : "rgba(140,255,190,.75)", warn === 1 ? 14 : 5); nx.fillStyle = warn === 1 ? "#ff4a38" : warn ? "#ff9a8c" : "#eafff2"; nx.textAlign = "right"; // 300 을 넘으면 붉게 깜빡인다
+         nx.font = `700 58px ${FONT}`; nx.fillText(kmh, -172, -18); nx.textAlign = "left"; nx.font = `600 19px ${FONT}`; nx.fillStyle = warn ? "#ff9a8c" : "#a8f5c5"; nx.fillText("km/h", -166, -19);
         // 제한속도 표지 (강변북로·올림픽대로 80)
         glow(over ? "rgba(255,50,40,1)" : "rgba(255,50,40,.5)", over ? 9 : 4); nx.fillStyle = "rgba(15,10,12,.55)"; nx.strokeStyle = "#ff4438"; nx.lineWidth = 4.5; nx.beginPath(); nx.arc(-143, -57, 17, 0, 7); nx.fill(); nx.stroke(); nx.shadowBlur = 0; nx.fillStyle = "#fff"; nx.textAlign = "center"; nx.font = `700 17px ${FONT}`; nx.fillText("80", -143, -51);
         // 다음 곡: 화살표와 제목, 남은 시간
@@ -240,7 +241,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
         glow("rgba(140,255,190,.6)", 4); nx.textAlign = "left"; nx.fillStyle = "#eafff2"; nx.font = `700 34px ${FONT}`; nx.fillText(mm(left), 164, -17);
         const cut = (t, w) => { if (nx.measureText(t).width <= w) return t; let a = [...t]; while (a.length && nx.measureText(a.join("") + "…").width > w) a.pop(); return a.join("").trimEnd() + "…"; };
         nx.font = `600 20px ${FONT}`; nx.fillStyle = "#ffd9a8"; nx.fillText(cut(s.next ? s.next : "남은 시간", 160), 164, -52);
-        glow("rgba(80,230,255,.8)", 4); nx.textAlign = "center"; nx.fillStyle = s.sport && s.playing ? "#ff8a5a" : "#7fefff"; nx.font = `700 17px ${FONT}`; nx.fillText(gear, 0, 24); nx.strokeStyle = nx.fillStyle; nx.lineWidth = 2.5; for (const d of [-1, 1]) { nx.beginPath(); nx.moveTo(d * 38, 8); nx.lineTo(d * 47, 17); nx.lineTo(d * 38, 26); nx.stroke(); } nx.shadowBlur = 0;
+        glow("rgba(80,230,255,.8)", 4); nx.textAlign = "center"; nx.fillStyle = (s.sport || s.boost > 0) && s.playing ? "#ff8a5a" : "#7fefff"; nx.font = `700 17px ${FONT}`; nx.fillText(gear, 0, 24); nx.strokeStyle = nx.fillStyle; nx.lineWidth = 2.5; for (const d of [-1, 1]) { nx.beginPath(); nx.moveTo(d * 38, 8); nx.lineTo(d * 47, 17); nx.lineTo(d * 38, 26); nx.stroke(); } nx.shadowBlur = 0;
       }
       x.save(); x.globalCompositeOperation = "lighter"; x.lineCap = "round";
       // 차선 안내: 소실점에서 다가오는 띠. 박자가 셀수록 밝다
@@ -283,6 +284,36 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       if (!s.horn) return; const [cx, cy, r] = F.horn, k = 0.975; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.fillStyle = "#050505"; x.fillRect(cx - r, cy - r, r * 2, r * 2);
       x.drawImage(cabin, cx - r - F.ox, cy - r, r * 2, r * 2, cx - r * k, cy - r * k + 1, r * 2 * k, r * 2 * k); x.fillStyle = "rgba(0,0,0,.16)"; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
     }
+    let knob = null; // 핸들 허브 오른쪽 아래의 다이얼: 빗살무늬 금속 테, 검은 유리 얼굴, 가운데 빨간 버튼 (얼굴 반지름 100 으로 한 번만 그려 둔다)
+    const dial = () => { if (knob) return knob; knob = document.createElement("canvas"); knob.width = 380; knob.height = 300; const g = knob.getContext("2d"); g.translate(236, 142);
+      const D = 74, el = (dx, r) => { g.beginPath(); g.ellipse(dx, -dx * 0.10, r * 0.95, r, 0, 0, 7); }; // 옆에서 비스듬히 본 원통: 왼쪽(허브 쪽)으로 D 만큼 두껍다
+      let q = g.createLinearGradient(-190, 0, -60, 0); q.addColorStop(0, "#0b0b0d"); q.addColorStop(0.5, "#1c1c1f"); q.addColorStop(1, "#0a0a0b"); g.fillStyle = q; g.beginPath(); g.moveTo(-222, -52); g.quadraticCurveTo(-140, -78, -70, -84); g.lineTo(-70, 100); g.quadraticCurveTo(-140, 92, -222, 62); g.fill(); // 허브에서 나온 목
+      g.save(); g.beginPath(); for (let k = 0; k <= 12; k++) { const dx = -D + (D * k) / 12; g.moveTo(dx + 107, -dx * 0.10); g.ellipse(dx, -dx * 0.10, 105, 111, 0, 0, 7); } g.clip();
+      q = g.createLinearGradient(0, -112, 0, 118); for (const [a, c] of [[0, "#8d8f94"], [0.12, "#d9dbe0"], [0.24, "#5c5e63"], [0.5, "#2a2b2e"], [0.72, "#17181a"], [0.9, "#4a4b50"], [1, "#1c1c1f"]]) q.addColorStop(a, c); g.fillStyle = q; g.fillRect(-240, -130, 380, 280);
+      g.lineWidth = 1.5; for (const d of [-1, 1]) for (let a = 0; a < 200; a++) { const t = (a / 200) * Math.PI * 2, y0 = Math.sin(t) * 111, x0 = Math.cos(t) * 105, t2 = t + d * 0.42; g.strokeStyle = d > 0 ? "rgba(0,0,0,.62)" : "rgba(255,255,255,.13)"; g.beginPath(); g.moveTo(x0 - D, y0 + D * 0.1); g.lineTo(Math.cos(t2) * 105, Math.sin(t2) * 111); g.stroke(); }
+      q = g.createLinearGradient(-D - 106, 0, -60, 0); q.addColorStop(0, "rgba(0,0,0,.85)"); q.addColorStop(0.35, "rgba(0,0,0,.15)"); q.addColorStop(1, "rgba(0,0,0,.25)"); g.fillStyle = q; g.fillRect(-240, -130, 380, 280); g.restore();
+      q = g.createLinearGradient(-90, -100, 80, 110); for (const [a, c] of [[0, "#f4f5f8"], [0.2, "#8a8c92"], [0.45, "#2c2d31"], [0.7, "#6d6f75"], [0.85, "#e4e6ea"], [1, "#3a3b3f"]]) q.addColorStop(a, c); el(0, 111); g.fillStyle = q; g.fill(); el(0, 104); g.fillStyle = "#050506"; g.fill(); // 크롬 테
+      q = g.createRadialGradient(-30, -50, 8, 0, 0, 104); q.addColorStop(0, "#2a2b30"); q.addColorStop(0.5, "#121316"); q.addColorStop(1, "#08080a"); el(0, 100); g.fillStyle = q; g.fill();
+      g.fillStyle = "#f3f3f1"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 25px ${FONT}`; const arc = (t, R, up) => [...t].forEach((c, k) => { const a = (k - (t.length - 1) / 2) * 0.285 * up; g.save(); g.scale(0.95, 1); g.rotate(a); g.translate(0, -R * up); g.fillText(c, 0, 0); g.restore(); }); arc("TURBO", 74, 1); arc("BOOST", 74, -1);
+      return knob; };
+    function booster(s) { // 터보 부스터: 불이 들어와 있으면 쓸 수 있고, 쓰는 동안 양옆 눈금이 줄어들고, 쓰고 나면 꺼진다
+      const [cx, cy, R] = F.bst, b = s.boost || 0, on = b > 0, lit = on || !s.boostUsed, dn = s.bstDown || on, k = R / 111; x.save(); x.translate(cx, cy); x.scale(k, k);
+      let q = x.createRadialGradient(-20, 40, 40, -20, 40, 190); q.addColorStop(0, "rgba(0,0,0,.6)"); q.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = q; x.fillRect(-220, -160, 420, 400); x.drawImage(dial(), -236, -142); x.scale(0.95, 1);
+      x.lineCap = "butt"; x.lineWidth = 5; for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const a = (d > 0 ? 0 : Math.PI) + (i - 1.5) * 0.27 * d, live = on && (3 - i + 0.2) / 4 < b; x.strokeStyle = live ? "#ff8a3a" : "rgba(243,243,241,.85)"; x.beginPath(); x.arc(0, 0, 76, a - 0.10, a + 0.10); x.stroke(); }
+      x.fillStyle = "#020202"; x.beginPath(); x.arc(0, 0, 50, 0, 7); x.fill(); if (lit) { x.shadowColor = "#ff2418"; x.shadowBlur = (on ? 34 : 13) * x.getTransform().a; } // 빨간 버튼
+      q = x.createRadialGradient(-12, dn ? 10 : -16, 4, 0, 0, 46); for (const [a, c] of lit ? (on ? [[0, "#ff9a6a"], [0.5, "#ff3a22"], [1, "#d8140c"]] : [[0, "#ff5a4a"], [0.55, "#ee1f1a"], [1, "#b80d0d"]]) : [[0, "#5c2320"], [0.6, "#3e1413"], [1, "#260b0b"]]) q.addColorStop(a, c); x.fillStyle = q; x.beginPath(); x.arc(0, dn ? 2 : 0, dn ? 42 : 45, 0, 7); x.fill(); x.shadowBlur = 0;
+      q = x.createLinearGradient(-60, -100, 30, 40); q.addColorStop(0, "rgba(255,255,255,.17)"); q.addColorStop(0.5, "rgba(255,255,255,.03)"); q.addColorStop(0.51, "rgba(255,255,255,0)"); x.fillStyle = q; x.beginPath(); x.arc(0, 0, 100, 0, 7); x.fill(); x.restore(); // 유리 반사
+    }
+    function rush(s) { // 부스터를 쓰는 동안: 소실점에서 뻗어 나오는 빛줄기
+      const b = s.boost || 0; if (b <= 0) return; const a = Math.min(1, b * 6, (1 - b) * 12), [vx, vy] = F.vp, L = F.w * 0.9; x.save(); x.globalCompositeOperation = "lighter"; x.lineCap = "round";
+      for (let i = 0; i < 34; i++) { const h = Math.abs(Math.sin(i * 91.7 + 3)) % 1, g = i * 2.39996 + h, z = (((s.tm || 0) * (1.5 + h) + h * 7) % 1) ** 2, r0 = 60 + z * L, r1 = r0 * (1.12 + 0.12 * h), c = Math.cos(g), n = Math.sin(g) * 0.75, e = a * z * (1 - z) * 1.5; x.strokeStyle = i % 3 ? `rgba(255,190,130,${e.toFixed(3)})` : `rgba(150,200,255,${e.toFixed(3)})`; x.lineWidth = 0.8 + z * 2.6; x.beginPath(); x.moveTo(vx + c * r0, vy + n * r0); x.lineTo(vx + c * r1, vy + n * r1); x.stroke(); }
+      const g = x.createRadialGradient(vx, vy, L * 0.25, vx, vy, L * 0.85); g.addColorStop(0, "rgba(255,60,20,0)"); g.addColorStop(1, `rgba(255,60,20,${(0.22 * a).toFixed(3)})`); x.fillStyle = g; x.fillRect(F.ox, 0, F.iw, F.glass[1] + F.glass[3]); x.restore();
+    }
+    function brake(s) { // 브레이크 페달: 핸들에 가리지 않은 모양대로만 눌린다
+      const P = F.brk, a = s.brake || 0, X = P.map((q) => q[0]), Y = P.map((q) => q[1]), gx = Math.min(...X), gy = Math.min(...Y), w = Math.max(...X) - gx, h = Math.max(...Y) - gy, k = 1 - 0.07 * a, put = () => x.drawImage(cabin, gx - F.ox, gy, w, h, gx + (w * (1 - k)) / 2, gy + h * 0.07 * a, w * k, h * k);
+      x.save(); x.beginPath(); P.forEach((q, i) => x[i ? "lineTo" : "moveTo"](...q)); x.closePath(); x.clip(); if (a > 0.01) { x.fillStyle = "#030203"; x.fillRect(gx, gy, w, h); put(); }
+      x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.55 + 0.2 * a; put(); if (a > 0.01) { const g = x.createRadialGradient(gx + w / 2, gy + h / 2, 0, gx + w / 2, gy + h / 2, w * 0.6); g.addColorStop(0, "rgba(255,60,30,.30)"); g.addColorStop(1, "rgba(255,60,30,0)"); x.globalAlpha = a; x.fillStyle = g; x.fillRect(gx, gy, w, h); } x.restore();
+    }
     function gas(s) { // 가속 페달: 밟으면 위쪽을 축으로 뒤로 눕는다
       const [gx, gy, w, h] = F.gas, a = s.gas || 0; if (a > 0.01) { x.fillStyle = "#030203"; x.fillRect(gx, gy, w, h); }
       x.save(); x.beginPath(); x.rect(gx, gy, w, h); x.clip(); x.globalAlpha = a > 0.01 ? 1 : 0.55; if (a <= 0.01) x.globalCompositeOperation = "lighter"; // 가만히 있을 때는 살짝 밝혀 눈에 띄게
@@ -296,19 +327,19 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       // cam: 보이는 네모의 왼쪽 위 [x, y] 와 배율(css px / 그림 px), dpr 은 캔버스마다 따로
       draw(s, cam) {
         const gk = gc.width / cam.w, k = oc.width / cam.w;
-        if (!dead) { const key = `${wxOf(s)}|${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); G.uniform1f(U("wx"), wxOf(s)); { const [ax, L, A] = F.wip; G.uniform4f(U("pv"), ...ax[0], ...ax[1]); G.uniform4f(U("wp"), ...wipe(s), L, A); } G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
+        if (!dead) { const key = `${wxOf(s)}|${s.d}|${s.tm}|${s.shut}|${cam.x}|${cam.y}|${cam.w}|${s.boost || 0}|${gc.width}|${gc.height}`; if (key !== gKey) { gKey = key; G.viewport(0, 0, gc.width, gc.height); G.uniform1f(U("d"), s.d % 1197); G.uniform1f(U("tm"), s.tm % 628.3); G.uniform1f(U("sh"), s.shut); G.uniform1f(U("gl"), 1); { const b = s.boost || 0, z = 1 + 0.12 * Math.min(1, b * 5, (1 - b) * 8) * (b > 0); G.uniform3f(U("V"), F.vp[0], F.vp[1], F.vp[2] * z); } /* 부스터: 앞으로 빨려 들듯 */ G.uniform1f(U("wx"), wxOf(s)); { const [ax, L, A] = F.wip; G.uniform4f(U("pv"), ...ax[0], ...ax[1]); G.uniform4f(U("wp"), ...wipe(s), L, A); } G.uniform1f(U("HH"), gc.height); G.uniform3f(U("Z"), cam.x, cam.y, gk); G.drawArrays(G.TRIANGLES, 0, 3); } }
         x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, oc.width, oc.height); x.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
         if (dead) x.drawImage(still(), F.ox, 0);
         // HUD 는 앞유리에 비치므로 시계·대시보드·핸들 뒤로 간다: 실내 그림이 있는 자리는 지운다
-        if (wxOf(s)) wipers(s); nav(s, k); hud(s, k); if (dead) x.drawImage(cabin, F.ox, 0); else { x.globalCompositeOperation = "destination-out"; x.drawImage(cabin, F.ox, 0); x.globalCompositeOperation = "source-over"; }
+        if (wxOf(s)) wipers(s); rush(s); nav(s, k); hud(s, k); if (dead) x.drawImage(cabin, F.ox, 0); else { x.globalCompositeOperation = "destination-out"; x.drawImage(cabin, F.ox, 0); x.globalCompositeOperation = "source-over"; }
         x.save(); x.beginPath(); F.clip.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.clip(); const f = faces(k); x.drawImage(f, 0, 0, f.width / fk, f.height / fk); for (let i = 0; i < 3; i++) needle(x, F.g[i], s.n[i]); x.restore();
         clock(F.g[3], s.dur ? Math.min(1, s.t / s.dur) : 0);
-        screen(s, cam); buttons(s); weather(s); horn(s); gas(s); gear(s);
+        screen(s, cam); buttons(s); weather(s); horn(s); booster(s); brake(s); gas(s); gear(s);
       },
       hit(px, py) { // 누른 곳의 이름
         const inn = ([a, b, w, h], m = 0) => px >= a - m && px <= a + w + m && py >= b - m && py <= b + h + m;
         if (inn(F.lever, F.lever[2] * 0.22)) return "gear";
-        { const [a, b, c] = F.wxb, w = c[0] + c[2] - a[0]; if (px > a[0] - 24 && px < a[0] + w + 24 && py > a[1] - 6 && py < a[1] + w * 0.8) return "wx" + (px < (a[0] + a[2] + b[0]) / 2 ? 0 : px < (b[0] + b[2] + c[0]) / 2 ? 1 : 2); }
+        { const [a, b, c] = F.wxb, w = c[0] + c[2] - a[0]; if (px > a[0] - 24 && px < a[0] + w + 24 && py > a[1] - 22 && py < a[1] + w * 0.8) return "wx" + (px < (a[0] + a[2] + b[0]) / 2 ? 0 : px < (b[0] + b[2] + c[0]) / 2 ? 1 : 2); }
         for (let i = 0; i < 2; i++) { const [cx, cy, r] = F.knob[i]; if (Math.hypot(px - cx, py - cy) < r * 1.7) return i ? "speed" : "vol"; }
         for (let i = 0; i < 3; i++) { const [cx, cy] = F.btn[i]; if (Math.abs(px - cx) < 17 * F.bs && Math.abs(py - cy) < 20 * F.bs) return ["prev", "play", "next"][i]; }
         const [sx, sy, sw, sh] = F.scr, u = (px - sx) / sw, v = (py - sy) / sh; if (u > -0.03 && u < 1.03 && v > 0.68 && v < 0.835) return "seek"; if (v >= 0.835 && v < 1.09 && u > 0.14 && u < 0.86) return PADS[Math.min(4, Math.max(0, Math.floor((u * 288 - 44) / 40)))]; if (u > 0 && u < 0.33 && v > 0 && v < 0.68) return "cover";
@@ -321,35 +352,60 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
 
   // 바늘·속도: 소리 세기(lv: 14칸 — 박자, 크기, 음역 12개)를 받아 실제 바늘처럼 무게감 있게 따라간다
   window.driveMotion = () => {
-    const n = [0, 0, 0], v = [0, 0, 0], sp = new Float32Array(12); let run = 0, d = 0, tm = 0, sweep = 0, push = 0, gear = 0, cut = 0;
+    const TOP = 320.4 / 4300, MAX = 350.4 / 4300, BT = 5; // 가속 페달로 닿는 끝: 시속 320, 부스터 5초 동안은 350
+    const n = [0, 0, 0], v = [0, 0, 0], sp = new Float32Array(12); let bt = 0, slow = 0, run = 0, d = 0, tm = 0, sweep = 0, push = 0, gear = 0, cut = 0;
     const m = {
-      n, sp, rpm: 900, gas: 0, d: 0, tm: 0, shut: 0, kmh: 0, lv: 0,
+      n, sp, rpm: 900, gas: 0, brake: 0, boost: 0, d: 0, tm: 0, shut: 0, kmh: 0, lv: 0,
+      fire() { bt = BT; gear = Math.min(gear, 1); cut = 0.07; m.rpm = Math.max(m.rpm, 4300); }, // 터보 부스터: 단을 낮추며 치고 나간다
       start() { sweep = 1.25; }, // 시동: 바늘이 끝까지 올라갔다 온다
-      step(dt, lv, { playing, sport, calm, gas, wx }) {
+      step(dt, lv, { playing, sport, calm, gas, brake, wx }) {
+        if (brake) { gas = false; bt = 0; } // 둘 다 밟으면 브레이크가 이긴다
+        if (!playing) bt = 0; if (bt > 0) { bt = Math.max(0, bt - dt); gas = true; } m.boost = bt / BT; m.on = gas;
         dt = Math.min(dt, 0.1); const avg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += lv[i]; return s / (b - a); };
         const on = playing && lv, tg = on ? [lv[1] * 0.8, lv[0] * 0.95, avg(6, 10)] : [0, 0, 0]; if (sweep > 0) { sweep -= dt; tg.fill(sweep > 0.55 ? 1 : 0); }
         // 엔진: 달릴 때는 단을 올려 가며 치솟고, 서 있을 때는 빈 회전으로 튕긴다
         if (cut > 0) cut -= dt;
         else if (gas) {
-          m.rpm += (playing ? [9000, 3900, 2400, 1500, 900][gear] : 10500) * dt;
+          m.rpm += (playing ? [9000, 3900, 2400, 1500, 900][gear] * (bt > 0 ? 1.7 : 1) : 10500) * dt;
           if (m.rpm > 7600) { if (playing && gear < 4) { gear++; m.rpm = 5100; cut = 0.09; } else { m.rpm = playing ? 7450 : 6900; cut = playing ? 0 : 0.05; } }
         }
         if (!gas) { m.rpm += (900 - m.rpm) * (1 - Math.exp(-dt * 2.6)); if (m.rpm < 2600) gear = 0; }
         m.cut = cut > 0; m.gas += ((gas ? 1 : 0) - m.gas) * Math.min(1, dt * 18); if (m.gas < 0.01) m.gas = 0;
-        push += ((gas && playing ? 1 : 0) - push) * Math.min(1, dt * (gas ? 0.75 : 0.9)); if (push < 0.002) push = 0;
-        const rev = m.rpm > 1000 && sweep <= 0; if (rev) { tg[1] = Math.max(gas ? 0 : tg[1], m.rpm / 8000); tg[0] = Math.max(tg[0], Math.min(0.95, tg[0] + push * 0.5)); }
+        m.brake += ((brake ? 1 : 0) - m.brake) * Math.min(1, dt * 18); if (m.brake < 0.01) m.brake = 0; if (brake) push *= Math.exp(-dt * 6); slow = brake ? 1 : Math.max(0, slow - dt * 0.45);
+        push = bt > 0 ? 1 : gas && playing ? Math.min(1, push + (1.12 - push) * dt * 0.32) : push * Math.exp(-dt * 0.55); if (push < 0.004) push = 0; // 밟고 있으면 7초쯤에 시속 320, 떼면 서서히
+        const rev = m.rpm > 1000 && sweep <= 0; if (rev) { tg[1] = Math.max(gas ? 0 : tg[1], m.rpm / 8000); }
+        if (bt > 0 && sweep <= 0) tg[2] = BT - bt < 0.4 ? 0.3 : 0.94 + 0.04 * Math.sin(tm * 41); // 오른쪽 바늘은 과급 압력처럼 끝까지
+        if (sweep <= 0 && (push > 0 || slow > 0) && playing) { const w = Math.min(1, Math.max(push * 4, slow)); tg[0] = tg[0] * (1 - w) + (m.kmh / 360) * w; } // 페달을 밟는 동안 속도계는 실제 속도를 가리킨다
         const N = Math.max(1, Math.ceil(dt / 0.008)), h = dt / N;
         for (let i = 0; i < 3; i++) for (let j = 0; j < N; j++) { const k = sweep > 0 ? 160 : i === 0 ? 40 : tg[i] > n[i] ? 420 : 90, z = i === 0 || sweep > 0 ? 1 : 0.8; v[i] += (k * (tg[i] - n[i]) - 2 * z * Math.sqrt(k) * v[i]) * h; n[i] += v[i] * h; if (n[i] < 0 || n[i] > 1) { n[i] = Math.min(1, Math.max(0, n[i])); v[i] = 0; } }
         for (let b = 0; b < 12; b++) { const t = on ? lv[b + 2] : 0; sp[b] += (t - sp[b]) * Math.min(1, dt * (t > sp[b] ? 28 : 9)); }
-        const want = playing ? (0.0115 + 0.008 * n[0]) * (sport ? 1.75 : 1) + push * 0.03 : 0; run += (want - run) * Math.min(1, dt * (playing ? 1.1 : 1.6)); if (!playing && run < 0.00012) run = 0;
+        const want = playing ? (0.0115 + 0.008 * n[0]) * (sport ? 1.75 : 1) * (1 - push) + push * TOP : 0; if (brake) run = Math.max(0, run - dt * (0.004 + TOP / 4.2)); /* 320 에서 4초쯤이면 선다 */ else if (bt > 0) run += (MAX - run) * Math.min(1, dt * (BT - bt < 0.4 ? 0.35 : 1.9)); /* 0.4초 뒤 터보가 터진다 */ else run += (want - run) * Math.min(1, dt * (playing ? (push > 0 ? 3 : slow > 0 ? 0.7 : 1.1) : 1.6)); if (!playing && run < 0.00012) run = 0;
         if (!calm) { d += run * dt; if (run || playing || wx) tm += dt; }
-        m.d = d; m.tm = tm; m.shut = calm ? 0 : (run / 60) * 1.1; m.kmh = run * 4300; m.lv = on ? Math.min(1, lv[1]) : 0;
-        return playing || (wx && !calm) || gas || rev || m.gas > 0 || run > 0 || sweep > 0 || n.some((q, i) => q > 0.002 || Math.abs(v[i]) > 0.01) || sp.some((q) => q > 0.004);
+        m.d = d; m.tm = tm; m.shut = calm ? 0 : (run / 60) * 1.1; m.kmh = Math.min(350, run * 4300); m.lv = on ? Math.min(1, lv[1]) : 0;
+        return playing || (wx && !calm) || gas || brake || rev || m.gas > 0 || m.brake > 0 || run > 0 || sweep > 0 || n.some((q, i) => q > 0.002 || Math.abs(v[i]) > 0.01) || sp.some((q) => q > 0.004);
       },
     };
     return m;
   };
   // 배기음: 6기통이 두 바퀴에 여섯 번 터지는 소리를 짧게 만들어 두고, 회전수만큼 빠르게 돌린다
+  // 터보 부스터 소리: 터빈이 도는 "쉬이잉"과 끝날 때 바람 빠지는 "푸슈슉"
+  window.driveBoost = (c, out) => {
+    const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; let cur = null;
+    const noise = (t, end, type, Q) => { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = nb; n.loop = true; f.type = type; f.Q.value = Q; n.connect(f).connect(g).connect(out); g.gain.setValueAtTime(0, t); n.start(t); n.stop(end); return [f.frequency, g.gain, n]; };
+    const blow = (t, vol) => { const [f, g] = noise(t, t + 0.9, "bandpass", 0.9); f.setValueAtTime(3800, t); f.exponentialRampToValueAtTime(900, t + 0.6); g.linearRampToValueAtTime(vol, t + 0.012); for (let i = 1; i < 6; i++) { g.setTargetAtTime(vol * (0.25 - i * 0.03), t + i * 0.075 - 0.03, 0.012); g.setTargetAtTime(vol * (0.85 - i * 0.14), t + i * 0.075, 0.01); } g.setTargetAtTime(0, t + 0.45, 0.07); };
+    return {
+      fire(vol, dur, at) { const t = at ?? c.currentTime + 0.005, end = t + dur, [f, g, n] = noise(t, end + 0.4, "bandpass", 1.6), o = c.createOscillator(), og = c.createGain();
+        f.setValueAtTime(500, t); f.exponentialRampToValueAtTime(4600, t + 1.1); g.linearRampToValueAtTime(vol * 0.8, t + 0.5); g.setTargetAtTime(vol * 0.42, t + 1.1, 0.4); g.setTargetAtTime(0, end, 0.04);
+        o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(6200, t + 1.4); o.connect(og).connect(out); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(vol * 0.11, t + 0.9); og.gain.setTargetAtTime(0, end, 0.04); o.start(t); o.stop(end + 0.4);
+        cur = { p: [g, og.gain], end, vol }; blow(end, vol * 0.9); },
+      cut() { const t = c.currentTime; if (cur && t < cur.end) for (const q of cur.p) { q.cancelScheduledValues(t); q.setTargetAtTime(0, t, 0.05); } cur = null; },
+    };
+  };
+  // 과속 경고음: 계기판에서 나는 "띵" 한 번. 되풀이는 부르는 쪽에서
+  window.driveChime = (c, out) => (vol, at) => {
+    const t = at ?? c.currentTime + 0.005, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.setTargetAtTime(vol * 0.55, t + 0.09, 0.02); g.gain.setTargetAtTime(0, t + 0.17, 0.045); g.connect(out);
+    for (const [f, a] of [[1046, 0.6], [2092, 0.22], [3150, 0.1], [1318, 0.16]]) { const o = c.createOscillator(), e = c.createGain(); o.frequency.value = f; e.gain.value = a; o.connect(e).connect(g); o.start(t); o.stop(t + 0.5); }
+  };
   // 크락션: 911 에 달리는 낮은음(420Hz)·높은음(500Hz) 팡파르 한 쌍을 함께 울린다. 녹음이 아니라 합성
   window.driveHorn = (c, out) => {
     const node = (t, o) => { const f = c.createBiquadFilter(); f.type = t; for (const k in o) f[k].value = o[k]; return f; }, comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
@@ -368,6 +424,8 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
         g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(vol, t); g.gain.setTargetAtTime(0, t, 0.022); src.forEach((o) => { if (o.frequency) o.frequency.setTargetAtTime(o.frequency.value * 0.96, t, 0.03); o.stop(t + 0.25); }); },
     };
   };
+  // 자동차 소리가 한꺼번에 나도 찢어지지 않게 부드럽게 눌러 준다 (노래에는 걸지 않는다)
+  window.driveOut = (c) => { const p = c.createDynamicsCompressor(), g = c.createWaveShaper(); p.threshold.value = -14; p.knee.value = 8; p.ratio.value = 8; p.attack.value = 0.002; p.release.value = 0.12; g.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.85 * Math.tanh(((i - 1024) / 1024) * 1.15)); p.connect(g).connect(c.destination); return p; };
   window.driveEngine = (c, out) => {
     const R0 = 3000, sr = c.sampleRate, cyc = Math.round((sr * 120) / R0), CY = 24, buf = c.createBuffer(1, cyc * CY, sr), b = buf.getChannelData(0), fire = cyc / 6, amp = [1, 0.78, 0.94, 0.7, 1.06, 0.84];
     for (let k = 0; k < CY * 6; k++) { const at = Math.round(k * fire + (Math.random() - 0.5) * fire * 0.05), A = amp[k % 6] * (0.93 + Math.random() * 0.14); for (let i = 0; i < fire * 3; i++) { const u = i / fire, e = (1 - Math.exp(-u * 16)) * Math.exp(-u * 3.4); b[(at + i + b.length) % b.length] += A * e * (Math.cos(u * 5.2) + 0.35 * Math.sin(u * 17) + 0.3 * (Math.random() * 2 - 1)); } }
@@ -376,16 +434,18 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     const node = (t, o) => { const f = c.createBiquadFilter(); f.type = t; for (const k in o) f[k].value = o[k]; return f; }, src = c.createBufferSource(), drive = c.createGain(), ws = c.createWaveShaper(), lp = node("lowpass", { frequency: 900, Q: 0.8 }), g = c.createGain(), air = c.createBufferSource(), abp = node("bandpass", { frequency: 1500, Q: 0.7 }), ag = c.createGain(), comp = c.createDynamicsCompressor();
     ws.curve = Float32Array.from({ length: 1025 }, (_, i) => { const v = (i - 512) / 512; return Math.tanh(v * 3.2 + 0.25) - Math.tanh(0.25); }); ws.oversample = "2x";
     src.buffer = buf; src.loop = true; air.buffer = nb; air.loop = true; g.gain.value = ag.gain.value = 0;
-    src.connect(drive).connect(ws).connect(node("highpass", { frequency: 45 })).connect(lp); let z = lp; for (const f of [[125, 1.1, 5], [310, 1.4, 7], [820, 1.6, 6], [2100, 1.2, 3]]) { const q = node("peaking", { frequency: f[0], Q: f[1], gain: f[2] }); z.connect(q); z = q; }
+    src.connect(drive).connect(ws).connect(node("highpass", { frequency: 45 })).connect(lp); let z = lp; const low = []; for (const f of [[125, 1.1, 5], [310, 1.4, 7], [820, 1.6, 6], [2100, 1.2, 3]]) { const q = node("peaking", { frequency: f[0], Q: f[1], gain: f[2] }); z.connect(q); z = q; low.push(q); }
     z.connect(g).connect(comp); air.connect(abp).connect(ag).connect(comp); comp.connect(out); src.start(); air.start();
-    let was = false, last = 0, pops = 0;
+    let was = false, hot = false, last = 0, pops = 0;
     const pop = (t, v) => { const n = c.createBufferSource(), f = node("lowpass", { frequency: 700 + Math.random() * 1500, Q: 1.5 }), e = c.createGain(), d = 0.03 + Math.random() * 0.05; n.buffer = nb; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(f).connect(e).connect(comp); n.start(t, Math.random() * 0.8, d + 0.02); };
     return {
-      set(rpm, gas, cut, vol, at) { // 매 장면마다 부른다. 부르지 않으면 (화면이 가려지면) 스스로 잦아든다
+      set(rpm, gas, cut, vol, at, boost = 0) { // 매 장면마다 부른다. 부르지 않으면 (화면이 가려지면) 스스로 잦아든다
         const t = at ?? c.currentTime, u = Math.min(1, Math.max(0, (rpm - 900) / 6700)), on = rpm > 960 || gas, to = (p, v, k) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
-        to(src.playbackRate, rpm / R0, 0.018); to(drive.gain, gas ? 0.55 + 0.75 * u : 0.28 + 0.2 * u, 0.04); to(lp.frequency, gas ? 700 + 5200 * u : 420 + 1500 * u, 0.05);
-        to(g.gain, on ? vol * (cut ? 0.12 : gas ? 0.3 + 0.3 * u : 0.5 * Math.min(1, u * 1.8)) : 0, cut ? 0.008 : 0.035); g.gain.setTargetAtTime(0, t + 0.25, 0.06);
+        const B = boost > 0 ? Math.min(1, boost * 8, (1 - boost) * 12) : 0; to(low[0].gain, 5 + 7 * B, 0.06); to(low[1].gain, 7 + 4 * B, 0.06); // 부스터: 더 굵고 크게
+        to(src.playbackRate, rpm / R0, 0.018); to(drive.gain, gas ? 0.55 + 0.75 * u + 0.8 * B : 0.28 + 0.2 * u, 0.04); to(lp.frequency, gas ? 700 + 5200 * u + 2600 * B : 420 + 1500 * u, 0.05);
+        to(g.gain, on ? vol * (cut ? 0.12 : gas ? (0.3 + 0.3 * u) * (1 + 0.65 * B) : 0.5 * Math.min(1, u * 1.8)) : 0, cut ? 0.008 : 0.035); g.gain.setTargetAtTime(0, t + 0.25, 0.06);
         to(ag.gain, gas && !cut ? vol * 0.09 * u : 0, 0.05); ag.gain.setTargetAtTime(0, t + 0.25, 0.06); to(abp.frequency, 900 + 2600 * u, 0.05);
+        if (hot && !boost) { pops = Math.max(pops, 11); last = t; pop(t + 0.02, vol * 1.5); pop(t + 0.11, vol * 1.3); pop(t + 0.19, vol * 1.5); } hot = boost > 0; // 끝나는 순간 "펑펑"
         if (was && !gas && u > 0.45) pops = 5 + Math.floor(Math.random() * 5); if (cut && t - last > 0.3) { last = t; pop(t + 0.03, vol * 0.8); }
         if (gas) pops = 0; else if (pops > 0 && t - last > 0.05 && Math.random() < 0.35) { pops--; last = t; pop(t + 0.01, vol * (0.35 + Math.random() * 0.5)); }
         was = gas;
