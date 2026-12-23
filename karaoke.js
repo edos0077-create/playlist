@@ -226,8 +226,12 @@
   const ytUrl = (s) => `https://www.youtube.com/watch?v=${encodeURIComponent(s.id)}`, shut = {}; // 이번에 연 동안만 기억한다 (접속한 나라나 때에 따라 달라질 수 있다)
   const ytApi = () => (ytReady ||= new Promise((ok, no) => { if (window.YT && YT.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const j = document.createElement("script"); j.src = "https://www.youtube.com/iframe_api"; j.onerror = () => { ytReady = null; no(); }; document.head.append(j); setTimeout(no, 12000); }));
   function ytStop() { ytv = null; $("ytOpen").hidden = true; $("yt").hidden = true; tv.classList.remove("ytv"); if (ytp) { try { ytp.destroy(); } catch (_) {} ytp = null; } $("yt").innerHTML = ""; }
-  function ytShut(s, why) { ytStop(); pend = s; back(); card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>${why}</p><button data-go>유튜브에서 부르기</button>`); }
-  function ytOut(s) { pend = null; window.open(ytUrl(s), "_blank", "noopener"); card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>유튜브에서 부르는 중이에요</p>${queue.length ? "<small>돌아와서 시작을 누르면 다음 곡</small>" : ""}`); }
+  // 거절된 곡은 유튜브를 바로 연다. 방금 누른 것이 아니면(예약곡으로 넘어온 때) 브라우저가 새 창을 막으므로 단추를 보여 준다
+  function ytShut(s, why) { ytStop(); back(); if ((!navigator.userActivation || navigator.userActivation.isActive) && ytOut(s, true)) return; pend = s; card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>${why}</p><button data-go>유튜브에서 부르기</button>`); }
+  function ytOut(s, auto) {
+    let w = null; try { w = window.open(ytUrl(s), "_blank"); if (w) w.opener = null; } catch (_) {} if (!w && auto) return false;
+    pend = null; card(`<small>TJ 노래방</small><h2>${esc(s.name)}</h2><p>유튜브에서 부르는 중이에요</p>${queue.length ? "<small>돌아와서 시작을 누르면 다음 곡</small>" : ""}`); return true;
+  }
   const BLOCK = "이 곡은 TV에서 틀 수 없대요. 유튜브에서 불러요";
   async function openTJ(s) {
     if (now) { stopNotes(); audio.pause(); clearLyr(); now = null; } ytStop(); pend = null; const me = ++token; bar();
