@@ -4,10 +4,10 @@
   const VIEW = {
     p: { w: 941, h: 1672, vp: [515, 470, 1.1], scr: [484, 788, 288, 138], g: [[67, 772, 48], [189, 745, 67.5], [317, 774, 47], [608, 665, 30.5]], btn: [[590, 966], [623, 966], [658, 966]], bs: 1, knob: [[522, 966, 18], [728, 966, 18]],
       clip: [[-10, 640], [318, 640], [332, 722], [352, 748], [366, 775], [362, 812], [300, 812], [262, 815], [232, 800], [205, 792], [175, 789], [145, 793], [118, 806], [100, 815], [-10, 815]],
-      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], wxb: [580, 1186, 164, 42], wip: [[[150, 690], [590, 690]], 535, 2.86], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
+      hud: [470, 262, 36, 700], nav: [506, 612, 0.78], gas: [371, 1102, 63, 131], horn: [175, 892, 78], wxb: [[581, 1192.5, 41, 17.5], [627.5, 1192.5, 60, 17.5], [693.5, 1192.5, 41, 17.5]], wip: [[[150, 690], [590, 690]], 535, 2.86], lever: [612, 990, 70, 158], unit: [452, 772, 346, 232], glass: [0, 180, 941, 470] },
     l: { w: 1673, h: 940, vp: [836, 190, 1.05], scr: [792, 398, 250, 119.8], g: [[418, 382, 42], [528, 354, 58], [642, 380, 40], [911, 283, 24]], btn: [[887, 541], [916, 541], [945, 541]], bs: 0.86, knob: [[829, 542, 15], [1003, 542, 15]],
       clip: [[330, 260], [650, 260], [666, 330], [690, 368], [690, 410], [640, 416], [590, 413], [560, 400], [528, 392], [495, 397], [470, 410], [440, 416], [330, 416]],
-      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], wxb: [866, 722, 130, 33], wip: [[[500, 292], [960, 292]], 450, 2.86], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
+      hud: [880, 60, 31, 540], nav: [842, 247, 0.6], gas: [689, 647, 60, 115], horn: [510, 483, 55], wxb: [[888, 726.5, 31.5, 14], [922, 726.5, 48.5, 14], [973.5, 726.5, 31, 14]], wip: [[[500, 292], [960, 292]], 450, 2.86], lever: [907, 559, 60, 135], unit: [768, 388, 300, 180], glass: [120, 0, 1440, 265] },
   };
   // 도로와 난간·가로수는 소실점에서 1/거리 만큼 옮긴 자리의 사진을 읽어 다가오게 하고, 두 벌을 번갈아 섞어 끊김을 감춘다
   const FRAG = `precision highp float;uniform sampler2D P,L,C,B;uniform vec2 R;uniform float d,sh,tm,gl;uniform vec3 V,Z;uniform float HH,wx;uniform vec4 pv,wp;
@@ -251,14 +251,17 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       const gx = lx + w * (view === "p" ? 1.5 : 1.55), gy = ly + h * 0.62, z = w * 0.17; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `700 ${z}px ${FONT}`;
       ["P", "D", "S"].forEach((c, i) => { const on = c === (s.playing ? (s.sport ? "S" : "D") : "P"); x.fillStyle = on ? "#ff4a38" : "rgba(214,216,220,.32)"; if (on) { x.shadowColor = "#ff4a38"; x.shadowBlur = 8; } x.fillText(c, gx, gy + i * z * 1.45); x.shadowBlur = 0; });
     }
-    function weather(s) { // 기어 아래 콘솔 버튼 3개: 맑음 · 비 · 눈. 고른 것에 불이 들어온다
-      const [bx, by, w, h] = F.wxb, g = w * 0.025, bw = (w - g * 2) / 3; x.fillStyle = "#0a0a0b"; x.beginPath(); x.roundRect(bx - g, by - g, w + g * 2, h + g * 2, 5); x.fill();
-      for (let i = 0; i < 3; i++) {
-        const X = bx + i * (bw + g), on = wxOf(s) === i, dn = s.press === "wx" + i || on, z = (h * 0.62) / 24, q = x.createLinearGradient(0, by, 0, by + h); q.addColorStop(0, dn ? "#17171a" : "#34353a"); q.addColorStop(0.12, dn ? "#1b1b1f" : "#26272b"); q.addColorStop(1, dn ? "#222227" : "#17181b");
-        x.fillStyle = q; x.beginPath(); x.roundRect(X, by, bw, h, 4); x.fill(); x.strokeStyle = "rgba(255,255,255,.10)"; x.lineWidth = 0.8; x.stroke();
-        x.save(); x.translate(X + bw / 2 - 12 * z, by + h * 0.46 - 12 * z); x.scale(z, z); x.lineWidth = 2; x.lineCap = x.lineJoin = "round"; x.strokeStyle = on ? "#ff6a4a" : "#c4c7cd"; if (on) { x.shadowColor = "#ff3a20"; x.shadowBlur = 9; } x.stroke(ICON["wx" + i]); x.restore();
-        x.fillStyle = on ? "#ff4a30" : "#3a1a18"; x.fillRect(X + bw * 0.36, by + h * 0.87, bw * 0.28, h * 0.045);
-      }
+    function weather(s) { // 기어 아래 원래 있던 버튼 줄에 넣는다: 맑음 · 비 · 눈. 고른 것에 불이 들어온다
+      F.wxb.forEach(([X, Y, w, h], i) => {
+        const on = wxOf(s) === i, dn = s.press === "wx" + i, z = (h * 0.86) / 24, q = x.createLinearGradient(0, Y, 0, Y + h); q.addColorStop(0, dn ? "#0f0d0d" : "#2b2726"); q.addColorStop(0.18, dn ? "#131111" : "#221f1e"); q.addColorStop(1, dn ? "#1a1716" : "#181514");
+        x.fillStyle = q; x.beginPath(); x.roundRect(X, Y, w, h, 1.6); x.fill(); x.strokeStyle = "rgba(255,240,230,.13)"; x.lineWidth = 0.7; x.beginPath(); x.moveTo(X + 1.5, Y + 0.5); x.lineTo(X + w - 1.5, Y + 0.5); x.stroke();
+        if (on) { const g = x.createRadialGradient(X + w / 2, Y + h / 2, 0, X + w / 2, Y + h / 2, w * 0.6); g.addColorStop(0, "rgba(255,60,30,.30)"); g.addColorStop(1, "rgba(255,60,30,0)"); x.fillStyle = g; x.fillRect(X, Y, w, h); }
+        x.save(); x.translate(X + w / 2 - 12 * z, Y + h / 2 - 12 * z); x.scale(z, z); x.lineWidth = 2.3; x.lineCap = x.lineJoin = "round"; x.strokeStyle = on ? "#ff7a58" : "#dcdad8"; if (on) { x.shadowColor = "#ff3a20"; x.shadowBlur = 8; } x.stroke(ICON["wx" + i]); x.restore();
+      });
+    }
+    function horn(s) { // 핸들 가운데: 누르면 살짝 들어간다
+      if (!s.horn) return; const [cx, cy, r] = F.horn, k = 0.975; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.fillStyle = "#050505"; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+      x.drawImage(cabin, cx - r, cy - r, r * 2, r * 2, cx - r * k, cy - r * k + 1, r * 2 * k, r * 2 * k); x.fillStyle = "rgba(0,0,0,.16)"; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
     }
     function gas(s) { // 가속 페달: 밟으면 위쪽을 축으로 뒤로 눕는다
       const [gx, gy, w, h] = F.gas, a = s.gas || 0; if (a > 0.01) { x.fillStyle = "#030203"; x.fillRect(gx, gy, w, h); }
@@ -280,12 +283,12 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
         if (wxOf(s)) wipers(s); nav(s, k); hud(s, k); if (dead) x.drawImage(cabin, 0, 0); else { x.globalCompositeOperation = "destination-out"; x.drawImage(cabin, 0, 0); x.globalCompositeOperation = "source-over"; }
         x.save(); x.beginPath(); F.clip.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.clip(); const f = faces(k); x.drawImage(f, 0, 0, f.width / fk, f.height / fk); for (let i = 0; i < 3; i++) needle(x, F.g[i], s.n[i]); x.restore();
         clock(F.g[3], s.dur ? Math.min(1, s.t / s.dur) : 0);
-        screen(s); buttons(s); weather(s); gas(s); gear(s);
+        screen(s); buttons(s); weather(s); horn(s); gas(s); gear(s);
       },
       hit(px, py) { // 누른 곳의 이름
         const inn = ([a, b, w, h], m = 0) => px >= a - m && px <= a + w + m && py >= b - m && py <= b + h + m;
         if (inn(F.lever, F.lever[2] * 0.22)) return "gear";
-        { const [a, b, w, h] = F.wxb; if (px > a - 14 && px < a + w + 14 && py > b - 4 && py < b + h + 34) return "wx" + Math.min(2, Math.max(0, Math.floor(((px - a) / w) * 3))); }
+        { const [a, b, c] = F.wxb, w = c[0] + c[2] - a[0]; if (px > a[0] - 24 && px < a[0] + w + 24 && py > a[1] - 6 && py < a[1] + w * 0.8) return "wx" + (px < (a[0] + a[2] + b[0]) / 2 ? 0 : px < (b[0] + b[2] + c[0]) / 2 ? 1 : 2); }
         for (let i = 0; i < 2; i++) { const [cx, cy, r] = F.knob[i]; if (Math.hypot(px - cx, py - cy) < r * 1.7) return i ? "speed" : "vol"; }
         for (let i = 0; i < 3; i++) { const [cx, cy] = F.btn[i]; if (Math.abs(px - cx) < 17 * F.bs && Math.abs(py - cy) < 20 * F.bs) return ["prev", "play", "next"][i]; }
         const [sx, sy, sw, sh] = F.scr, u = (px - sx) / sw, v = (py - sy) / sh; if (u > -0.03 && u < 1.03 && v > 0.68 && v < 0.835) return "seek"; if (v >= 0.835 && v < 1.09 && u > 0.14 && u < 0.86) return PADS[Math.min(4, Math.max(0, Math.floor((u * 288 - 44) / 40)))]; if (u > 0 && u < 0.33 && v > 0 && v < 0.68) return "cover";
@@ -327,6 +330,24 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     return m;
   };
   // 배기음: 6기통이 두 바퀴에 여섯 번 터지는 소리를 짧게 만들어 두고, 회전수만큼 빠르게 돌린다
+  // 크락션: 911 에 달리는 낮은음(420Hz)·높은음(500Hz) 팡파르 한 쌍을 함께 울린다. 녹음이 아니라 합성
+  window.driveHorn = (c, out) => {
+    const node = (t, o) => { const f = c.createBiquadFilter(); f.type = t; for (const k in o) f[k].value = o[k]; return f; }, comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
+    const lp = node("lowpass", { frequency: 5600, Q: 0.5 }), wet = c.createGain(), d1 = c.createDelay(0.5), d2 = c.createDelay(0.5), el = node("lowpass", { frequency: 1500 }); d1.delayTime.value = 0.083; d2.delayTime.value = 0.171; wet.gain.value = 0.13; // 길 건너에서 되돌아오는 소리
+    lp.connect(comp); lp.connect(d1).connect(el); lp.connect(d2).connect(el); el.connect(wet).connect(comp); comp.connect(out);
+    // 떨림판이 나팔을 울리는 소리: 배음이 촘촘하고 2~3kHz 가 가장 앙칼지다
+    const wave = (f0, ph) => { const N = 26, re = new Float32Array(N + 1), im = new Float32Array(N + 1); for (let n = 1; n <= N; n++) { const f = f0 * n, a = 0.5 / Math.pow(n, 0.55) * (1 + 1.5 * Math.exp(-(((f - 2450) / 800) ** 2)) + 0.5 * Math.exp(-(((f - 900) / 330) ** 2))) / (1 + (f / 4600) ** 4) * (0.8 + 0.4 * Math.abs(Math.sin(n * 2.7 + ph))); re[n] = a * Math.cos(n * n * 0.35 + ph); im[n] = a * Math.sin(n * n * 0.35 + ph); } return c.createPeriodicWave(re, im); };
+    const W = [[420, wave(420, 0.4), 1], [500, wave(500, 1.9), 0.82]], nb = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = nb.getChannelData(0); let v = 0; for (let i = 0; i < nd.length; i++) nd[i] = v = v * 0.97 + (Math.random() * 2 - 1) * 0.12;
+    let cur = null;
+    return {
+      on(vol, at) { if (cur) return; const t = at ?? c.currentTime + 0.004, g = c.createGain(), src = []; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 1.12, t + 0.022); g.gain.setTargetAtTime(vol, t + 0.022, 0.05); g.connect(lp);
+        const n = c.createBufferSource(), nf = c.createGain(); n.buffer = nb; n.loop = true; nf.gain.value = 5; n.connect(nf); n.start(t); src.push(n);
+        for (const [f, w, a] of W) { const o = c.createOscillator(), e = c.createGain(); o.setPeriodicWave(w); e.gain.value = a * 0.42; o.frequency.setValueAtTime(f * 0.93, t); o.frequency.setTargetAtTime(f, t, 0.012); nf.connect(o.detune); o.connect(e).connect(g); o.start(t); src.push(o); }
+        cur = { g, src, t, vol }; },
+      off(at) { if (!cur) return; const { g, src, t: t0, vol } = cur, t = Math.max(at ?? c.currentTime, t0 + 0.2); cur = null; // 톡 눌러도 "빵"
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(vol, t); g.gain.setTargetAtTime(0, t, 0.022); src.forEach((o) => { if (o.frequency) o.frequency.setTargetAtTime(o.frequency.value * 0.96, t, 0.03); o.stop(t + 0.25); }); },
+    };
+  };
   window.driveEngine = (c, out) => {
     const R0 = 3000, sr = c.sampleRate, cyc = Math.round((sr * 120) / R0), CY = 24, buf = c.createBuffer(1, cyc * CY, sr), b = buf.getChannelData(0), fire = cyc / 6, amp = [1, 0.78, 0.94, 0.7, 1.06, 0.84];
     for (let k = 0; k < CY * 6; k++) { const at = Math.round(k * fire + (Math.random() - 0.5) * fire * 0.05), A = amp[k % 6] * (0.93 + Math.random() * 0.14); for (let i = 0; i < fire * 3; i++) { const u = i / fire, e = (1 - Math.exp(-u * 16)) * Math.exp(-u * 3.4); b[(at + i + b.length) % b.length] += A * e * (Math.cos(u * 5.2) + 0.35 * Math.sin(u * 17) + 0.3 * (Math.random() * 2 - 1)); } }

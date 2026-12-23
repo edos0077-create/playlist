@@ -529,9 +529,11 @@
       <canvas class="drv-gl" aria-hidden="true"></canvas><canvas class="drv-hud" role="img" aria-label="밤길을 달리는 스포츠카 실내. 아래 버튼으로도 모두 조작할 수 있어요"></canvas>
       <button class="drv-gear" id="drvGear" aria-label="기어 봉: 누르면 재생·멈춤, 위쪽 화살표는 다음 곡, 아래쪽은 이전 곡, 오른쪽은 스포트"></button>
       <button class="drv-gear drv-gas" id="drvGas" aria-label="가속 페달: 누르고 있으면 배기음을 내며 달려요"></button>
+      <button class="drv-gear drv-gas" id="drvHorn" aria-label="크락션: 누르고 있는 동안 울려요"></button>
+      <span class="drv-hint" id="drvHint" aria-hidden="true"></span>
     </div>
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
-    <p class="drv-tip drv-only" id="drvTip"><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>오른쪽 페달</b> 꾹 = 부아앙 · <b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨) · <b>창밖</b>을 누르면 가로 화면<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈</p>
+    <p class="drv-tip drv-only" id="drvTip"><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p>
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
@@ -1285,10 +1287,10 @@
     const el = document.createElement("script"); el.src = "drive.js"; el.onload = ok; el.onerror = () => { drvLib = null; el.remove(); no(new Error("drive.js")); }; document.head.append(el);
   }));
   function drvSetup() {
-    const root = document.documentElement, box = $("drv"), [gl, hud] = box.querySelectorAll("canvas"), gear = $("drvGear"), gasB = $("drvGas"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const root = document.documentElement, box = $("drv"), [gl, hud] = box.querySelectorAll("canvas"), gear = $("drvGear"), gasB = $("drvGas"), hornB = $("drvHorn"), calm = matchMedia("(prefers-reduced-motion: reduce)");
     const scenes = {}; // 세로(p)·가로(l) 그림. 가로는 처음 눕힐 때 받는다
     let view = "", scene = null, move = null, frame = 0, last = 0, idle = 0, seen = true, zoom = 0, zoomTo = 0, base = null, near = null, cam = null, press = "", intro = 0, introDone = false, sport = false, gx = 0, gy = 0, gtx = 0, gty = 0;
-    let lvOf = null, lv = null, cover = null, coverSrc = "", line = "", lineAt0 = 0, q = 1, slow = 0, half = false, half2 = false, skip = false, refit = false, hold = 0, gas = false, engine = null;
+    let lvOf = null, lv = null, cover = null, coverSrc = "", line = "", lineAt0 = 0, q = 1, slow = 0, half = false, half2 = false, skip = false, refit = false, hold = 0, gas = false, engine = null, honk = false, horn = null;
     const row = new Float32Array(14), Q = [1, 0.75, 0.55];
     const portraitStage = () => casStage() && innerHeight > innerWidth; // 휴대폰을 세운 채 눕혀 그린 화면
     const busy = () => !!rec || !!document.querySelector(".modal:not([hidden])");
@@ -1312,6 +1314,7 @@
       gear.style.cssText = `left:${(x - cam.x) * k - pad}px;top:${(y - cam.y) * k - 4}px;width:${W * k + pad * 2}px;height:${H * k + 4}px`;
       const [ax, ay, aw, ah] = scene.F.gas, gp = Math.max(4, (52 - aw * k) / 2);
       gasB.style.cssText = `left:${(ax - cam.x) * k - gp}px;top:${(ay - cam.y) * k - gp}px;width:${aw * k + gp * 2}px;height:${ah * k + gp * 2}px`;
+      const [hx, hy, hr] = scene.F.horn; hornB.style.cssText = `left:${(hx - hr - cam.x) * k}px;top:${(hy - hr - cam.y) * k}px;width:${hr * 2 * k}px;height:${hr * 2 * k}px;border-radius:50%`;
     }
     const zoomIn = (on) => { if (zoomTo === +on) return; zoomTo = +on; box.classList.toggle("near", on); sfx("tick", 0.5); wake(); };
     const fetchLv = (t) => { lvOf = t; lv = null; if (t) fetch(`lv/${songId(t)}.bin?v=${t.v}`).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) lv = new Uint8Array(b); }).catch(() => {}); };
@@ -1340,7 +1343,7 @@
       const g = Math.min(1, dt * 22); gx += (gtx - gx) * g; gy += (gty - gy) * g;
       if (intro > 0) intro = Math.max(0, intro - dt / 2);
       const fade = Math.min(1, (now - lineAt0) / 350);
-      scene.draw({ d: move.d, tm: move.tm, shut: move.shut, n: move.n, sp: move.sp, kmh: move.kmh, lv: move.lv, t: audio.currentTime || 0, dur: audio.duration || t?.duration || 0, title: t?.title, producer: t?.producer, cover, playing, speed: casSpeed.get(), vol: outState.vol, note: hold > now ? holdText : "", line, hudA: fade, next: nextName(), likes: t?.likes, liked: !!t && liked.has(likeKey(t)), press, intro, sport, gx, gy, gas: move.gas }, cam);
+      scene.draw({ d: move.d, tm: move.tm, shut: move.shut, n: move.n, sp: move.sp, kmh: move.kmh, lv: move.lv, t: audio.currentTime || 0, dur: audio.duration || t?.duration || 0, title: t?.title, producer: t?.producer, cover, playing, speed: casSpeed.get(), vol: outState.vol, note: hold > now ? holdText : "", line, hudA: fade, next: nextName(), likes: t?.likes, liked: !!t && liked.has(likeKey(t)), press, intro, sport, gx, gy, gas: move.gas, horn: honk }, cam);
       const moving = live || zoom !== zoomTo || intro > 0 || fade < 1 || Math.abs(gtx - gx) + Math.abs(gty - gy) > 0.004 || press;
       if (moving && dt > 0) { // 힘에 부치는 기기에서는 창밖 그림의 크기를 줄이고, 그래도 느리면 초당 30장으로
         slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
@@ -1358,10 +1361,14 @@
     let wx = 0; try { wx = Math.min(2, Math.max(0, +localStorage.getItem("drvWx") || 0)); } catch (_) {}
     const setWx = (v, tell) => { wx = v; if (window.driveScene) window.driveWx = v; try { localStorage.setItem("drvWx", v); } catch (_) {} $("drvWx").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.wx === v))); if (tell) say(["C L E A R", "R A I N", "S N O W"][v]); wake(); };
     $("drvWx").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { sfx("tick", 0.6); setWx(+b.dataset.wx, true); } });
+    // 앞유리를 누르면 어떻게 되는지 잠깐 알려 준다
+    let hintT = 0;
+    const hint = (ms) => { const h = $("drvHint"); clearTimeout(hintT); h.textContent = !casStage() ? "앞유리를 누르면 전체 화면" : document.fullscreenEnabled && !document.fullscreenElement ? "한 번 더 누르면 주소창까지 사라져요" : "누르면 원래 화면으로"; h.classList.add("on"); hintT = setTimeout(() => h.classList.remove("on"), ms); };
+    document.addEventListener("fullscreenchange", () => { if (isDrive() && casStage() && document.fullscreenElement) hint(2000); });
     async function show() {
       if (!isDrive()) { zoom = zoomTo = 0; box.classList.remove("near"); return; }
       const want = casStage() ? "l" : "p";
-      if (view === want && scene) { fit(); wake(); return; }
+      if (view === want && scene) { fit(); wake(); hint(want === "l" ? 2000 : 5000); return; }
       try {
         await loadDrive(); move ??= driveMotion(); setWx(wx);
         // 캔버스 하나로 두 그림을 번갈아 쓰지 않도록, 보는 방향이 바뀌면 캔버스를 새로 만든다
@@ -1369,7 +1376,7 @@
         const got = await scenes[want].catch((e) => { delete scenes[want]; throw e; });
         if (!isDrive() || (casStage() ? "l" : "p") !== want) return;
         view = want; scene = got.s; zoom = zoomTo = 0; box.classList.remove("near");
-        swap(got.a, got.b); fit(); wake(); box.classList.add("ready");
+        swap(got.a, got.b); fit(); wake(); box.classList.add("ready"); hint(want === "l" ? 2000 : 5000);
       } catch (e) { console.warn("drive", e); }
     }
     let glc = gl, hudc = hud;
@@ -1383,7 +1390,7 @@
     const setVol = (v) => { const i = $("ampVol"); i.value = Math.round(Math.min(1, Math.max(0, v)) * 100); i.dispatchEvent(new Event("input", { bubbles: true })); say(`V O L   ${i.value}`); };
     const spd = (d) => { casSpeed.turn(d); say(`S P E E D   ${casSpeed.get()}×`); };
     box.addEventListener("pointerdown", (e) => {
-      if (!cam || e.target === gear || e.target === gasB || (e.button && e.pointerType === "mouse")) return;
+      if (!cam || e.target === gear || e.target === gasB || e.target === hornB || (e.button && e.pointerType === "mouse")) return;
       const [x, y] = spot(e), k = scene.hit(x, y); down = { k, x, y, sx: x, sy: y, moved: 0, id: e.pointerId, lazy: AUDIO.includes(k) && small() && !zoomTo };
       if (!down.lazy && ["prev", "play", "next", "like", "share", "rec", "list", "wx", "wx0", "wx1", "wx2"].includes(k)) { press = k; sfx("down", 0.7); wake(); }
       if (zoomTo && !down.lazy) { try { box.setPointerCapture(e.pointerId); } catch (_) {} if (k === "seek") seekTo(x); }
@@ -1403,7 +1410,7 @@
     let done = null; // 동작은 click 에서: 손을 떼는 순간 열린 창이 같은 누름에 닫히지 않고, 아이폰이 소리를 허락하는 때이기도 하다
     box.addEventListener("pointerup", () => { done = down; down = null; end(); });
     box.addEventListener("click", (e) => {
-      const d = done; done = null; if (!d || d.moved > 12 || e.target === gear || e.target === gasB) return;
+      const d = done; done = null; if (!d || d.moved > 12 || e.target === gear || e.target === gasB || e.target === hornB) return;
       fxWake();
       const go = (id) => { if (casStage()) casStage(false); $(id).click(); };
       if (d.lazy) { zoomIn(true); return; }
@@ -1439,12 +1446,25 @@
 
     // 가속 페달: 누르고 있는 동안 밟는다
     const step = (on) => { if (gas === on) return; gas = on; if (on) { fxWake(); try { navigator.vibrate?.(18); } catch (_) {} } wake(); };
-    gasB.addEventListener("pointerdown", (e) => { if (e.button && e.pointerType === "mouse") return; e.preventDefault(); try { gasB.setPointerCapture(e.pointerId); } catch (_) {} step(true); });
-    ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach((n) => gasB.addEventListener(n, () => { if (n === "pointerup") fxWake(); step(false); }));
-    gasB.addEventListener("contextmenu", (e) => e.preventDefault());
-    gasB.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); step(true); } });
-    gasB.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); step(false); } });
-    window.addEventListener("blur", () => step(false)); document.addEventListener("visibilitychange", () => { if (document.hidden) step(false); });
+    // 크락션: 핸들 가운데를 누르고 있는 동안. 아이폰은 첫 누름에는 소리를 허락하지 않아 손을 뗄 때 한 번 울린다
+    let late = false;
+    const beep = (on) => {
+      if (honk === on) return; honk = on;
+      if (on) { fxWake(); try { navigator.vibrate?.(14); } catch (_) {} late = !fxCtx || fxCtx.state !== "running"; }
+      if (fxCtx && window.driveHorn && !late) { horn ??= driveHorn(fxCtx, fxCtx.destination); if (on) horn.on(outState.vol * 0.55); else horn.off(); }
+      wake();
+    };
+    const lateBeep = () => { if (!late) return; late = false; fxWake(); fxCtx?.resume().then(() => { horn ??= driveHorn(fxCtx, fxCtx.destination); horn.on(outState.vol * 0.55); horn.off(fxCtx.currentTime + 0.35); }).catch(() => {}); };
+    const held = (el, fn, up) => { // 누르고 있는 동안만 켜지는 단추
+      el.addEventListener("pointerdown", (e) => { if (e.button && e.pointerType === "mouse") return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} fn(true); });
+      ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach((n) => el.addEventListener(n, () => { fn(false); if (n === "pointerup") up(); }));
+      el.addEventListener("contextmenu", (e) => e.preventDefault());
+      el.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); fn(true); } });
+      el.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); fn(false); } });
+    };
+    held(gasB, step, fxWake); held(hornB, beep, lateBeep);
+    const release = () => { step(false); beep(false); };
+    window.addEventListener("blur", release); document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
 
     audio.addEventListener("play", () => { if (isDrive() && !introDone) { introDone = true; if (!calm.matches) { intro = 1; move?.start(); } } wake(); });
     ["pause", "seeked", "loadedmetadata", "ratechange"].forEach((n) => audio.addEventListener(n, wake));
