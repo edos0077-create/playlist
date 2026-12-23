@@ -536,7 +536,7 @@
       <button class="drv-fix" id="drvFix" hidden>다시 출발</button>
     </div>
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
-    <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙, 시속 320까지 (300 넘으면 경고음) · <b>가운데 페달</b> 꾹 = 브레이크, 완전히 멈춤<br><b>핸들 오른쪽 아래 빨간 버튼</b> 터보 부스터: 5초 동안 시속 350까지, <b>한 곡에 딱 한 번</b><br><b>핸들</b>을 잡고 돌리면 차선 이동 · 비·눈길은 미끄러워요. <b>비·눈길에서 시속 300을 넘기면 사고</b>가 나 노래가 멈춰요 (<b>다시 출발</b>을 누르면 이어져요)<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
+    <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙, 100 넘어 기어가 바뀌거나 발을 떼면 펑펑, 300에서 떼면 파바바박, 시속 320까지 (300 넘으면 경고음) · <b>가운데 페달</b> 꾹 = 브레이크, 완전히 멈춤<br><b>핸들 오른쪽 아래 빨간 버튼</b> 터보 부스터: 5초 동안 시속 350까지, <b>한 곡에 딱 한 번</b><br><b>핸들</b>을 잡고 돌리면 차선 이동 · 비·눈길은 미끄러워요. <b>비·눈길에서 시속 300을 넘긴 채 핸들을 꺾으면 사고</b>가 나 노래가 멈춰요 (<b>다시 출발</b>을 누르면 이어져요)<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
     <div class="cover-wrap">
       <img class="cover" id="cover" src="cover.jpg" alt="앨범 커버">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
@@ -1351,7 +1351,7 @@
       const live = move.step(dt, levels(audio.currentTime || 0), { playing, sport, calm: calm.matches, gas, brake, wx, hand });
       crashed(playing);
       half2 = move.crash > 6 || !!wx && !playing && !gas && !brake && hand == null && !move.crash; // 멈춘 채 비·눈만 내릴 때는 초당 30장
-      if (fxCtx && (gas || move.boost || engine)) { engine ??= driveEngine(fxCtx, carOut()); engine.set(move.rpm, move.on, move.cut, outState.vol * 0.6, undefined, move.boost); }
+      if (fxCtx && (gas || move.boost || engine)) { engine ??= driveEngine(fxCtx, carOut()); engine.set(move.rpm, move.on, move.cut, outState.vol * 0.6, undefined, move.boost, move.kmh); }
       if (move.kmh > 300 && playing && !move.crash && fxCtx?.state === "running" && now > chimeAt) { chimeAt = now + 420; chime ??= driveChime(fxCtx, carOut()); chime(outState.vol * 0.42); } // 시속 300 을 넘으면 경고음
       if (zoom !== zoomTo) { zoom = calm.matches ? zoomTo : zoomTo > zoom ? Math.min(1, zoom + dt / 0.42) : Math.max(0, zoom - dt / 0.36); place(); }
       if (Math.abs(toX - panX) + Math.abs(toY - panY) > 0.002) { const m = Math.min(1, dt * 7); panX += (toX - panX) * m; panY += (toY - panY) * m; place(); }

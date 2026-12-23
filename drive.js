@@ -425,7 +425,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
   // 바늘·속도: 소리 세기(lv: 14칸 — 박자, 크기, 음역 12개)를 받아 실제 바늘처럼 무게감 있게 따라간다
   window.driveMotion = () => {
     const TOP = 320.4 / 4300, MAX = 350.4 / 4300, BT = 5; // 가속 페달로 닿는 끝: 시속 320, 부스터 5초 동안은 350
-    const n = [0, 0, 0], v = [0, 0, 0], sp = new Float32Array(12); let lat = 0, latV = 0, yaw = 0, yawV = 0, wh = 0, whV = 0, slip = 0, over = 0, crash = 0, roll = 0, shake = 0, bt = 0, slow = 0, run = 0, d = 0, tm = 0, sweep = 0, push = 0, gear = 0, cut = 0;
+    const n = [0, 0, 0], v = [0, 0, 0], sp = new Float32Array(12); let side = 1, lat = 0, latV = 0, yaw = 0, yawV = 0, wh = 0, whV = 0, slip = 0, over = 0, crash = 0, roll = 0, shake = 0, bt = 0, slow = 0, run = 0, d = 0, tm = 0, sweep = 0, push = 0, gear = 0, cut = 0;
     const m = {
       n, sp, rpm: 900, gas: 0, brake: 0, boost: 0, d: 0, tm: 0, shut: 0, kmh: 0, lv: 0, lat: 0, yaw: 0, steer: 0, slip: 0, crash: 0, roll: 0, shake: 0, haz: false, ev: "",
       mend() { crash = roll = lat = latV = yaw = yawV = wh = whV = slip = over = shake = run = push = bt = 0; m.rpm = 900; m.ev = ""; for (const k of ["lat", "yaw", "steer", "slip", "crash", "roll", "shake"]) m[k] = 0; m.haz = false; }, // 다시 출발
@@ -433,11 +433,11 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       start() { sweep = 1.25; }, // 시동: 바늘이 끝까지 올라갔다 온다
       step(dt, lv, { playing, sport, calm, gas, brake, wx, hand = null }) { // hand: 핸들을 잡고 돌린 각(라디안), 놓으면 null
         dt = Math.min(dt, 0.1); m.ev = "";
-        if (!crash && wx && playing && m.kmh > 300) { over += dt; if (over > 0.7) { crash = calm ? 3.3 : 0.001; m.ev = calm ? "hit" : "skid"; } } else over = Math.max(0, over - dt); // 비·눈길에서 시속 300 을 넘기면 돌이킬 수 없다
+        if (!crash && wx && playing && m.kmh > 300 && hand != null && Math.abs(wh) > 0.42) { over += dt; if (over > 0.12) { side = Math.sign(wh); crash = calm ? 3.3 : 0.001; m.ev = calm ? "hit" : "skid"; } } else over = Math.max(0, over - dt); // 비·눈길에서 시속 300 을 넘긴 채 핸들을 꺾으면 돌이킬 수 없다 (꺾은 쪽으로 구른다)
         if (crash) {
           const was = crash, hit = (t) => was < t && crash >= t; crash += dt; gas = brake = playing = false; bt = 0;
-          const u = Math.min(1, Math.max(0, (crash - 1) / 2)), sk = Math.min(1, crash); roll = Math.PI * 3 * (1 - (1 - u) ** 2) + (u === 1 ? 0.10 * Math.exp(-(crash - 3) * 2.2) * Math.sin((crash - 3) * 9) + 0.05 : 0);
-          if (crash < 1) { yaw = Math.sin(crash * 8.5) * 1.9 * sk; lat += (2.6 - lat) * dt * 1.6; run *= Math.exp(-dt * 0.35); wh = -Math.sin(crash * 8.5 + 0.5) * 1.5 * sk; } else { yaw *= Math.exp(-dt * 1.5); run *= Math.exp(-dt * 1.9); wh += (0.5 - wh) * dt * 2; if (crash > 3) run = 0; }
+          const u = Math.min(1, Math.max(0, (crash - 1) / 2)), sk = Math.min(1, crash); roll = side * (Math.PI * 3 * (1 - (1 - u) ** 2) + (u === 1 ? 0.10 * Math.exp(-(crash - 3) * 2.2) * Math.sin((crash - 3) * 9) + 0.05 : 0));
+          if (crash < 1) { yaw = side * Math.sin(crash * 8.5) * 1.9 * sk; lat += ((side > 0 ? 2.6 : -2.4) - lat) * dt * 1.6; run *= Math.exp(-dt * 0.35); wh += (-side * Math.sin(crash * 8.5 + 0.5) * 1.5 - wh) * Math.min(1, dt * 9); } else { yaw *= Math.exp(-dt * 1.5); run *= Math.exp(-dt * 1.9); wh += (0.5 - wh) * dt * 2; if (crash > 3) run = 0; }
           if (hit(1) || hit(1.62) || hit(2.3)) { shake = 1; m.ev = "hit"; } slip = crash < 1 ? 1 : 0; m.rpm = crash < 1 ? 5200 : 0; push = 0;
         } else {
           const v = Math.min(1, m.kmh / 70), grip = wx === 1 ? 1.5 : wx === 2 ? 0.95 : 9, near = lat < -1.05 ? -2.1 : lat > 0.92 ? 1.85 : 0, st = hand == null ? 0 : Math.max(-1, Math.min(1, hand / 1.5));
@@ -541,23 +541,27 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
     src.buffer = buf; src.loop = true; air.buffer = nb; air.loop = true; g.gain.value = ag.gain.value = 0;
     src.connect(drive).connect(ws).connect(node("highpass", { frequency: 45 })).connect(lp); let z = lp; const low = []; for (const f of [[125, 1.1, 5], [310, 1.4, 7], [820, 1.6, 6], [2100, 1.2, 3]]) { const q = node("peaking", { frequency: f[0], Q: f[1], gain: f[2] }); z.connect(q); z = q; low.push(q); }
     z.connect(g).connect(comp); air.connect(abp).connect(ag).connect(comp); comp.connect(out); src.start(); air.start();
-    let was = false, hot = false, last = 0, pops = 0;
-    const corn = (t, v) => { // 팝콘 한 알: 아주 짧고 마른 "팍"과 배를 치는 낮은 "퉁"
-      const n = c.createBufferSource(), f = node("bandpass", { frequency: 1100 + Math.random() * 2300, Q: 0.8 }), e = c.createGain(), d = 0.018 + Math.random() * 0.035, o = c.createOscillator(), h = c.createGain(); n.buffer = nb;
-      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v * 2.6, t + 0.0012); e.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(f).connect(e).connect(out); n.start(t, Math.random() * 0.8, d + 0.02);
-      o.frequency.setValueAtTime(190 + Math.random() * 60, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.06); h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(v * 0.8, t + 0.002); h.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.connect(h).connect(out); o.start(t); o.stop(t + 0.08);
+    let was = false, hot = false, dip = 0, hush = 0, last = 0, pops = 0;
+    const bang = (t, v, short) => { // 배기구에서 터지는 "펑": 날카로운 첫 파열, 낮은 폭발음, 벽에 부딪혀 돌아오는 여운
+      const puff = (at, type, f0, f1, q, vol, len) => { const n = c.createBufferSource(), f = node(type, { frequency: f0, Q: q }), e = c.createGain(); n.buffer = nb; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + len); e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(vol, at + 0.0015); e.gain.exponentialRampToValueAtTime(0.001, at + len); n.connect(f).connect(e).connect(out); n.start(at, Math.random() * 0.6, len + 0.02); };
+      const k = 0.85 + Math.random() * 0.3; puff(t, "bandpass", 2400 * k, 1300, 0.7, v * 1.5, 0.022); puff(t + 0.002, "lowpass", (short ? 1900 : 1150) * k, short ? 380 : 190, 1.1, v * 2.6, short ? 0.055 : 0.15); if (!short) puff(t + 0.085, "lowpass", 520, 160, 0.7, v * 0.55, 0.34);
+      const o = c.createOscillator(), h = c.createGain(); o.frequency.setValueAtTime(150 * k, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.13); h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(v * 1.7, t + 0.003); h.gain.exponentialRampToValueAtTime(0.001, t + 0.17); o.connect(h).connect(out); o.start(t); o.stop(t + 0.19);
     };
     const pop = (t, v) => { const n = c.createBufferSource(), f = node("lowpass", { frequency: 700 + Math.random() * 1500, Q: 1.5 }), e = c.createGain(), d = 0.03 + Math.random() * 0.05; n.buffer = nb; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(f).connect(e).connect(comp); n.start(t, Math.random() * 0.8, d + 0.02); };
     return {
-      set(rpm, gas, cut, vol, at, boost = 0) { // 매 장면마다 부른다. 부르지 않으면 (화면이 가려지면) 스스로 잦아든다
+      set(rpm, gas, cut, vol, at, boost = 0, kmh = 0) { // 매 장면마다 부른다. 부르지 않으면 (화면이 가려지면) 스스로 잦아든다
         const t = at ?? c.currentTime, u = Math.min(1, Math.max(0, (rpm - 900) / 6700)), on = rpm > 960 || gas, to = (p, v, k) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
         const B = boost > 0 ? Math.min(1, boost * 8, (1 - boost) * 12) : 0; to(low[0].gain, 5 + 7 * B, 0.06); to(low[1].gain, 7 + 4 * B, 0.06); // 부스터: 더 굵고 크게
         out.push?.(1 + 1.1 * B, t);
         to(src.playbackRate, rpm / R0, 0.018); to(drive.gain, gas ? 0.55 + 0.75 * u + 0.8 * B : 0.28 + 0.2 * u, 0.04); to(lp.frequency, gas ? 700 + 5200 * u + 2600 * B : 420 + 1500 * u, 0.05);
-        to(g.gain, on ? vol * (cut ? 0.12 : gas ? (0.3 + 0.3 * u) * (1 + 1.2 * B) : 0.5 * Math.min(1, u * 1.8)) : 0, cut ? 0.008 : 0.035); g.gain.setTargetAtTime(0, t + 0.25, 0.06);
+        to(g.gain, on ? vol * (t < dip ? 0.3 : 1) * (cut ? 0.12 : gas ? (0.3 + 0.3 * u) * (1 + 1.2 * B) : 0.5 * Math.min(1, u * 1.8)) : 0, cut ? 0.008 : 0.035); g.gain.setTargetAtTime(0, t + 0.25, 0.06);
         to(ag.gain, gas && !cut ? vol * 0.09 * u : 0, 0.05); ag.gain.setTargetAtTime(0, t + 0.25, 0.06); to(abp.frequency, 900 + 2600 * u, 0.05);
-        if (hot && !boost) { out.push?.(1.7, t); let q = 0.03; for (let i = 0; i < 30; i++) { corn(t + q, vol * (i % 5 ? 1 : 1.7) * (1.5 - 0.7 * (i / 30))); q += 0.028 + Math.random() * (0.05 + 0.13 * (i / 30)); } out.push?.(1, t + q); } // 끝나는 순간 팝콘 터지듯 "파바바박 팡팡" hot = boost > 0; // 끝나는 순간 "펑펑"
-        if (was && !gas && u > 0.45) pops = 5 + Math.floor(Math.random() * 5); if (cut && t - last > 0.3) { last = t; if (boost) for (let i = 0; i < 5; i++) corn(t + 0.02 + i * 0.03 + Math.random() * 0.03, vol * (0.9 + Math.random() * 0.6)); pop(t + 0.03, vol * 0.8); }
+        if (hot && !boost) hush = t + 0.3; hot = boost > 0; // 부스터에서는 터지는 소리를 내지 않는다
+        const lift = was && !gas && t > hush, shift = cut && !boost && t - last > 0.3; // 시속 100 을 넘어 달리다 기어가 바뀌거나 발을 떼면, 배기구에 남은 연료가 "펑, 펑" 터진다. 빠를수록 크고 잦다
+        const hv = Math.min(1, (kmh - 100) / 200); if (lift && kmh > 298) { // 시속 300 에서 발을 떼면 "파바바바박 파박 팍… 펑"
+          let q = 0.06; const k = 17 + Math.floor(Math.random() * 6); for (let i = 0; i < k; i++) { const e = i / k; bang(t + q, vol * (0.95 - 0.5 * e) * (0.7 + Math.random() * 0.6), true); q += 0.042 + Math.random() * 0.035 + (Math.random() < 0.12 + 0.35 * e ? 0.07 + 0.13 * Math.random() : 0); } bang(t + q + 0.12, vol * 0.85); dip = t + 0.07; pops = 0;
+        } else if (hv > 0 && !boost && (lift || shift) && Math.random() < 0.55 + 0.9 * hv) { let q = lift ? 0.07 : 0.02; const k = 1 + Math.floor(Math.random() * (lift ? 1.2 + 1.8 * hv : 1 + hv)); for (let i = 0; i < k; i++) { bang(t + q, vol * (0.42 + 0.58 * hv) * (i ? 0.78 : 1) * (0.9 + Math.random() * 0.3)); q += 0.12 + Math.random() * (lift ? 0.24 : 0.07); } dip = t + 0.07; }
+        if (lift && u > 0.45 && kmh <= 298) pops = 5 + Math.floor(Math.random() * 5); if (shift) { last = t; pop(t + 0.03, vol * 0.8); }
         if (gas) pops = 0; else if (pops > 0 && t - last > 0.05 && Math.random() < 0.35) { pops--; last = t; pop(t + 0.01, vol * (0.35 + Math.random() * 0.5)); }
         was = gas;
       },
