@@ -47,7 +47,7 @@ producers = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else {}
 lf = MUSIC / "locks.json"
 locks = json.loads(lf.read_text(encoding="utf-8")) if lf.exists() else {}
 
-files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS | {".locked"}]
+files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS | {".locked"} and not p.stem.endswith(".mr")]  # 곡이름.mr.m4a 는 노래방 반주
 for p in files:  # 잠근 곡의 원본이 실수로 함께 올라가는 것을 막는다
     if p.suffix != ".locked" and p.stem in locks:
         sys.exit(f"잠긴 곡의 원본이 music 폴더에 있어요: {p.name} (scripts/lock_song.py 로 암호화하세요)")

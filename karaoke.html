@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0716">
+<title>Bunny 노래방</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="karaoke.css">
+</head>
+<body>
+<main id="app">
+  <section id="stage" aria-label="노래방 화면">
+    <div id="room">
+      <picture><source media="(min-width:900px) and (min-height:520px), (orientation:landscape)" srcset="skins/karaoke/room-l.webp"><img id="roomImg" src="skins/karaoke/room-p.webp" alt=""></picture>
+      <div id="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="tv">
+        <div id="bg" aria-hidden="true"><div></div><div></div></div>
+        <div id="bar" hidden><b>현재곡 <i>♪</i></b><span id="barT"></span><em id="barQ"></em></div>
+        <div id="lyr" aria-live="off"><p class="l0"></p><p class="l1"></p></div>
+        <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <canvas id="roll" width="960" height="190" hidden></canvas>
+        <div id="card"></div>
+        <div id="find" hidden></div>
+        <div id="num" hidden></div>
+        <div id="osd" role="status"></div>
+        <div id="glass" aria-hidden="true"></div>
+      </div>
+      <canvas id="led" width="380" height="216" aria-hidden="true"></canvas>
+      <div id="mach"></div>
+      <canvas id="laser" aria-hidden="true"></canvas>
+      <div id="strobe" aria-hidden="true"></div>
+    </div>
+    <nav id="quick"><a href="./" aria-label="플레이어로 돌아가기">← 플레이어</a><button data-k="book">노래책</button><button id="openRc">리모컨</button></nav>
+  </section>
+  <section id="remote" aria-label="리모컨">
+    <button id="closeRc" aria-label="리모컨 닫기">닫기</button>
+    <div class="body">
+      <div class="logo"><b>Bunny</b><span>KARAOKE REMOTE</span></div>
+      <div class="panel" id="p1"></div>
+      <div class="panel play" id="p2"></div>
+      <div class="panel" id="p3"></div>
+    </div>
+    <details class="help"><summary>사용 방법</summary><ul>
+      <li>노래책에서 곡을 고르거나, 곡 번호를 누르고 <b>시작</b>을 누르세요. 부르는 중에는 <b>예약</b>으로 다음 곡을 넣어요.</li>
+      <li>아래 글자판으로 제목·가수·가사를 찾으면 TV에 목록이 나와요. TJ곡을 고르면 유튜브가 열려요.</li>
+      <li><b>정밀채점</b>을 켜면 마이크로 음정을 듣고 점수를 내요. 목소리는 저장하거나 보내지 않아요.</li>
+      <li><b>이어폰</b>을 켜면 내 목소리가 에코와 함께 들려요. 스피커로 들을 때 켜면 "삐" 소리가 날 수 있어요.</li>
+      <li>반주는 원곡에서 목소리를 빼서 만들어, 코러스나 목소리가 조금 남을 수 있어요.</li>
+    </ul></details>
+  </section>
+</main>
+<div id="book" hidden role="dialog" aria-modal="true" aria-label="노래책">
+  <div class="sheet">
+    <header><div class="tabs"><button data-tab="our" class="on">우리 노래</button><button data-tab="tj">TJ 노래방</button></div><button id="bookX" aria-label="노래책 닫기">✕</button></header>
+    <form id="bookF"><input id="bookQ" type="search" autocomplete="off" placeholder="제목, 가수, 가사로 찾기" aria-label="노래 찾기"><button>찾기</button></form>
+    <div id="bookL"></div>
+  </div>
+</div>
+<div id="door">
+  <div><h1>Bunny<span>노래방</span></h1><button id="enter">들어가기</button><p id="doorMsg">이어폰을 끼면 더 실감 나요</p><a href="./">플레이어로 돌아가기</a></div>
+</div>
+<audio id="audio" crossorigin="anonymous" preload="auto" playsinline></audio>
+<script src="karaoke.js"></script>
+</body>
+</html>
