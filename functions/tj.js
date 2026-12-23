@@ -4,7 +4,7 @@
 //   /tj?list=best   애창곡: 채널에서 조회수가 가장 많은 곡 (일주일 저장)
 //   /tj?list=new    최신곡: 채널에 가장 최근에 올라온 곡 (1시간 저장)
 //   /tj?list=xmas·medley·ost·ball   크리스마스·메들리·드라마 OST·야구 응원가: TJ의 재생목록 (하루 저장). OST 는 조회수가 많은 OST 곡을 앞에 더한다
-//   /tj?list=all&p=쪽   채널에 올라온 곡 전체를 최근 것부터 50개씩, 답에 다음 쪽 번호 next 가 붙는다 (하루 저장, 한도 2만 쓴다)
+//   /tj?list=all&p=쪽   채널에 올라온 곡 전체를 최근 것부터 50개씩, 답에 다음 쪽 번호 next 가 붙는다 (하루 저장, 한도 1만 쓴다)
 // Cloudflare 설정의 YOUTUBE_KEY(YouTube Data API v3 키)가 있어야 한다. 없거나 하루 한도(찾기 약 100번)를 넘으면 { off: true } 를 주고,
 // 화면은 유튜브의 TJ 채널로 바로 보낸다.
 const CHANNEL = "UCZUhx8ClCv6paFW7qi3qljg", HOT = "PL5rkMpxC5Ex-Pcr8KxI-CsPDbDMttQ8ZW", NEW = "UU" + CHANNEL.slice(2);
@@ -40,11 +40,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
       found.push(...(d.items || []).map((v) => ({ id: v.snippet.resourceId.videoId, title: text(v.snippet.title) })));
       if (!(token = next = d.nextPageToken)) break;
     }
-    if (list) { // 노래만, 같은 곡의 다른 버전(남자키·멜로디제거 등)은 하나만
+    if (list === "all") found = found.filter((v) => /^\s*\[TJ노래방/.test(v.title)); // 다른 버전도 모두
+    else if (list) { // 노래만, 같은 곡의 다른 버전(남자키·멜로디제거 등)은 하나만
       const seen = new Set();
       found = found.filter((v) => /^\s*\[TJ노래방/.test(v.title) && (list === "medley" || !/^\s*\[[^\]]*메들리/.test(v.title)) && !seen.has(song(v.title)) && seen.add(song(v.title)));
     }
-    for (let i = 0; i < found.length; i += 50) try { // 다른 사이트에서 틀 수 없다고 표시된 영상 (한도 1만 쓴다)
+    if (list !== "all") for (let i = 0; i < found.length; i += 50) try { // 다른 사이트에서 틀 수 없다고 표시된 영상 (한도 1만 쓴다)
       const s = await api("videos", { part: "status", id: found.slice(i, i + 50).map((v) => v.id).join(",") });
       for (const v of s.items || []) if (v.status && v.status.embeddable === false) found.find((f) => f.id === v.id).out = true;
     } catch (_) {}
