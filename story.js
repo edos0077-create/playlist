@@ -266,7 +266,7 @@
   LIVE["chart-drive"] = (c, d) => {
     const s = d.drv; if (!s) return;
     const m = s.move, t = V ? V.t : d.dur * P, now = performance.now(), b = V?.lv, lv = b ? [b[0], Math.min(1, b.reduce((x, y) => x + y, 0) / 8), ...b.slice(1, 13)] : [0.62, 0.8, 0.9, 0.8, 0.7, 0.6, 0.85, 0.75, 0.55, 0.65, 0.7, 0.45, 0.5, 0.3];
-    if (V) { m.step(Math.min(0.1, (now - (s.at || now)) / 1000), lv, { playing: true }); s.at = now; } else for (let i = 0; i < 90; i++) m.step(1 / 30, lv, { playing: true });
+    if (V) { m.step(Math.min(0.1, (now - (s.at || now)) / 1000), lv, { playing: true, wx: window.driveWx }); s.at = now; } else for (let i = 0; i < 90; i++) m.step(1 / 30, lv, { playing: true });
     s.scene.draw({ d: m.d, tm: m.tm, shut: m.shut, n: m.n, sp: m.sp, kmh: m.kmh, lv: m.lv, t, dur: d.dur, title: d.title, producer: d.producer, cover: d.img, playing: true, speed: 1, vol: 0.8, line: (V && V.line) || (V ? "" : d.title), likes: null, liked: true }, { x: 0, y: 0, w: 941 });
     c.drawImage(s.gl, 0, 0, W, H); c.drawImage(s.hud, 0, 0, W, H);
     shadow(c, "rgba(0,0,0,.9)", 14, 2, () => { at(c, "Bunny Player", 330, 1514, `700 36px ${PRE}`, "#fff", "center"); at(c, SITE, 330, 1562, `500 28px ${PRE}`, "rgba(255,255,255,.78)", "center"); }); // 기어 옆 왼쪽에
