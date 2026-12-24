@@ -1375,10 +1375,10 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst.open .cst-in i { transition: transform .62s cubic-bezier(.2,.7,.2,1); }
 .cst.open .cst-in .l { transform: translateX(-101%); } .cst.open .cst-in .r { transform: translateX(101%); }
 /* 함께 연주: 비파가 노래 멜로디를 따라 뜯는다 */
-.cst .cst-duet { position: absolute; z-index: 2; left: 10px; bottom: 10px; width: 62px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; border: 1px solid rgba(255,206,122,.42); background: rgba(16,8,4,.72); color: #ffe3b0; font: 600 12px/1 inherit; font-family: inherit; }
-.cst .cst-duet svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.cst .cst-duet span { font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.cst .cst-duet.on { background: linear-gradient(180deg, #ffc765, #d9821f); border-color: #ffe0a0; color: #2a1405; box-shadow: 0 0 16px rgba(255,170,60,.55); }
+.cst .cst-duet { position: absolute; z-index: 2; left: 10px; bottom: 10px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
+.cst .cst-duet::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+.cst .cst-duet svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cst .cst-duet.on { background: linear-gradient(180deg, #ffc765, #d9821f); border-color: #ffe0a0; color: #2a1405; box-shadow: 0 0 12px rgba(255,170,60,.5); }
 html.cst-full .cst .cst-duet { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 .cst-aura { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 1); height: calc(var(--u) * .78); transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 58%, rgba(8,4,3,.82), rgba(8,4,3,.5) 55%, transparent); pointer-events: none; }
 .cst .cst-fig, .cst .cst-hit { left: 50%; bottom: calc(50% - var(--u) * .655); width: calc(var(--u) * .53); height: calc(var(--u) * .795); margin-left: calc(var(--u) * -.265); position: absolute; }
