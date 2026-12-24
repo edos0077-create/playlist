@@ -329,8 +329,13 @@
     background: rgba(255,243,216,.15); box-shadow: 3px 3px 0 rgba(37,36,58,.55);
   }
   .album .sleeve img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .album .sleeve .all-txt, .album .tp-art .all-txt { display: grid; place-items: center; width: 100%; height: 100%; background: var(--coral); color: var(--cream); font-family: "GmarketSans", "Pretendard", sans-serif; font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-  .album .label.all-txt { background: var(--coral); }
+  /* "전체" 앨범: 사진 대신 스킨마다 어울리는 글자 표지 (--ab 바탕, --ai 글자, --ar 뒤쪽 동심원) */
+  .album.all { --ab: linear-gradient(150deg, #ff6a4d, #e23a22); --ai: #fff3d8; --ar: rgba(255,243,216,.2); --as: 2px 2px 0 rgba(37,36,58,.55); }
+  .album .sleeve .all-txt { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 100%; padding-bottom: 14px;
+    background: repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, var(--ar) 13px 14.5px), var(--ab);
+    color: var(--ai); font-family: "GmarketSans", "Pretendard", sans-serif; font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -.02em; text-shadow: var(--as); }
+  .album .label.all-txt { background: #fff3d8; }
+  .album .tp-art .all-txt { display: block; width: 100%; height: 100%; background: repeating-linear-gradient(135deg, transparent 0 9px, rgba(255,255,255,.13) 9px 18px), linear-gradient(150deg, #d8323b, #96121a); }
   .app.idle #nowShare, .app.idle .sticker { display: none; }
   .album .stack { position: absolute; left: 6px; bottom: 6px; z-index: 2; background: var(--ink); color: var(--yellow); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
   .album:hover .disc { transform: translateX(6px); }
@@ -899,7 +904,7 @@
       if (coverTrack) b.querySelectorAll("img").forEach((img) => { img.src = art; });
       else b.querySelectorAll("img").forEach((img) => { const w = document.createElement("b"); w.className = img.className + " all-txt"; w.textContent = img.className ? "" : "All"; img.replaceWith(w); });
       const tape = tapeEl(coverTrack ? label : "All", art);
-      if (!coverTrack) { const w = document.createElement("b"); w.className = "all-txt"; w.textContent = "All"; tape.querySelector("img").replaceWith(w); }
+      if (!coverTrack) { const w = document.createElement("b"); w.className = "all-txt"; tape.querySelector("img").replaceWith(w); }
       b.querySelector(".art").append(tape);
       b.querySelector(".who").textContent = sub;
       b.querySelector(".name").textContent = label;

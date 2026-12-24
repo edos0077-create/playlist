@@ -1178,7 +1178,7 @@ html[data-skin="chart-tape"] .now-title { font-size: 20px; }
 
 /* 앨범과 곡 목록: 테이프 */
 html[data-skin="chart-tape"] .album { flex-basis: 150px; }
-html[data-skin="chart-tape"] .album .disc, html[data-skin="chart-tape"] .album .sleeve > img { display: none; }
+html[data-skin="chart-tape"] .album .disc, html[data-skin="chart-tape"] .album .sleeve > :not(.stack) { display: none; }
 html[data-skin="chart-tape"] .album .art { width: 150px; height: 100px; }
 html[data-skin="chart-tape"] .album .tape { --t: 1.46px; position: absolute; left: 2px; top: 3px; transition: transform .25s; }
 html[data-skin="chart-tape"] .album .sleeve { left: auto; right: 6px; top: auto; bottom: 0; width: auto; height: auto; overflow: visible; background: none; box-shadow: none; outline: 0 !important; z-index: 2; }
@@ -1305,3 +1305,18 @@ html[data-skin="chart-drive"] .news-item .ni-tag { background: linear-gradient(#
 html[data-skin="chart-drive"] .news-item.upd .ni-tag { background: #2e2a31; color: #ffb3ad; box-shadow: none; }
 html[data-skin="chart-drive"] .news-tag { background: linear-gradient(#f0463c, #b8202b); color: #fff; box-shadow: 0 0 10px rgba(240,70,60,.55); }
 /* 클릭휠 전체 화면 모드에서는 공지 줄도 숨김(기기만 보이게) */
+
+/* ── "전체" 앨범 표지: 스킨마다 ── */
+html[data-skin="tube-dark"] .album.all { --ab: linear-gradient(160deg, #3a3a3a, #1c1c1c); --ai: #fff; --ar: rgba(255,255,255,.07); --as: none; }
+html[data-skin="tube-dark"] .album.all .sleeve .all-txt { box-shadow: inset 0 -4px 0 #ff0033; }
+html[data-skin="chart-light"] .album.all { --ab: linear-gradient(150deg, #22df5c, #00b83a); --ai: #fff; --ar: rgba(255,255,255,.22); --as: 0 1px 3px rgba(0,80,25,.35); }
+html[data-skin="chart-pod"] .album.all { --ab: linear-gradient(180deg, #8cc2fa 0%, #4a94ec 49%, #2c78dc 51%, #4796ee 100%); --ai: #fff; --ar: transparent; --as: 0 -1px 0 rgba(0,40,100,.45); }
+html[data-skin="chart-drive"] .album.all { --ab: linear-gradient(160deg, #35171b, #120c10 70%); --ai: #ff6156; --ar: rgba(240,70,60,.16); --as: 0 0 10px rgba(255,70,60,.75); }
+html[data-skin="amp-classic"] .album.all { --ab: linear-gradient(#0a120a, #000); --ai: #00e600; --ar: rgba(0,230,0,.14); --as: 0 0 7px rgba(0,230,0,.6); }
+html[data-skin="amp-classic"] .album.all .sleeve .all-txt { font-family: "Courier New", monospace; font-size: 34px; }
+html[data-skin="wave-silver"] .album.all { --ab: linear-gradient(180deg, #6fc3f7 0%, #2f7fcb 48%, #164a8c 52%, #2b8ad0 100%); --ai: #fff; --ar: rgba(180,240,255,.2); --as: 0 1px 0 #0c1a38, 0 0 8px rgba(130,235,255,.8); }
+html[data-skin="wave-silver"] .album.all .sleeve .all-txt { font-family: Arial, sans-serif; font-style: italic; }
+/* 레코드판 가운데 라벨은 어느 스킨이든 동그랗게 (머리말의 .label 모양이 섞이지 않게) */
+html[data-skin][data-skin] .album .label { border-radius: 50%; border: 0; padding: 0; background: #1c1b24; box-shadow: 0 0 0 2px #0e0d16; }
+html[data-skin][data-skin] .album .label.all-txt { background: var(--ab); }
+html[data-skin="chart-tape"] .album.all .tp-name { font-size: calc(var(--t) * 9); font-weight: 800; }
