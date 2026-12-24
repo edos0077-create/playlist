@@ -97,8 +97,8 @@
     for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const t = i / sr; y += (Math.random() * 2 - 1 - y) * (0.12 + 0.6 * Math.exp(-t * 5)); d[i] = y * Math.exp(-t * 3.4) * Math.min(1, t / 0.018); } }
     const v = c.createConvolver(); v.buffer = b; v.connect(c.destination); halls.set(c, v); return v;
   }
-  // 곡이 넘어갈 때는 "챙챙 챙!" 세 번 + 성이 움직이는 낮은 울림, 연주자를 누르면 한 번
-  const WAYS = { shift: [[0, 1, 0.7], [0.117, 1, 0.78], [0.351, 0.75, 1]], one: [[0, 1, 1]] };
+  // 곡이 넘어갈 때는 "챙!" 한 번 + 성이 움직이는 낮은 울림, 연주자를 누르면 울림을 줄여 한 번
+  const WAYS = { shift: [[0, 1, 1]], one: [[0, 1, 1]] };
   function strum(c, vol, twice, o = {}) {
     if (!c || c.state === "closed" || vol <= 0) return;
     const { note = NOTE, hall = 0.5, boom = 1, hits = twice ? WAYS.shift : WAYS.one } = o, t0 = c.currentTime + 0.01, out = c.createGain(), wet = c.createGain(), v = hallOf(c);
