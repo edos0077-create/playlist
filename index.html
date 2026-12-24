@@ -754,7 +754,11 @@
       <div class="skin-grid" id="skinGrid">
         <a class="skin-opt krk-opt" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp" width="264" height="264" alt=""><b>노래방</b><small>직접 부르기 · 채점</small></a>
       </div>
-      <button class="skin-close" id="skinClose">지금 스킨 그대로</button>
+      <div class="skin-foot">
+        <p class="skin-tip" id="skinTip" role="status" hidden></p>
+        <button class="skin-close" id="skinClose">지금 스킨 그대로</button>
+        <button class="skin-close skin-app" id="skinApp" hidden>앱으로 설치</button>
+      </div>
     </div>
   </div>
 </main>
@@ -3380,14 +3384,17 @@
       if (android) return "오른쪽 위 ⋮ 메뉴 → ‘앱 설치’ 또는 ‘홈 화면에 추가’를 누르면 앱처럼 쓸 수 있어요.";
       return "주소창 오른쪽의 설치 아이콘(⊕) 또는 브라우저 메뉴 → ‘앱 설치’를 누르면 앱처럼 쓸 수 있어요.";
     };
-    const box = $("install"), btn = $("installBtn"), msg = $("installMsg"), top = $("installTop");
+    const box = $("install"), btn = $("installBtn"), msg = $("installMsg"), top = $("installTop"), pick = $("skinApp"), tip = $("skinTip");
     let deferred = null;
     const paint = () => {
       if (deferred) { msg.textContent = "앱으로 설치하면 홈 화면에서 바로 열려요."; btn.hidden = false; }
       else { msg.textContent = guide(); btn.hidden = true; }
     };
     const open = () => { paint(); box.hidden = false; box.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
-    top.hidden = false;
+    top.hidden = pick.hidden = false;
+    // 처음 뜨는 스킨 선택 화면의 설치 버튼: 바로 설치할 수 있으면 설치 창, 아니면 그 자리에 방법을 적어 준다
+    pick.addEventListener("click", () => { if (deferred) { tip.hidden = true; btn.click(); } else { tip.textContent = guide(); tip.hidden = !tip.hidden; } });
+    $("skinClose").addEventListener("click", () => { tip.hidden = true; });
     top.addEventListener("click", async () => {
       if (deferred) { btn.click(); return; }
       box.hidden ? open() : (box.hidden = true);
@@ -3395,7 +3402,7 @@
     $("installClose").addEventListener("click", () => { box.hidden = true; localStorage.setItem("installDismissed", "1"); });
     addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
-      deferred = e;
+      deferred = e; tip.hidden = true;
       if (!box.hidden || localStorage.getItem("installDismissed") !== "1") open();
     });
     btn.addEventListener("click", async () => {
@@ -3403,9 +3410,9 @@
       deferred.prompt();
       const choice = await deferred.userChoice.catch(() => null);
       deferred = null;
-      if (choice && choice.outcome === "accepted") { box.hidden = true; top.hidden = true; } else paint();
+      if (choice && choice.outcome === "accepted") { box.hidden = top.hidden = pick.hidden = true; } else paint();
     });
-    addEventListener("appinstalled", () => { box.hidden = true; top.hidden = true; });
+    addEventListener("appinstalled", () => { box.hidden = top.hidden = pick.hidden = tip.hidden = true; });
     // 처음 몇 번은 스스로 안내를 띄운다 (× 로 닫으면 그만, 위 버튼으로는 언제든 다시 볼 수 있음)
     if (localStorage.getItem("installDismissed") !== "1" && $("inapp").hidden) open();
   })();
