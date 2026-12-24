@@ -25,7 +25,7 @@
     gl_FragColor=vec4(c*dim,1.);
   }`;
   // 연주자: 손(술대)·머리카락·가슴을 조금씩 밀고 당기고, 줄을 뜯으면 줄이 빛난다
-  const FIG = `precision highp float;varying vec2 v;uniform sampler2D t,lvl;uniform float T,hand,ring,calm,lz,bar;uniform vec2 m1,m2,p1,p2;
+  const FIG = `precision highp float;varying vec2 v;uniform sampler2D t,lvl;uniform float T,hand,ring,calm,lz,bar;uniform vec2 m1,m2,p1,p2;uniform vec3 c0,c1,c2,c3,c4;
   #define CELLS 26.
  
 #ifdef ARM
@@ -92,13 +92,14 @@
       for(int i=0;i<4;i++){float d=i==0?D.x:i==1?D.y:i==2?D.z:D.w,e=i==0?h.x:i==1?h.y:i==2?h.z:h.w,n=i==0?in4.x:i==1?in4.y:i==2?in4.z:in4.w;vec3 q=i==0?vec3(.08,.85,1.):i==1?vec3(1.,.16,.62):i==2?vec3(1.,.72,.08):vec3(.3,1.,.3);
         float l=exp(-pow(d*680.,2.))*n;core=mix(core,mix(q,vec3(1.),.08+.5*e),l);ca=max(ca,l);gw+=q*n*(exp(-pow(d*330.,2.))*(.15+.75*e)+exp(-d*95.)*.22*e*e);}
       c.rgb=mix(c.rgb,core*c.a,ca*ln);c.rgb+=min(gw,vec3(1.3))*ln*c.a;}
-      ln=lz*bar;if(ln>.003){ // 칸칸이 켜지는 음량 막대: 아래 초록에서 위로 노랑 · 주황 · 빨강 · 자주. 줄이 모이는 위쪽은 칸도 가늘어진다
+      ln=lz*bar;if(ln>.003){ // 칸칸이 켜지는 음량 막대: 색은 아래에서 위로 c0~c4. 줄이 모이는 위쪽은 칸도 가늘어진다
       vec4 dx=o.x-X4,S=clamp((E4-Y+.37*dx)/(E4-T4),0.,1.)*CELLS,C=floor(S),F=S-C,M=vec4(m1,m2)*CELLS,Q=floor(vec4(p1,p2)*CELLS-.01);float hw=clamp((X4.y-X4.x)*.25,.0019,.0056),soft=.0009;
       vec4 row=smoothstep(.0,.09,F)*(1.-smoothstep(.70,.79,F))*in4,side=1.-smoothstep(hw-soft,hw+soft,abs(dx)*.94),lit=clamp(M-C,0.,1.),pk=(1.-step(.5,abs(C-Q)))*step(.5,Q),on4=max(lit,pk);
       c.rgb*=1.-.68*ln*min(1.,dot(exp(-dx*dx*190000.),in4)); // 칸 사이로 비치는 흰 줄은 어둡게
+      vec4 rim=(1.-smoothstep(hw+.0008,hw+.0034,abs(dx)*.94))*in4;c.rgb*=1.-.62*ln*max(max(rim.x,rim.y),max(rim.z,rim.w)); // 나무 색에 묻히지 않게 칸 둘레를 어둡게
       vec4 cell=row*side,halo=exp(-pow(max(abs(dx)*.94-hw,0.)*190.,vec4(1.)))*on4*in4*(.35+.65*row);
       for(int i=0;i<4;i++){float n=i==0?cell.x:i==1?cell.y:i==2?cell.z:cell.w,l=i==0?on4.x:i==1?on4.y:i==2?on4.z:on4.w,g=i==0?halo.x:i==1?halo.y:i==2?halo.z:halo.w,z=(i==0?C.x:i==1?C.y:i==2?C.z:C.w)/(CELLS-1.);
-        vec3 q=mix(vec3(.05,.72,.36),vec3(.62,.92,.12),smoothstep(.08,.28,z));q=mix(q,vec3(1.,.86,.05),smoothstep(.26,.44,z));q=mix(q,vec3(1.,.45,.04),smoothstep(.46,.62,z));q=mix(q,vec3(.98,.13,.13),smoothstep(.64,.78,z));q=mix(q,vec3(.82,.1,.5),smoothstep(.84,.97,z));
+        vec3 q=z<.5?mix(c0,c1,smoothstep(.1,.36,z)):mix(c2,c3,smoothstep(.56,.74,z));q=mix(q,c2,smoothstep(.36,.5,z)*(1.-smoothstep(.5,.56,z)));q=mix(q,c4,smoothstep(.82,.97,z));
         float a=n*(.16+.84*l);core=mix(core,q*(.3+.75*l),a);ca=max(ca,a);gw+=q*g*.3;}
       c.rgb=mix(c.rgb,core*c.a,ca*ln);c.rgb+=min(gw,vec3(.8))*ln*c.a;}}
     #ifdef ARM
@@ -160,7 +161,7 @@
     return (vals) => {
       if (lost) return;
       gl.viewport(0, 0, cv.width, cv.height);
-      for (const n in vals) { const x = vals[n]; if (x instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, x); else if (Array.isArray(x)) gl.uniform2f(U[n], x[0], x[1]); else gl.uniform1f(U[n], x); }
+      for (const n in vals) { const x = vals[n]; if (x instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, x); else if (x.length === 3) gl.uniform3f(U[n], x[0], x[1], x[2]); else if (Array.isArray(x)) gl.uniform2f(U[n], x[0], x[1]); else gl.uniform1f(U[n], x); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
   }
@@ -284,7 +285,8 @@
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
     let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
-    let laser = "", lz = 0, bar = 1; const waves = new Uint8Array(256), meter = [0, 0, 0, 0], peaks = [0, 0, 0, 0], held = [0, 0, 0, 0]; try { laser = { bar: "bar", 1: "bar", line: "line" }[localStorage.getItem("cstLaser")] || ""; } catch (_) {} // 음악 파동: "" 끔 · bar 칸칸이 켜지는 막대 · line 한 줄 레이저
+    let laser = "", lz = 0, bar = 1; const waves = new Uint8Array(256), meter = [0, 0, 0, 0], peaks = [0, 0, 0, 0], held = [0, 0, 0, 0]; try { laser = { gold: "gold", bar: "bar", 1: "bar", album: "album", line: "line" }[localStorage.getItem("cstLaser")] || ""; } catch (_) {} // 음악 파동: "" 끔 · 칸칸이 켜지는 막대(gold 금빛 · bar 무지개 · album 앨범 색) · line 한 줄 레이저
+    const HUES = { gold: [[0.86, 0.56, 0.1], [0.95, 0.68, 0.16], [1, 0.79, 0.28], [1, 0.89, 0.5], [1, 0.97, 0.82]], bar: [[0.05, 0.72, 0.36], [0.72, 0.92, 0.1], [1, 0.74, 0.05], [0.98, 0.26, 0.1], [0.82, 0.1, 0.5]] }; let albumHue = null, sparks = [], sparkOn = false; const paint = (HUES[laser] || HUES.gold).map((c) => [...c]), fired = [0, 0, 0, 0];
     if (laser === "line") bar = 0;
     let bpm = 110; // 곡의 평균 빠르기: 성으로 들어가는 속도를 정한다
     let duet = false, tune = null, tuneUp = 0, ni = 0, vi = 0, seekAt = -1; try { duet = !!localStorage.getItem("cstDuet"); } catch (_) {}
@@ -307,14 +309,14 @@
       el = document.createElement("div"); el.className = "cst";
       el.innerHTML = '<canvas class="cst-room" aria-hidden="true"></canvas><button class="cst-bg" aria-label="전체 화면으로 보기"></button>'
         + '<div class="cst-door" aria-hidden="true"><div class="cst-in"><img alt=""><i class="l"></i><i class="r"></i></div></div>'
-        + '<div class="cst-aura" aria-hidden="true"></div><canvas class="cst-fig" aria-hidden="true"></canvas><button class="cst-hit" aria-label="재생 · 멈춤 (악기를 누르면 비파 소리)"></button>'
+        + '<div class="cst-aura" aria-hidden="true"></div><canvas class="cst-fig" aria-hidden="true"></canvas><canvas class="cst-spark" aria-hidden="true"></canvas><button class="cst-hit" aria-label="재생 · 멈춤 (악기를 누르면 비파 소리)"></button>'
         + '<button class="cst-duet" aria-label="함께 연주" title="함께 연주" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 2.2 14.3 9.6M18.2 2.4l3.4 2.9M13.9 9.1c2.3 2 2 5.600-.6 8.500-2.700 3-6.700 3.800-9 1.700S2.600 13 5.300 10.300c2.500-2.500 6.200-3.200 8.600-1.200ZM6.600 14.200l3.300 3M15.200 8.500 8.200 15.700"/></svg></button>'
         + '<button class="cst-wave" aria-label="음악 파동" title="음악 파동" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12h2l1.800-4.500 2.700 9 3-13 3 17 2.700-11 1.500 2.500h2.300"/></svg></button>'
         + '<p class="cst-name" aria-hidden="true"><b></b><small></small></p><p class="cst-line" aria-hidden="true"></p>';
       host.card.prepend(el);
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
       paintRoom = painter($(".cst-room"), ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
-      fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = pics.arm ? painter($(".cst-fig"), (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])]) : painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2"]);
+      fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = pics.arm ? painter($(".cst-fig"), (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])]) : painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"]);
       if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
@@ -343,7 +345,7 @@
         host.toast(!duet ? "함께 연주를 껐어요" : tune && !tune.length ? "이 곡은 아직 멜로디 자료가 없어요" : "비파가 노래 멜로디를 따라 연주해요");
       };
       const wb = $(".cst-wave"), showWave = () => { wb.classList.toggle("on", !!laser); wb.setAttribute("aria-pressed", !!laser); }; showWave();
-      wb.onclick = () => { laser = { "": "bar", bar: "line", line: "" }[laser]; if (laser && lz < 0.05) bar = laser === "bar" ? 1 : 0; showWave(); try { localStorage.setItem("cstLaser", laser); } catch (_) {} wake(); host.toast({ bar: "비파 줄에 소리 크기가 칸칸이 켜져요. 한 번 더 누르면 한 줄 레이저", line: "한 줄 레이저로 파동이 올라가요. 한 번 더 누르면 꺼져요", "": "음악 파동을 껐어요" }[laser]); };
+      wb.onclick = () => { laser = { "": "gold", gold: "bar", bar: "album", album: "line", line: "" }[laser]; if (laser && lz < 0.05) { bar = laser === "line" ? 0 : 1; hue().forEach((c, i) => { paint[i] = [...c]; }); } showWave(); try { localStorage.setItem("cstLaser", laser); } catch (_) {} wake(); host.toast({ gold: "금빛 막대 · 누를 때마다 바뀌어요 (1/4)", bar: "무지개 막대 (2/4)", album: "앨범 색 막대 (3/4)", line: "한 줄 레이저 (4/4)", "": "음악 파동을 껐어요" }[laser]); };
       addEventListener("keydown", (e) => { if (e.key === "Escape") full(false); });
       document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) full(false); });
       new IntersectionObserver((l) => { seen = l[0].isIntersecting; wake(); }).observe(el);
@@ -435,7 +437,7 @@
       if (was) { door(false); if (on) setTimeout(() => clack(host.fx(), host.vol()), 230); }
       if (!first && on) { play(true, true); nodOnce(); turnTo += Math.PI; }
       swapTimer = setTimeout(() => {
-        const im = $(".cst-in img"); im.onload = im.onerror = () => { clearTimeout(openTimer); openTimer = setTimeout(() => door(true), first ? 80 : 420); }; im.src = host.cover(t);
+        const im = $(".cst-in img"); im.onload = im.onerror = () => { pickHue(im); clearTimeout(openTimer); openTimer = setTimeout(() => door(true), first ? 80 : 420); }; im.src = host.cover(t);
         $(".cst-name b").textContent = t.title; $(".cst-name small").textContent = t.producer || ""; el.style.setProperty("--nl", Math.max(8, [...t.title].length));
       }, was ? 260 : 0);
       if (calm.matches) turn = turnTo;
@@ -478,7 +480,7 @@
     function draw() {
       const w = el.clientWidth, h = el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
       paintRoom?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
-      const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c, lz, ...(lz > 0.003 ? { lvl: strings(), bar, m1: meter.slice(0, 2), m2: meter.slice(2), p1: peaks.slice(0, 2), p2: peaks.slice(2) } : {}) };
+      const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c, lz, ...(lz > 0.003 ? { lvl: strings(), bar, m1: meter.slice(0, 2), m2: meter.slice(2), p1: peaks.slice(0, 2), p2: peaks.slice(2), c0: paint[0], c1: paint[1], c2: paint[2], c3: paint[3], c4: paint[4] } : {}) };
       if (pics.arm) { const m = stroke(s), g = gs * c, w = s < 0.9 ? 0 : sway * c;
         paintFig?.({ ...base, mv: [m[1] + g * 13 + w * 5, m[2] + g * 8 + w * 3], rot: [m[3] + g * 0.055 + w * 0.02, m[4] + g * 0.15], ...(fingers ? { f1: [fin[0] * 0.2 * c, (fin[1] - 0.35 * fin[0]) * 0.13 * c], f2: [-fin[2] * 0.19 * c, (fin[3] * 7 + Math.sin(T * 33) * 1.1 * Math.abs(fin[3])) * c], nod: c * nodNow() } : {}),
           ...(grip ? { g1: [(fin[2] * 0.1 - g * 0.07 - m[4] * 0.25) * c, (fin[1] * 0.09 - g * 0.06 - m[4] * 0.2) * c], g2: [(fin[0] * 0.09 - g * 0.05 - m[4] * 0.16) * c, 0] } : {}) }); return; }
@@ -521,9 +523,36 @@
       if (!struck && T - handAt >= HIT) { struck = true; ring = 1; wave = 0.001; }
       if (wave > 0) { wave += dt * 1.15; if (wave > 1) wave = 0; }
       lz += ((laser ? 1 : 0) - lz) * Math.min(1, dt * 7); if (!laser && lz < 0.004) lz = 0;
-      if (lz) { if (laser) bar += ((laser === "bar" ? 1 : 0) - bar) * Math.min(1, dt * 8); if (bar < 0.004) bar = 0; bars(dt, on); }
+      if (lz) { if (laser) { bar += ((laser === "line" ? 0 : 1) - bar) * Math.min(1, dt * 8); hue().forEach((c, i) => c.forEach((x, n) => { paint[i][n] += (x - paint[i][n]) * Math.min(1, dt * 5); })); } if (bar < 0.004) bar = 0; bars(dt, on); }
+      flying(dt);
       ring = Math.max(0, ring - dt * 0.9); gx += (tx - gx) * Math.min(1, dt * 5); gy += (ty - gy) * Math.min(1, dt * 5);
       words(); draw(); frame = requestAnimationFrame(tick);
+    }
+    const hue = () => (laser === "album" && albumHue) || HUES[laser] || HUES.gold;
+    function pickHue(im) { // 앨범 그림에서 가장 눈에 띄는 색 둘을 골라, 어두운 쪽에서 밝은 쪽으로 다섯 단계를 만든다
+      albumHue = null; if (!im?.naturalWidth) return;
+      try {
+        const n = 40, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), bin = Array.from({ length: 24 }, () => [0, 0, 0]); c.width = c.height = n; g.drawImage(im, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let all = 0;
+        for (let i = 0; i < d.length; i += 4) { const R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255, mx = Math.max(R, G, B), mn = Math.min(R, G, B), C = mx - mn; if (C < 0.1 || mx < 0.16) continue; let h = mx === R ? ((G - B) / C + 6) % 6 : mx === G ? (B - R) / C + 2 : (R - G) / C + 4; h *= 60; const w = C * (0.4 + mx), b = bin[Math.floor(h / 15) % 24]; b[0] += w; b[1] += Math.cos((h * Math.PI) / 180) * w; b[2] += Math.sin((h * Math.PI) / 180) * w; all += w; }
+        if (all < 12) { albumHue = [[0.45, 0.47, 0.54], [0.58, 0.6, 0.66], [0.7, 0.72, 0.78], [0.82, 0.84, 0.88], [1, 1, 1]]; return; } // 흑백 그림
+        const at = (b) => ((Math.atan2(b[2], b[1]) * 180) / Math.PI + 360) % 360, far = (x, y) => Math.abs(((x - y + 540) % 360) - 180), best = [...bin].filter((b) => b[0]).sort((x, y) => y[0] - x[0]), a = at(best[0]), two = best.find((b) => far(at(b), a) > 38 && b[0] > all * 0.05), z = two ? at(two) : (a + 28) % 360;
+        const hsl = (h, S, L) => [0, 8, 4].map((k) => { const q = (k + h / 30) % 12; return L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(q - 3, 9 - q, 1)); }), turn2 = ((z - a + 540) % 360) - 180, mid = far(a, z) > 100 ? a : (a + turn2 / 2 + 360) % 360;
+        albumHue = [hsl(a, 0.8, 0.42), hsl(a, 0.85, 0.54), hsl(mid, 0.88, 0.62), hsl(z, 0.92, 0.66), hsl(z, 0.95, 0.84)];
+      } catch (_) {}
+    }
+    function burst(k) { // 막대가 맨 위까지 차면 줄 끝에서 불빛이 튄다
+      if (calm.matches || sparks.length > 60) return;
+      const f = $(".cst-fig"), W = f.offsetWidth, x = f.offsetLeft + ([760, 767.5, 774.9, 781.5][k] / 896) * W, y = f.offsetTop + ([78, 79, 81, 84][k] / 896) * W, u = W / 300, c = paint[4], d = paint[3];
+      for (let i = 0; i < 7; i++) { const a = -1.15 + (Math.random() - 0.5) * 2.1, v = (50 + Math.random() * 95) * u, q = i % 3 ? d : c; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.4 + Math.random() * 0.45, r: (0.8 + Math.random() * 1.1) * u, c: q.map((n) => Math.round(n * 255)).join() }); }
+    }
+    function flying(dt) {
+      if (!sparks.length && !sparkOn) return;
+      const c = $(".cst-spark"), w = el.clientWidth, h = el.clientHeight, k = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * k), H = Math.round(h * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      const g = c.getContext("2d"), u = $(".cst-fig").offsetWidth / 300; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      sparks = sparks.filter((p) => (p.t += dt) < p.life);
+      for (const p of sparks) { p.vy += 190 * u * dt; p.vx *= 1 - 1.4 * dt; const x = p.x, y = p.y; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.life;
+        g.strokeStyle = `rgba(${p.c},${0.28 * a})`; g.lineWidth = p.r * 4.4; g.beginPath(); g.moveTo(x, y); g.lineTo(p.x, p.y); g.stroke(); g.strokeStyle = `rgba(${p.c},${a})`; g.lineWidth = p.r * 1.3; g.beginPath(); g.moveTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); g.lineTo(p.x, p.y); g.stroke(); }
+      sparkOn = sparks.length > 0;
     }
     function bars(dt, on) { // 막대 높이: 치면 바로 오르고 천천히 내려온다. 맨 위 칸은 잠깐 머물렀다 떨어진다
       const j = Math.floor((host.audio.currentTime || 0) * 30);
@@ -531,6 +560,7 @@
         let v = 0; if (on) { if (lv) { let m = 0; for (let q = 2 + k * 3; q < 5 + k * 3; q++) m = Math.max(m, lv[j * 14 + q] || 0); if (!k) m = 0.45 * m + 0.55 * (lv[j * 14] || 0); v = Math.min(1, 0.05 + 0.95 * (m / 255) ** 1.7); } else v = 0.3 + 0.25 * Math.sin(T * (4 + k) + k); }
         if (calm.matches) { meter[k] += (v - meter[k]) * Math.min(1, dt * 1.5); peaks[k] = 0; continue; } // 동작 줄이기: 번쩍이지 않고 천천히
         meter[k] = v > meter[k] ? meter[k] + (v - meter[k]) * Math.min(1, dt * 30) : Math.max(v, meter[k] - dt * 1.5);
+        if (v > 0.93 && meter[k] > 0.93 && bar > 0.5 && laser && T - fired[k] > 0.45) { fired[k] = T; burst(k); }
         if (meter[k] >= peaks[k]) { peaks[k] = meter[k]; held[k] = 0.35; } else if ((held[k] -= dt) < 0) peaks[k] = Math.max(meter[k], peaks[k] - dt * 0.75);
       }
     }
@@ -548,6 +578,6 @@
     let skip2 = false, rest = 0;
     function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
-    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get pace() { return { z, bpm, speed }; }, get ready() { return !!pics; } };
+    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get hue() { return albumHue; }, burst, get sparks() { return sparks.length; }, get pace() { return { z, bpm, speed }; }, get ready() { return !!pics; } };
   };
 })();
