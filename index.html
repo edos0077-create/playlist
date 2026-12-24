@@ -103,6 +103,7 @@
   .cover.fading { opacity: 0; }
   .app.idle .cover { visibility: hidden; }
   .app.idle .cover-wrap { background: rgba(37,36,58,.07); }
+  html:not([data-skin]) .app.idle .cover-wrap { background: url("bunny.jpg") center / cover; } /* 베이직만 바니 그림 */
   .playing .cover { animation: breathe 6s ease-in-out infinite; }
   @keyframes breathe { 50% { transform: scale(1.045); } }
   .sticker {
