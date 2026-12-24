@@ -18,6 +18,7 @@ MUSIC = ROOT / "music"
 EXTS = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".wav", ".flac", ".opus", ".webm"}
 SITE = "https://playlist-6r3.pages.dev/"  # index.html 의 SITE_URL 과 같아야 한다
 AUDIO = "https://edos0077-create.github.io/playlist/"  # index.html 의 AUDIO_BASE (구간 이동 지원)
+MOVED = {"71520fd8"}  # index.html 의 PLAY_MOVED 와 같아야 한다: 새 카운터(p1224-)로 옮긴 곡
 PLAYED = "https://abacus.jasoncameron.dev/hit/naemain-playlist-k7q2/p-"  # index.html 의 LIKE_API·LIKE_NS·playKey 와 같아야 한다
 
 
@@ -115,7 +116,7 @@ songs = [{
     "id": song_id(t["src"]), "title": t["title"], "producer": t.get("producer", ""),
     "audio": url(AUDIO, t, "src"), "cover": url(SITE, t, "cover") or SITE + "cover.jpg",
     "lyrics": url(SITE, t, "lrc"), "added": t.get("added", 0),
-    "played": PLAYED + song_id(t["src"]),  # 20초 이상 들었을 때 한 번 부르면 재생 횟수가 1 늘어난다
+    "played": (PLAYED[:-2] + "p1224-" if song_id(t["src"]) in MOVED else PLAYED) + song_id(t["src"]),  # 20초 이상 들었을 때 한 번 부르면 재생 횟수가 1 늘어난다
 } for t in tracks if "locked" not in t and t["title"] not in hidden]
 (ROOT / "songs.json").write_text(json.dumps({"songs": songs}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"playlist.json: {len(tracks)} tracks, songs.json: {len(songs)} songs")

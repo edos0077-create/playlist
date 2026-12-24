@@ -99,7 +99,7 @@ async def main() -> None:
                 try:
                     await pg.goto(f"{base}?song={sid}&skin={s}&shot=1", wait_until="load", timeout=30000)
                     await pg.evaluate("document.fonts.ready.then(() => 0)")
-                    await pg.wait_for_function("(() => { const c = document.getElementById('cover'); return c && c.complete && c.getAttribute('src') !== 'cover.jpg'; })()", timeout=15000)
+                    await pg.wait_for_function("(() => { const c = document.getElementById('cover'); return c && c.complete && c.getAttribute('src') !== 'bunny.jpg'; })()", timeout=15000)
                     await pg.wait_for_timeout(700)
                     box = await pg.evaluate("""(() => {
                       const r = (e) => e && e.getBoundingClientRect(), h = r(document.querySelector('header')), c = r(document.querySelector('.card'));
