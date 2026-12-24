@@ -430,7 +430,7 @@
   .toast {
     position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 40;
     background: var(--ink); color: var(--cream); font-size: 14px; font-weight: 700; padding: 12px 18px; border-radius: 999px;
-    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: pre; text-align: center; line-height: 1.45;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -1850,12 +1850,12 @@
   // 공유 링크: 지금 쓰는 스킨을 주소에 넣는다 (미리보기 그림이 그 스킨의 플레이어로 나오고, 받은 사람도 그 스킨으로 열린다)
   const songUrl = (t) => { const sk = document.documentElement.dataset.skin; return `${SITE_URL}s/${songId(t)}/${sk && sk !== "basic" ? sk + "/" : ""}`; };
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, ms = 2200) {
     const el = $("toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    toastTimer = setTimeout(() => el.classList.remove("show"), ms);
   }
   // 공유 창: 지금 스킨 모양의 인스타 스토리 이미지를 미리 만들어 보여준다.
   // 웹에서는 스토리 화면을 바로 열 수 없어, 휴대폰 공유창으로 이미지를 넘기고 링크는 복사해 둔다 (스토리의 링크 스티커에 붙여넣기)
@@ -2603,6 +2603,25 @@
     for (const [k, fn] of Object.entries(handlers)) { try { ms.setActionHandler(k, fn); } catch (_) {} }
   }
 
+  // 아이폰: 이퀄라이저·볼륨처럼 소리를 가공하는 길은 화면을 벗어나면 끊긴다. "음악 재생용"이라고 알려 두면 이어진다
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
+
+  // 뒤로 가기: 휴대폰은 더 돌아갈 화면이 없으면 앱(페이지)을 통째로 닫아 음악이 꺼진다.
+  // 듣는 중에는 한 칸을 끼워 두어 첫 번째 뒤로 가기는 안내만 하고, 한 번 더 누르면 나간다
+  (() => {
+    let held = !!history.state?.stay;
+    const hearing = () => !audio.paused || !!radio?.on;
+    const hold = () => { if (!history.state && hearing()) { history.pushState({ stay: 1 }, ""); held = true; } }; // 손으로 누른 때 넣어야 브라우저가 건너뛰지 않는다
+    document.addEventListener("click", () => setTimeout(hold), true);
+    audio.addEventListener("play", hold);
+    addEventListener("popstate", (e) => {
+      if (e.state?.stay) { held = true; return; }
+      if (e.state || !held) return;
+      held = false;
+      if (hearing()) toast("홈 버튼으로 나가면 계속 들려요.\n한 번 더 뒤로 가면 꺼져요", 4000);
+    });
+  })();
+
   // 카카오톡 등 앱 안 브라우저는 화면을 끄면 소리가 멈추므로 바깥 브라우저로 열도록 안내
   (() => {
     const ua = navigator.userAgent;
@@ -2812,7 +2831,6 @@
       eqFade = eqCtx.createGain(); // 녹화 시작·끝에 소리를 서서히 키우고 줄인다 (평소에는 1)
       eqMaster = eqCtx.createGain(); // 볼륨·음소거용 (아이폰은 audio.volume 을 무시해서 여기서 조절)
       [src, eqPreNode, ...eqNodes, eqFade, eqMaster].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
-      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
       applyOutput(false);
       return true;
     } catch (_) { eqCtx = null; return false; }

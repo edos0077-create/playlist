@@ -67,8 +67,9 @@
     } });`;
   const gain = (v) => { const g = ac.createGain(); g.gain.value = v; return g; };
   const filt = (type, f, q = 0.7) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  const session = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} }; // 아이폰: 화면을 벗어나도 반주가 이어지게
   async function sound() {
-    if (ac) return ac.resume();
+    if (ac) return ac.resume(); session("playback");
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
     const woke = ac.resume(); // 손가락이 닿은 순간에 깨워야 iPhone 에서 소리가 난다
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 14; lim.attack.value = 0.003; lim.release.value = 0.18;
@@ -134,6 +135,7 @@
   // ── 마이크·채점 ──
   async function micOn() {
     if (mic) return true;
+    session("play-and-record"); // 재생용으로 두면 아이폰이 마이크를 막는다
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !ear, noiseSuppression: false, autoGainControl: false } });
       const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 2048;
@@ -142,9 +144,9 @@
       const ir = ac.createBuffer(2, ac.sampleRate * 1.6, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; } cv.buffer = ir;
       src.connect(an); src.connect(hp).connect(m.in); m.in.connect(m.out); m.in.connect(dl); dl.connect(m.fb).connect(dl); dl.connect(m.echo).connect(m.out); m.in.connect(cv).connect(m.rev).connect(m.out); m.out.connect(bus);
       mic = m; apply(); return true;
-    } catch (e) { osd(e && e.name === "NotAllowedError" ? "마이크 사용을 허용해 주세요" : "마이크를 쓸 수 없어요", 3500); return false; }
+    } catch (e) { session("playback"); osd(e && e.name === "NotAllowedError" ? "마이크 사용을 허용해 주세요" : "마이크를 쓸 수 없어요", 3500); return false; }
   }
-  function micOff() { if (!mic) return; mic.stream.getTracks().forEach((t) => t.stop()); mic.src.disconnect(); mic.out.disconnect(); mic = null; }
+  function micOff() { if (!mic) return; mic.stream.getTracks().forEach((t) => t.stop()); mic.src.disconnect(); mic.out.disconnect(); mic = null; session("playback"); }
   function voicePitch() { // 마이크 소리의 음 높이(MIDI). 없으면 0
     const b = mic.buf; mic.an.getFloatTimeDomainData(b);
     const n = 1024, x = voicePitch.x ||= new Float32Array(n), sr = ac.sampleRate / 2; let e = 0;
