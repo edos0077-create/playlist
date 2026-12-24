@@ -66,25 +66,48 @@
     };
   }
 
-  // ── 비파 소리: 줄을 뜯는 소리를 계산해 만든다 (카플러스-스트롱). 줄마다 한 번만 만들어 둔다 ──
+  // ── 비파 소리 "챙! 챙!": 큰 술대로 팽팽한 줄을 세게 때리는 날카롭고 짧은 소리. 줄은 카플러스-스트롱으로 계산하고, 넓은 성에 울리는 메아리를 붙인다 ──
+  // 음색: f 줄 높이 · sec 울림 길이 · hi 쇳소리의 높이(Hz) · metal 쇳소리의 양
+  const TONES = { a: { f: [246.9, 370, 493.9], sec: 0.75, hi: 2900, metal: 0.1 }, b: { f: [392, 587.3, 784], sec: 0.6, hi: 3800, metal: 0.2 }, c: { f: [220, 329.6, 440], sec: 0.95, hi: 2300, metal: 0.06 } };
   const strings = new Map();
-  function pluck(c, f) {
-    const id = f + ":" + c.sampleRate; if (strings.has(id)) return strings.get(id);
-    const sr = c.sampleRate, n = Math.round(sr / f), len = Math.round(sr * 1.9), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(n);
-    let last = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; ring[i] = last = w * 0.72 + last * 0.28; }
+  function pluck(c, f, sec) {
+    const id = [f, sec, c.sampleRate].join(); if (strings.has(id)) return strings.get(id);
+    const sr = c.sampleRate, n = Math.round(sr / f), len = Math.round(sr * sec), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(n), at = Math.round(n * 0.12);
+    const raw = Float32Array.from({ length: n }, () => Math.random() * 2 - 1); for (let k = 0, y = 0; k < n; k++) { y += (raw[k] - y) * 0.5; raw[k] = raw[k] * 0.4 + y; } for (let i = 0; i < n; i++) ring[i] = raw[i] - raw[(i + n - at) % n] * 0.35; // 줄 끝 가까이를 때려 날카롭게
+    const keep = Math.pow(0.001, 1 / (f * sec)); let lp = 0, top = 0;
     for (let i = 0, p = 0; i < len; i++) {
-      const q = (p + 1) % n, x = ring[p]; ring[p] = (ring[p] * 0.52 + ring[q] * 0.48) * 0.9955; p = q;
-      const buzz = Math.tanh(x * 3.2) * 0.35 * Math.exp(-i / sr * 3.2); // 비파 특유의 떨리는 끝소리(사와리)
-      d[i] = (x * 0.75 + buzz) * Math.min(1, i / 40) * Math.min(1, (len - i) / (sr * 0.2));
+      const x = ring[p]; lp += (x - lp) * 0.5; ring[p] = lp * keep; p = (p + 1) % n;
+      d[i] = (x + Math.tanh(x * 3) * 0.2 * Math.exp((-i / sr) * 9)) * Math.min(1, i / 12) * Math.min(1, (len - i) / (sr * 0.08)); top = Math.max(top, Math.abs(d[i])); // 줄이 목에 닿아 떨리는 소리
     }
+    for (let i = 0; i < len; i++) d[i] /= top || 1;
     strings.set(id, b); return b;
   }
-  function strum(c, vol, soft) {
+  function strum(c, vol, twice, tone = "a") {
     if (!c || c.state === "closed" || vol <= 0) return;
-    const t0 = c.currentTime + 0.01, out = c.createGain(), lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200;
-    out.gain.value = vol * (soft ? 0.32 : 0.6); out.connect(lp).connect(c.destination);
-    (soft ? [146.8, 220] : [110, 146.8, 164.8, 220]).forEach((f, i) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = pluck(c, f); g.gain.value = 0.5 + i * 0.08; s.connect(g).connect(out); s.start(t0 + i * 0.026); });
-    const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(190, t0); o.frequency.exponentialRampToValueAtTime(80, t0 + 0.07); g.gain.setValueAtTime(0.5, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09); o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.1); // 술대가 몸통을 치는 소리
+    const q = TONES[tone], t0 = c.currentTime + 0.01, out = c.createGain(), hp = c.createBiquadFilter(), pk = c.createBiquadFilter(), echo = c.createDelay(0.5), back = c.createGain(), dim = c.createBiquadFilter(), wet = c.createGain();
+    hp.type = "highpass"; hp.frequency.value = 130; pk.type = "peaking"; pk.frequency.value = q.hi * 0.7; pk.Q.value = 0.8; pk.gain.value = 1.5;
+    out.gain.value = vol * 0.5; out.connect(hp).connect(pk).connect(c.destination);
+    echo.delayTime.value = 0.083; back.gain.value = 0.46; dim.type = "lowpass"; dim.frequency.value = 2600; wet.gain.value = 0.3; pk.connect(echo).connect(dim).connect(back).connect(echo); dim.connect(wet).connect(c.destination); // 성 안의 메아리
+    setTimeout(() => { back.gain.value = 0; wet.disconnect(); }, 2600);
+    for (const [at, amp] of twice ? [[0, 0.85], [0.21, 1]] : [[0, 1]]) {
+      q.f.forEach((f, i) => { const s = c.createBufferSource(), g = c.createGain(), t = t0 + at + i * 0.007; s.buffer = pluck(c, f, q.sec); s.playbackRate.setValueAtTime(1.03, t); s.playbackRate.exponentialRampToValueAtTime(1, t + 0.06); g.gain.value = amp * [0.7, 0.55, 0.4][i]; s.connect(g).connect(out); s.start(t); });
+      [1, 1.47, 2.09].forEach((k, i) => { const o = c.createOscillator(), g = c.createGain(), t = t0 + at; o.type = "sine"; o.frequency.value = q.hi * k; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((amp * q.metal) / (i + 1), t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2 / (i + 1) + 0.03); o.connect(g).connect(out); o.start(t); o.stop(t + 0.26); }); // "챙" 하는 쇳소리
+    }
+  }
+  // 운영자가 넣어 둔 소리 파일이 있으면 그 소리로. 앞의 빈 곳은 건너뛰고 3초까지만
+  let own = null, ownRaw = null;
+  async function fetchSound() { try { const r = await fetch("api/castle/sound"); if (r.ok && /^audio\//.test(r.headers.get("content-type") || "")) ownRaw = await r.arrayBuffer(); } catch (_) {} }
+  function readSound(c) {
+    if (!ownRaw || !c) return; const raw = ownRaw; ownRaw = null;
+    new Promise((ok, no) => { const p = c.decodeAudioData(raw, ok, no); p?.catch?.(() => {}); }).then((b) => { const d = b.getChannelData(0); let top = 0, i = 0; for (const x of d) top = Math.max(top, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < top * 0.06) i++; own = top ? { b, from: Math.max(0, i / b.sampleRate - 0.004), amp: 0.7 / top } : null; }).catch(() => {});
+  }
+  let ownOn = null;
+  function ring1(c, vol, twice) {
+    if (!own || !c || c.state === "closed") { strum(c, vol, twice); return; }
+    if (vol <= 0) return;
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.005, len = Math.min(3, own.b.duration - own.from);
+    if (ownOn) { ownOn.g.gain.setTargetAtTime(0, t, 0.02); ownOn.s.stop(t + 0.15); }
+    s.buffer = own.b; g.gain.setValueAtTime(vol * own.amp, t); g.gain.setValueAtTime(vol * own.amp, t + len * 0.85); g.gain.linearRampToValueAtTime(0, t + len); s.connect(g).connect(c.destination); s.start(t, own.from, len); ownOn = { s, g }; s.onended = () => { if (ownOn?.s === s) ownOn = null; };
   }
   function clack(c, vol) { // 문이 탁 닫히는 소리
     if (!c || c.state !== "running" || vol <= 0) return;
@@ -120,6 +143,7 @@
   }
 
   // host: { audio, card, app, track, cover, lvUrl, line, next, prev, toggle, isOn, busy, fx, wakeFx, vol, toast }
+  window.castleStrum = strum; // 시험용
   window.castleSkin = (host) => {
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
@@ -130,7 +154,7 @@
     async function unlock(ask) { // 그림이 준비되면 true
       if (pics) return true;
       for (;;) {
-        try { pics = await fetchPack(); build(); return true; }
+        try { pics = await fetchPack(); build(); fetchSound().then(() => readSound(host.fx())); return true; }
         catch (e) { if (!ask) return false; if (e.status !== 401) { host.toast(e.status ? e.message : "인터넷 연결을 확인해 주세요."); return false; } if (!(await askPassword())) return false; }
       }
     }
@@ -149,7 +173,7 @@
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 연주자를 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
       let sx = 0, sy = 0, id = null, moved = false;
-      el.addEventListener("pointerdown", (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; host.wakeFx(); });
+      el.addEventListener("pointerdown", (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; host.wakeFx(); readSound(host.fx()); });
       el.addEventListener("pointerup", (e) => { if (e.pointerId !== id) return; id = null; const dx = e.clientX - sx; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) { moved = true; dx < 0 ? host.next() : host.prev(); } });
       el.addEventListener("pointercancel", () => { id = null; });
       el.addEventListener("click", (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -181,9 +205,10 @@
       set($(".cst-room"), Math.min(dpr, 2, Math.sqrt(1.1e6 / (w * h))) * q); set($(".cst-fig"), Math.min(dpr, 896 / Math.max(1, $(".cst-fig").clientWidth)));
       draw(); wake();
     }
-    function play(sound, soft) { // 비파를 뜯는 동작
+    function play(sound, twice) {
+      readSound(host.fx()); // 비파를 뜯는 동작
       handAt = T; ring = 1; wave = 0.001;
-      if (sound) strum(host.fx(), host.vol(), soft);
+      if (sound) ring1(host.fx(), host.vol(), twice);
     }
     const door = (open) => el.classList.toggle("open", open);
     function change(first) { // 곡이 바뀜: 비파를 뜯으면 문이 닫히고, 방들이 돌고, 다음 방의 문이 열린다
@@ -193,7 +218,7 @@
       track = t; clearTimeout(openTimer); clearTimeout(swapTimer);
       const was = el.classList.contains("open"), on = host.isOn();
       if (was) { door(false); if (on) setTimeout(() => clack(host.fx(), host.vol()), 230); }
-      if (!first && on) { play(true, false); turnTo += Math.PI; }
+      if (!first && on) { play(true, true); turnTo += Math.PI; }
       swapTimer = setTimeout(() => {
         const im = $(".cst-in img"); im.onload = im.onerror = () => { clearTimeout(openTimer); openTimer = setTimeout(() => door(true), first ? 80 : 420); }; im.src = host.cover(t);
         $(".cst-name b").textContent = t.title; $(".cst-name small").textContent = t.producer || ""; el.style.setProperty("--nl", Math.max(8, [...t.title].length));

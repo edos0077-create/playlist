@@ -276,7 +276,14 @@
   // ── 무한성 스킨 (운영자): 그림과 비밀번호 ──
   function castle() {
     const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "cstFile" }), pw = el("input", { type: "password", id: "cstPw", maxLength: 64, autocomplete: "new-password" });
-    const look = async () => { const c = await api("castle/state"); now.textContent = `그림: ${c.at ? "넣었어요 ✓" : "아직 없어요"} · 비밀번호: ${c.password ? "정했어요 ✓" : "아직 없어요"}` + (c.at && c.password ? " · 스킨을 쓸 수 있어요" : ""); };
+    const snd = el("input", { type: "file", id: "cstSnd", accept: "audio/*,.mp3,.m4a,.wav" }), TYPE_OF = { mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", aac: "audio/aac" };
+    const sound = async (f) => {
+      const type = !f ? "audio/mpeg" : /^audio\//.test(f.type) ? f.type.split(";")[0] : TYPE_OF[f.name.split(".").pop().toLowerCase()]; if (!type) throw new Error("mp3 · m4a · wav 파일로 골라 주세요.");
+      const r = await fetch("/api/castle/sound", { method: "POST", headers: { "x-bunny": "1", "content-type": type }, body: f || "" }), d = await r.json().catch(() => null);
+      if (!r.ok) throw Object.assign(new Error(d?.error || "소리를 넣지 못했어요."), { status: r.status });
+      await look();
+    };
+    const look = async () => { const c = await api("castle/state"); now.textContent = `그림: ${c.at ? "넣었어요 ✓" : "아직 없어요"} · 비밀번호: ${c.password ? "정했어요 ✓" : "아직 없어요"} · 비파 소리: ${c.sound ? "넣은 파일 ✓" : "기본 소리"}` + (c.at && c.password ? " · 스킨을 쓸 수 있어요" : ""); };
     look().catch((e) => { now.textContent = e.message; });
     return [el("div", { className: "card" }, el("b", {}, "무한성 스킨"), now, el("p", { className: "hint" }, "그림은 공개되지 않는 서버에만 저장되고, 비밀번호를 아는 사람만 볼 수 있어요.")),
       el("div", { className: "card" }, el("label", { htmlFor: "cstFile" }, "1. 스킨 그림 파일 (muhanseong.bunny)"), file, el("div", { className: "row" }, btn("그림 넣기", act(async () => {
@@ -287,7 +294,10 @@
       }), "main"))),
       el("div", { className: "card" }, el("label", { htmlFor: "cstPw" }, "2. 스킨 비밀번호 (4자 이상)"), pw, el("p", { className: "hint" }, "운영자 비밀번호와 다르게 정해 주세요. 바꾸면 예전 비밀번호로 들어온 기기는 다시 물어봐요."), el("div", { className: "row" }, btn("비밀번호 저장", act(async () => {
         await api("castle/password", { password: pw.value }); pw.value = ""; say("비밀번호를 저장했어요. 1분쯤 뒤부터 바뀐 비밀번호로 열려요."); 
-      }), "main")))];
+      }), "main"))),
+      el("div", { className: "card" }, el("label", { htmlFor: "cstSnd" }, "3. 비파 소리 바꾸기 (안 넣어도 돼요)"), snd, el("p", { className: "hint" }, "mp3 · m4a · wav, 1~3초로 자른 파일이 좋아요. 앞의 조용한 부분은 저절로 건너뛰고 3초까지만 나와요. 비밀번호를 아는 사람만 받을 수 있어요."), el("div", { className: "row" },
+        btn("소리 넣기", act(async () => { const f = snd.files[0]; if (!f) throw new Error("먼저 소리 파일을 골라 주세요."); await sound(f); say("소리를 넣었어요. 1분쯤 뒤 플레이어를 다시 열면 그 소리로 울려요."); }), "main"),
+        btn("기본 소리로", act(async () => { await sound(null); say("기본 소리로 되돌렸어요."); }))))];
   }
 
   // ── 사람·권한 (운영자) ──

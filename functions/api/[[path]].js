@@ -296,7 +296,7 @@ async function handle(req, env, path) {
   if (path[0] === "castle") {
     const w = `${req.method} ${path[1] || ""}`, c = (await kv.get("castle", "json")) || {}, ready = !!(c.hash && c.at);
     const boss = async () => { if ((await whoami(req, env))?.role !== "owner") throw new Fail(403, "운영자만 할 수 있어요."); };
-    if (w === "GET state") { await boss(); return json({ password: !!c.hash, at: c.at || 0 }); }
+    if (w === "GET state") { await boss(); return json({ password: !!c.hash, at: c.at || 0, sound: c.snd || 0 }); }
     if (w === "POST password") {
       await boss();
       const pw = String((await req.json()).password || "").trim();
@@ -313,6 +313,15 @@ async function handle(req, env, path) {
       await kv.put("castle", JSON.stringify(c));
       return json({ ok: true });
     }
+    if (w === "POST sound") { // 비파 소리 파일. 빈 내용을 보내면 지우고 기본 소리로
+      await boss();
+      const b = new Uint8Array(await req.arrayBuffer()), type = req.headers.get("content-type") || "";
+      if (b.length > 1_500_000) throw new Fail(413, "소리 파일은 1.5MB 까지 넣을 수 있어요. 짧게 잘라 주세요.");
+      if (b.length && !/^audio\/[\w.+-]+$/.test(type)) throw new Fail(400, "소리 파일(mp3·m4a·wav)이 아니에요.");
+      if (b.length) { await kv.put("castle:sound", b, { metadata: { type } }); c.snd = Date.now(); } else { await kv.delete("castle:sound"); delete c.snd; }
+      await kv.put("castle", JSON.stringify(c));
+      return json({ ok: true });
+    }
     if (!ready) throw new Fail(404, "아직 준비 중인 스킨이에요.");
     if (w === "POST open") {
       const ip = "cfail:" + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
@@ -320,6 +329,13 @@ async function handle(req, env, path) {
       const pw = String((await req.json()).password || "").trim().slice(0, 64);
       if (!(await same(await sha(`castle:${c.salt}:${pw}`), c.hash))) { await kv.put(ip, String(n + 1), { expirationTtl: 900 }); throw new Fail(401, "비밀번호가 맞지 않아요."); }
       return json({ ok: true }, 200, { "set-cookie": await castleCookie(env, c.v) });
+    }
+    if (w === "GET sound") {
+      if (!(await castleOk(req, env, c)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!c.snd) return json({ none: true });
+      const { value, metadata } = await kv.getWithMetadata("castle:sound", { type: "stream" });
+      if (!value) return json({ none: true });
+      return new Response(value, { headers: { "content-type": metadata?.type || "audio/mpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
     }
     if (w === "GET ") {
       if (!(await castleOk(req, env, c)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
