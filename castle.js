@@ -80,22 +80,39 @@
     for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * lerp([0, 0.035, 0.065, 0.11, 0.2, 0.7], [0.94, 1, 0.99, 0.895, 0.88, 0.875], t)) / sr; }
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let h = 1; h * f0 < Math.min(15500, sr * 0.45); h++) {
-      const x = Math.log(h * f0), env = AT.map((_, k) => lerp(xs, DB.map((r) => r[1][k]), x) + (h > 4 ? (rnd() - 0.5) * 5 : 0)), a = rnd() * 6.283, a2 = rnd() * 6.283, bend = h * (1 + 0.000025 * h * h);
-      let g = 0; for (let i = 0; i < len; i++) { if (!(i & 63)) g = Math.pow(10, lerp(AT, env, i / sr) / 20); d[i] += g * (Math.sin(phase[i] * bend + a) + 0.35 * Math.sin(phase[i] * bend * 1.0035 + a2)); }
+      const x = Math.log(h * f0), env = AT.map((_, k) => lerp(xs, DB.map((r) => r[1][k]), x) + (h > 4 ? (rnd() - 0.5) * 5 : 0)), a = rnd() * 6.283, a2 = rnd() * 6.283, bend = h * (1 + 0.000025 * h * h), wob = 40 + rnd() * 110;
+      let g = 0; for (let i = 0; i < len; i++) { if (!(i & 63)) g = Math.pow(10, lerp(AT, env, i / sr) / 20); d[i] += g * (1 + 0.28 * Math.sin((i / sr) * wob + a2)) * (Math.sin(phase[i] * bend + a) + 0.35 * Math.sin(phase[i] * bend * 1.0035 + a2)); }
     }
     let y = 0, top = 0; // 술대가 줄과 몸통을 때리는 순간
-    for (let i = 0; i < len; i++) { const t = i / sr, w = rnd() * 2 - 1; y += (w - y) * 0.5; d[i] = (d[i] + (w - y) * 1.1 * Math.exp(-t * 90) + y * 0.5 * Math.exp(-t * 45)) * Math.min(1, i / 60) * Math.min(1, (len - i) / (sr * 0.05)); top = Math.max(top, Math.abs(d[i])); }
+    for (let i = 0; i < len; i++) { const t = i / sr, w = rnd() * 2 - 1; y += (w - y) * 0.5; d[i] = (d[i] + (w - y) * 1.1 * Math.exp(-t * 90) + y * 0.5 * Math.exp(-t * 45) + (w - y) * 0.7 * Math.pow(Math.max(0, Math.sin(phase[i])), 6) * Math.exp(-t * 14)) * Math.min(1, i / 60) * Math.min(1, (len - i) / (sr * 0.05)); top = Math.max(top, Math.abs(d[i])); }
     for (let i = 0; i < len; i++) d[i] /= top;
     twangs.set(id, b); return b;
   }
   const NOTE = 512; // 줄의 높이(Hz)
-  function strum(c, vol, twice, note = NOTE, hall = 0.2) {
+  // 넓은 성의 울림: 점점 어두워지며 사라지는 잡음으로 만든 잔향
+  const halls = new WeakMap();
+  function hallOf(c) {
+    if (halls.has(c)) return halls.get(c);
+    const sr = c.sampleRate, n = Math.round(sr * 1.9), b = c.createBuffer(2, n, sr);
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const t = i / sr; y += (Math.random() * 2 - 1 - y) * (0.12 + 0.6 * Math.exp(-t * 5)); d[i] = y * Math.exp(-t * 3.4) * Math.min(1, t / 0.018); } }
+    const v = c.createConvolver(); v.buffer = b; v.connect(c.destination); halls.set(c, v); return v;
+  }
+  // 곡이 넘어갈 때는 "챙챙 챙!" 세 번 + 성이 움직이는 낮은 울림, 연주자를 누르면 한 번
+  const WAYS = { shift: [[0, 1, 0.7], [0.117, 1, 0.78], [0.351, 0.75, 1]], one: [[0, 1, 1]] };
+  function strum(c, vol, twice, o = {}) {
     if (!c || c.state === "closed" || vol <= 0) return;
-    const t0 = c.currentTime + 0.01, out = c.createGain(), echo = c.createDelay(0.5), dim = c.createBiquadFilter(), back = c.createGain(), wet = c.createGain();
-    out.gain.value = vol * 0.6; out.connect(c.destination);
-    echo.delayTime.value = 0.097; dim.type = "lowpass"; dim.frequency.value = 3200; back.gain.value = 0.45; wet.gain.value = hall; out.connect(echo).connect(dim).connect(back).connect(echo); dim.connect(wet).connect(c.destination); // 넓은 성의 메아리
-    setTimeout(() => { back.gain.value = 0; wet.disconnect(); }, 2600);
-    for (const [at, amp] of twice ? [[0, 0.85], [0.234, 1]] : [[0, 1]]) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = twang(c, note); g.gain.value = amp; s.connect(g).connect(out); s.start(t0 + at); }
+    const { note = NOTE, hall = 0.5, boom = 1, hits = twice ? WAYS.shift : WAYS.one } = o, t0 = c.currentTime + 0.01, out = c.createGain(), wet = c.createGain(), v = hallOf(c);
+    out.gain.value = vol * 0.34; out.connect(c.destination); wet.gain.value = hall; out.connect(wet).connect(v);
+    setTimeout(() => wet.disconnect(), 4000);
+    hits.forEach(([at, k, amp], n) => {
+      const s = c.createBufferSource(), g = c.createGain(), s2 = c.createBufferSource(), g2 = c.createGain(); // 두 줄을 거의 동시에 긁는다
+      s.buffer = twang(c, note); s.playbackRate.value = k * (1 + (Math.random() - 0.5) * 0.008); g.gain.value = amp * 0.85; s.connect(g).connect(out); s.start(t0 + at + 0.011);
+      s2.buffer = s.buffer; s2.playbackRate.value = k * 0.6674; g2.gain.value = amp * 0.42; s2.connect(g2).connect(out); s2.start(t0 + at);
+      if (boom && (n === hits.length - 1)) for (const [f, a, len] of [[72, 1.05, 1.2], [108, 0.55, 0.8], [144, 0.35, 0.45]]) { // 바닥을 울리는 북 같은 저음
+        const o = c.createOscillator(), h = c.createGain(), t = t0 + at; o.type = "sine"; o.frequency.setValueAtTime(f * 1.7, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+        h.gain.setValueAtTime(0.0001, t); h.gain.exponentialRampToValueAtTime(a * boom * amp * (twice ? 1 : 0.55), t + 0.008); h.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(h).connect(out); o.start(t); o.stop(t + len + 0.05);
+      }
+    });
   }
   // 운영자가 넣어 둔 소리 파일이 있으면 그 소리로. 앞의 빈 곳은 건너뛰고 3초까지만
   let own = null, ownRaw = null;
