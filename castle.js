@@ -1,6 +1,6 @@
 // 무한성 스킨 (비밀번호가 있어야 열린다). index.html 이 필요할 때만 받는다.
 // 그림은 여기에도 저장소에도 없다: 서버(functions/api 의 castle)가 비밀번호를 확인한 뒤 꾸러미 하나로 내려 준다.
-//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. 그 아래로 줄 짚는 손과 손가락 셋이 더 있으면 노래에 맞춰 짚는다 · head 머리(몸은 가만히 있고 머리만 앞뒤로 움직인다). arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
+//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. 그 아래로 줄 짚는 손과 손가락 셋이 더 있으면 노래에 맞춰 짚는다 · sw0~2 칼(칼로 베기, blade.js) · head 머리(몸은 가만히 있고 머리만 앞뒤로 움직인다). arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
 // 성: 가운데가 어두운 그림 한 장을 크기만 다르게 겹겹이 넣어 끝없이 떨어지게 한다. 층마다 도는 방향이 달라 방들이 엇갈려 돈다.
 (() => {
   const VERT = "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}";
@@ -266,9 +266,10 @@
       if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
-      let sx = 0, sy = 0, id = null, moved = false;
+      let sx = 0, sy = 0, id = null, moved = false, blade = null;
+      if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn() }); }; document.head.append(j); } // 칼로 베기
       el.addEventListener("pointerdown", (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; host.wakeFx(); readSound(host.fx()); });
-      el.addEventListener("pointerup", (e) => { if (e.pointerId !== id) return; id = null; const dx = e.clientX - sx; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) { moved = true; dx < 0 ? host.next() : host.prev(); } });
+      el.addEventListener("pointerup", (e) => { if (e.pointerId !== id) return; id = null; if (blade?.held) return; const dx = e.clientX - sx; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) { moved = true; dx < 0 ? host.next() : host.prev(); } });
       el.addEventListener("pointercancel", () => { id = null; });
       el.addEventListener("click", (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
       const hit = $(".cst-hit"), onLute = (e) => { // 악기(몸통 · 목 · 줄감개와 짚은 손)를 눌렀나. 가장자리는 조금 넉넉하게

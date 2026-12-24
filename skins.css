@@ -1379,6 +1379,32 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst .cst-duet::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .cst .cst-duet svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .cst .cst-duet.on { background: linear-gradient(180deg, #ffc765, #d9821f); border-color: #ffe0a0; color: #2a1405; box-shadow: 0 0 12px rgba(255,170,60,.5); }
+.cst .cst-sword { position: absolute; z-index: 6; left: 10px; bottom: 58px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
+.cst .cst-sword::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+.cst .cst-sword svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cst .cst-sword.on { background: var(--ink); border-color: #fff; color: #fff; box-shadow: 0 0 12px var(--ink); }
+.cst .cst-duet { z-index: 6; }
+/* 칼 고르기와 베기 */
+.cst .cst-rack { position: absolute; z-index: 7; left: 56px; bottom: 10px; width: min(236px, calc(100% - 66px)); display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid rgba(255,206,122,.4); background: rgba(18,9,5,.93); }
+.cst .cst-rack[hidden], .cst .cst-rack [hidden] { display: none; }
+.cst .cst-rack button { display: grid; justify-items: center; gap: 3px; padding: 7px 8px; min-height: 40px; border-radius: 9px; background: linear-gradient(180deg, #d9c49a, #b89b69); color: #2a1405; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.1; }
+.cst .cst-rack button.sel { box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,200,100,.8); }
+.cst .cst-rack .off { background: rgba(255,255,255,.1); color: #ffe3b0; align-content: center; }
+.cst .cst-rack img { width: 100%; height: auto; display: block; }
+.cst.armed { touch-action: none; cursor: crosshair; }
+.cst.armed .cst-bg, .cst.armed .cst-hit { cursor: crosshair; }
+.cst .cst-cut { z-index: 5; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cst-half { position: absolute; z-index: 4; inset: 0; pointer-events: none; will-change: transform; }
+.cst-half > div { position: absolute; inset: 0; overflow: hidden; background: #0a0504; }
+.cst-half > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cst-half .cst-in canvas { width: 100%; height: 100%; }
+.cst-tech { position: absolute; z-index: 5; left: 50%; top: 50%; margin: 0; writing-mode: vertical-rl; pointer-events: none; font-family: "Nanum Brush Script", "Gungsuh", "GungSeo", "Pretendard", serif; font-size: min(calc(var(--u) * .2), calc(var(--u) * 1.12 / var(--n, 4))); line-height: 1; white-space: nowrap; color: #fff; text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 6px #000, 0 0 16px var(--ink), 0 0 34px var(--ink); animation: cstTech 1.45s both; }
+.cst.wide .cst-tech { font-size: min(calc(var(--u) * .16), calc(var(--u) * .92 / var(--n, 4))); }
+.cst-tech small { display: block; font-size: calc(var(--u) * .08); line-height: 1.25; color: #ffe9c0; } .cst-tech b { font-weight: 400; text-combine-upright: all; }
+@keyframes cstTech { 0%, 10% { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } 20% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 72% { opacity: 1; transform: translate(-50%,-50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .cst-tech { animation-timing-function: steps(1, end); } }
+html.cst-full .cst .cst-sword { left: calc(12px + env(safe-area-inset-left)); bottom: calc(62px + env(safe-area-inset-bottom)); }
+html.cst-full .cst .cst-rack { left: calc(58px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-duet { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 .cst-aura { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 1); height: calc(var(--u) * .78); transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 58%, rgba(8,4,3,.82), rgba(8,4,3,.5) 55%, transparent); pointer-events: none; }
 .cst .cst-fig, .cst .cst-hit { left: 50%; bottom: calc(50% - var(--u) * .655); width: calc(var(--u) * .53); height: calc(var(--u) * .795); margin-left: calc(var(--u) * -.265); position: absolute; }
