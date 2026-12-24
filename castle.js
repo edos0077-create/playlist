@@ -200,6 +200,15 @@
     if (ownOn) { ownOn.g.gain.setTargetAtTime(0, t, 0.02); ownOn.s.stop(t + 0.15); }
     s.buffer = own.b; g.gain.setValueAtTime(vol * own.amp, t); g.gain.setValueAtTime(vol * own.amp, t + len * 0.85); g.gain.linearRampToValueAtTime(0, t + len); s.connect(g).connect(c.destination); s.start(t, own.from, len); ownOn = { s, g }; s.onended = () => { if (ownOn?.s === s) ownOn = null; };
   }
+  // 곡의 빠르기(분당 박): 세기 자료(1초 30칸)에서 새 소리가 얼마 만에 되풀이되는지 찾는다
+  function tempo(lv) {
+    const n = Math.floor(lv.length / 14), on = new Float32Array(n); if (n < 300) return 110; let mean = 0;
+    for (let i = 2; i < n; i++) { let u = Math.max(0, lv[i * 14] - lv[(i - 1) * 14]) * 1.5; for (let q = 2; q < 14; q++) u += Math.max(0, lv[i * 14 + q] - lv[(i - 2) * 14 + q]) / 6; on[i] = u; mean += u / n; }
+    for (let i = 0; i < n; i++) on[i] -= mean;
+    const same = (L) => { const a = Math.floor(L), f = L - a; let s = 0; for (let i = 0; i < n - a - 1; i++) s += on[i] * (on[i + a] * (1 - f) + on[i + a + 1] * f); return s / (n - a); };
+    let best = 110, top = -Infinity; for (let b = 60; b <= 180; b += 0.5) { const L = 1800 / b, v = (same(L) + 0.6 * same(2 * L) + 0.4 * same(4 * L)) * Math.exp(-0.5 * (Math.log2(b / 110) / 0.75) ** 2); if (v > top) { top = v; best = b; } }
+    return best;
+  }
   function clack(c, vol) { // 문이 탁 닫히는 소리
     if (!c || c.state !== "running" || vol <= 0) return;
     const t = c.currentTime + 0.005, o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.06); g.gain.setValueAtTime(vol * 0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.1);
@@ -239,6 +248,7 @@
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
     let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
+    let ride = false, bpm = 110, side = 1, hitAt = -9, px = 0, py = 0, sx1 = 0, sy1 = 0, swell = 0.5, shook = false; try { ride = !!localStorage.getItem("cstRide"); } catch (_) {} // 음악 타기: 빠르기만큼 앞으로 달리고 파동에 화면이 흔들린다
     let duet = false, tune = null, tuneUp = 0, ni = 0, vi = 0, seekAt = -1; try { duet = !!localStorage.getItem("cstDuet"); } catch (_) {}
     let fingers = false, grip = false, gs = 0, sway = 0, flux = 0.3, loud = 0.5, tapAt = -9, tapDir = 1, tapAmp = 0, tapped = true, was2 = 0; const fin = [0, 0, 0, 0], avg = [0.4, 0.4, 0.4, 0.4];
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
@@ -261,6 +271,7 @@
         + '<div class="cst-door" aria-hidden="true"><div class="cst-in"><img alt=""><i class="l"></i><i class="r"></i></div></div>'
         + '<div class="cst-aura" aria-hidden="true"></div><canvas class="cst-fig" aria-hidden="true"></canvas><button class="cst-hit" aria-label="재생 · 멈춤 (악기를 누르면 비파 소리)"></button>'
         + '<button class="cst-duet" aria-label="함께 연주" title="함께 연주" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 2.2 14.3 9.6M18.2 2.4l3.4 2.9M13.9 9.1c2.3 2 2 5.600-.6 8.500-2.700 3-6.700 3.800-9 1.700S2.600 13 5.300 10.300c2.500-2.500 6.200-3.200 8.600-1.200ZM6.600 14.200l3.300 3M15.200 8.500 8.200 15.700"/></svg></button>'
+        + '<button class="cst-ride" aria-label="음악 타기" title="음악 타기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12h2l1.800-4.500 2.700 9 3-13 3 17 2.700-11 1.500 2.500h2.300"/></svg></button>'
         + '<p class="cst-name" aria-hidden="true"><b></b><small></small></p><p class="cst-line" aria-hidden="true"></p>';
       host.card.prepend(el);
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
@@ -292,6 +303,11 @@
         duet = !duet; show(); try { localStorage.setItem("cstDuet", duet ? 1 : ""); } catch (_) {}
         seekAt = -1; wake();
         host.toast(!duet ? "함께 연주를 껐어요" : tune && !tune.length ? "이 곡은 아직 멜로디 자료가 없어요" : "비파가 노래 멜로디를 따라 연주해요");
+      };
+      const rb = $(".cst-ride"), showRide = () => { rb.classList.toggle("on", ride); rb.setAttribute("aria-pressed", ride); }; showRide();
+      rb.onclick = () => {
+        ride = !ride; showRide(); try { localStorage.setItem("cstRide", ride ? 1 : ""); } catch (_) {} wake();
+        host.toast(!ride ? "음악 타기를 껐어요" : calm.matches ? "기기의 '동작 줄이기'가 켜져 있어서 화면은 움직이지 않아요" : "노래 빠르기에 맞춰 달리고 파동에 따라 화면이 움직여요" + (lv ? ` (1분에 약 ${Math.round(bpm)}박)` : ""));
       };
       addEventListener("keydown", (e) => { if (e.key === "Escape") full(false); });
       document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) full(false); });
@@ -369,7 +385,7 @@
       }, was ? 260 : 0);
       if (calm.matches) turn = turnTo;
       lvOf = t; lv = null;
-      fetch(host.lvUrl(t)).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) { lv = new Uint8Array(b); } }).catch(() => {});
+      fetch(host.lvUrl(t)).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) { lv = new Uint8Array(b); bpm = tempo(lv); } }).catch(() => {});
       tune = null; seekAt = -1; // 멜로디(노래방용으로 뽑아 둔 [시작, 길이, 음 높이])
       fetch(host.lvUrl(t).replace("lv/", "mr/").replace(".bin", ".json")).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null)).then((d) => {
         if (lvOf !== t) return; const n = (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
@@ -406,7 +422,7 @@
     }
     function draw() {
       const w = el.clientWidth, h = el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
-      paintRoom?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
+      paintRoom?.({ box: [w / m, h / m], tilt: [gx - px * 1.5, -gy + py * 1.3], A: 941 / 1672, z, turn: turn + px * 0.045, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
       const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c };
       if (pics.arm) { const m = stroke(s), g = gs * c, w = s < 0.9 ? 0 : sway * c;
         paintFig?.({ ...base, mv: [m[1] + g * 13 + w * 5, m[2] + g * 8 + w * 3], rot: [m[3] + g * 0.055 + w * 0.02, m[4] + g * 0.15], ...(fingers ? { f1: [fin[0] * 0.2 * c, (fin[1] - 0.35 * fin[0]) * 0.13 * c], f2: [-fin[2] * 0.19 * c, (fin[3] * 7 + Math.sin(T * 33) * 1.1 * Math.abs(fin[3])) * c], nod: c * nodNow() } : {}),
@@ -443,8 +459,9 @@
       gs += (pluckAt(T - tapAt) * tapAmp * (T - handAt < 0.9 ? 0 : 1) * (tapDir > 0 ? 1 : -0.7) - gs) * Math.min(1, dt * 55);
       if (!tapped && T - tapAt >= 0.1) { tapped = true; ring = Math.max(ring, 0.35 + 0.4 * tapAmp); }
       if (on && b > 0.62 && low < 0.4) hand = 1; low = b; hand = Math.max(0, hand - dt * 5);
-      if (!calm.matches) {
-        speed += ((on ? 0.13 + beat * 0.16 : 0.025) - speed) * Math.min(1, dt * 3); z += dt * (speed + Math.abs(turnTo - turn) * 0.4);
+      if (calm.matches) sail(dt, on, b, a);
+      else {
+        speed += (sail(dt, on, b, a) - speed) * Math.min(1, dt * (ride ? 7 : 3)); z += dt * (speed + Math.abs(turnTo - turn) * 0.4);
         turn += (turnTo - turn) * Math.min(1, dt * 3.6); if (turnTo - turn < 0.001) turn = turnTo;
       }
       if (!struck && T - handAt >= HIT) { struck = true; ring = 1; wave = 0.001; }
@@ -452,9 +469,18 @@
       ring = Math.max(0, ring - dt * 0.9); gx += (tx - gx) * Math.min(1, dt * 5); gy += (ty - gy) * Math.min(1, dt * 5);
       words(); draw(); frame = requestAnimationFrame(tick);
     }
+    function sail(dt, on, b, a) { // 음악 타기: 박자마다 좌우로 번갈아 밀리고, 소리 크기의 파동에 위아래로 넘실댄다. 돌려주는 값 = 앞으로 가는 빠르기
+      const go = ride && !calm.matches, rate = host.audio.playbackRate || 1; swell += ((on ? a : 0.3) - swell) * Math.min(1, dt * 0.8);
+      if (go && on && b > 0.42 && T - hitAt > (60 / bpm / rate) * 0.62) { hitAt = T; side = -side; sx1 = side * Math.min(1, 0.45 + b * 0.6); sy1 = Math.min(1, 0.3 + b * 0.5); }
+      if (!go || !on || T - hitAt > 2.5) sx1 = 0;
+      sy1 *= Math.exp(-dt * 5); const k = Math.min(1, dt * 4.2 * (bpm / 110) * rate), up = go && on ? Math.max(-1, Math.min(1, sy1 - (a - swell) * 2.2)) : 0;
+      px += (sx1 - px) * k; py += (up - py) * Math.min(1, k * 1.7); if (!go && Math.abs(px) + Math.abs(py) < 0.002) px = py = 0;
+      if (px || py || shook) { const u = Math.min(el.clientWidth, el.clientHeight); [".cst-door", ".cst-aura", ".cst-fig", ".cst-hit"].forEach((s, i) => { const m = (i ? 0.03 : 0.018) * u; $(s).style.translate = px || py ? `${(px * m).toFixed(2)}px ${(py * m * 0.8).toFixed(2)}px` : ""; }); shook = !!(px || py); } // 앞에 있는 것이 더 크게 움직인다
+      return !on ? 0.025 : go ? rate * (0.3 * (bpm / 112) ** 2 * (0.5 + 0.8 * swell) + beat * 0.42) : 0.13 + beat * 0.16;
+    }
     let skip2 = false, rest = 0;
     function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
-    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get ready() { return !!pics; } };
+    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get ride() { return { z, px, py, bpm, speed }; }, get ready() { return !!pics; } };
   };
 })();
