@@ -11,7 +11,7 @@
   (() => {
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
-    if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-drive"].includes(s)) document.documentElement.dataset.skin = s;
+    if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-drive", "chart-castle"].includes(s)) document.documentElement.dataset.skin = s;
     if (new URLSearchParams(location.search).has("shot")) document.documentElement.classList.add("og-shot"); // 링크 미리보기 그림을 찍을 때 (scripts/og_shots.py)
   })();
 </script>
@@ -179,6 +179,7 @@
   .ly.gap { font-size: 14px; letter-spacing: .3em; }
 
   .amp-only, .amp-ico, .wv-only, .wv-ico, .pod-only, .cas-only, .drv-only { display: none !important; }
+  html:not([data-skin="chart-castle"]) .cst { display: none; }
   #skinBtn.skin-txt { width: auto !important; min-width: 0; padding: 0 13px !important; border-radius: 999px !important; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: .1em; }
   /* 이퀄라이저: 플레이어 카드와 같은 크림색 + 남색 그림자, 켜짐·선택은 주황 */
   .eqp {
@@ -942,6 +943,18 @@
   // ── 레트로 카세트 스킨: 곡마다 커버를 입힌 테이프, 고르면 데크에 꽂는 장면 ──
   const isTape = () => document.documentElement.dataset.skin === "chart-tape";
   const isDrive = () => document.documentElement.dataset.skin === "chart-drive";
+  const isCastle = () => document.documentElement.dataset.skin === "chart-castle";
+  // 무한성 스킨: 비밀번호가 맞아야 그림이 내려온다 (castle.js, functions/api 의 castle)
+  let castle = null, castleLib = null;
+  const loadCastle = () => castleLib ??= new Promise((ok, no) => {
+    const el = document.createElement("script"); el.src = "castle.js"; el.onerror = () => { castleLib = null; el.remove(); no(new Error("castle.js")); };
+    el.onload = () => ok(castle = castleSkin({
+      audio, card: document.querySelector(".card"), isOn: isCastle, track: () => (idle ? null : current()), cover: (t) => fileUrl(coverOf(t), t), lvUrl: (t) => `lv/${songId(t)}.bin?v=${t.v}`,
+      line: () => (idle ? PICK : lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text : ""), next: () => next(false), prev: () => prev(), toggle, toast: (m) => toast(m, 2600),
+      busy: () => !!rec || !!document.querySelector(".modal:not([hidden])"), fx: () => fxCtx, wakeFx: fxWake, vol: () => outState.vol,
+    }));
+    document.head.append(el);
+  });
   let casSpeed = null; // 재생 속도 { get, turn } (casSetup 에서 만든다)
   // 겉모양 9가지 중 하나 (같은 곡은 늘 같은 모양). 그림은 scripts/tapes.js
   const tapeKind = window.tapeKind = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0; return ((h ^ (h >>> 7)) >>> 0) % 9; };
@@ -1024,8 +1037,8 @@
     const root = document.documentElement;
     // 버튼: 눌리는 동안 내려가 있고, 떼면 딸깍 올라온다
     const keys = ["prev", "play", "ampStop", "next", "ampEject"].map($);
-    document.addEventListener("pointerdown", () => { if (isTape() || isDrive()) fxWake(); }, { capture: true, passive: true });
-    document.addEventListener("click", () => { if (isTape() || isDrive()) fxWake(); }, true);
+    document.addEventListener("pointerdown", () => { if (isTape() || isDrive() || isCastle()) fxWake(); }, { capture: true, passive: true });
+    document.addEventListener("click", () => { if (isTape() || isDrive() || isCastle()) fxWake(); }, true);
     keys.forEach((b) => {
       let at = 0, live = false;
       const down = () => { if (!isTape()) return; live = true; at = performance.now(); b.classList.add("dn"); fxWake(); sfx("down"); };
@@ -1918,7 +1931,7 @@
   const SITE_URL = "https://playlist-6r3.pages.dev/";
   // s/<키>/ 는 배포 때 만드는 곡별 페이지: 카톡 등 미리보기에 커버·제목·프로듀서가 나오고, 열면 ?song= 화면으로 넘어간다
   // 공유 링크: 지금 쓰는 스킨을 주소에 넣는다 (미리보기 그림이 그 스킨의 플레이어로 나오고, 받은 사람도 그 스킨으로 열린다)
-  const songUrl = (t) => { const sk = document.documentElement.dataset.skin; return `${SITE_URL}s/${songId(t)}/${sk && sk !== "basic" ? sk + "/" : ""}`; };
+  const songUrl = (t) => { const sk = isCastle() ? "" : document.documentElement.dataset.skin; /* 비밀번호가 있는 스킨은 링크에 넣지 않는다 */ return `${SITE_URL}s/${songId(t)}/${sk && sk !== "basic" ? sk + "/" : ""}`; };
   let toastTimer = 0;
   function toast(msg, ms = 2200) {
     const el = $("toast");
@@ -2435,6 +2448,7 @@
     now.classList.remove("swap"); void now.offsetWidth; now.classList.add("swap");
     document.title = `${t.title} · Bunny Player`;
     setCover(t);
+    castle?.change();
     markActive();
     setSeek(0, 0);
     if (locked) { ++lyrToken; lyr = []; lyricsBox.innerHTML = ""; lyricsEl.hidden = true; podLine(""); casLine(""); }
@@ -3327,6 +3341,7 @@
     { id: "chart-pod", name: "아이파앗", sub: "휠을 돌려 조작", theme: "#e8e9ec" },
     { id: "chart-tape", name: "레트로 카세트", sub: "테이프를 꽂아 듣기", theme: "#ece8e1" },
     { id: "chart-drive", name: "심야 드라이브", sub: "한강 야경을 달리며 듣기", theme: "#0b0a0c" },
+    { id: "chart-castle", lock: 1, name: "무한성", sub: "끝없이 떨어지는 성", theme: "#120a07" }, // lock: 비밀번호가 있는 스킨 (공유 페이지·미리보기 그림은 만들지 않는다)
   ];
   const skinNow = () => document.documentElement.dataset.skin || "basic";
   function applySkin(id, persist = true) {
@@ -3347,9 +3362,16 @@
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
       b.innerHTML = `<img src="skins/round/${sk.id}.webp" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
-      b.querySelector("b").textContent = sk.name;
+      b.querySelector("b").textContent = (sk.lock ? "🔒 " : "") + sk.name;
       b.querySelector("small").textContent = sk.sub;
-      b.addEventListener("click", () => { applySkin(sk.id); $("skinSheet").hidden = true; }); // 고르면 바로 닫는다
+      b.addEventListener("click", async () => {
+        if (sk.lock) { // 비밀번호가 맞을 때만 바뀐다
+          b.classList.add("wait"); let ok = false;
+          try { ok = await (await loadCastle()).unlock(true); } catch (_) { toast("인터넷 연결을 확인해 주세요."); }
+          b.classList.remove("wait"); if (!ok) return;
+        }
+        applySkin(sk.id); $("skinSheet").hidden = true; // 고르면 바로 닫는다
+      });
       grid.insertBefore(b, $("krkDoor")); // 노래방은 맨 끝
     });
     const sheet = $("skinSheet");
@@ -3358,6 +3380,7 @@
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
     const query = new URLSearchParams(location.search);
+    if (isCastle()) loadCastle().then((c) => c.unlock(false)).catch(() => false).then((ok) => { if (!ok && isCastle()) applySkin("basic", false); }); // 이 기기에서 비밀번호를 푼 적이 없으면 베이직으로
     applySkin(skinNow(), query.has("at")); // 주소의 ?skin= 미리보기는 저장하지 않음 (다른 브라우저에서 옮겨 온 것이면 저장)
     try { localStorage.removeItem("skinPreview"); } catch (_) {}
     // 플레이어를 켜면 스킨부터 고른다. 공유 링크로 온 사람, 노래방에서 돌아왔을 때는 바로 플레이어로

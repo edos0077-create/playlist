@@ -128,10 +128,10 @@
   };
   function home() {
     const waiting = st.subs.filter((s) => s.status === "pending").length;
-    const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], ["subs", `${isOwner() ? "승인" : "내 신청"}${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"]].filter(Boolean);
+    const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], ["subs", `${isOwner() ? "승인" : "내 신청"}${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"], isOwner() && ["castle", "무한성"]].filter(Boolean);
     show(el("p", { className: "hint" }, isOwner() ? "운영자로 들어왔어요. 여기서 바꾼 것은 바로 반영돼요 (1~3분)." : `${st.me.name} 님, 올리거나 고친 내용은 운영자가 승인하면 사이트에 나와요.`),
       el("div", { className: "tabs" }, tabs.map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tab === k), onclick: () => { tab = k; say(""); home(); } }, t))),
-      { songs, subs, people }[tab]());
+      { songs, subs, people, castle }[tab]());
   }
 
   // ── 곡 ──
@@ -271,6 +271,23 @@
           isOwner() && btn("반려", act(async () => { const reason = prompt("반려 이유를 적어 주세요 (신청한 사람에게 보여요)"); if (reason === null) return; await api(`subs/${s.id}/reject`, { reason }); s.reason = reason; end("rejected", "반려했어요."); }), "bad"),
           !isOwner() && btn("신청 취소", act(async () => { if (!confirm("이 신청을 취소할까요?")) return; await api(`subs/${s.id}/cancel`, {}); st.subs = st.subs.filter((x) => x !== s); home(); say("취소했어요."); }), "bad")));
     });
+  }
+
+  // ── 무한성 스킨 (운영자): 그림과 비밀번호 ──
+  function castle() {
+    const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "cstFile" }), pw = el("input", { type: "password", id: "cstPw", maxLength: 64, autocomplete: "new-password" });
+    const look = async () => { const c = await api("castle/state"); now.textContent = `그림: ${c.at ? "넣었어요 ✓" : "아직 없어요"} · 비밀번호: ${c.password ? "정했어요 ✓" : "아직 없어요"}` + (c.at && c.password ? " · 스킨을 쓸 수 있어요" : ""); };
+    look().catch((e) => { now.textContent = e.message; });
+    return [el("div", { className: "card" }, el("b", {}, "무한성 스킨"), now, el("p", { className: "hint" }, "그림은 공개되지 않는 서버에만 저장되고, 비밀번호를 아는 사람만 볼 수 있어요.")),
+      el("div", { className: "card" }, el("label", { htmlFor: "cstFile" }, "1. 스킨 그림 파일 (muhanseong.bunny)"), file, el("div", { className: "row" }, btn("그림 넣기", act(async () => {
+        const f = file.files[0]; if (!f) throw new Error("먼저 파일을 골라 주세요.");
+        const r = await fetch("/api/castle/pack", { method: "POST", headers: { "x-bunny": "1", "content-type": "application/octet-stream" }, body: f }), d = await r.json().catch(() => null);
+        if (!r.ok) throw Object.assign(new Error(d?.error || "파일을 올리지 못했어요."), { status: r.status });
+        now.textContent = "그림을 넣었어요 ✓"; say("그림을 넣었어요. 1분쯤 뒤부터 쓸 수 있어요.");
+      }), "main"))),
+      el("div", { className: "card" }, el("label", { htmlFor: "cstPw" }, "2. 스킨 비밀번호 (4자 이상)"), pw, el("p", { className: "hint" }, "운영자 비밀번호와 다르게 정해 주세요. 바꾸면 예전 비밀번호로 들어온 기기는 다시 물어봐요."), el("div", { className: "row" }, btn("비밀번호 저장", act(async () => {
+        await api("castle/password", { password: pw.value }); pw.value = ""; say("비밀번호를 저장했어요. 1분쯤 뒤부터 바뀐 비밀번호로 열려요."); 
+      }), "main")))];
   }
 
   // ── 사람·권한 (운영자) ──

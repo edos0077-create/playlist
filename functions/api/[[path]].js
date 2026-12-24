@@ -29,6 +29,17 @@ async function cookieFor(env, who) {
   const body = b64u(JSON.stringify({ ...who, e: Date.now() + 7 * DAY * 1000 }));
   return `bunny=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode(body)))}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${7 * DAY}`;
 }
+// 비밀번호가 걸린 스킨: 그림은 공개 저장소에 두지 않고 KV 에만 있다. 비밀번호가 맞으면 쿠키를 주고, 쿠키가 있어야 그림을 내려 준다
+// KV "castle" = { hash, salt, v(비밀번호를 바꾸면 새 값 → 예전 쿠키는 풀림), at(그림을 올린 때) }, "castle:pack" = 그림 꾸러미
+const CASTLE_MAX = 6_000_000;
+async function castleCookie(env, v) {
+  const body = "c" + v;
+  return `castle=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode("castle:" + body)))}; Path=/api/castle; HttpOnly; Secure; SameSite=Strict; Max-Age=${390 * DAY}`;
+}
+async function castleOk(req, env, c) {
+  const m = /(?:^|;\s*)castle=(c\d+)\.([0-9a-f]{64})/.exec(req.headers.get("cookie") || "");
+  return !!m && m[1] === "c" + c.v && crypto.subtle.verify("HMAC", await key(env, "verify"), Uint8Array.from(m[2].match(/../g), (x) => parseInt(x, 16)), enc.encode("castle:" + m[1]));
+}
 async function whoami(req, env) {
   const m = /(?:^|;\s*)bunny=([\w-]+)\.([0-9a-f]{64})/.exec(req.headers.get("cookie") || "");
   if (!m) return null;
@@ -279,6 +290,45 @@ async function handle(req, env, path) {
     }
     if (w === "POST unsub") { const ep = String((await req.json()).endpoint || ""); if (ep) await kv.delete("psub:" + (await sha(ep)).slice(0, 40)); return json({ ok: true }); }
     if (w === "POST notify") return pushNotify(req, env);
+    throw new Fail(404, "없는 주소예요.");
+  }
+
+  if (path[0] === "castle") {
+    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get("castle", "json")) || {}, ready = !!(c.hash && c.at);
+    const boss = async () => { if ((await whoami(req, env))?.role !== "owner") throw new Fail(403, "운영자만 할 수 있어요."); };
+    if (w === "GET state") { await boss(); return json({ password: !!c.hash, at: c.at || 0 }); }
+    if (w === "POST password") {
+      await boss();
+      const pw = String((await req.json()).password || "").trim();
+      if (pw.length < 4 || pw.length > 64) throw new Fail(400, "비밀번호는 4~64자로 정해 주세요.");
+      c.salt = rand(20, "abcdefghjkmnpqrstuvwxyz23456789"); c.hash = await sha(`castle:${c.salt}:${pw}`); c.v = Date.now();
+      await kv.put("castle", JSON.stringify(c));
+      return json({ ok: true });
+    }
+    if (w === "POST pack") {
+      await boss();
+      const b = new Uint8Array(await req.arrayBuffer());
+      if (b.length < 1000 || b.length > CASTLE_MAX || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "스킨 그림 파일(.bunny)이 아니에요.");
+      await kv.put("castle:pack", b); c.at = Date.now();
+      await kv.put("castle", JSON.stringify(c));
+      return json({ ok: true });
+    }
+    if (!ready) throw new Fail(404, "아직 준비 중인 스킨이에요.");
+    if (w === "POST open") {
+      const ip = "cfail:" + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
+      if (n >= 10) throw new Fail(429, "여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.");
+      const pw = String((await req.json()).password || "").trim().slice(0, 64);
+      if (!(await same(await sha(`castle:${c.salt}:${pw}`), c.hash))) { await kv.put(ip, String(n + 1), { expirationTtl: 900 }); throw new Fail(401, "비밀번호가 맞지 않아요."); }
+      return json({ ok: true }, 200, { "set-cookie": await castleCookie(env, c.v) });
+    }
+    if (w === "GET ") {
+      if (!(await castleOk(req, env, c)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      const h = { "content-type": "application/octet-stream", "cache-control": "private, no-cache", etag: `"${c.at}"`, "x-content-type-options": "nosniff" };
+      if ((req.headers.get("if-none-match") || "").includes(String(c.at))) return new Response(null, { status: 304, headers: h });
+      const pack = await kv.get("castle:pack", { type: "stream" });
+      if (!pack) throw new Fail(404, "아직 준비 중인 스킨이에요.");
+      return new Response(pack, { headers: h });
+    }
     throw new Fail(404, "없는 주소예요.");
   }
 
