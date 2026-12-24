@@ -1,6 +1,6 @@
 // 무한성 스킨 (비밀번호가 있어야 열린다). index.html 이 필요할 때만 받는다.
 // 그림은 여기에도 저장소에도 없다: 서버(functions/api 의 castle)가 비밀번호를 확인한 뒤 꾸러미 하나로 내려 준다.
-//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
+//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. 그 아래로 줄 짚는 손과 손가락 셋이 더 있으면 노래에 맞춰 짚는다. arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
 // 성: 가운데가 어두운 그림 한 장을 크기만 다르게 겹겹이 넣어 끝없이 떨어지게 한다. 층마다 도는 방향이 달라 방들이 엇갈려 돈다.
 (() => {
   const VERT = "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}";
@@ -29,9 +29,13 @@
 #ifdef ARM
   uniform sampler2D t2;uniform vec2 mv,rot;
   vec2 spin(vec2 p,vec2 o,float a){p-=o;float c=cos(a),s=sin(a);return o+vec2(c*p.x+s*p.y,c*p.y-s*p.x);}
-  vec4 lay(vec2 p,float n){vec2 q=(p-vec2(180.,730.))/vec2(400.,260.);if(q.x<.003||q.x>.997||q.y<.005||q.y>.995)return vec4(0.);return texture2D(t2,vec2(q.x,(q.y+n)/3.));}
+  vec4 lay(vec2 p,float n){vec2 q=(p-vec2(180.,730.))/vec2(400.,260.);if(q.x<.003||q.x>.997||q.y<.005||q.y>.995)return vec4(0.);return texture2D(t2,vec2(q.x,(q.y+n)/TILES));}
   vec2 toHand(vec2 p){return spin(p-mv,vec2(250.,815.),rot.x);}
   vec2 toPick(vec2 q){return spin(q,vec2(434.,854.),rot.y);}
+  #ifdef FIN
+  uniform vec2 f1,f2;uniform float nod;
+  vec4 top(vec2 p,float n){vec2 q=(p-vec2(600.,270.))/vec2(400.,260.);if(q.x<.003||q.x>.997||q.y<.005||q.y>.995)return vec4(0.);return texture2D(t2,vec2(q.x,(q.y+n)/TILES));}
+  #endif
 #endif
   float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
   void main(){
@@ -43,18 +47,29 @@
     float hair=smoothstep(.3,.12,u.x)*smoothstep(.3,.5,u.y)*smoothstep(.92,.7,u.y);
     o.x+=hair*sin(T*1.1+u.y*7.)*.007*calm;
     float br=sin(T*1.5)*.0028*calm*smoothstep(.8,.3,u.y);o.y+=br;
+    #ifdef FIN
+    float nf=smoothstep(.42,.27,u.y)*smoothstep(.7,.655,u.x)*nod; // 고개를 앞으로 까딱: 정수리가 더 많이 내려오고 얼굴이 조금 가까워진다
+    o.y-=nf*(.0085+.008*clamp(1.-u.y/.27,0.,1.));o.x-=(u.x-.498)*nf*.022;
+    o.x+=nod*.004*smoothstep(.3,.4,u.y)*smoothstep(.75,.45,u.y)*smoothstep(.34,.2,u.x); // 긴 머리는 한 박자 늦게 흔들린다
+    #endif
     #ifdef ARM
-    vec2 S=vec2(896.,1344.),w=(u*S-vec2(215.,800.))/vec2(75.,95.);o-=mv/S*.5*exp(-dot(w,w)); // 소매 끝도 손을 따라간다
+    vec2 S=vec2(896.,1344.),w=(u*S-vec2(215.,800.))/vec2(75.,95.);o-=mv/S*.85*exp(-dot(w,w)*dot(w,w)); // 소매 끝도 손을 따라간다
     #endif
     vec4 c=texture2D(t,o);
-    if(ring>0.){float gl=0.;for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.4773+k*.0267,1.0603+k*.006),m=vec2(.6217+k*.0206,.6741),b=vec2(.832+k*.013,.102+k*.003),P=vec2(o.x,o.y*1.5);P.x+=sin(length(P-a)*60.+T*70.+k)*.0014*ring;gl+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*300.,2.));}
+    if(ring>0.){float gl=0.;for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.4738+k*.0268,1.0703),m=vec2(.6618+k*.0158,.5826+k*.0028),b=vec2(.843+k*.0125,.102+k*.003),P=vec2(o.x,o.y*1.5);P.x+=sin(length(P-a)*60.+T*70.+k)*.0014*ring;gl+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*300.,2.));}
       c.rgb+=vec3(1.,.78,.36)*min(gl,1.)*ring*c.a;}
     #ifdef ARM
     vec2 p=(u+vec2(0.,br))*S;float cuff=1.-lay(o*S,2.).a,sh=0.;
     for(int i=0;i<5;i++){float k=float(i)-2.;vec2 q=toHand(p-vec2(-7.+k*2.5,22.+k*k*1.4-abs(k)));sh+=max(lay(toPick(q),0.).a,lay(q,1.).a);}
     c.rgb*=1.-.55*sh/5.*cuff*smoothstep(300.,330.,p.x);
     vec2 q=toHand(p);vec4 k=lay(toPick(q),0.)*cuff,n=lay(q,1.)*cuff;
+    n.rgb*=1.-.2*(lay(o*S-vec2(7.,2.),2.).a+lay(o*S-vec2(15.,4.),2.).a); // 소매가 손목에 드리운 그늘
     c=k+c*(1.-k.a);c=n+c*(1.-n.a);
+    #ifdef FIN
+    vec2 h2=p-vec2(.34,-.94)*f2.y*smoothstep(455.,370.,p.y),qa=spin(h2,vec2(705.3,299.7),f1.x),qb=spin(h2,vec2(699.,328.2),f1.y),qc=spin(h2,vec2(698.,354.3),f2.x),sd=vec2(-3.,5.);
+    c.rgb*=1.-.38*max(max(top(qa-sd,4.).a,top(qb-sd,5.).a),top(qc-sd,6.).a);
+    vec4 x=top(qc,6.);c=x+c*(1.-x.a);x=top(qb,5.);c=x+c*(1.-x.a);x=top(qa,4.);c=x+c*(1.-x.a);x=top(h2,3.);c=x+c*(1.-x.a);
+    #endif
     #endif
     gl_FragColor=c;
   }`;
@@ -64,6 +79,8 @@
     let i = 1; while (i < STROKE.length - 1 && s > STROKE[i][0]) i++; const a = STROKE[i - 1], b = STROKE[i]; let k = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))); k = i === 2 ? k * k * (2 - k) : k * k * (3 - 2 * k);
     return a.map((x, n) => x + (b[n] - x) * k);
   }
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const pluckAt = (s) => (s < 0.05 ? -0.45 * ease(s / 0.05) : s < 0.11 ? -0.45 + 1.45 * ease((s - 0.05) / 0.06) : 1 - ease((s - 0.11) / 0.3)); // 박자마다 가볍게 뜯기: 0.1초에 줄에 닿는다
   function painter(cv, frag, img, opts, names) { // 그림 한 장짜리 WebGL 화면
     let gl, U;
     const boot = () => {
@@ -193,6 +210,7 @@
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
     let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
+    let fingers = false, tapAt = -9, tapDir = 1, tapAmp = 0, tapped = true, nodAt = -9, nodAmp = 0, was2 = 0; const fin = [0, 0, 0, 0], avg = [0.4, 0.4, 0.4, 0.4];
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
     const $ = (s) => el.querySelector(s);
 
@@ -213,7 +231,7 @@
       host.card.prepend(el);
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
       paintRoom = painter($(".cst-room"), ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
-      paintFig = pics.arm ? painter($(".cst-fig"), "#define ARM\n" + FIG, [pics.fig, pics.arm], { alpha: true }, ["T", "ring", "calm", "mv", "rot"]) : painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm"]);
+      fingers = (pics.arm?.naturalHeight || 0) > 1000; paintFig = pics.arm ? painter($(".cst-fig"), (fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm], { alpha: true }, ["T", "ring", "calm", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : [])]) : painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm"]);
       if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 연주자를 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
@@ -281,7 +299,9 @@
       const w = el.clientWidth, h = el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
       paintRoom?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
       const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c };
-      if (pics.arm) { const m = stroke(s); paintFig?.({ ...base, mv: [m[1] + tap * 5, m[2] + tap * 4], rot: [m[3] + tap * 0.025, m[4] + tap * 0.06] }); return; }
+      if (pics.arm) { const m = stroke(s), n = T - nodAt, g = pluckAt(T - tapAt) * tapAmp * c * (s < 0.9 ? 0 : 1) * (tapDir > 0 ? 1 : -0.75), wide = tapDir > 0 ? 1 : 0.8;
+        const nod = c * nodAmp * (n < 0.13 ? ease(n / 0.13) : 1 - ease((n - 0.13) / 0.42));
+        paintFig?.({ ...base, mv: [m[1] + g * 13 * wide, m[2] + g * 8], rot: [m[3] + g * 0.055, m[4] + g * 0.15], ...(fingers ? { f1: [fin[0] * 0.2 * c, (fin[1] - 0.35 * fin[0]) * 0.13 * c], f2: [-fin[2] * 0.19 * c, (fin[3] * 7 + Math.sin(T * 33) * 1.1 * Math.abs(fin[3])) * c], nod } : {}) }); return; }
       const k = s < 0.09 ? -0.028 * (s / 0.09) : s < 0.2 ? -0.028 + 0.075 * ((s - 0.09) / 0.11) : 0.047 * Math.exp(-(s - 0.2) * 5);
       paintFig?.({ ...base, hand: (s < 2 ? k : 0) + hand * 0.011 * c });
     }
@@ -296,6 +316,16 @@
       T += dt; if (host.track() !== track) change();
       const i = Math.floor((host.audio.currentTime || 0) * 30) * 14, b = !on ? 0 : lv ? (lv[i] || 0) / 255 : Math.max(0, 1 - ((T * 2) % 1) * 4), a = !on ? 0 : lv ? (lv[i + 1] || 0) / 255 : 0.5;
       beat += (b * 0.75 + a * 0.12 - beat) * Math.min(1, dt * (b > beat ? 26 : 7));
+      if (on && pics.arm) { // 치는 순간이 박자에 맞도록 0.1초 앞을 미리 본다
+        const j = Math.floor(((host.audio.currentTime || 0) + 0.1) * 30) * 14, k = lv ? (lv[j] || 0) / 255 : (T * 2 + 0.2) % 1 < 0.2 ? 0.7 : 0;
+        if (k > 0.5 && was2 <= 0.5 && T - tapAt > 0.2) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.45 + k * 0.6); tapped = false; if (T - nodAt > 0.44) { nodAt = T - 0.02; nodAmp = Math.min(1, 0.4 + k * 0.6); } }
+        was2 = k;
+        [[7, 8], [9, 10], [11, 12], [5, 6]].forEach(([p, q], n) => { // 음역마다 손가락 하나씩, 낮은 가락은 손 전체가 목을 타고 오르내린다
+          const v = lv ? ((lv[j + p] || 0) + (lv[j + q] || 0)) / 510 : 0.5 + 0.5 * Math.sin(T * (5 + n * 1.7) + n), d = Math.max(n < 3 ? -0.15 : -1, Math.min(1, (v - avg[n]) * 3.4)); avg[n] += (v - avg[n]) * Math.min(1, dt * 1.6);
+          fin[n] += (d - fin[n]) * Math.min(1, dt * (n < 3 ? 20 : 7));
+        });
+      } else for (let n = 0; n < 4; n++) fin[n] *= Math.exp(-dt * 6);
+      if (!tapped && T - tapAt >= 0.1) { tapped = true; ring = Math.max(ring, 0.42 * tapAmp); }
       if (on && b > 0.62 && low < 0.4) hand = 1; low = b; hand = Math.max(0, hand - dt * 5);
       if (!calm.matches) {
         speed += ((on ? 0.13 + beat * 0.16 : 0.025) - speed) * Math.min(1, dt * 3); z += dt * (speed + Math.abs(turnTo - turn) * 0.4);
