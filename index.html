@@ -101,6 +101,8 @@
   .cover-wrap { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 1; background: var(--ink); }
   .cover { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 60%; transition: opacity .3s; }
   .cover.fading { opacity: 0; }
+  .app.idle .cover { visibility: hidden; }
+  .app.idle .cover-wrap { background: rgba(37,36,58,.07); }
   .playing .cover { animation: breathe 6s ease-in-out infinite; }
   @keyframes breathe { 50% { transform: scale(1.045); } }
   .sticker {
@@ -491,7 +493,7 @@
 <link rel="stylesheet" href="skins.css">
 </head>
 <body>
-<main class="app" id="app">
+<main class="app idle" id="app">
   <div class="inapp" id="inapp" hidden>
     <p id="inappMsg">카카오톡 안에서는 화면을 끄면 음악이 멈춰요. 브라우저로 열면 계속 들을 수 있어요.</p>
     <button id="openExt">브라우저로 열기</button>
@@ -578,7 +580,7 @@
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
     <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙, 100 넘어 기어가 바뀌거나 발을 떼면 펑펑, 300에서 떼면 파바바박, 시속 320까지 (300 넘으면 경고음) · <b>가운데 페달</b> 꾹 = 브레이크, 완전히 멈춤<br><b>핸들 오른쪽 아래 빨간 버튼</b> 터보 부스터: 5초 동안 시속 350까지, <b>한 곡에 딱 한 번</b><br><b>핸들</b>을 잡고 돌리면 차선 이동 · 비·눈길은 미끄러워요. <b>비·눈길에서 시속 300을 넘긴 채 핸들을 꺾으면 사고</b>가 나 노래가 멈춰요 (<b>다시 출발</b>을 누르면 이어져요)<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
     <div class="cover-wrap">
-      <img class="cover" id="cover" src="bunny.jpg" alt="Bunny Player">
+      <img class="cover" id="cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
     </div>
     <div class="now" id="now">
@@ -1418,9 +1420,9 @@
       if ((half || half2) && (skip = !skip)) { frame = requestAnimationFrame(tick); return; }
       last = now;
       if (refit) { refit = false; fit(); } // 크기를 바꾸면 캔버스가 비므로 그리기 바로 앞에서
-      const t = current(), playing = !audio.paused && !audio.ended, src = t ? fileUrl(coverOf(t), t) : BUNNY;
+      const t = current(), playing = !audio.paused && !audio.ended, src = t ? fileUrl(coverOf(t), t) : "";
       if (t !== lvOf) { fetchLv(t); usedOn = null; } // 곡이 바뀌면 부스터가 다시 찬다
-      if (src !== coverSrc) { coverSrc = src; const im = new Image(); im.onload = () => { if (coverSrc === src) { cover = im; wake(); } }; im.src = src; }
+      if (src !== coverSrc) { coverSrc = src; if (!src) cover = null; const im = new Image(); im.onload = () => { if (coverSrc === src) { cover = im; wake(); } }; if (src) im.src = src; }
       const words = lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text || "♪" : t ? t.title : PICK;
       if (words !== line) { line = words; lineAt0 = now; }
       const live = move.step(dt, levels(audio.currentTime || 0), { playing, sport, calm: calm.matches, gas, brake, wx, hand });
@@ -2416,11 +2418,11 @@
   }
 
   const coverOf = (t) => t.cover || BUNNY;
-  // 처음 접속하면 기본 이미지(bunny.jpg)를 보여주고, 곡을 처음 재생할 때부터 앨범 커버로 바꾼다
-  let started = false, coverWant = "";
+  // 처음 접속하면 그림 자리를 비워 두고(.idle), 곡을 고르면 그 곡의 앨범 커버를 보여 준다
+  let coverWant = "";
   function setCover(t) {
-    const img = $("cover"), src = started || single ? fileUrl(coverOf(t), t) : BUNNY;
-    img.alt = started || single ? `${t.title} 앨범 커버` : "Bunny Player";
+    const img = $("cover"), src = fileUrl(coverOf(t), t);
+    img.alt = `${t.title} 앨범 커버`;
     coverWant = src;
     if (img.getAttribute("src") === src) { img.classList.remove("fading"); return; }
     img.classList.add("fading");
@@ -2608,7 +2610,6 @@
   // 화면이 꺼져 있으면 가사 애니메이션은 쉬고 소리만 계속 재생
   const startLyricLoop = () => { cancelAnimationFrame(raf); if (!document.hidden && !audio.paused) lyricLoop(); };
   audio.addEventListener("play", () => {
-    if (!started) { started = true; setCover(current()); }
     setPlayingUI(true); updatePosition(); startLyricLoop();
   });
   audio.addEventListener("pause", () => { setPlayingUI(false); updatePosition(); cancelAnimationFrame(raf); });

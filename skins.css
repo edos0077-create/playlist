@@ -1318,3 +1318,10 @@ html[data-skin="wave-silver"] .album.all .sleeve .all-txt { font-family: Arial, 
 html[data-skin][data-skin] .album .label { border-radius: 50%; border: 0; padding: 0; background: #1c1b24; box-shadow: 0 0 0 2px #0e0d16; }
 html[data-skin][data-skin] .album .label.all-txt { background: var(--ab); }
 html[data-skin="chart-tape"] .album.all .tp-name { font-size: calc(var(--t) * 9); font-weight: 800; }
+
+/* 곡을 고르기 전의 빈 그림 자리: 스킨마다 */
+html[data-skin="tube-dark"] .app.idle .cover-wrap { background: #232323; }
+html[data-skin="tube-dark"] .app.idle .cover-wrap::after { display: none; }
+html[data-skin="chart-light"] .app.idle .cover-wrap { background: #eef0f3; }
+html[data-skin="chart-pod"] .app.idle .cover-wrap { background: none; }
+html[data-skin="amp-classic"] .app.idle .cover-wrap { background: #000; }
