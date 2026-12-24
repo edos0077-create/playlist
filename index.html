@@ -12,6 +12,7 @@
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
     if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-drive"].includes(s)) document.documentElement.dataset.skin = s;
+    if (new URLSearchParams(location.search).has("shot")) document.documentElement.classList.add("og-shot"); // 링크 미리보기 그림을 찍을 때 (scripts/og_shots.py)
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -378,6 +379,8 @@
   .modal-card .cancel { background: transparent; color: var(--ink); }
   .modal-card .ok { background: var(--ink); color: var(--cream); }
   .modal-card.shake { animation: shake .35s; }
+  .og-shot .toast, .og-shot #inapp, .og-shot .modal, .og-shot .skin-sheet, .og-shot .news-bar, html.og-shot .card details.drv-tip { display: none !important; }
+  .og-shot *, .og-shot *::before, .og-shot *::after { transition: none !important; }
   /* 새 곡 알림 팝업 · 플레이어 아래 공지 줄 */
   .news-card { position: relative; }
   .news-bell { display: block; width: 100%; margin-top: 10px; padding: 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: .8; }
@@ -1844,7 +1847,8 @@
   // 공유 링크는 어디서 열었든 항상 계정 이름 없는 주소로
   const SITE_URL = "https://playlist-6r3.pages.dev/";
   // s/<키>/ 는 배포 때 만드는 곡별 페이지: 카톡 등 미리보기에 커버·제목·프로듀서가 나오고, 열면 ?song= 화면으로 넘어간다
-  const songUrl = (t) => `${SITE_URL}s/${songId(t)}/`;
+  // 공유 링크: 지금 쓰는 스킨을 주소에 넣는다 (미리보기 그림이 그 스킨의 플레이어로 나오고, 받은 사람도 그 스킨으로 열린다)
+  const songUrl = (t) => { const sk = document.documentElement.dataset.skin; return `${SITE_URL}s/${songId(t)}/${sk && sk !== "basic" ? sk + "/" : ""}`; };
   let toastTimer = 0;
   function toast(msg) {
     const el = $("toast");
@@ -2162,7 +2166,8 @@
   async function shareTrack(t) {
     const url = songUrl(t);
     if (navigator.share) {
-      try { await navigator.share({ title: t.title, text: t.producer ? `${t.title} · Producer. ${t.producer}` : `${t.title} · Bunny Player`, url }); return; }
+      // 링크만 보낸다: 제목은 받는 쪽 미리보기에 이미 나오므로, 같이 넣으면 메시지에 제목이 두 번 붙는다
+      try { await navigator.share({ url }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     try { await navigator.clipboard.writeText(url); toast("이 곡만 듣는 링크를 복사했어요"); }

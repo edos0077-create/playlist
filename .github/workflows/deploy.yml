@@ -86,10 +86,34 @@ jobs:
           python -m pip install --quiet numpy==2.5.3
           python scripts/make_mr.py --check --out mr | tee /tmp/mr.txt
           tail -1 /tmp/mr.txt >> "$GITHUB_OUTPUT"
+      # 링크 미리보기에 쓸 "스킨별 플레이어 화면" 그림. 찍어 둔 그림은 og-cache 브랜치에 모아 두고 새 곡·바뀐 곡만 찍는다.
+      # 실패해도 배포는 계속한다 (그때는 앨범 커버로 미리보기).
+      - name: Player preview images (스킨별 플레이어 미리보기 그림)
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          mkdir -p og-cache
+          old=""
+          if git fetch -q --depth 1 origin og-cache; then git archive FETCH_HEAD | tar x -C og-cache; old=$(git rev-parse FETCH_HEAD^{tree}); fi
+          python -m pip install --quiet pillow playwright==1.66.1
+          python -m playwright install --with-deps chromium > /dev/null
+          python scripts/og_shots.py
+          export GIT_INDEX_FILE=$RUNNER_TEMP/og-index
+          (cd og-cache && git --git-dir=../.git --work-tree=. add -A .)
+          tree=$(git write-tree)
+          if [ "$tree" != "$old" ]; then
+            git push -q -f origin "$(git commit-tree "$tree" -m "og-cache: ${GITHUB_SHA::7}"):refs/heads/og-cache"
+          fi
       - name: Build share pages (카톡 미리보기용 곡별 페이지·이미지)
         run: |
           python -m pip install --quiet pillow
           python scripts/build_share_pages.py
+          rm -rf og-cache
       # 완성본(playlist.json 포함)을 site 브랜치에 올린다.
       # Cloudflare Pages 가 이 브랜치를 그대로 배포해서 계정 이름 없는 주소(*.pages.dev)로도 열린다.
       - name: Publish built site to the site branch
