@@ -801,8 +801,11 @@
     markActive();
     updateSub();
   }
-  let resortTimer = 0;
-  const resortSoon = () => { clearTimeout(resortTimer); resortTimer = setTimeout(resort, 250); };
+  let resortTimer = 0, drawn = "";
+  // 숫자가 바뀌어 순서가 정말 달라질 때만 다시 그린다 (목록이 자꾸 출렁이지 않게)
+  const rankKey = () => view.join() + view.slice(0, 3).map((i) => !!tracks[i].plays);
+  const resortNow = () => { if (single || (sortMode !== "likes" && sortMode !== "plays")) return; computeView(); if (rankKey() !== drawn) resort(); };
+  const resortSoon = () => { clearTimeout(resortTimer); resortTimer = setTimeout(resortNow, 1200); };
 
   const fmt = (s) => {
     if (!isFinite(s)) return "0:00";
@@ -1733,7 +1736,7 @@
       li.append(b, share, like);
       list.appendChild(li);
     });
-    $("count").textContent = tracks.length + "곡";
+    $("count").textContent = tracks.length + "곡"; drawn = rankKey();
     const charting = sortMode === "plays";
     app.classList.toggle("charting", charting);
     $("listTitle").textContent = charting ? "재생 차트" : "트랙 리스트";
@@ -1768,7 +1771,7 @@
   const LIKE_EPOCH = "1222";
   const heartKey = (t) => "h" + LIKE_EPOCH + "-" + likeKey(t).slice(2);
   const unlikeKey = (t) => "x" + LIKE_EPOCH + "-" + likeKey(t).slice(2);
-  const netLikes = (t) => (t.hits == null || t.unhits == null ? null : Math.max(0, t.hits - t.unhits));
+  const netLikes = (t) => (t.hits == null ? null : Math.max(0, t.hits - (t.unhits || 0)));
   // 잠깐 끊기거나 실패하면 몇 번 더 보낸다 (keepalive: 누르자마자 화면을 닫아도 기록되게)
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   async function counter(op, key) {
@@ -1776,6 +1779,7 @@
       try {
         const r = await fetch(`${LIKE_API}/${op}/${LIKE_NS}/${key}`, { cache: "no-store", keepalive: op === "hit" });
         if (r.status === 404 && op === "get") return 0; // 아직 한 번도 세지 않은 곡
+        if (r.status === 429) { if (n >= 5) return null; await wait(10000); continue; } // 한 기기에서 10초에 30번까지만 받아 준다
         const d = r.ok ? await r.json() : {};
         if (typeof d.value !== "number") throw new Error(r.status);
         return d.value;
@@ -1785,12 +1789,27 @@
       }
     }
   }
+  const FIELDS = (t) => [["plays", playKey(t), playBase(t)], ["hits", heartKey(t), 0], ["unhits", unlikeKey(t), 0]];
   function gotCount(t, field, value) {
+    if (value == null) return;
     t[field] = Math.max(t[field] || 0, value); // 카운터는 늘기만 하므로, 늦게 도착한 옛 숫자는 무시된다
     t.likes = netLikes(t);
     if (field === "plays") paintPlays(); else paintLikes();
-    if ((sortMode === "likes" || sortMode === "plays") && !single) resortSoon();
+    resortSoon(); keepCounts();
   }
+  // 한꺼번에 받은 숫자 { 카운터 키: 숫자 } 를 모든 곡에 넣는다
+  function putCounts(v) {
+    tracks.forEach((t) => {
+      FIELDS(t).forEach(([f, k, base]) => { if (typeof v[k] === "number") t[f] = Math.max(t[f] || 0, v[k] + base); });
+      t.likes = netLikes(t);
+    });
+  }
+  // 마지막으로 본 숫자를 이 기기에 적어 두었다가, 다음에 켤 때 바로 보여 주고 정렬한다
+  let keepTimer = 0;
+  const keepCounts = () => { clearTimeout(keepTimer); keepTimer = setTimeout(() => {
+    const v = {}; tracks.forEach((t) => FIELDS(t).forEach(([f, k, base]) => { if (t[f] != null) v[k] = Math.max(0, t[f] - base); }));
+    try { localStorage.setItem("counts", JSON.stringify(v)); } catch (_) {}
+  }, 800); };
   // ── 재생 횟수: 실제로 20초(40초보다 짧은 곡은 절반) 이상 들으면 1회 ──
   // 어딘가에 틀어진 채 남은 화면 때문에 숫자가 부풀려진 곡은 새 카운터로 옮긴다: { 곡 키: 다시 시작할 숫자 }
   // (옛 화면은 옛 카운터만 올리므로 더는 섞이지 않는다. scripts/build_playlist.py 의 MOVED 와 같아야 한다)
@@ -1827,7 +1846,7 @@
     if (t !== runOf) { runOf = t; run = 0; }
     if (++run > RUN_MAX) return;
     if (t.plays != null) { t.plays++; paintPlays(); }
-    counter("hit", playKey(t)).then((n) => gotCount(t, "plays", n + playBase(t))).catch(() => {});
+    counter("hit", playKey(t)).then((n) => { if (n != null) gotCount(t, "plays", n + playBase(t)); }).catch(() => {});
   }
   // 파일이 바뀌면 v 값이 바뀌어 캐시된 예전 파일 대신 새 파일을 받는다
   const fileUrl = (p, t) => encodeURI(p) + (t.v ? "?v=" + t.v : "");
@@ -2227,7 +2246,7 @@
     btn.hidden = false;
     btn.setAttribute("aria-pressed", on);
     btn.setAttribute("aria-label", `${t.title} 좋아요 ${t.likes ?? 0}개${on ? " (누름)" : ""}`);
-    btn.innerHTML = HEART + `<span>${t.likes == null ? "·" : t.likes}</span>`;
+    btn.innerHTML = HEART + `<span>${t.likes == null ? "" : t.likes}</span>`;
   }
   function paintLikes() {
     list.querySelectorAll(".like").forEach((btn) => paintLike(btn, tracks[btn.dataset.i]));
@@ -2241,7 +2260,7 @@
     const undo = liked.has(key);
     if (undo) {
       liked.delete(key);
-      if (t.unhits != null) t.unhits++;
+      t.unhits = (t.unhits || 0) + 1;
     } else {
       liked.add(key);
       if (t.hits != null) t.hits++;
@@ -2363,17 +2382,24 @@
     syncLyrics(true);
   });
 
-  let likesAt = 0;
-  function loadLikes() {
-    likesAt = Date.now();
-    tracks.forEach((t) => {
-      [["hits", heartKey(t)], ["unhits", unlikeKey(t)], ["plays", playKey(t)]].forEach(([field, key]) => {
-        counter("get", key).then((n) => gotCount(t, field, field === "plays" ? n + playBase(t) : n)).catch(() => {});
-      });
-    });
+  let likesAt = 0, likesRun = 0;
+  async function loadLikes() {
+    likesAt = Date.now(); const me = ++likesRun;
+    // 1) 서버가 모아 둔 숫자를 한 번에 (functions/counts.js)
+    let v = {};
+    try { const r = await fetch("counts"); if (r.ok) v = (await r.json()).v || {}; } catch (_) {}
+    if (me !== likesRun) return;
+    putCounts(v); paintPlays(); paintLikes(); resortNow(); keepCounts();
+    // 2) 그 사이 늘어난 숫자를 화면에 보이는 순서대로 천천히 맞춘다 (1초에 2번: 하트·재생을 세는 몫은 남겨 둔다)
+    const todo = view.flatMap((i) => FIELDS(tracks[i]).filter(([f, k]) => f !== "unhits" || !(k in v)).map((x) => [tracks[i], ...x])).sort((a, b) => (a[1] === "unhits") - (b[1] === "unhits"));
+    for (const [t, f, k, base] of todo) {
+      if (me !== likesRun || document.hidden) return;
+      counter("get", k).then((n) => { if (n != null) gotCount(t, f, n + base); }).catch(() => {});
+      await wait(500);
+    }
   }
   // 앱을 켜 둔 채로 다시 돌아오면 다른 사람이 누른 좋아요·재생 횟수도 새로 받아 온다
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && tracks.length && Date.now() - likesAt > 30000) loadLikes(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && tracks.length && Date.now() - likesAt > 60000) loadLikes(); });
 
   function songMeta(t) {
     if ("mediaSession" in navigator) {
@@ -2805,6 +2831,7 @@
     .then((data) => {
       tracks = (data.tracks || []).map((t) => ({ ...t }));
       if (!tracks.length) { $("nowTitle").textContent = "아직 곡이 없어요"; return; }
+      try { putCounts(JSON.parse(localStorage.getItem("counts") || "{}")); } catch (_) {}
       computeView();
       // 공유 링크(?song=키)로 열면 그 곡 하나만
       const sid = new URLSearchParams(location.search).get("song");

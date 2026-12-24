@@ -1325,3 +1325,7 @@ html[data-skin="tube-dark"] .app.idle .cover-wrap::after { display: none; }
 html[data-skin="chart-light"] .app.idle .cover-wrap { background: #eef0f3; }
 html[data-skin="chart-pod"] .app.idle .cover-wrap { background: none; }
 html[data-skin="amp-classic"] .app.idle .cover-wrap { background: #000; }
+
+/* 누른 하트가 바탕에 묻히지 않게: 아이파앗의 고른 줄(파랑)은 흰 하트, 레드 튜브는 빨간 하트 */
+html[data-skin="chart-pod"] .row.active .like[aria-pressed="true"] svg { fill: #fff; stroke: #fff; }
+html[data-skin="tube-dark"] { --s-like: #ff0033; }
