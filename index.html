@@ -378,6 +378,28 @@
   .modal-card .cancel { background: transparent; color: var(--ink); }
   .modal-card .ok { background: var(--ink); color: var(--cream); }
   .modal-card.shake { animation: shake .35s; }
+  /* 새 곡 알림 팝업 · 플레이어 아래 공지 줄 */
+  .news-card { position: relative; }
+  .news-tag { display: inline-block; margin-bottom: 8px; padding: 3px 9px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 11px; font-weight: 900; letter-spacing: .08em; }
+  .news-song { display: flex; gap: 12px; align-items: center; margin: 10px 0 14px; text-align: left; }
+  .news-song img { flex: none; width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #ddd; border: 2px solid var(--ink); }
+  .news-song b { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+  .news-song small { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; opacity: .7; }
+  .news-more { margin: -4px 0 14px; padding: 0; list-style: none; font-size: 12px; text-align: left; opacity: .8; }
+  .news-more li { padding: 3px 0; border-top: 1px dashed currentColor; }
+  .news-more li:first-child { border-top: 0; }
+  .news-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 10px 0 2px; min-width: 0; }
+  .news-bar[hidden] { display: none; }
+  .news-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 6px 5px 10px; border-radius: 12px; background: rgba(255,255,255,.88); color: var(--ink); border: 2px solid var(--ink); font-size: 12px; line-height: 1.3; }
+  .news-item .ni-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .news-item .ni-tag { flex: none; padding: 2px 7px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .04em; }
+  .news-item.upd .ni-tag { background: var(--ink); color: var(--yellow); }
+  .news-item .ni-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .news-item .ni-msg { font-size: 10.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .news-item .ni-song { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .news-item .ni-txt b { font-weight: 800; }
+  .news-item .ni-txt i { font-style: normal; opacity: .65; }
+  .news-item .ni-x { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 15px; line-height: 1; cursor: pointer; opacity: .55; }
   /* 곡 공유 창 */
   .share-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
   .story-pre { position: relative; height: min(46dvh, 400px); aspect-ratio: 9 / 16; margin: 0 auto 12px; border-radius: 14px; overflow: hidden; background: rgba(128,128,128,.25); box-shadow: 0 0 0 1px rgba(128,128,128,.4); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
@@ -598,6 +620,7 @@
       <button class="pod-center" id="podCenter" aria-label="선택"></button>
     </div>
   </section>
+  <div class="news-bar" id="newsBar" aria-label="새 소식" hidden></div>
 
   <section class="eqp" id="eqPanel" aria-label="이퀄라이저">
     <div class="eqp-top">
@@ -657,6 +680,18 @@
       <div class="err" id="lockErr" aria-live="assertive"></div>
       <div class="btns"><button type="button" class="cancel" id="lockCancel">취소</button><button type="submit" class="ok">재생</button></div>
     </form>
+  </div>
+  <div class="modal" id="newsModal" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden>
+    <div class="modal-card news-card">
+      <span class="news-tag" id="newsTag">NEW</span>
+      <h3 id="newsTitle">새 곡이 올라왔어요</h3>
+      <div class="news-song">
+        <img id="newsCover" alt="" width="64" height="64">
+        <div><b id="newsSong"></b><small id="newsProd"></small></div>
+      </div>
+      <ul class="news-more" id="newsMore" hidden></ul>
+      <div class="btns"><button type="button" class="cancel" id="newsClose">닫기</button><button type="button" class="ok" id="newsGo">음악 듣기</button></div>
+    </div>
   </div>
   <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
     <div class="modal-card share-card">
@@ -2607,6 +2642,83 @@
     });
   }
 
+  // ── 새 곡·수정곡 안내: 실행할 때 팝업 한 번 + 플레이어 아래 작은 공지 줄 ──
+  // 신곡 = 처음 올라온 시각(added), 수정곡 = 음원·가사를 고친 시각(updated). 최근 NEWS_DAYS 일 안의 것만.
+  // 팝업은 [음악 듣기]나 [닫기]를 한 번 누르면 그 소식까지는 다시 안 띄운다 (다음 새 소식이 오면 다시).
+  const NEWS_DAYS = 3;
+  function newsEvents() {
+    const since = Date.now() / 1000 - NEWS_DAYS * 86400, ev = [];
+    tracks.forEach((t, i) => {
+      if (t.locked) return;
+      if (t.added && t.added > since && t.added < 2 ** 50) ev.push({ i, t, kind: "new", at: t.added });
+      else if (t.updated && t.updated > since) ev.push({ i, t, kind: "upd", at: t.updated });
+    });
+    return ev.sort((a, b) => b.at - a.at);
+  }
+  const newsGet = (k) => { try { return +localStorage.getItem(k) || 0; } catch (_) { return 0; } };
+  const newsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
+  function playTrackAt(i) {
+    let row = document.querySelector(`#list .row[data-i="${i}"] .track`);
+    if (!row && !$("poolBar").hidden) { $("poolAll").click(); row = document.querySelector(`#list .row[data-i="${i}"] .track`); }
+    if (row) { row.click(); document.querySelector(".card")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  }
+  const prodOf = (t) => (t.producer ? "Producer. " + t.producer : "");
+  function showNewsBar(ev) {
+    const bar = $("newsBar"), seen = newsGet("newsBarSeen");
+    const pick = [ev.find((e) => e.kind === "new"), ev.find((e) => e.kind === "upd")].filter((e) => e && e.at > seen);
+    bar.replaceChildren(...pick.map((e) => {
+      const item = document.createElement("div");
+      item.className = "news-item " + e.kind;
+      const go = document.createElement("button");
+      go.className = "ni-go"; go.type = "button";
+      go.innerHTML = '<span class="ni-tag"></span><span class="ni-txt"><span class="ni-msg"></span><span class="ni-song"><b></b><i></i></span></span>';
+      go.querySelector(".ni-tag").textContent = e.kind === "new" ? "NEW" : "UPDATE";
+      go.querySelector(".ni-msg").textContent = e.kind === "new" ? "신곡이 업데이트되었습니다" : "수정곡이 업데이트되었습니다";
+      go.querySelector("b").textContent = e.t.title;
+      go.querySelector("i").textContent = e.t.producer ? " · " + e.t.producer : "";
+      go.title = `${e.t.title}${e.t.producer ? " · " + e.t.producer : ""} 듣기`;
+      go.addEventListener("click", () => playTrackAt(e.i));
+      const x = document.createElement("button");
+      x.className = "ni-x"; x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "공지 닫기");
+      x.addEventListener("click", () => { item.remove(); if (!bar.children.length) { bar.hidden = true; newsSet("newsBarSeen", Math.max(...pick.map((p) => p.at))); } });
+      item.append(go, x);
+      return item;
+    }));
+    bar.hidden = !pick.length;
+  }
+  function showNewsModal(ev) {
+    const seen = newsGet("newsPopSeen"), fresh = ev.filter((e) => e.at > seen);
+    if (!fresh.length) return;
+    const top = fresh[0], m = $("newsModal");
+    $("newsTag").textContent = top.kind === "new" ? "NEW SONG" : "UPDATED";
+    $("newsTitle").textContent = top.kind === "new" ? "새 곡이 올라왔어요" : "곡이 새로 고쳐졌어요";
+    $("newsSong").textContent = top.t.title;
+    $("newsProd").textContent = prodOf(top.t);
+    $("newsCover").src = fileUrl(coverOf(top.t), top.t);
+    const more = fresh.slice(1, 4);
+    $("newsMore").replaceChildren(...more.map((e) => { const li = document.createElement("li"); li.textContent = `${e.kind === "new" ? "신곡" : "수정곡"} · ${e.t.title}${e.t.producer ? " · " + e.t.producer : ""}`; return li; }));
+    $("newsMore").hidden = !more.length;
+    const done = () => { newsSet("newsPopSeen", fresh[0].at); m.hidden = true; };
+    $("newsGo").onclick = () => { done(); playTrackAt(top.i); };
+    $("newsClose").onclick = done;
+    m.onclick = (e) => { if (e.target === m) done(); };
+    m.hidden = false;
+    $("newsGo").focus();
+  }
+  // 레트로 앰프·소리파도는 플레이어 창과 EQ 창이 한 덩어리라서 공지 줄을 EQ 창 아래에 둔다
+  const placeNewsBar = () => {
+    const sk = document.documentElement.dataset.skin, after = sk === "amp-classic" || sk === "wave-silver" ? $("eqPanel") : document.querySelector(".card");
+    if (after && after.nextElementSibling !== $("newsBar")) after.after($("newsBar"));
+  };
+  new MutationObserver(placeNewsBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
+  function showNews() {
+    placeNewsBar();
+    if (single) return; // 공유 링크로 한 곡만 열었을 때는 안내하지 않는다
+    const ev = newsEvents();
+    showNewsBar(ev);
+    showNewsModal(ev);
+  }
+
   try { setRepeat(localStorage.getItem("repeatMode") || "cont", false, false); } catch (_) { setRepeat("cont", false, false); }
   fetch("playlist.json", { cache: "no-store" })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -2633,6 +2745,7 @@
       load(false);
       probeDurations();
       loadLikes();
+      showNews();
     })
     .catch(() => {
       $("nowTitle").textContent = "플레이리스트를 불러오지 못했어요";

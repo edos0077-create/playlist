@@ -1255,3 +1255,53 @@ html[data-skin="chart-drive"].cas-stage .drv { aspect-ratio: auto; width: 100%; 
 .krk-door b span { text-shadow: 0 0 10px #2a5bff, 0 0 22px #2a5bff; }
 .krk-door small { font-size: 12.5px; color: #e6def8; }
 .krk-door:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+
+/* ───────── 새 곡 알림: 팝업 · 플레이어 아래 공지 줄 (스킨별) ───────── */
+/* 공통(평평한 스킨): 스킨 색 변수로 */
+html[data-skin^="tube"] .news-item, html[data-skin^="chart"] .news-item { background: var(--s-surface); color: var(--s-text); border: 1px solid var(--s-line); border-radius: var(--s-radius, 12px); }
+html[data-skin^="tube"] .news-item .ni-tag, html[data-skin^="chart"] .news-item .ni-tag,
+html[data-skin^="tube"] .news-tag, html[data-skin^="chart"] .news-tag { background: var(--s-accent); color: var(--s-on-accent); }
+html[data-skin^="tube"] .news-item.upd .ni-tag, html[data-skin^="chart"] .news-item.upd .ni-tag { background: var(--s-surface2); color: var(--s-text); }
+html[data-skin^="tube"] .news-song img, html[data-skin^="chart"] .news-song img { border: 1px solid var(--s-line); border-radius: 8px; }
+/* 레드 튜브: 빨간 NEW 딱지, 둥근 회색 줄 */
+html[data-skin="tube-dark"] .news-item { background: #272727; border-color: transparent; border-radius: 12px; }
+html[data-skin="tube-dark"] .news-item .ni-tag { border-radius: 4px; }
+html[data-skin="tube-dark"] .news-tag { border-radius: 4px; }
+/* 그린 차트: 왼쪽 초록 띠 */
+html[data-skin="chart-light"] .news-item { box-shadow: inset 3px 0 0 var(--s-accent); border-radius: 6px; }
+/* 레트로 앰프: 검은 LCD 줄, 초록 글자 */
+html[data-skin="amp-classic"] .news-bar { gap: 2px; margin-top: 6px; }
+html[data-skin="amp-classic"] .news-item { min-height: 34px; border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid #000; box-shadow: inset 1px 1px 0 var(--a-win-lo), 0 0 0 1px var(--a-win-hi); font: 11px/1.2 "Tahoma", "Verdana", sans-serif; text-shadow: 0 0 4px var(--a-glow); }
+html[data-skin="amp-classic"] .news-item .ni-tag { border-radius: 0; background: var(--a-lcd); color: #000; text-shadow: none; font-size: 9px; }
+html[data-skin="amp-classic"] .news-item.upd .ni-tag { background: #d8d21e; }
+html[data-skin="amp-classic"] .news-item .ni-txt i { color: var(--a-lcd-dim); opacity: 1; }
+html[data-skin="amp-classic"] .news-item .ni-x { border-radius: 0; color: var(--a-lcd); }
+html[data-skin="amp-classic"] .news-tag { border-radius: 0; background: #000; color: var(--a-lcd); border: 1px solid var(--a-win-hi); font-family: "Tahoma", sans-serif; }
+html[data-skin="amp-classic"] .news-song img { border-radius: 0; border: 1px solid #000; }
+html[data-skin="amp-classic"] .news-more li { border-top-style: dotted; }
+/* 소리파도: 남색 캡슐에 하늘색 딱지 */
+html[data-skin="wave-silver"] .news-bar { margin-top: 8px; }
+html[data-skin="wave-silver"] .news-item { border-radius: 999px; background: linear-gradient(180deg, #2a5288, var(--w-navy) 55%, var(--w-navy-lo)); color: #fff; border: 1px solid #0f2448; box-shadow: inset 0 1px 0 rgba(255,255,255,.28); font-family: var(--w-font); }
+html[data-skin="wave-silver"] .news-item .ni-tag { background: var(--w-cyan); color: #fff; }
+html[data-skin="wave-silver"] .news-item.upd .ni-tag { background: #fff; color: var(--w-navy); }
+html[data-skin="wave-silver"] .news-item .ni-txt i { color: #9fe4fa; opacity: 1; }
+html[data-skin="wave-silver"] .news-item .ni-x { color: #fff; }
+html[data-skin="wave-silver"] .news-tag { background: var(--w-cyan); font-family: var(--w-font); }
+html[data-skin="wave-silver"] .news-song img { border: 2px solid #7d848e; border-radius: 8px; }
+/* 클릭휠: 액정 화면 느낌(파란 선택줄) */
+html[data-skin="chart-pod"] .news-item { background: linear-gradient(#fdfdfd, #e9ecf0); border: 1px solid #b9bec7; border-radius: 10px; }
+html[data-skin="chart-pod"] .news-item .ni-tag { background: linear-gradient(#5aa2f0, #2a7ae2); border-radius: 4px; }
+html[data-skin="chart-pod"] .news-tag { background: linear-gradient(#5aa2f0, #2a7ae2); border-radius: 4px; }
+/* 카세트 테이프: 종이 라벨 + 빨간 줄 */
+html[data-skin="chart-tape"] .news-bar { order: -2; margin: 8px 0 4px; }
+html[data-skin="chart-tape"] .news-item { border-radius: 3px; background: repeating-linear-gradient(#fbf9f5 0 15px, #efe9df 15px 16px); border: 1px solid #cfc8bc; box-shadow: inset 4px 0 0 var(--s-accent), 0 1px 2px rgba(0,0,0,.08); font-family: "Courier New", "Pretendard", monospace; }
+html[data-skin="chart-tape"] .news-item .ni-tag { border-radius: 2px; font-family: "Pretendard", sans-serif; }
+html[data-skin="chart-tape"] .news-tag { border-radius: 2px; }
+html[data-skin="chart-tape"] .news-song img { border-radius: 3px; }
+/* 심야 드라이브: 어두운 계기판 + 빨간 빛 */
+html[data-skin="chart-drive"] .news-bar { order: -2; margin: 8px 0 4px; }
+html[data-skin="chart-drive"] .news-item { background: linear-gradient(180deg, #1c191f, #121014); border: 1px solid #3a2a2e; box-shadow: 0 0 0 1px rgba(240,70,60,.12), 0 0 14px rgba(240,70,60,.12); }
+html[data-skin="chart-drive"] .news-item .ni-tag { background: linear-gradient(#f0463c, #b8202b); color: #fff; box-shadow: 0 0 8px rgba(240,70,60,.6); }
+html[data-skin="chart-drive"] .news-item.upd .ni-tag { background: #2e2a31; color: #ffb3ad; box-shadow: none; }
+html[data-skin="chart-drive"] .news-tag { background: linear-gradient(#f0463c, #b8202b); color: #fff; box-shadow: 0 0 10px rgba(240,70,60,.55); }
+/* 클릭휠 전체 화면 모드에서는 공지 줄도 숨김(기기만 보이게) */

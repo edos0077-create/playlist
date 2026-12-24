@@ -47,6 +47,16 @@ producers = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else {}
 lf = MUSIC / "locks.json"
 locks = json.loads(lf.read_text(encoding="utf-8")) if lf.exists() else {}
 
+def modified_time(path: pathlib.Path) -> int:
+    """곡을 처음 올린 뒤 내용(음원·가사)을 마지막으로 고친 시각. 이름만 바꾼 것은 치지 않는다. 없으면 0."""
+    try:
+        out = subprocess.run(["git", "log", "--follow", "--diff-filter=M", "-1", "--format=%at", "--", str(path)],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        return int(out[0]) if out else 0
+    except Exception:
+        return 0
+
+
 files = [p for p in MUSIC.iterdir() if p.is_file() and p.suffix.lower() in EXTS | {".locked"} and not p.stem.endswith(".mr")]  # 곡이름.mr.m4a 는 노래방 반주
 for p in files:  # 잠근 곡의 원본이 실수로 함께 올라가는 것을 막는다
     if p.suffix != ".locked" and p.stem in locks:
@@ -65,6 +75,11 @@ for p in files:
         t["added"] = added[p]  # 업데이트순 정렬용 (처음 올린 시각)
     if producers.get(p.stem):
         t["producer"] = producers[p.stem]
+    if not locked:  # 수정곡 안내용: 음원이나 가사를 고친 시각 (처음 올린 뒤 10분 넘게 지나서 고친 것만)
+        lrc0 = p.with_suffix(".lrc")
+        mt = max(modified_time(p), modified_time(lrc0) if lrc0.exists() else 0)
+        if mt and mt > t.get("added", 0) + 600:
+            t["updated"] = mt
     if locked:
         t["locked"] = f"music/{p.name}"  # 암호화된 파일 (src 의 원본은 없다)
     lrc = p.with_suffix(".lrc")  # 같은 이름의 가사 파일이 있으면 연결
