@@ -3070,7 +3070,7 @@
       b.innerHTML = `<img src="skins/${sk.id}.webp" width="390" height="624" alt="" loading="lazy" decoding="async" style="background:${sk.theme}"><b></b><small></small>`; // 실제 재생 화면을 찍은 그림
       b.querySelector("b").textContent = sk.name;
       b.querySelector("small").textContent = sk.sub;
-      b.addEventListener("click", () => applySkin(sk.id));
+      b.addEventListener("click", () => { applySkin(sk.id); $("skinSheet").hidden = true; }); // 고르면 바로 닫는다
       grid.appendChild(b);
     });
     const sheet = $("skinSheet");

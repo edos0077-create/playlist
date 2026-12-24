@@ -115,6 +115,17 @@
 
   async function load() { st = await api("state"); home(); }
   const isOwner = () => st.me.role === "owner";
+  // 파일 이름에 붙은 프로듀서 이름("핑마-곡", "[핑마] 곡", "곡 - 핑마")을 떼고 제목 칸에 넣는다 (서버에서도 한 번 더 뗀다)
+  const stripProducer = (t) => {
+    const names = [...new Set([st.me.name, ...(st.producers || []), ...(st.accounts || []).map((a) => a.name)].filter((n) => n && n !== "운영자"))].sort((a, b) => b.length - a.length);
+    for (const n of names) {
+      const q = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const u = t.replace(new RegExp(`^\\s*[\\[(（【]\\s*${q}\\s*[\\])）】]\\s*[-_–—·:~]?\\s*`, "i"), "").replace(new RegExp(`^\\s*${q}\\s*[-_–—·:~]+\\s*`, "i"), "")
+        .replace(new RegExp(`\\s*[-_–—·:~]+\\s*${q}\\s*$`, "i"), "").replace(new RegExp(`\\s*[\\[(（【]\\s*${q}\\s*[\\])）】]\\s*$`, "i"), "").trim();
+      if (u) t = u;
+    }
+    return t;
+  };
   function home() {
     const waiting = st.subs.filter((s) => s.status === "pending").length;
     const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], ["subs", `${isOwner() ? "승인" : "내 신청"}${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"]].filter(Boolean);
@@ -147,7 +158,7 @@
     const lyr = el("textarea", { id: "lyr", value: before, spellcheck: false, placeholder: "첫 번째 줄\n두 번째 줄" });
     const note = el("input", { type: "text", id: "note", maxLength: 300 }), bar = el("progress", { max: 1, value: 0, hidden: true });
     let jpg = null;
-    audio.onchange = () => { const f = audio.files[0]; if (f) { player.src = blobUrl(f); if (isNew && !title.value) title.value = f.name.replace(/\.[^.]*$/, ""); } };
+    audio.onchange = () => { const f = audio.files[0]; if (f) { player.src = blobUrl(f); if (isNew && !title.value) title.value = stripProducer(f.name.replace(/\.[^.]*$/, "")); } };
     cover.onchange = async () => { jpg = null; const f = cover.files[0]; if (!f) return; try { jpg = await shrink(f); pic.src = blobUrl(jpg); pic.hidden = false; say(""); } catch (e) { cover.value = ""; say(e.message, true); } };
     // 커서가 있는 줄에 지금 재생 위치를 적고 다음 가사 줄로 넘어간다
     const tap = () => {

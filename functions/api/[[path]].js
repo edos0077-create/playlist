@@ -109,6 +109,21 @@ function check(who, s, lib) {
   if (!s.audio && !s.cover && s.lyrics == null) throw new Fail(400, "바꿀 내용이 없어요.");
   return song;
 }
+// 파일 이름에 붙은 프로듀서 이름을 뗀다: "핑마-곡", "핑마 - 곡", "핑마_곡", "[핑마] 곡", "곡 - 핑마", "곡 (핑마)" → "곡"
+function stripProducer(title, names) {
+  let t = title;
+  for (const n of [...new Set(names.map((x) => String(x || "").normalize("NFC").trim()).filter(Boolean))].sort((a, b) => b.length - a.length)) {
+    const q = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const u = t
+      .replace(new RegExp(`^\\s*[\\[(（【]\\s*${q}\\s*[\\])）】]\\s*[-_–—·:~]?\\s*`, "i"), "")
+      .replace(new RegExp(`^\\s*${q}\\s*[-_–—·:~]+\\s*`, "i"), "")
+      .replace(new RegExp(`\\s*[-_–—·:~]+\\s*${q}\\s*$`, "i"), "")
+      .replace(new RegExp(`\\s*[\\[(（【]\\s*${q}\\s*[\\])）】]\\s*$`, "i"), "")
+      .trim();
+    if (u) t = u;
+  }
+  return t;
+}
 function cleanTitle(x) {
   const t = String(x ?? "").normalize("NFC").trim();
   if (!t || [...t].length > 80 || enc.encode(t).length > 200) throw new Fail(400, "제목은 1~80자로 적어 주세요.");
@@ -215,7 +230,10 @@ async function handle(req, env, path) {
   if (way === "POST subs" && !path[1]) {
     const b = await req.json(), s = { type: b.type, title: b.type === "new" ? cleanTitle(b.title) : String(b.title || ""), by: me.name, role: me.role, at: Date.now(), status: "pending", note: String(b.note || "").slice(0, 300) };
     if (!["new", "edit", "delete"].includes(s.type)) throw new Fail(400, "잘못된 요청이에요.");
-    if (s.type === "new") s.producer = owner ? String(b.producer || "").normalize("NFC").trim().slice(0, 40) : me.name;
+    if (s.type === "new") {
+      s.producer = owner ? String(b.producer || "").normalize("NFC").trim().slice(0, 40) : me.name;
+      s.title = cleanTitle(stripProducer(s.title, [s.producer, ...Object.values((await library(env)).producers)]));
+    }
     if (b.lyrics != null && s.type !== "delete") {
       s.lyrics = String(b.lyrics).replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim();
       if (s.lyrics.length > 60000) throw new Fail(413, "가사가 너무 길어요.");
