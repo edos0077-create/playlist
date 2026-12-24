@@ -136,14 +136,14 @@
   const BEND = [[0, 0.03, 0.055, 0.09, 0.14, 0.25, 0.7], [0.985, 1, 0.985, 0.915, 0.905, 0.913, 0.912]]; // 음 높이: 세게 당겨졌다가 0.1초 만에 한 음 반쯤 떨어진다
   const lerp = (xs, ys, x) => { let k = 1; while (k < xs.length - 1 && x > xs[k]) k++; const a = Math.max(0, Math.min(1, (x - xs[k - 1]) / (xs[k] - xs[k - 1]))); return ys[k - 1] + (ys[k] - ys[k - 1]) * a; };
   const twangs = new Map();
-  function twang(c, f0) {
-    const id = f0 + ":" + c.sampleRate; if (twangs.has(id)) return twangs.get(id);
-    const sr = c.sampleRate, len = Math.round(sr * 0.72), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), phase = new Float32Array(len), xs = DB.map((r) => Math.log(r[0]));
-    for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * lerp(BEND[0], BEND[1], t)) / sr; }
+  function twang(c, f0, tune) { // tune: 가락용. 음이 떨어지지 않고 조금 더 길게 울린다
+    const id = f0 + ":" + c.sampleRate + (tune ? "t" : ""), slowT = tune ? 1.7 : 1; if (twangs.has(id)) return twangs.get(id);
+    const sr = c.sampleRate, len = Math.round(sr * 0.72 * slowT), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), phase = new Float32Array(len), xs = DB.map((r) => Math.log(r[0]));
+    for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * (tune ? 1 + 0.012 * Math.exp(-t * 45) : lerp(BEND[0], BEND[1], t))) / sr; }
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let h = 1; h * f0 < Math.min(15500, sr * 0.45); h++) {
+    for (let h = 1; h * f0 < Math.min(tune ? 8500 : 15500, sr * 0.45); h++) {
       const x = Math.log(h * f0), env = AT.map((_, k) => lerp(xs, DB.map((r) => r[1][k]), x) + (h > 4 ? (rnd() - 0.5) * 5 : 0)), a = rnd() * 6.283, a2 = rnd() * 6.283, bend = h * (1 + 0.000025 * h * h), wob = 40 + rnd() * 110;
-      let g = 0; for (let i = 0; i < len; i++) { if (!(i & 63)) g = Math.pow(10, lerp(AT, env, i / sr) / 20); d[i] += g * (1 + 0.28 * Math.sin((i / sr) * wob + a2)) * (Math.sin(phase[i] * bend + a) + 0.35 * Math.sin(phase[i] * bend * 1.0035 + a2)); }
+      let g = 0; for (let i = 0; i < len; i++) { if (!(i & 63)) g = Math.pow(10, lerp(AT, env, i / sr / slowT) / 20); d[i] += g * (1 + 0.28 * Math.sin((i / sr) * wob + a2)) * (Math.sin(phase[i] * bend + a) + 0.35 * Math.sin(phase[i] * bend * 1.0035 + a2)); }
     }
     let y = 0, top = 0; // 술대가 줄과 몸통을 때리는 순간
     for (let i = 0; i < len; i++) { const t = i / sr, w = rnd() * 2 - 1; y += (w - y) * 0.5; d[i] = (d[i] + (w - y) * 1.1 * Math.exp(-t * 90) + y * 0.5 * Math.exp(-t * 45) + (w - y) * 0.7 * Math.pow(Math.max(0, Math.sin(phase[i])), 6) * Math.exp(-t * 14)) * Math.min(1, i / 60) * Math.min(1, (len - i) / (sr * 0.05)); top = Math.max(top, Math.abs(d[i])); }
@@ -161,6 +161,15 @@
   }
   // 곡이 넘어갈 때는 "챙!" 한 번 + 성이 움직이는 낮은 울림, 연주자를 누르면 울림을 줄여 한 번
   const WAYS = { shift: [[0, 1, 1]], one: [[0, 1, 1]] };
+  // 함께 연주: 노래 멜로디의 음 하나를 "챙" 으로 뜯는다. 소리 셋(라·미·시)을 만들어 두고 빠르기를 바꿔 모든 음을 낸다
+  const KEYS = [57, 64, 71], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const warmTune = (c) => KEYS.forEach((k, i) => setTimeout(() => { if (c.state !== "closed") twang(c, hz(k), true); }, 60 + i * 180)); // 화면이 멈칫하지 않게 하나씩
+  function pluckNote(c, at, midi, dur, vol) {
+    if (vol <= 0 || !twangs.has(hz(KEYS[2]) + ":" + c.sampleRate + "t")) return; // 아직 소리를 만드는 중
+    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), a = vol * 0.42 * (0.7 + Math.min(0.3, dur * 0.6)), end = t + Math.max(0.28, dur + 0.2);
+    s.buffer = twang(c, hz(k), true); s.playbackRate.value = Math.pow(2, (midi - k) / 12); g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.07); wet.gain.value = 0.22;
+    s.connect(g).connect(c.destination); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.5); s.onended = () => { g.disconnect(); wet.disconnect(); };
+  }
   function strum(c, vol, twice, o = {}) {
     if (!c || c.state === "closed" || vol <= 0) return;
     const { note = NOTE, hall = 0.32, boom = 0.7, late = 0, hits = twice ? WAYS.shift : WAYS.one } = o, t0 = c.currentTime + 0.01 + late, out = c.createGain(), wet = c.createGain(), v = hallOf(c);
@@ -229,6 +238,7 @@
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
     let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
+    let duet = false, tune = null, tuneUp = 0, ni = 0, vi = 0, seekAt = -1; try { duet = !!localStorage.getItem("cstDuet"); } catch (_) {}
     let fingers = false, grip = false, gs = 0, sway = 0, nods = null, flux = 0.3, loud = 0.5, tapAt = -9, tapDir = 1, tapAmp = 0, tapped = true, was2 = 0; const fin = [0, 0, 0, 0], avg = [0.4, 0.4, 0.4, 0.4];
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
     const $ = (s) => el.querySelector(s);
@@ -246,6 +256,7 @@
       el.innerHTML = '<canvas class="cst-room" aria-hidden="true"></canvas><button class="cst-bg" aria-label="전체 화면으로 보기"></button>'
         + '<div class="cst-door" aria-hidden="true"><div class="cst-in"><img alt=""><i class="l"></i><i class="r"></i></div></div>'
         + '<div class="cst-aura" aria-hidden="true"></div><canvas class="cst-fig" aria-hidden="true"></canvas><button class="cst-hit" aria-label="재생 · 멈춤 (악기를 누르면 비파 소리)"></button>'
+        + '<button class="cst-duet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 2.2 14.3 9.6M18.2 2.4l3.4 2.9M13.9 9.1c2.3 2 2 5.600-.6 8.500-2.700 3-6.700 3.800-9 1.700S2.600 13 5.300 10.300c2.500-2.500 6.200-3.200 8.600-1.200ZM6.600 14.200l3.300 3M15.200 8.500 8.200 15.700"/></svg><span>함께 연주</span></button>'
         + '<p class="cst-name" aria-hidden="true"><b></b><small></small></p><p class="cst-line" aria-hidden="true"></p>';
       host.card.prepend(el);
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
@@ -269,6 +280,12 @@
       };
       hit.onclick = (e) => { if (onLute(e)) { play(true, false, 0.07); wake(); return; } const was = host.audio.paused && host.track(); host.toggle(); if (was || !host.audio.paused) play(true); wake(); };
       $(".cst-bg").onclick = () => full(!root.classList.contains("cst-full"));
+      const db = $(".cst-duet"), show = () => { db.classList.toggle("on", duet); db.setAttribute("aria-pressed", duet); }; show();
+      db.onclick = () => {
+        duet = !duet; show(); try { localStorage.setItem("cstDuet", duet ? 1 : ""); } catch (_) {}
+        seekAt = -1; wake();
+        host.toast(!duet ? "함께 연주를 껐어요" : tune && !tune.length ? "이 곡은 아직 멜로디 자료가 없어요" : "비파가 노래 멜로디를 따라 연주해요");
+      };
       addEventListener("keydown", (e) => { if (e.key === "Escape") full(false); });
       document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) full(false); });
       new IntersectionObserver((l) => { seen = l[0].isIntersecting; wake(); }).observe(el);
@@ -316,8 +333,29 @@
       if (calm.matches) turn = turnTo;
       lvOf = t; lv = null; nods = null;
       fetch(host.lvUrl(t)).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) { lv = new Uint8Array(b); nods = bigBeats(lv); } }).catch(() => {});
+      tune = null; seekAt = -1; // 멜로디(노래방용으로 뽑아 둔 [시작, 길이, 음 높이])
+      fetch(host.lvUrl(t).replace("lv/", "mr/").replace(".bin", ".json")).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null)).then((d) => {
+        if (lvOf !== t) return; const n = (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
+        tune = n; tuneUp = m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
+      }).catch(() => {});
       wake();
     }
+    function playAlong(t) { // 곧 나올 음을 미리 걸어 둔다. 손도 그 음에 맞춰 뜯는다
+      if (!duet || !tune?.length) return false;
+      const c = host.fx(), rate = host.audio.playbackRate || 1, find = (x) => { let a = 0, b = tune.length; while (a < b) { const m = (a + b) >> 1; if (tune[m][0] < x) a = m + 1; else b = m; } return a; };
+      if (seekAt < 0 || t < seekAt - 0.05 || t > seekAt + 0.6) { ni = find(t - 0.02); vi = find(t); }
+      seekAt = t; if (c && warm !== c) { warm = c; warmTune(c); }
+      if (c && c.state === "running") {
+        const late = Math.min(0.25, c.outputLatency || 0);
+        for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m] = tune[ni]; if (at > t - 0.04) pluckNote(c, c.currentTime + (at - t) / rate - late, m + tuneUp, d / rate, host.vol()); }
+      } else ni = find(t);
+      for (; vi < tune.length && tune[vi][0] < t + 0.1 * rate; vi++) {
+        const [, d, m] = tune[vi]; if (T - tapAt > 0.12) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.55 + d * 0.7); tapped = false; }
+        fin[((m % 3) + 3) % 3] = 1; pitchTo = Math.max(-1, Math.min(1, (m + tuneUp - 64) / 9));
+      }
+      return vi < tune.length && tune[vi][0] < t + 1.2 || (vi > 0 && t < tune[vi - 1][0] + tune[vi - 1][1] + 0.5);
+    }
+    let pitchTo = 0, warm = null;
     function nodNow() { // 고개: 큰 박자에 맞춰 내려갔다가 천천히 올라온다. 박자 순간에 가장 숙인다
       const t = host.audio.currentTime || 0; if (host.audio.paused || host.audio.ended) return (nodV *= 0.9);
       let want = 0; const list = nods || (lv ? [] : [[Math.round(t / 1.2) * 1.2, 0.8]]);
@@ -348,7 +386,7 @@
       const gap = now - last, dt = Math.min(0.1, gap / 1000), on = !host.audio.paused && !host.audio.ended; last = now;
       if (!on && now > skip + 4000 && handAt < T - 3 && Math.abs(turnTo - turn) < 0.01 && ring < 0.02) { if ((skip2 = !skip2)) { frame = requestAnimationFrame(tick); return; } } else if (on) skip = now; // 멈춰 있을 때는 초당 30장
       if (gap > 30 && gap < 200) { if (++slow > 50 && q > 0.5) { q -= 0.2; slow = 0; fit(); } } else slow = Math.max(0, slow - 0.5); // 느린 기기는 성을 조금 흐리게
-      T += dt; if (host.track() !== track) change();
+      T += dt; if (host.track() !== track) change(); const along = on && playAlong(host.audio.currentTime || 0);
       const i = Math.floor((host.audio.currentTime || 0) * 30) * 14, b = !on ? 0 : lv ? (lv[i] || 0) / 255 : Math.max(0, 1 - ((T * 2) % 1) * 4), a = !on ? 0 : lv ? (lv[i + 1] || 0) / 255 : 0.5;
       beat += (b * 0.75 + a * 0.12 - beat) * Math.min(1, dt * (b > beat ? 26 : 7));
       if (on && pics.arm) { // 치는 순간이 박자에 맞도록 0.1초 앞을 미리 본다
@@ -356,10 +394,11 @@
         // 아래 손: 새 음이 시작될 때마다(열두 음역이 함께 커진 만큼) 뜯는다. 저음 박자가 겹치면 더 크게
         let up = 0; if (lv && j >= 42) for (let q = 2; q < 14; q++) up += Math.max(0, (lv[j + q] || 0) - (lv[j - 28 + q] || 0)) / 255; else up = k * 3;
         flux += (up - flux) * Math.min(1, dt * 0.9);
-        if (up > Math.max(0.55, flux * 1.7) && was2 <= Math.max(0.55, flux * 1.7) && T - tapAt > 0.17) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.3 + Math.min(0.4, (up - flux) * 0.16) + k * 0.45); tapped = false; }
+        if (!along && up > Math.max(0.55, flux * 1.7) && was2 <= Math.max(0.55, flux * 1.7) && T - tapAt > 0.17) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.3 + Math.min(0.4, (up - flux) * 0.16) + k * 0.45); tapped = false; }
         was2 = up;
         const lvl = lv ? (lv[j + 1] || 0) / 255 : 0.5; loud += (lvl - loud) * Math.min(1, dt * 1.3); sway += (Math.max(-1, Math.min(1, (lvl - loud) * 2.6)) - sway) * Math.min(1, dt * 9);
         [[7, 8], [9, 10], [11, 12], [5, 6]].forEach(([p, q], n) => { // 음역마다 손가락 하나씩, 낮은 가락은 손 전체가 목을 타고 오르내린다
+          if (along) { fin[n] += ((n < 3 ? 0 : pitchTo) - fin[n]) * Math.min(1, dt * (n < 3 ? 7 : 12)); return; }
           const v = lv ? ((lv[j + p] || 0) + (lv[j + q] || 0)) / 510 : 0.5 + 0.5 * Math.sin(T * (5 + n * 1.7) + n), d = Math.max(n < 3 ? -0.15 : -1, Math.min(1, (v - avg[n]) * 3.4)); avg[n] += (v - avg[n]) * Math.min(1, dt * 1.6);
           fin[n] += (d - fin[n]) * Math.min(1, dt * (n < 3 ? 20 : 7));
         });
