@@ -1,6 +1,6 @@
 // 무한성 스킨 (비밀번호가 있어야 열린다). index.html 이 필요할 때만 받는다.
 // 그림은 여기에도 저장소에도 없다: 서버(functions/api 의 castle)가 비밀번호를 확인한 뒤 꾸러미 하나로 내려 준다.
-//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자)
+//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
 // 성: 가운데가 어두운 그림 한 장을 크기만 다르게 겹겹이 넣어 끝없이 떨어지게 한다. 층마다 도는 방향이 달라 방들이 엇갈려 돈다.
 (() => {
   const VERT = "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}";
@@ -26,19 +26,44 @@
   }`;
   // 연주자: 손(술대)·머리카락·가슴을 조금씩 밀고 당기고, 줄을 뜯으면 줄이 빛난다
   const FIG = `precision highp float;varying vec2 v;uniform sampler2D t;uniform float T,hand,ring,calm;
+#ifdef ARM
+  uniform sampler2D t2;uniform vec2 mv,rot;
+  vec2 spin(vec2 p,vec2 o,float a){p-=o;float c=cos(a),s=sin(a);return o+vec2(c*p.x+s*p.y,c*p.y-s*p.x);}
+  vec4 lay(vec2 p,float n){vec2 q=(p-vec2(180.,730.))/vec2(400.,260.);if(q.x<.003||q.x>.997||q.y<.005||q.y>.995)return vec4(0.);return texture2D(t2,vec2(q.x,(q.y+n)/3.));}
+  vec2 toHand(vec2 p){return spin(p-mv,vec2(250.,815.),rot.x);}
+  vec2 toPick(vec2 q){return spin(q,vec2(434.,854.),rot.y);}
+#endif
   float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
   void main(){
     vec2 u=vec2(v.x*.5+.5,.5-v.y*.5),o=u;
     vec2 h=(u-vec2(.47,.635))/vec2(.17,.1);float g=exp(-dot(h,h)*1.3);
+    #ifndef ARM
     o-=vec2(.95,.42)*g*hand;
+    #endif
     float hair=smoothstep(.3,.12,u.x)*smoothstep(.3,.5,u.y)*smoothstep(.92,.7,u.y);
     o.x+=hair*sin(T*1.1+u.y*7.)*.007*calm;
-    o.y+=sin(T*1.5)*.0028*calm*smoothstep(.8,.3,u.y);
+    float br=sin(T*1.5)*.0028*calm*smoothstep(.8,.3,u.y);o.y+=br;
+    #ifdef ARM
+    vec2 S=vec2(896.,1344.),w=(u*S-vec2(215.,800.))/vec2(75.,95.);o-=mv/S*.5*exp(-dot(w,w)); // 소매 끝도 손을 따라간다
+    #endif
     vec4 c=texture2D(t,o);
-    if(ring>0.){float gl=0.;for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.458+k*.027,.752+k*.004),b=vec2(.832+k*.013,.068+k*.002);float w=sin(length(o-a)*60.+T*70.+k)*.0022*ring;gl+=exp(-pow(seg(vec2((o.x+w),o.y*1.5),vec2(a.x,a.y*1.5),vec2(b.x,b.y*1.5))*260.,2.));}
+    if(ring>0.){float gl=0.;for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.4773+k*.0267,1.0603+k*.006),m=vec2(.6217+k*.0206,.6741),b=vec2(.832+k*.013,.102+k*.003),P=vec2(o.x,o.y*1.5);P.x+=sin(length(P-a)*60.+T*70.+k)*.0014*ring;gl+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*300.,2.));}
       c.rgb+=vec3(1.,.78,.36)*min(gl,1.)*ring*c.a;}
+    #ifdef ARM
+    vec2 p=(u+vec2(0.,br))*S;float cuff=1.-lay(o*S,2.).a,sh=0.;
+    for(int i=0;i<5;i++){float k=float(i)-2.;vec2 q=toHand(p-vec2(-7.+k*2.5,22.+k*k*1.4-abs(k)));sh+=max(lay(toPick(q),0.).a,lay(q,1.).a);}
+    c.rgb*=1.-.55*sh/5.*cuff*smoothstep(300.,330.,p.x);
+    vec2 q=toHand(p);vec4 k=lay(toPick(q),0.)*cuff,n=lay(q,1.)*cuff;
+    c=k+c*(1.-k.a);c=n+c*(1.-n.a);
+    #endif
     gl_FragColor=c;
   }`;
+  // 비파를 뜯는 손: [초, 오른쪽, 아래(px), 손목이 도는 각, 술대가 도는 각]. 살짝 들었다가 내리치고 천천히 돌아온다
+  const HIT = 0.12, STROKE = [[0, 0, 0, 0, 0], [0.09, -12, -5, -0.13, -0.24], [0.15, 22, 17, 0.1, 0.24], [0.24, 27, 22, 0.12, 0.28], [0.6, 5, -5, -0.01, -0.05], [0.95, 0, 0, 0, 0]];
+  function stroke(s) {
+    let i = 1; while (i < STROKE.length - 1 && s > STROKE[i][0]) i++; const a = STROKE[i - 1], b = STROKE[i]; let k = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))); k = i === 2 ? k * k * (2 - k) : k * k * (3 - 2 * k);
+    return a.map((x, n) => x + (b[n] - x) * k);
+  }
   function painter(cv, frag, img, opts, names) { // 그림 한 장짜리 WebGL 화면
     let gl, U;
     const boot = () => {
@@ -49,8 +74,9 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      for (const [k, x] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
+      [img].flat().forEach((im, n) => { if (n) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.uniform1i(gl.getUniformLocation(p, "t2"), n); }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      for (const [k, x] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, x); });
       U = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)]));
       return true;
     };
@@ -66,18 +92,18 @@
     };
   }
 
-  // ── 비파 소리 "챙!": 배음을 하나하나 더해 만든다. 줄을 세게 당겨 음이 살짝 올라갔다가 0.1초쯤 두 반음 뚝 떨어지고,
+  // ── 비파 소리 "챙!": 배음을 하나하나 더해 만든다. 줄을 세게 당겨 음이 살짝 올라갔다가 0.1초쯤 뒤 뚝 떨어지고,
   //    아주 높은 소리까지 밝게 울리다 0.2초 안팎에 죽는다. 한 옥타브 위가 가장 크고 바탕음은 작다 ──
   const AT = [0, 0.012, 0.03, 0.06, 0.09, 0.13, 0.18, 0.24, 0.32, 0.42, 0.7]; // 초
   const DB = [ // 음역마다 시간에 따른 세기(dB)
-    [600, [-30, -14, -14, -15, -15, -16, -18, -20, -22, -26, -50]], [1000, [-12, -1, 0, -1, -2, -6, -12, -15, -21, -25, -50]], [1700, [-14, -6, -7, -9, -11, -13, -15, -18, -22, -27, -52]],
-    [3400, [-12, -12, -12, -12, -14, -15, -16, -18, -21, -28, -56]], [6500, [-12, -14, -14, -14, -15, -16, -18, -22, -30, -40, -64]], [12000, [-14, -18, -18, -19, -24, -30, -38, -46, -54, -60, -80]]];
+    [366, [-15, -22, -30, -32, -24, -36, -31, -27, -28, -24, -14]], [731, [-2, 3, 0, -1, -10, -12, -13, -19, -29, -28, -12]], [1098, [-3, -6, -11, -13, -11, -20, -24, -20, -26, -29, -21]], [1500, [-2, -12, -13, -8, -16, -28, -23, -31, -27, -31, -18]], [2150, [-2, -12, -21, -32, -20, -16, -31, -21, -37, -34, -21]], [3000, [-6, -7, -16, -26, -13, -27, -30, -30, -33, -33, -37]], [4200, [-18, -21, -23, -19, -27, -21, -24, -33, -35, -42, -38]], [6000, [-17, -27, -13, -24, -21, -33, -38, -44, -51, -54, -43]], [8500, [-27, -15, -20, -21, -28, -36, -44, -47, -58, -62, -53]], [12500, [-30, -46, -31, -38, -33, -51, -58, -68, -77, -76, -66]]];
+  const BEND = [[0, 0.03, 0.055, 0.09, 0.14, 0.25, 0.7], [0.985, 1, 0.985, 0.915, 0.905, 0.913, 0.912]]; // 음 높이: 세게 당겨졌다가 0.1초 만에 한 음 반쯤 떨어진다
   const lerp = (xs, ys, x) => { let k = 1; while (k < xs.length - 1 && x > xs[k]) k++; const a = Math.max(0, Math.min(1, (x - xs[k - 1]) / (xs[k] - xs[k - 1]))); return ys[k - 1] + (ys[k] - ys[k - 1]) * a; };
   const twangs = new Map();
   function twang(c, f0) {
     const id = f0 + ":" + c.sampleRate; if (twangs.has(id)) return twangs.get(id);
     const sr = c.sampleRate, len = Math.round(sr * 0.72), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), phase = new Float32Array(len), xs = DB.map((r) => Math.log(r[0]));
-    for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * lerp([0, 0.035, 0.065, 0.11, 0.2, 0.7], [0.94, 1, 0.99, 0.895, 0.88, 0.875], t)) / sr; }
+    for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * lerp(BEND[0], BEND[1], t)) / sr; }
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let h = 1; h * f0 < Math.min(15500, sr * 0.45); h++) {
       const x = Math.log(h * f0), env = AT.map((_, k) => lerp(xs, DB.map((r) => r[1][k]), x) + (h > 4 ? (rnd() - 0.5) * 5 : 0)), a = rnd() * 6.283, a2 = rnd() * 6.283, bend = h * (1 + 0.000025 * h * h), wob = 40 + rnd() * 110;
@@ -88,7 +114,7 @@
     for (let i = 0; i < len; i++) d[i] /= top;
     twangs.set(id, b); return b;
   }
-  const NOTE = 512; // 줄의 높이(Hz)
+  const NOTE = 366; // 줄의 높이(Hz)
   // 넓은 성의 울림: 점점 어두워지며 사라지는 잡음으로 만든 잔향
   const halls = new WeakMap();
   function hallOf(c) {
@@ -101,14 +127,13 @@
   const WAYS = { shift: [[0, 1, 1]], one: [[0, 1, 1]] };
   function strum(c, vol, twice, o = {}) {
     if (!c || c.state === "closed" || vol <= 0) return;
-    const { note = NOTE, hall = 0.5, boom = 1, hits = twice ? WAYS.shift : WAYS.one } = o, t0 = c.currentTime + 0.01, out = c.createGain(), wet = c.createGain(), v = hallOf(c);
+    const { note = NOTE, hall = 0.32, boom = 0.7, late = 0, hits = twice ? WAYS.shift : WAYS.one } = o, t0 = c.currentTime + 0.01 + late, out = c.createGain(), wet = c.createGain(), v = hallOf(c);
     out.gain.value = vol * 0.34; out.connect(c.destination); wet.gain.value = hall; out.connect(wet).connect(v);
     setTimeout(() => wet.disconnect(), 4000);
     hits.forEach(([at, k, amp], n) => {
-      const s = c.createBufferSource(), g = c.createGain(), s2 = c.createBufferSource(), g2 = c.createGain(); // 두 줄을 거의 동시에 긁는다
-      s.buffer = twang(c, note); s.playbackRate.value = k * (1 + (Math.random() - 0.5) * 0.008); g.gain.value = amp * 0.85; s.connect(g).connect(out); s.start(t0 + at + 0.011);
-      s2.buffer = s.buffer; s2.playbackRate.value = k * 0.6674; g2.gain.value = amp * 0.42; s2.connect(g2).connect(out); s2.start(t0 + at);
-      if (boom && (n === hits.length - 1)) for (const [f, a, len] of [[72, 1.05, 1.2], [108, 0.55, 0.8], [144, 0.35, 0.45]]) { // 바닥을 울리는 북 같은 저음
+      const s = c.createBufferSource(), g = c.createGain(); 
+      s.buffer = twang(c, note); s.playbackRate.value = k * (1 + (Math.random() - 0.5) * 0.008); g.gain.value = amp * 0.85; s.connect(g).connect(out); s.start(t0 + at);
+      if (boom && (n === hits.length - 1)) for (const [f, a, len] of [[82, 0.8, 1.1], [123, 0.25, 0.7], [164, 0.3, 0.45]]) { // 바닥을 울리는 북 같은 저음
         const o = c.createOscillator(), h = c.createGain(), t = t0 + at; o.type = "sine"; o.frequency.setValueAtTime(f * 1.7, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
         h.gain.setValueAtTime(0.0001, t); h.gain.exponentialRampToValueAtTime(a * boom * amp * (twice ? 1 : 0.55), t + 0.008); h.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(h).connect(out); o.start(t); o.stop(t + len + 0.05);
       }
@@ -122,10 +147,10 @@
     new Promise((ok, no) => { const p = c.decodeAudioData(raw, ok, no); p?.catch?.(() => {}); }).then((b) => { const d = b.getChannelData(0); let top = 0, i = 0; for (const x of d) top = Math.max(top, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < top * 0.06) i++; own = top ? { b, from: Math.max(0, i / b.sampleRate - 0.004), amp: 0.7 / top } : null; }).catch(() => {});
   }
   let ownOn = null;
-  function ring1(c, vol, twice) {
-    if (!own || !c || c.state === "closed") { strum(c, vol, twice); return; }
+  function ring1(c, vol, twice, late = 0) {
+    if (!own || !c || c.state === "closed") { strum(c, vol, twice, { late }); return; }
     if (vol <= 0) return;
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.005, len = Math.min(3, own.b.duration - own.from);
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.005 + late, len = Math.min(3, own.b.duration - own.from);
     if (ownOn) { ownOn.g.gain.setTargetAtTime(0, t, 0.02); ownOn.s.stop(t + 0.15); }
     s.buffer = own.b; g.gain.setValueAtTime(vol * own.amp, t); g.gain.setValueAtTime(vol * own.amp, t + len * 0.85); g.gain.linearRampToValueAtTime(0, t + len); s.connect(g).connect(c.destination); s.start(t, own.from, len); ownOn = { s, g }; s.onended = () => { if (ownOn?.s === s) ownOn = null; };
   }
@@ -167,7 +192,7 @@
   window.castleSkin = (host) => {
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
-    let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
+    let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
     const $ = (s) => el.querySelector(s);
 
@@ -188,7 +213,7 @@
       host.card.prepend(el);
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
       paintRoom = painter($(".cst-room"), ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
-      paintFig = painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm"]);
+      paintFig = pics.arm ? painter($(".cst-fig"), "#define ARM\n" + FIG, [pics.fig, pics.arm], { alpha: true }, ["T", "ring", "calm", "mv", "rot"]) : painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm"]);
       if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 연주자를 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
@@ -227,8 +252,8 @@
     }
     function play(sound, twice) {
       readSound(host.fx()); // 비파를 뜯는 동작
-      handAt = T; ring = 1; wave = 0.001;
-      if (sound) ring1(host.fx(), host.vol(), twice);
+      handAt = T; struck = false; // 줄에 닿는 순간(HIT) 줄이 빛나고 성이 출렁인다
+      if (sound) ring1(host.fx(), host.vol(), twice, HIT);
     }
     const door = (open) => el.classList.toggle("open", open);
     function change(first) { // 곡이 바뀜: 비파를 뜯으면 문이 닫히고, 방들이 돌고, 다음 방의 문이 열린다
@@ -255,8 +280,10 @@
     function draw() {
       const w = el.clientWidth, h = el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
       paintRoom?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
-      const s = T - handAt, k = s < 0.09 ? -0.028 * (s / 0.09) : s < 0.2 ? -0.028 + 0.075 * ((s - 0.09) / 0.11) : 0.047 * Math.exp(-(s - 0.2) * 5);
-      paintFig?.({ T: T % 600, hand: (s < 2 ? k : 0) + hand * 0.011 * c, ring: ring > 0.01 ? ring : 0, calm: c });
+      const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c };
+      if (pics.arm) { const m = stroke(s); paintFig?.({ ...base, mv: [m[1] + tap * 5, m[2] + tap * 4], rot: [m[3] + tap * 0.025, m[4] + tap * 0.06] }); return; }
+      const k = s < 0.09 ? -0.028 * (s / 0.09) : s < 0.2 ? -0.028 + 0.075 * ((s - 0.09) / 0.11) : 0.047 * Math.exp(-(s - 0.2) * 5);
+      paintFig?.({ ...base, hand: (s < 2 ? k : 0) + hand * 0.011 * c });
     }
     function tick(now) {
       frame = 0;
@@ -274,6 +301,7 @@
         speed += ((on ? 0.13 + beat * 0.16 : 0.025) - speed) * Math.min(1, dt * 3); z += dt * (speed + Math.abs(turnTo - turn) * 0.4);
         turn += (turnTo - turn) * Math.min(1, dt * 3.6); if (turnTo - turn < 0.001) turn = turnTo;
       }
+      if (!struck && T - handAt >= HIT) { struck = true; ring = 1; wave = 0.001; }
       if (wave > 0) { wave += dt * 1.15; if (wave > 1) wave = 0; }
       ring = Math.max(0, ring - dt * 0.9); gx += (tx - gx) * Math.min(1, dt * 5); gy += (ty - gy) * Math.min(1, dt * 5);
       words(); draw(); frame = requestAnimationFrame(tick);
