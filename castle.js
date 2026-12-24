@@ -280,8 +280,8 @@
         return inside;
       };
       const onHead = (e) => { const b = hit.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 896, y = ((e.clientY - b.top) / b.height) * 1344; return e.detail && y < 400 && ((x - 447) / 150) ** 2 + ((y - 190) / 215) ** 2 < 1; };
-      hit.onclick = (e) => { if (!onLute(e) && onHead(e)) { still = !still; try { localStorage.setItem("cstStill", still ? 1 : ""); } catch (_) {} if (!still) { nodAt = T; nodAmp = 0.8; } wake(); host.toast(still ? "고개를 멈췄어요. 다시 누르면 움직여요" : "고개를 다시 까딱여요"); return; }
-        if (onLute(e)) { play(true, false, 0.07); wake(); return; } const was = host.audio.paused && host.track(); host.toggle(); if (was || !host.audio.paused) play(true); wake(); };
+      hit.onclick = (e) => { if (!onLute(e) && onHead(e)) { still = !still; try { localStorage.setItem("cstNod", still ? "" : 1); } catch (_) {} if (!still) nodOnce(); wake(); host.toast(still ? "고개를 멈췄어요" : "고개를 박자에 맞춰 까딱여요. 다시 누르면 멈춰요"); return; }
+        if (onLute(e)) { play(true, false, 0.07); nodOnce(); wake(); return; } const was = host.audio.paused && host.track(); host.toggle(); if (was || !host.audio.paused) play(true); wake(); };
       $(".cst-bg").onclick = () => full(!root.classList.contains("cst-full"));
       const db = $(".cst-duet"), show = () => { db.classList.toggle("on", duet); db.setAttribute("aria-pressed", duet); }; show();
       db.onclick = () => {
@@ -328,7 +328,7 @@
       track = t; clearTimeout(openTimer); clearTimeout(swapTimer);
       const was = el.classList.contains("open"), on = host.isOn();
       if (was) { door(false); if (on) setTimeout(() => clack(host.fx(), host.vol()), 230); }
-      if (!first && on) { play(true, true); turnTo += Math.PI; }
+      if (!first && on) { play(true, true); nodOnce(); turnTo += Math.PI; }
       swapTimer = setTimeout(() => {
         const im = $(".cst-in img"); im.onload = im.onerror = () => { clearTimeout(openTimer); openTimer = setTimeout(() => door(true), first ? 80 : 420); }; im.src = host.cover(t);
         $(".cst-name b").textContent = t.title; $(".cst-name small").textContent = t.producer || ""; el.style.setProperty("--nl", Math.max(8, [...t.title].length));
@@ -360,10 +360,11 @@
     }
     let pitchTo = 0, warm = null;
     function nodNow() { // 고개: 박자에 숙였다가 살짝 뒤로 젖히며 돌아온다
-      const n = T - nodAt, want = still ? 0 : nodAmp * (n < 0.13 ? ease(n / 0.13) : n < 0.42 ? 1 - 1.32 * ease((n - 0.13) / 0.29) : -0.32 * (1 - ease((n - 0.42) / 0.3)));
+      const n = T - nodAt, want = nodAmp * (n < 0.13 ? ease(n / 0.13) : n < 0.42 ? 1 - 1.32 * ease((n - 0.13) / 0.29) : -0.32 * (1 - ease((n - 0.42) / 0.3)));
       return (nodV += (want - nodV) * Math.min(1, dtNow * 38));
     }
-    let still = false; try { still = !!localStorage.getItem("cstStill"); } catch (_) {}
+    let still = true; try { still = !localStorage.getItem("cstNod"); } catch (_) {} // 처음에는 고개를 까딱이지 않는다. 머리를 누르면 박자에 맞춰 까딱인다
+    const nodOnce = () => { nodAt = T; nodAmp = 0.85; }; // 곡을 넘기거나 악기를 누르면 뜯는 손과 함께 한 번
     let nodV = 0, nodAt = -9, nodAmp = 0, kick = 0, dtNow = 0.016;
     function words() {
       const s = host.line() || ""; if (s === line) return; line = s;
@@ -392,7 +393,7 @@
       beat += (b * 0.75 + a * 0.12 - beat) * Math.min(1, dt * (b > beat ? 26 : 7));
       if (on && pics.arm) { // 치는 순간이 박자에 맞도록 0.1초 앞을 미리 본다
         const j = Math.floor(((host.audio.currentTime || 0) + 0.1) * 30) * 14, k = lv ? (lv[j] || 0) / 255 : (T * 2 + 0.2) % 1 < 0.2 ? 0.7 : 0;
-        if (k > 0.5 && kick <= 0.5 && T - nodAt > 0.44) { nodAt = T - 0.02; nodAmp = Math.min(1, 0.4 + k * 0.6); } kick = k;
+        if (!still && k > 0.5 && kick <= 0.5 && T - nodAt > 0.44) { nodAt = T - 0.02; nodAmp = Math.min(1, 0.4 + k * 0.6); } kick = k;
         // 아래 손: 새 음이 시작될 때마다(열두 음역이 함께 커진 만큼) 뜯는다. 저음 박자가 겹치면 더 크게
         let up = 0; if (lv && j >= 42) for (let q = 2; q < 14; q++) up += Math.max(0, (lv[j + q] || 0) - (lv[j - 28 + q] || 0)) / 255; else up = k * 3;
         flux += (up - flux) * Math.min(1, dt * 0.9);
