@@ -2,7 +2,7 @@
 // - 페이지·playlist.json·가사(.lrc): 네트워크 먼저, 안 되면 저장본 (새 곡이 바로 보이도록)
 // - 커버·아이콘·글꼴: 저장본 먼저 (파일 주소에 ?v= 가 붙어 바뀌면 새로 받음)
 // - 음악(mp3)·좋아요 카운터: 건드리지 않음 (구간 이동·실시간 숫자 유지)
-const VERSION = "v61";
+const VERSION = "v62";
 const SHELL = `shell-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const PRECACHE = ["./", "index.html", "playlist.json", "cover.jpg", "manifest.webmanifest", "skins.css", "icons/icon-192.png", "icons/icon-512.png"];
@@ -59,4 +59,24 @@ self.addEventListener("fetch", (e) => {
   } else if (url.hostname === "cdn.jsdelivr.net") {
     e.respondWith(cacheFirst(req));
   }
+});
+
+// ── 새 곡 알림 (웹 푸시): 서버가 보낸 소식을 알림으로 띄우고, 누르면 그 곡이 있는 플레이어를 연다 ──
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (_) { m = { title: "바니플레이어", body: e.data ? e.data.text() : "" }; }
+  const url = new URL(m.id ? `./?at=${encodeURIComponent(m.id)}` : "./", self.registration.scope).href;
+  e.waitUntil(self.registration.showNotification(m.title || "🎵 새 곡이 올라왔어요", {
+    body: m.body || "", icon: m.cover || "icons/icon-192.png", badge: "icons/icon-192.png", image: m.cover || undefined,
+    tag: m.tag || "news", renotify: true, data: { url },
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) if (new URL(w.url).origin === self.location.origin && "navigate" in w) { await w.focus(); return w.navigate(url); }
+    return self.clients.openWindow(url);
+  })());
 });

@@ -111,6 +111,25 @@ jobs:
           path: .
       - id: deployment
         uses: actions/deploy-pages@v4
+      # 새 곡 알림: Cloudflare 에 새 목록이 올라온 걸 확인한 뒤 서버에 "보낼 소식 있으면 보내" 라고 부른다.
+      # 무엇을 보낼지는 서버가 정한다 (이미 보낸 소식은 다시 안 보냄). 실패해도 배포는 성공으로 둔다.
+      - name: Send new-song notifications (새 곡 알림)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          SITE=https://playlist-6r3.pages.dev
+          want=$(sha1sum playlist.json | cut -d' ' -f1)
+          for i in $(seq 1 60); do
+            got=$(curl -fsS "$SITE/playlist.json?nc=$RANDOM$i" | sha1sum | cut -d' ' -f1) || true
+            [ "$got" = "$want" ] && break
+            sleep 10
+          done
+          [ "$got" = "$want" ] || { echo "새 목록이 아직 안 올라와서 알림을 건너뜀"; exit 0; }
+          for i in $(seq 1 100); do
+            r=$(curl -sS -X POST -H 'x-bunny: 1' -H 'content-type: application/json' "$SITE/api/push/notify" -d '{}')
+            echo "$r"
+            echo "$r" | grep -q '"more":true' || break
+          done
 
   # 반주가 없는 곡(새 곡·바뀐 곡)의 목소리를 빼 반주를 만들고 다시 배포한다. 곡마다 1분쯤 걸린다
   mr:

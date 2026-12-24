@@ -380,6 +380,9 @@
   .modal-card.shake { animation: shake .35s; }
   /* 새 곡 알림 팝업 · 플레이어 아래 공지 줄 */
   .news-card { position: relative; }
+  .news-bell { display: block; width: 100%; margin-top: 10px; padding: 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: .8; }
+  #bellBtn .bell-off { display: none; }
+  #bellBtn[aria-pressed="false"] .bell-off { display: inline; opacity: .55; }
   .news-tag { display: inline-block; margin-bottom: 8px; padding: 3px 9px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 11px; font-weight: 900; letter-spacing: .08em; }
   .news-song { display: flex; gap: 12px; align-items: center; margin: 10px 0 14px; text-align: left; }
   .news-song img { flex: none; width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #ddd; border: 2px solid var(--ink); }
@@ -494,6 +497,9 @@
     </div>
     <div class="toggles">
       <button class="icon-btn skin-txt" id="skinBtn" aria-label="플레이어 스킨 바꾸기" title="스킨 선택">SKIN</button>
+      <button class="icon-btn" id="bellBtn" aria-pressed="false" aria-label="새 곡 알림 받기" title="새 곡 알림 받기" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path class="bell-off" d="M4 4l16 16"/></svg>
+      </button>
       <button class="icon-btn" id="wakeBtn" aria-pressed="false" aria-label="재생 중 화면 켜두기" title="재생 중 화면 켜두기" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M12 8.2v3.6M10.2 10h3.6"/><path d="M3.5 9.5v5M20.5 9.5v5"/></svg>
       </button>
@@ -691,6 +697,7 @@
       </div>
       <ul class="news-more" id="newsMore" hidden></ul>
       <div class="btns"><button type="button" class="cancel" id="newsClose">닫기</button><button type="button" class="ok" id="newsGo">음악 듣기</button></div>
+      <button type="button" class="news-bell" id="newsBell" hidden>🔔 새 곡이 나오면 알림 받기</button>
     </div>
   </div>
   <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
@@ -3123,6 +3130,51 @@
     audio.addEventListener("pause", drop);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) grab(); }); // 다른 앱 갔다 오면 다시 잡는다
     paint();
+  })();
+
+  // ── 새 곡 알림 받기 (웹 푸시): 종 버튼으로 켜고 끈다. 곡이 올라오면 서버가 알림을 보낸다 ──
+  (() => {
+    const btn = $("bellBtn"), pop = $("newsBell");
+    if (/\.github\.io$/i.test(location.hostname) || !("serviceWorker" in navigator)) return;
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    const can = "PushManager" in window && "Notification" in window;
+    if (!can && !(ios && !standalone)) return; // 알림을 못 받는 브라우저는 버튼을 숨긴다 (아이폰 사파리는 안내만)
+    btn.hidden = false;
+    let on = false;
+    const paint = () => {
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? "새 곡 알림: 켜짐 (누르면 끄기)" : "새 곡 알림 받기");
+      btn.title = on ? "새 곡 알림 켜짐" : "새 곡 알림 받기";
+      pop.hidden = on || !can || (window.Notification && Notification.permission === "denied");
+    };
+    const api = (p, body) => fetch("/api/push/" + p, { method: body ? "POST" : "GET", headers: body ? { "content-type": "application/json", "x-bunny": "1" } : {}, body: body && JSON.stringify(body) })
+      .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
+    const keyBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    const reg = () => navigator.serviceWorker.ready;
+    if (can) reg().then((r) => r.pushManager.getSubscription()).then((s) => {
+      on = !!s && Notification.permission === "granted";
+      if (s && on) api("sub", { sub: s.toJSON() }).catch(() => {}); // 서버 쪽 기록이 오래돼 지워졌을 때를 대비해 다시 알린다
+      paint();
+    }).catch(paint);
+    paint();
+    async function turnOn() {
+      if (ios && !standalone) { toast("아이폰은 ‘홈 화면에 추가’한 앱에서 알림을 켤 수 있어요 (iOS 16.4 이상)"); return; }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { toast(perm === "denied" ? "알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요" : "알림을 허용하면 새 곡 소식을 보내 드려요"); paint(); return; }
+      try {
+        const r = await reg(), { key } = await api("key");
+        const s = (await r.pushManager.getSubscription()) || (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
+        await api("sub", { sub: s.toJSON() });
+        on = true; paint(); toast("🔔 새 곡이 올라오면 알려 드릴게요");
+      } catch (e) { console.log("push", e); toast("알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요"); }
+    }
+    async function turnOff() {
+      try { const s = await (await reg()).pushManager.getSubscription(); if (s) { api("unsub", { endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); } } catch (_) {}
+      on = false; paint(); toast("새 곡 알림을 껐어요");
+    }
+    btn.addEventListener("click", () => (on ? turnOff() : turnOn()));
+    pop.addEventListener("click", () => turnOn());
   })();
 
   // ── 프로듀서 앨범 좌우 넘기기 (PC: 버튼, 마우스 휠) ──

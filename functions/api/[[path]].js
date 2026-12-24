@@ -159,6 +159,106 @@ async function publish(env, s, by) {
 }
 const drop = (env, s) => Promise.all([s.audio, s.cover].filter(Boolean).map((f) => env.BUNNY_KV.delete("file:" + f.id)));
 
+// ── 새 곡 알림 (웹 푸시) ──
+// 알림 받기를 누른 기기의 구독 정보는 KV "psub:" 에 둔다. 서명 키(VAPID)는 처음 쓸 때 서버가 만들어 KV 에 보관한다.
+// 배포가 끝나면 GitHub Actions 가 POST /api/push/notify 를 부른다. 서버는 사이트의 playlist.json 을 직접 읽어
+// 지난번 알림 뒤에 생긴 신곡·수정곡만 보낸다 (누가 몇 번 불러도 같은 소식을 두 번 보내지 않는다).
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)$/i;
+const PUSH_BATCH = 40; // 한 번 부를 때 보내는 기기 수 (무료 요금제의 바깥 요청 50개 한도 안)
+const u8 = (b) => new Uint8Array(b);
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const b64uB = (b) => btoa(String.fromCharCode(...u8(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64uB = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function vapid(env) {
+  let v = await env.BUNNY_KV.get("push:vapid", "json");
+  if (!v) {
+    const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    v = { priv: await crypto.subtle.exportKey("jwk", k.privateKey), pub: b64uB(await crypto.subtle.exportKey("raw", k.publicKey)) };
+    await env.BUNNY_KV.put("push:vapid", JSON.stringify(v));
+  }
+  return v;
+}
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return u8(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+async function encryptPush(sub, text) { // RFC 8291 (aes128gcm)
+  const uaPub = unb64uB(sub.keys.p256dh), auth = unb64uB(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = u8(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = u8(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(enc.encode("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = u8(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(enc.encode(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
+}
+async function sendPush(env, v, sub, text) {
+  const ep = new URL(sub.endpoint), now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ typ: "JWT", alg: "ES256" })), claims = b64u(JSON.stringify({ aud: ep.origin, exp: now + 12 * 3600, sub: "https://playlist-6r3.pages.dev/" }));
+  const pk = await crypto.subtle.importKey("jwk", v.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pk, enc.encode(`${head}.${claims}`));
+  const r = await fetch(sub.endpoint, { method: "POST", body: await encryptPush(sub, text), headers: {
+    authorization: `vapid t=${head}.${claims}.${b64uB(sig)}, k=${v.pub}`, "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: String(3 * DAY), urgency: "normal",
+  } });
+  return r.status;
+}
+function cleanSub(x) {
+  const s = x && typeof x === "object" ? x : {}, ep = String(s.endpoint || "");
+  let u; try { u = new URL(ep); } catch (_) { throw new Fail(400, "알림 구독 정보가 이상해요."); }
+  if (u.protocol !== "https:" || !PUSH_HOSTS.test(u.hostname) || ep.length > 1000) throw new Fail(400, "지원하지 않는 알림 서비스예요.");
+  const p256dh = String(s.keys?.p256dh || ""), auth = String(s.keys?.auth || "");
+  if (!/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,32}$/.test(auth)) throw new Fail(400, "알림 구독 정보가 이상해요.");
+  return { endpoint: ep, keys: { p256dh, auth } };
+}
+function pushMessage(ev) { // 소식 목록 → 알림 하나
+  const one = (e) => `${e.title}${e.producer ? " · " + e.producer : ""}`;
+  const top = ev[0], news = ev.filter((e) => e.kind === "new");
+  const title = top.kind === "new" ? "🎵 신곡이 업데이트되었습니다" : "🎵 수정곡이 업데이트되었습니다";
+  const body = ev.length === 1 ? one(top) : `${one(top)} 외 ${ev.length - 1}곡` + (news.length && news.length < ev.length ? ` (신곡 ${news.length} · 수정곡 ${ev.length - news.length})` : "");
+  return { title, body, id: top.id, cover: top.cover, tag: "news-" + top.at };
+}
+async function pushNotify(req, env) {
+  const kv = env.BUNNY_KV, v = await vapid(env);
+  let job = await kv.get("push:job", "json");
+  if (!job) {
+    const site = new URL(req.url).origin, r = await fetch(`${site}/playlist.json?nc=${Date.now()}`);
+    if (!r.ok) throw new Fail(502, "playlist.json 을 읽지 못했어요.");
+    const tracks = (await r.json()).tracks || [], last = +(await kv.get("push:last")) || 0, now = Date.now() / 1000;
+    const ev = [];
+    for (const t of tracks) {
+      if (t.locked) continue;
+      let h = 0x811c9dc5; for (const c of enc.encode(t.src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
+      const base = { title: t.title, producer: t.producer || "", id: h.toString(16), cover: t.cover ? `${site}/${t.cover.split("/").map(encodeURIComponent).join("/")}?v=${t.v || ""}` : "" };
+      if (t.added && t.added < 2 ** 50 && t.added > last) ev.push({ ...base, kind: "new", at: t.added });
+      else if (t.updated && t.updated > last) ev.push({ ...base, kind: "upd", at: t.updated });
+    }
+    const newest = Math.max(last, ...tracks.map((t) => Math.max(t.added < 2 ** 50 ? t.added || 0 : 0, t.updated || 0)));
+    if (!last) { await kv.put("push:last", String(Math.floor(newest || now))); return json({ ok: true, sent: 0, first: true }); } // 처음엔 기준만 잡는다
+    const fresh = ev.filter((e) => e.at > now - 2 * DAY).sort((a, b) => b.at - a.at); // 이틀 넘은 소식은 보내지 않는다
+    await kv.put("push:last", String(Math.floor(newest)));
+    if (!fresh.length) return json({ ok: true, sent: 0 });
+    job = { msg: pushMessage(fresh), cursor: null, sent: 0, gone: 0 };
+  }
+  const list = await kv.list({ prefix: "psub:", limit: PUSH_BATCH, cursor: job.cursor || undefined });
+  const text = JSON.stringify(job.msg);
+  await Promise.all(list.keys.map(async (k) => {
+    const sub = await kv.get(k.name, "json");
+    if (!sub) return;
+    try {
+      const st = await sendPush(env, v, sub, text);
+      if (st === 404 || st === 410) { await kv.delete(k.name); job.gone++; } else if (st < 300) job.sent++;
+      else console.log("push", st, new URL(sub.endpoint).hostname);
+    } catch (e) { console.log("push error", e && e.message); }
+  }));
+  if (list.list_complete) { await kv.delete("push:job"); return json({ ok: true, done: true, sent: job.sent, gone: job.gone, msg: job.msg }); }
+  job.cursor = list.cursor; await kv.put("push:job", JSON.stringify(job), { expirationTtl: 3600 });
+  return json({ ok: true, more: true, sent: job.sent });
+}
+
 // ── 주소별 처리 ──
 async function handle(req, env, path) {
   const kv = env.BUNNY_KV, way = `${req.method} ${path[0] || ""}`;
@@ -168,6 +268,19 @@ async function handle(req, env, path) {
   if (missing(env).length) throw new Fail(503, "아직 설정이 끝나지 않았어요: " + missing(env).join(", "));
   // 다른 사이트에서 몰래 보내는 요청 막기 (쿠키도 SameSite=Strict)
   if (req.method !== "GET" && req.headers.get("x-bunny") !== "1") throw new Fail(403, "잘못된 요청이에요.");
+
+  if (path[0] === "push") { // 새 곡 알림: 누구나 구독, 보내기는 서버가 고른 새 소식만
+    const w = `${req.method} ${path[1] || ""}`;
+    if (w === "GET key") return json({ key: (await vapid(env)).pub });
+    if (w === "POST sub") {
+      const sub = cleanSub((await req.json()).sub), id = "psub:" + (await sha(sub.endpoint)).slice(0, 40);
+      await kv.put(id, JSON.stringify(sub), { expirationTtl: 400 * DAY });
+      return json({ ok: true });
+    }
+    if (w === "POST unsub") { const ep = String((await req.json()).endpoint || ""); if (ep) await kv.delete("psub:" + (await sha(ep)).slice(0, 40)); return json({ ok: true }); }
+    if (w === "POST notify") return pushNotify(req, env);
+    throw new Fail(404, "없는 주소예요.");
+  }
 
   if (way === "POST login") {
     const ip = "fail:" + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
