@@ -1789,7 +1789,7 @@
       }
     }
   }
-  const FIELDS = (t) => [["plays", playKey(t), playBase(t)], ["hits", heartKey(t), 0], ["unhits", unlikeKey(t), 0]];
+  const FIELDS = (t) => [...(playFixed(t) ? [] : [["plays", playKey(t), playBase(t)]]), ["hits", heartKey(t), 0], ["unhits", unlikeKey(t), 0]];
   function gotCount(t, field, value) {
     if (value == null) return;
     t[field] = Math.max(t[field] || 0, value); // 카운터는 늘기만 하므로, 늦게 도착한 옛 숫자는 무시된다
@@ -1800,6 +1800,7 @@
   // 한꺼번에 받은 숫자 { 카운터 키: 숫자 } 를 모든 곡에 넣는다
   function putCounts(v) {
     tracks.forEach((t) => {
+      if (playFixed(t)) t.plays = playFixed(t);
       FIELDS(t).forEach(([f, k, base]) => { if (typeof v[k] === "number") t[f] = Math.max(t[f] || 0, v[k] + base); });
       t.likes = netLikes(t);
     });
@@ -1814,6 +1815,8 @@
   // 어딘가에 틀어진 채 남은 화면 때문에 숫자가 부풀려진 곡은 새 카운터로 옮긴다: { 곡 키: 다시 시작할 숫자 }
   // (옛 화면은 옛 카운터만 올리므로 더는 섞이지 않는다. scripts/build_playlist.py 의 MOVED 와 같아야 한다)
   const PLAY_MOVED = { "71520fd8": 40 };
+  const PLAY_FIXED = { "71520fd8": 40 }; // 당분간 이 숫자로 고정하고 세지도 않는다. 지우면 PLAY_MOVED 의 숫자부터 다시 센다
+  const playFixed = (t) => PLAY_FIXED[likeKey(t).slice(2)];
   const playBase = (t) => PLAY_MOVED[likeKey(t).slice(2)] || 0;
   const playKey = (t) => (playBase(t) ? "p1224-" : "p-") + likeKey(t).slice(2);
   const fmtCount = (n) => (n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "만" : n.toLocaleString("ko-KR"));
@@ -1842,6 +1845,7 @@
     const need = isFinite(dur) && dur > 0 ? Math.min(LISTEN_SEC, dur / 2) : LISTEN_SEC;
     if (!t || isLocked(t) || listened < need) return;
     counted = true;
+    if (playFixed(t)) return;
     if (navigator.webdriver) return; // 자동 시험용 브라우저는 세지 않는다
     if (t !== runOf) { runOf = t; run = 0; }
     if (++run > RUN_MAX) return;
