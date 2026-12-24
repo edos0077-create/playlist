@@ -1383,6 +1383,10 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst .cst-sword::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .cst .cst-sword svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cst .cst-sword.on { background: var(--ink); border-color: #fff; color: #fff; box-shadow: 0 0 12px var(--ink); }
+.cst .cst-wave { position: absolute; z-index: 6; left: 10px; bottom: 106px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
+.cst .cst-wave::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+.cst .cst-wave svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cst .cst-wave.on { background: linear-gradient(135deg, #14b8dd, #d9288a 55%, #f0a012); border-color: #fff; color: #fff; box-shadow: 0 0 12px rgba(230,60,170,.6); }
 .cst .cst-duet { z-index: 6; }
 /* 가끔 빼꼼 나오는 꼬마들 */
 .cst-peek { position: absolute; pointer-events: none; will-change: transform; }
@@ -1407,17 +1411,17 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 @keyframes cstTech { 0%, 10% { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } 20% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 72% { opacity: 1; transform: translate(-50%,-50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .cst-tech { animation-timing-function: steps(1, end); } }
 html.cst-full .cst .cst-sword { left: calc(12px + env(safe-area-inset-left)); bottom: calc(62px + env(safe-area-inset-bottom)); }
+html.cst-full .cst .cst-wave { left: calc(12px + env(safe-area-inset-left)); bottom: calc(110px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-rack { left: calc(58px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-duet { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 .cst-aura { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 1); height: calc(var(--u) * .78); transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 58%, rgba(8,4,3,.82), rgba(8,4,3,.5) 55%, transparent); pointer-events: none; }
 .cst .cst-fig, .cst .cst-hit { left: 50%; bottom: calc(50% - var(--u) * .655); width: calc(var(--u) * .53); height: calc(var(--u) * .795); margin-left: calc(var(--u) * -.265); position: absolute; }
 .cst .cst-fig { pointer-events: none; filter: drop-shadow(0 0 calc(var(--u) * .02) rgba(255,170,70,.35)); }
 /* 양옆의 세로 붓글씨: 왼쪽은 곡 이름, 오른쪽은 지금 가사 */
-.cst-name, .cst-line { position: absolute; margin: 0; writing-mode: vertical-rl; text-orientation: upright; pointer-events: none; font-family: "Nanum Brush Script", "Gungsuh", "GungSeo", "Pretendard", serif; color: #fff3dc; text-shadow: 0 0 3px #000, 0 0 10px #000, 0 1px 14px #000; word-break: keep-all; }
+.cst-name, .cst-line { position: absolute; margin: 0; writing-mode: vertical-rl; text-orientation: mixed; pointer-events: none; font-family: "Nanum Brush Script", "Gungsuh", "GungSeo", "Pretendard", serif; color: #fff3dc; text-shadow: 0 0 3px #000, 0 0 10px #000, 0 1px 14px #000; word-break: keep-all; }
 .cst-name { left: calc(50% - var(--u) * .48); top: calc(50% - var(--u) * .6); height: calc(var(--u) * .66); font-size: min(calc(var(--u) * .085), calc(var(--u) * 1.0 / var(--nl, 10))); line-height: 1.05; }
-.cst-name, .cst-line { word-spacing: -.62em; } .cst-name .en, .cst-line .en { letter-spacing: -.2em; word-spacing: -.22em; } .cst-name .pt, .cst-line .pt { letter-spacing: -.5em; }
 .cst-name b { font-weight: 400; } .cst-name small { display: block; font-size: max(12px, .5em); color: #ffce7a; }
-.cst-line { right: calc(50% - var(--u) * .485); top: calc(50% - var(--u) * .6); height: calc(var(--u) * .74); width: calc(var(--u) * .19); font-size: clamp(calc(var(--u) * .056), calc(var(--u) * 1.3 / var(--n, 12)), calc(var(--u) * .078)); line-height: 1.12; opacity: 0; }
+.cst-line { right: calc(50% - var(--u) * .485); top: calc(50% - var(--u) * .6); height: calc(var(--u) * .74); width: calc(var(--u) * .19); font-size: clamp(calc(var(--u) * .05), calc(var(--u) * 1.24 / var(--n, 12)), calc(var(--u) * .078)); line-height: 1.12; opacity: 0; }
 .cst-line.in { opacity: 1; animation: cstFall .55s cubic-bezier(.2,.8,.3,1); }
 @keyframes cstFall { from { opacity: 0; transform: translateY(-14%); filter: blur(4px); } }
 /* 세로로 긴 전체 화면: 문은 위로, 연주자는 크게 */
