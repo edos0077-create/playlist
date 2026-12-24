@@ -165,27 +165,10 @@
   // 함께 연주: 노래 멜로디의 음 하나를 "챙" 으로 뜯는다. 소리 셋(라·미·시)을 만들어 두고 빠르기를 바꿔 모든 음을 낸다
   const KEYS = [57, 64, 71], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const warmTune = (c) => KEYS.forEach((k, i) => setTimeout(() => { if (c.state !== "closed") twang(c, hz(k), true); }, 60 + i * 180)); // 화면이 멈칫하지 않게 하나씩
-  // 운영자가 넣은 원음으로 가락을 내려면: 울리면서 떨어지는 음 높이를 재어, 그만큼 거꾸로 빨리 돌려 곧게 편다. 재지 못하면 null
-  function flatten(c, o) {
-    const x = o.b.getChannelData(0), sr = o.b.sampleRate, a0 = Math.round(o.from * sr), n = Math.min(x.length - a0, Math.round(sr * 1.2)); if (n < sr * 0.15) return null;
-    const p0 = a0 + Math.round(sr * 0.03), W = Math.round(sr * 0.034); let best = 0, f0 = 0;
-    for (let L = Math.round(sr / 900); L < sr / 150; L++) { let q = 0, m = 0; for (let j = 0; j < W - L; j++) { const u = x[p0 + j], v = x[p0 + j + L]; q += u * v; m += u * u + v * v; } q = (2 * q) / (m || 1); if (q > best) { best = q; f0 = sr / L; } }
-    if (best < 0.45) return null;
-    const hop = 0.02, w = Math.round(sr * 0.06), win = Float32Array.from({ length: w }, (_, j) => 0.5 - 0.5 * Math.cos((2 * Math.PI * j) / w)), seg = new Float32Array(w), power = (f) => { // 그 자리에서 f 와 그 배음이 얼마나 센가
-      let sum = 0; for (let h = 1; h < 5; h++) { const k = 2 * Math.cos((2 * Math.PI * f * h) / sr); let u = 0, v = 0; for (let j = 0; j < w; j++) { const y = k * u - v + seg[j]; v = u; u = y; } sum += Math.sqrt(Math.max(0, u * u + v * v - k * u * v)); } return sum;
-    }, tr = [];
-    for (let t = 0; t < Math.min(0.42, n / sr - 0.06); t += hop) { const at = a0 + Math.round(t * sr); for (let j = 0; j < w; j++) seg[j] = (x[at + j] || 0) * win[j]; let top = 0, g = 1; for (let q = 0.85; q < 1.035; q += 0.006) { const e = power(f0 * q); if (e > top) { top = e; g = q; } } tr.push(g); }
-    const sm = tr.map((_, i) => tr.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b)), g = sm.map((v) => v[v.length >> 1]), out = c.createBuffer(1, n, sr), d = out.getChannelData(0); let p = 0, top = 0, m = 0;
-    for (; m < n && p < n - 2; m++) { const k = Math.max(0, p / sr - 0.03) / hop, i = Math.min(g.length - 1, Math.floor(k)), j = Math.min(g.length - 1, i + 1), i0 = p | 0; d[m] = x[a0 + i0] + (x[a0 + i0 + 1] - x[a0 + i0]) * (p - i0); top = Math.max(top, Math.abs(d[m])); p += 1 / (g[i] + (g[j] - g[i]) * (k - Math.floor(k))); }
-    for (let i = 0; i < m; i++) d[i] *= Math.min(1, (m - i) / (sr * 0.06)) / top;
-    return { b: out, midi: 69 + 12 * Math.log2(f0 / 440), g };
-  }
-  const ownNote = (c) => { if (own && own.flat === undefined) { try { own.flat = flatten(c, own); } catch (_) { own.flat = null; } } return own?.flat; };
   function pluckNote(c, at, midi, dur, vol) {
-    const o = own?.flat;
-    if (vol <= 0 || !o && !twangs.has(hz(KEYS[2]) + ":" + c.sampleRate + "t")) return; // 아직 소리를 만드는 중
-    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), a = vol * (o ? 0.62 : 0.42) * (0.7 + Math.min(0.3, dur * 0.6)), end = t + Math.max(0.28, dur + 0.2);
-    s.buffer = o ? o.b : twang(c, hz(k), true); s.playbackRate.value = Math.pow(2, (midi - (o ? o.midi : k)) / 12); g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.07); wet.gain.value = 0.22;
+    if (vol <= 0 || !twangs.has(hz(KEYS[2]) + ":" + c.sampleRate + "t")) return; // 아직 소리를 만드는 중
+    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), a = vol * 0.42 * (0.7 + Math.min(0.3, dur * 0.6)), end = t + Math.max(0.28, dur + 0.2);
+    s.buffer = twang(c, hz(k), true); s.playbackRate.value = Math.pow(2, (midi - k) / 12); g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.07); wet.gain.value = 0.22;
     s.connect(g).connect(c.destination); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.5); s.onended = () => { g.disconnect(); wet.disconnect(); };
   }
   function strum(c, vol, twice, o = {}) {
@@ -365,7 +348,6 @@
       const c = host.fx(), rate = host.audio.playbackRate || 1, find = (x) => { let a = 0, b = tune.length; while (a < b) { const m = (a + b) >> 1; if (tune[m][0] < x) a = m + 1; else b = m; } return a; };
       if (seekAt < 0 || t < seekAt - 0.05 || t > seekAt + 0.6) { ni = find(t - 0.02); vi = find(t); }
       seekAt = t; if (c && warm !== c) { warm = c; warmTune(c); }
-      if (c && own && own.flat === undefined) ownNote(c);
       if (c && c.state === "running") {
         const late = Math.min(0.25, c.outputLatency || 0);
         for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m] = tune[ni]; if (at > t - 0.04) pluckNote(c, c.currentTime + (at - t) / rate - late, m + tuneUp, d / rate, host.vol()); }
