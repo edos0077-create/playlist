@@ -49,7 +49,12 @@
   vec4 top(vec2 p,float n){vec2 q=(p-vec2(600.,270.))/vec2(400.,260.);if(q.x<.003||q.x>.997||q.y<.005||q.y>.995)return vec4(0.);return texture2D(t2,vec2(q.x,(q.y+n)/TILES));}
   #endif
 #endif
-  float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
+  // 그림 속 네 줄이 지나가는 자리: 높이 y 에서의 가로 위치 넷 (왼쪽 줄부터)
+  vec4 lines(float y){vec4 x=mix(vec4(.84598,.85435,.86295,.87176),vec4(.71842,.73058,.74397,.75703),clamp((y-0.08929)/0.34821,0.,1.));
+    if(y>0.43750)x=mix(vec4(.71842,.73058,.74397,.75703),vec4(.68527,.69933,.71563,.73013),clamp((y-0.43750)/0.08705,0.,1.));
+    if(y>0.52455)x=mix(vec4(.68527,.69933,.71563,.73013),vec4(.65904,.67467,.69397,.71027),clamp((y-0.52455)/0.06138,0.,1.));
+    if(y>0.58594)x=mix(vec4(.65904,.67467,.69397,.71027),vec4(.47288,.49833,.52623,.55324),clamp((y-0.58594)/0.48438,0.,1.));
+    return x;}
   void main(){
     vec2 u=vec2(v.x*.5+.5,.5-v.y*.5),o=u;
     vec2 h=(u-vec2(.47,.635))/vec2(.17,.1);float g=exp(-dot(h,h)*1.3);
@@ -68,14 +73,13 @@
     vec2 S=vec2(896.,1344.),w=(u*S-vec2(225.,815.))/vec2(130.,150.);o-=mv/S*.85*exp(-dot(w,w)*1.1)*smoothstep(-3.,-42.,u.x*S.x-308.-.0018*(u.y*S.y-880.)*(u.y*S.y-880.)); // 소매 끝도 손을 따라간다. 악기 몸통(왼쪽 둘레가 이 곡선)은 움직이지 않는다
     #endif
     vec4 c=texture2D(t,o);
-    {float gl=0.,ln=0.;for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.4738+k*.0268,1.0703),m=vec2(.6618+k*.0158,.5826+k*.0028),b=vec2(.843+k*.0125,.102+k*.003),P=vec2(o.x,o.y*1.5);P.x+=sin(length(P-a)*60.+T*70.+k)*.0014*ring;gl+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*230.,2.));P.x=o.x;ln+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*620.,2.));}
+    float Y=o.y*1.5,s=clamp((1.0703-Y)/.981,0.,1.),in4=smoothstep(.0865,.0905,Y)*smoothstep(1.0725,1.0685,Y);vec4 K4=vec4(0.,1.,2.,3.),X4=lines(Y);
+    {vec4 D=(o.x-X4+sin(s*62.+T*70.+K4)*.0014*ring)*.94,G=exp(-D*D*52900.),L=exp(-D*D*384400.);float gl=dot(G,vec4(1.))*in4,ln=dot(L,vec4(1.))*in4;
       c.rgb=mix(c.rgb,vec3(1.,.96,.86)*c.a,min(ln,1.)*.8);c.rgb+=vec3(1.,.8,.4)*min(gl,1.)*min(ring*1.35,1.15)*c.a;}
     if(lz>.003){vec3 gw=vec3(0.),core=vec3(0.);float ca=0.; // 레이저 줄: 줄마다 다른 색. 파동은 아래(줄걸이)에서 위(줄감개)로 올라가고, 지나는 곳은 줄이 떨린다
-      for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.4738+k*.0268,1.0703),m=vec2(.6618+k*.0158,.5826+k*.0028),b=vec2(.843+k*.0125,.102+k*.003),P=vec2(o.x,o.y*1.5);
-        float s=clamp((a.y-P.y)/(a.y-b.y),0.,1.);vec4 h=texture2D(lvl,vec2(s*.984+.008,.5));float e=i==0?h.x:i==1?h.y:i==2?h.z:h.w;
-        P.x+=sin(s*(70.+k*9.)-T*(26.+k*3.))*.0042*e*smoothstep(0.,.05,s)*smoothstep(1.,.93,s);
-        float d=min(seg(P,a,m),seg(P,m,b));vec3 q=i==0?vec3(.08,.85,1.):i==1?vec3(1.,.16,.62):i==2?vec3(1.,.72,.08):vec3(.3,1.,.3);
-        float l=exp(-pow(d*680.,2.));core=mix(core,mix(q,vec3(1.),.08+.5*e),l);ca=max(ca,l);gw+=q*(exp(-pow(d*330.,2.))*(.15+.75*e)+exp(-d*95.)*.22*e*e);}
+      vec4 h=texture2D(lvl,vec2(s*.984+.008,.5)),D=abs(o.x-X4+sin(s*(70.+K4*9.)-T*(26.+K4*3.))*.0042*h*smoothstep(0.,.05,s)*smoothstep(1.,.93,s))*.94;
+      for(int i=0;i<4;i++){float d=i==0?D.x:i==1?D.y:i==2?D.z:D.w,e=i==0?h.x:i==1?h.y:i==2?h.z:h.w;vec3 q=i==0?vec3(.08,.85,1.):i==1?vec3(1.,.16,.62):i==2?vec3(1.,.72,.08):vec3(.3,1.,.3);
+        float l=exp(-pow(d*680.,2.))*in4;core=mix(core,mix(q,vec3(1.),.08+.5*e),l);ca=max(ca,l);gw+=q*in4*(exp(-pow(d*330.,2.))*(.15+.75*e)+exp(-d*95.)*.22*e*e);}
       c.rgb=mix(c.rgb,core*c.a,ca*lz);c.rgb+=min(gw,vec3(1.3))*lz*c.a;}
     #ifdef ARM
     vec2 p=(u+vec2(0.,br))*S;float cuff=(1.-lay(o*S,2.).a)*smoothstep(214.,222.,o.x*S.x),sh=0.;
@@ -261,7 +265,7 @@
     let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
     let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
     let laser = false, lz = 0; const waves = new Uint8Array(256); try { laser = !!localStorage.getItem("cstLaser"); } catch (_) {} // 음악 파동: 줄 네 가닥이 레이저처럼 빛난다
-    let bpm = 110, swell = 0.5; // 곡의 빠르기와 요즘 소리 크기: 성으로 들어가는 속도를 정한다
+    let bpm = 110; // 곡의 평균 빠르기: 성으로 들어가는 속도를 정한다
     let duet = false, tune = null, tuneUp = 0, ni = 0, vi = 0, seekAt = -1; try { duet = !!localStorage.getItem("cstDuet"); } catch (_) {}
     let fingers = false, grip = false, gs = 0, sway = 0, flux = 0.3, loud = 0.5, tapAt = -9, tapDir = 1, tapAmp = 0, tapped = true, was2 = 0; const fin = [0, 0, 0, 0], avg = [0.4, 0.4, 0.4, 0.4];
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
@@ -490,7 +494,7 @@
       if (!tapped && T - tapAt >= 0.1) { tapped = true; ring = Math.max(ring, 0.35 + 0.4 * tapAmp); }
       if (on && b > 0.62 && low < 0.4) hand = 1; low = b; hand = Math.max(0, hand - dt * 5);
       if (!calm.matches) {
-        speed += (pace(dt, on, a) - speed) * Math.min(1, dt * 4); z += dt * (speed + Math.abs(turnTo - turn) * 0.4);
+        speed += (pace(on) - speed) * Math.min(1, dt * 4); z += dt * (speed + Math.abs(turnTo - turn) * 0.4);
         turn += (turnTo - turn) * Math.min(1, dt * 3.6); if (turnTo - turn < 0.001) turn = turnTo;
       }
       if (!struck && T - handAt >= HIT) { struck = true; ring = 1; wave = 0.001; }
@@ -508,10 +512,8 @@
       }
       return waves;
     }
-    function pace(dt, on, a) { // 앞으로 가는 속도: 느린 곡은 천천히, 빠른 곡은 빠르게. 조용한 곳에서는 줄고 박자마다 살짝 더 나아간다
-      swell += ((on ? a : 0.3) - swell) * Math.min(1, dt * 0.8);
-      return on ? (host.audio.playbackRate || 1) * (0.3 * (bpm / 112) ** 2 * (0.5 + 0.8 * swell) + beat * 0.3) : 0.025;
-    }
+    // 앞으로 가는 속도: 곡 전체의 평균 빠르기(bpm)로만 정해져 한 곡 안에서는 늘 일정하다. 느린 곡은 천천히, 빠른 곡은 빠르게
+    const pace = (on) => (on ? (host.audio.playbackRate || 1) * 0.34 * (bpm / 112) ** 2 : 0.025);
     let skip2 = false, rest = 0;
     function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
