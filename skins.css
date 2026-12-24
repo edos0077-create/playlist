@@ -1383,10 +1383,6 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst .cst-sword::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .cst .cst-sword svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cst .cst-sword.on { background: var(--ink); border-color: #fff; color: #fff; box-shadow: 0 0 12px var(--ink); }
-.cst .cst-ride { position: absolute; z-index: 6; left: 10px; bottom: 106px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
-.cst .cst-ride::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
-.cst .cst-ride svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.cst .cst-ride.on { background: linear-gradient(180deg, #ffc765, #d9821f); border-color: #ffe0a0; color: #2a1405; box-shadow: 0 0 12px rgba(255,170,60,.5); }
 .cst .cst-duet { z-index: 6; }
 /* 가끔 빼꼼 나오는 꼬마들 */
 .cst-peek { position: absolute; pointer-events: none; will-change: transform; }
@@ -1411,7 +1407,6 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 @keyframes cstTech { 0%, 10% { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } 20% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 72% { opacity: 1; transform: translate(-50%,-50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .cst-tech { animation-timing-function: steps(1, end); } }
 html.cst-full .cst .cst-sword { left: calc(12px + env(safe-area-inset-left)); bottom: calc(62px + env(safe-area-inset-bottom)); }
-html.cst-full .cst .cst-ride { left: calc(12px + env(safe-area-inset-left)); bottom: calc(110px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-rack { left: calc(58px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-duet { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 .cst-aura { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 1); height: calc(var(--u) * .78); transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 58%, rgba(8,4,3,.82), rgba(8,4,3,.5) 55%, transparent); pointer-events: none; }
