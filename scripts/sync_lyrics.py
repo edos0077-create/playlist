@@ -67,17 +67,17 @@ class Aligner:
                     out.append(v)
         return out
 
-    def scores(self, audio):
-        """0.06초마다 각 글자의 로그 확률."""
+    def scores(self, audio, lang=12):
+        """0.06초마다 각 글자의 로그 확률. audio: 파일 또는 16kHz 소리 배열. lang: 12 한국어, 4 영어"""
         import kaldi_native_fbank as knf
         np = self.np
-        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(audio), "-vn", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"],
-                             capture_output=True, check=True).stdout
+        pcm = audio if isinstance(audio, np.ndarray) else np.frombuffer(subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(audio), "-vn", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout, "f")
         opt = knf.FbankOptions()
         opt.frame_opts.dither, opt.frame_opts.window_type, opt.frame_opts.samp_freq = 0, "hamming", 16000
         opt.frame_opts.snip_edges, opt.mel_opts.num_bins = False, 80
         fb = knf.OnlineFbank(opt)
-        fb.accept_waveform(16000, (np.frombuffer(pcm, "f") * 32768).tolist())
+        fb.accept_waveform(16000, (pcm * 32768).tolist())
         fb.input_finished()
         f = np.stack([fb.get_frame(i) for i in range(fb.num_frames_ready)])
         f = (np.stack([f[i * 6:i * 6 + 7].reshape(-1) for i in range((len(f) - 7) // 6 + 1)]) + self.mean) * self.std
@@ -86,7 +86,7 @@ class Aligner:
             a = max(0, i - pad)
             x = f[a:i + size + pad]
             y = self.sess.run(None, {"x": x[None].astype("f"), "x_length": np.array([len(x)], "int32"),
-                                     "language": np.array([12], "int32"), "text_norm": np.array([15], "int32")})[0][0][4:]
+                                     "language": np.array([lang], "int32"), "text_norm": np.array([15], "int32")})[0][0][4:]
             y = y - y.max(-1, keepdims=True)
             y = y - np.log(np.exp(y).sum(-1, keepdims=True))
             out.append(y[i - a:i - a + size])

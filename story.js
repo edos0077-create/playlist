@@ -220,6 +220,8 @@
   // 심야 드라이브: 실내 그림(941×1672)이 세로 화면과 비율이 같아 그대로 꽉 채운다
   DRAW["chart-drive"] = (c) => { c.fillStyle = "#050406"; c.fillRect(0, 0, W, H); };
 
+  DRAW["chart-castle"] = DRAW["chart-drive"];
+
   const btn = (c, x, yy, w, h) => { c.fillStyle = "#000"; c.fillRect(x - 2, yy - 2, w + 4, h + 4); c.fillStyle = "#bdbdc8"; c.fillRect(x, yy, w, h); c.fillStyle = "#e6e6ee"; c.fillRect(x, yy, w, 4); c.fillRect(x, yy, 4, h); c.fillStyle = "#6c6c7c"; c.fillRect(x, yy + h - 4, w, 4); c.fillRect(x + w - 4, yy, 4, h); };
   // 매 순간 바뀌는 부분: 재생바·시간·주파수·물결·가사
   const LIVE = {
@@ -272,18 +274,26 @@
     shadow(c, "rgba(0,0,0,.9)", 14, 2, () => { at(c, "Bunny Player", 330, 1514, `700 36px ${PRE}`, "#fff", "center"); at(c, SITE, 330, 1562, `500 28px ${PRE}`, "rgba(255,255,255,.78)", "center"); }); // 기어 옆 왼쪽에
   };
 
+  LIVE["chart-castle"] = (c, d) => { // 그림은 castle.js 가 그린다 (비밀번호로 연 기기에만 있다)
+    if (!d.cas) return; d.cas.paint(c, V);
+    const g = c.createLinearGradient(0, 1430, 0, 1650); [[0, "rgba(8,4,3,0)"], [0.45, "rgba(8,4,3,.62)"], [1, "rgba(8,4,3,0)"]].forEach(([p, v]) => g.addColorStop(p, v)); c.fillStyle = g; c.fillRect(0, 1430, W, 220);
+    if (V) { box(c, 240, 1510, 600, 6, 3, "rgba(255,224,170,.25)"); box(c, 240, 1510, Math.max(6, 600 * P), 6, 3, "#ffce7a"); }
+    shadow(c, "rgba(0,0,0,.9)", 14, 2, () => { at(c, "Bunny Player", W / 2, 1542, `700 34px ${PRE}`, "#ffe3b0", "center"); at(c, SITE, W / 2, 1582, `500 26px ${PRE}`, "rgba(255,227,176,.8)", "center"); });
+  };
+
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function prep(d, skin) {
     const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
-    let drv = null;
+    let drv = null, cas = null;
+    if (skin === "chart-castle" && d.castle?.ready) cas = await d.castle.stage({ ...d, img });
     if (skin === "chart-drive") {
       if (!window.driveScene) await new Promise((ok, no) => { const el = document.createElement("script"); el.src = "drive.js"; el.onload = ok; el.onerror = no; document.head.append(el); });
       const gl = document.createElement("canvas"), hud = document.createElement("canvas"); gl.keep = true; for (const k of [gl, hud]) { k.width = d.still ? 1080 : 720; k.height = (k.width * H) / W; }
       drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
     }
-    return { ...d, img, drv, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    return { ...d, img, drv, cas, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;
@@ -293,16 +303,16 @@
   // { title, producer, dur, cover } + 스킨 → JPEG Blob
   window.makeStory = async (skin, d) => {
     d = await prep({ ...d, still: true }, skin);
-    const [cv, c] = canvas(W), k = DRAW[skin] ? skin : "basic";
-    P = 0.38; V = null; DRAW[k](c, d); LIVE[k](c, d); d.drv?.scene.free();
+    const [cv, c] = canvas(W), k = DRAW[skin] && (d.cas || skin !== "chart-castle") ? skin : "basic";
+    P = 0.38; V = null; DRAW[k](c, d); LIVE[k](c, d); d.drv?.scene.free(); d.cas?.free();
     return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("이미지를 만들지 못함"))), "image/jpeg", 0.93));
   };
   // 영상용: 안 바뀌는 그림은 한 번만 그려 두고, draw({ t, lv, line }) 마다 그 위에 바뀌는 부분만 그린다 (720×1280)
   window.makeStage = async (skin, d) => {
     d = { ...(await prep(d, skin)), video: true };
-    const k = DRAW[skin] ? skin : "basic", [back, bc] = canvas(720), [cv, c] = canvas(720);
+    const k = DRAW[skin] && (d.cas || skin !== "chart-castle") ? skin : "basic", [back, bc] = canvas(720), [cv, c] = canvas(720);
     P = 0; V = null; DRAW[k](bc, d);
-    return { canvas: cv, free() { d.drv?.scene.free(); }, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
+    return { canvas: cv, free() { d.drv?.scene.free(); d.cas?.free(); }, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
   };
 })();
 

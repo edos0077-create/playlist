@@ -42,6 +42,20 @@
   img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; }
   .t { display: block; font-weight: 700; overflow-wrap: anywhere; }
   .p { font-size: 13px; color: var(--sub); }
+  #skinBtn { padding: 5px 10px; gap: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--field-text); min-width: 0; }
+  #skinBtn img { width: 30px; height: 30px; border-radius: 50%; }
+  #skinBtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #skins { position: fixed; inset: 0; z-index: 3; display: flex; padding: 12px; background: rgba(0,0,0,.6); overflow-y: auto; }
+  #skins .card { width: min(100%, 520px); margin: auto; padding: 14px; border-radius: 16px; background: #16181d; color: #fff; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  #skins h2 { margin: 0 0 10px; font-size: 17px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .grid button { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 8px 2px; border: 0; border-radius: 12px; background: none; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.2; }
+  .grid button:hover { background: rgba(255,255,255,.1); }
+  .grid img { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.22); }
+  .grid button[aria-pressed="true"] { background: rgba(255,255,255,.14); color: #fff; }
+  .grid button[aria-pressed="true"] img { box-shadow: 0 0 0 3px #FFD63E; }
+  #skinsX { justify-content: center; margin-top: 10px; padding: 11px; border: 0; border-radius: 10px; background: rgba(255,255,255,.14); font-weight: 700; }
+  #skins button:focus-visible { outline-color: #FFD63E; }
   #msg { margin: 0 12px; padding: 24px; text-align: center; background: var(--row); }
   audio { position: sticky; bottom: 0; display: block; width: 100%; }
   [hidden] { display: none !important; }
@@ -51,16 +65,10 @@
 <div class="top">
   <input id="q" type="search" placeholder="곡 검색" aria-label="곡 검색">
   <select id="who" aria-label="프로듀서"><option value="">전체 프로듀서</option></select>
-  <select id="skin" aria-label="스킨">
-    <option value="basic">스킨: 베이직</option>
-    <option value="tube-dark">스킨: 레드 튜브</option>
-    <option value="chart-light">스킨: 그린 차트</option>
-    <option value="amp-classic">스킨: 레트로 앰프</option>
-    <option value="wave-silver">스킨: 소리파도</option>
-    <option value="chart-pod">스킨: 아이파앗</option>
-    <option value="chart-tape">스킨: 레트로 카세트</option>
-    <option value="chart-drive">스킨: 심야 드라이브</option>
-  </select>
+  <button type="button" id="skinBtn" aria-haspopup="dialog"><img alt=""><span></span></button>
+</div>
+<div id="skins" role="dialog" aria-modal="true" aria-labelledby="skinsT" hidden>
+  <div class="card"><h2 id="skinsT">스킨 고르기</h2><div class="grid" id="grid"></div><button type="button" id="skinsX">닫기</button></div>
 </div>
 <ul id="list"></ul>
 <p id="msg" role="status">불러오는 중…</p>
@@ -73,17 +81,42 @@
 
   // 스킨: 주소의 ?skin= 이 있으면 그걸, 없으면 지난번에 고른 것
   const SKIN_STORE = "picker-skin"; // 본 사이트의 스킨 선택과는 따로 저장
+  const SKINS = { basic: "베이직", "tube-dark": "레드 튜브", "chart-light": "그린 차트", "amp-classic": "레트로 앰프", "wave-silver": "소리파도", "chart-pod": "아이파앗", "chart-tape": "레트로 카세트", "chart-drive": "심야 드라이브" };
+  const look = (id) => `skins/round/${id}.webp`; // 본 사이트의 스킨 고르기와 같은 미리보기 그림
+  for (const [id, name] of Object.entries(SKINS)) {
+    const b = document.createElement("button"), im = document.createElement("img"), n = document.createElement("span");
+    b.type = "button"; b.dataset.skin = id; im.alt = ""; n.textContent = name; b.append(im, n); $("grid").append(b);
+  }
   function applySkin(id) {
-    if (![...$("skin").options].some((o) => o.value === id)) return false;
-    document.documentElement.dataset.skin = $("skin").value = id;
+    if (!Object.hasOwn(SKINS, id)) return false;
+    document.documentElement.dataset.skin = id;
+    $("skinBtn").querySelector("img").src = look(id); $("skinBtn").querySelector("span").textContent = SKINS[id];
+    $("skinBtn").setAttribute("aria-label", `스킨 고르기 (지금: ${SKINS[id]})`);
+    $("grid").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skin === id)));
     return true;
+  }
+  function skinSheet(on) {
+    $("skins").hidden = !on;
+    if (!on) { $("skinBtn").focus(); return; }
+    $("grid").querySelectorAll("button").forEach((b) => { b.firstChild.src = look(b.dataset.skin); }); // 처음 열 때 받는다
+    $("grid").querySelector('[aria-pressed="true"]').focus();
   }
   let saved = null;
   try { saved = localStorage.getItem(SKIN_STORE); } catch (_) {} // iframe 에서는 저장이 막힐 수 있다
   applySkin(new URLSearchParams(location.search).get("skin")) || applySkin(saved) || applySkin("basic");
-  $("skin").addEventListener("change", () => {
-    const skin = $("skin").value;
-    applySkin(skin);
+  $("skinBtn").addEventListener("click", () => skinSheet(true));
+  $("skinsX").addEventListener("click", () => skinSheet(false));
+  $("skins").addEventListener("click", (e) => { if (e.target === $("skins")) skinSheet(false); });
+  $("skins").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") skinSheet(false);
+    if (e.key !== "Tab") return;
+    const all = [...$("skins").querySelectorAll("button")], end = e.shiftKey ? all[0] : all.at(-1); // 창 안에서만 돈다
+    if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); }
+  });
+  $("grid").addEventListener("click", (e) => {
+    const skin = e.target.closest("button")?.dataset.skin;
+    if (!skin) return;
+    applySkin(skin); skinSheet(false);
     try { localStorage.setItem(SKIN_STORE, skin); } catch (_) {}
     if (embedded) window.parent.postMessage({ type: "playlist:skin", skin }, "*");
   });

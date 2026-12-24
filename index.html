@@ -1966,7 +1966,7 @@
     try {
       await loadStoryLib();
       for (let i = 0; i < 35 && !t.duration && !isLocked(t); i++) await new Promise((r) => setTimeout(r, 100)); // 곡 길이를 아직 읽는 중이면 잠깐 기다린다
-      const blob = await makeStory(skinId(), { title: t.title, producer: t.producer, dur: t.duration || 0, cover: fileUrl(coverOf(t), t) });
+      const blob = await makeStory(skinId(), { castle, title: t.title, producer: t.producer, dur: t.duration || 0, cover: fileUrl(coverOf(t), t) });
       if (story !== me) return; // 그새 닫았거나 다른 곡
       me.file = new File([blob], `story-${songId(t)}.jpg`, { type: "image/jpeg" });
       me.url = URL.createObjectURL(blob);
@@ -2064,7 +2064,7 @@
       else if (!audio.seeking) { $("recSeek").value = Math.floor(audio.currentTime); recSeekPaint(); }
     }
     const s = hear && !audio.seeking ? audio.currentTime : live && current() === me.t && audio.src ? (me.state === "on" ? audio.currentTime : me.from) : +$("recSeek").value;
-    me.stage.draw({ t: s, lv: live || hear ? recLevels() : Array(14).fill(0.04), line: lineAt(me.lines, s) });
+    me.stage.draw({ t: s, lv: live || hear ? recLevels() : Array(14).fill(0.04), line: lineAt(me.lines, s), rec: live ? (me.state === "on" ? (clock - me.began) / 1000 : 0) : null, left: me.endAt ? (me.endAt - clock) / 1000 : null });
     if (me.state !== "on") return;
     const sec = (clock - me.began) / 1000;
     $("recTime").textContent = `${fmt(sec)} / ${fmt(Math.min(REC_MAX, me.t.duration - me.from))}`;
@@ -2095,7 +2095,7 @@
       await loadStoryLib();
       for (let i = 0; i < 80 && !t.duration; i++) await new Promise((r) => setTimeout(r, 100));
       if (!t.duration) throw new Error("duration");
-      const stage = await makeStage(skinId(), { title: t.title, producer: t.producer, dur: t.duration, cover: fileUrl(coverOf(t), t), text: lrc });
+      const stage = await makeStage(skinId(), { castle, title: t.title, producer: t.producer, dur: t.duration, cover: fileUrl(coverOf(t), t), text: lrc });
       if (rec !== me) return;
       me.stage = stage;
       stage.canvas.setAttribute("role", "img");

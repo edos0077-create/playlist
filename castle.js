@@ -315,8 +315,8 @@
         + '<p class="cst-name" aria-hidden="true"><b></b><small></small></p><p class="cst-line" aria-hidden="true"></p>';
       host.card.prepend(el);
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
-      paintRoom = painter($(".cst-room"), ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
-      fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = pics.arm ? painter($(".cst-fig"), (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])]) : painter($(".cst-fig"), FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"]);
+      paintRoom = makeRoom($(".cst-room"));
+      fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = makeFig($(".cst-fig"));
       if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
@@ -356,6 +356,7 @@
       el.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 1.4; ty = ((e.clientY - r.top) / r.height - 0.5) * 1.4; });
       if (host.track()) change(true); fit(); peekSoon();
     }
+    const makeFig = (cv) => pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])]) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"]), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
     function full(on) {
       if (root.classList.contains("cst-full") === on) return;
       root.classList.toggle("cst-full", on);
@@ -433,7 +434,7 @@
       const t = host.track(); if (!t) return;
       if (t === track && !first) return;
       track = t; clearTimeout(openTimer); clearTimeout(swapTimer);
-      const was = el.classList.contains("open"), on = host.isOn();
+      const was = el.classList.contains("open"), on = host.isOn() && !hush;
       if (was) { door(false); if (on) setTimeout(() => clack(host.fx(), host.vol()), 230); }
       if (!first && on) { play(true, true); nodOnce(); turnTo += Math.PI; }
       swapTimer = setTimeout(() => {
@@ -452,7 +453,7 @@
     }
     function playAlong(t) { // 곧 나올 음을 미리 걸어 둔다. 손도 그 음에 맞춰 뜯는다
       if (!duet || !tune?.length) return false;
-      const c = host.fx(), rate = host.audio.playbackRate || 1, find = (x) => { let a = 0, b = tune.length; while (a < b) { const m = (a + b) >> 1; if (tune[m][0] < x) a = m + 1; else b = m; } return a; };
+      const c = hush ? null : host.fx(), rate = host.audio.playbackRate || 1, find = (x) => { let a = 0, b = tune.length; while (a < b) { const m = (a + b) >> 1; if (tune[m][0] < x) a = m + 1; else b = m; } return a; };
       if (seekAt < 0 || t < seekAt - 0.05 || t > seekAt + 0.6) { ni = find(t - 0.02); vi = find(t); }
       seekAt = t; if (c && warm !== c) { warm = c; warmTune(c); }
       if (c && c.state === "running") {
@@ -477,15 +478,15 @@
       const s = host.line() || ""; if (s === line) return; line = s;
       const p = $(".cst-line"); p.textContent = s; p.style.setProperty("--n", Math.max(8, [...s].length)); p.classList.remove("in"); void p.offsetWidth; p.classList.toggle("in", !!s);
     }
-    function draw() {
-      const w = el.clientWidth, h = el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
-      paintRoom?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
+    function draw(to) { // to: 공유 그림·녹화 영상용 캔버스 { room, fig, w, h }
+      const roomTo = to ? to.room : paintRoom, figTo = to ? to.fig : paintFig, w = to?.w || el.clientWidth, h = to?.h || el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
+      roomTo?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
       const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c, lz, ...(lz > 0.003 ? { lvl: strings(), bar, m1: meter.slice(0, 2), m2: meter.slice(2), p1: peaks.slice(0, 2), p2: peaks.slice(2), c0: paint[0], c1: paint[1], c2: paint[2], c3: paint[3], c4: paint[4] } : {}) };
       if (pics.arm) { const m = stroke(s), g = gs * c, w = s < 0.9 ? 0 : sway * c;
-        paintFig?.({ ...base, mv: [m[1] + g * 13 + w * 5, m[2] + g * 8 + w * 3], rot: [m[3] + g * 0.055 + w * 0.02, m[4] + g * 0.15], ...(fingers ? { f1: [fin[0] * 0.2 * c, (fin[1] - 0.35 * fin[0]) * 0.13 * c], f2: [-fin[2] * 0.19 * c, (fin[3] * 7 + Math.sin(T * 33) * 1.1 * Math.abs(fin[3])) * c], nod: c * nodNow() } : {}),
+        figTo?.({ ...base, mv: [m[1] + g * 13 + w * 5, m[2] + g * 8 + w * 3], rot: [m[3] + g * 0.055 + w * 0.02, m[4] + g * 0.15], ...(fingers ? { f1: [fin[0] * 0.2 * c, (fin[1] - 0.35 * fin[0]) * 0.13 * c], f2: [-fin[2] * 0.19 * c, (fin[3] * 7 + Math.sin(T * 33) * 1.1 * Math.abs(fin[3])) * c], nod: c * nodNow() } : {}),
           ...(grip ? { g1: [(fin[2] * 0.1 - g * 0.07 - m[4] * 0.25) * c, (fin[1] * 0.09 - g * 0.06 - m[4] * 0.2) * c], g2: [(fin[0] * 0.09 - g * 0.05 - m[4] * 0.16) * c, 0] } : {}) }); return; }
       const k = s < 0.09 ? -0.028 * (s / 0.09) : s < 0.2 ? -0.028 + 0.075 * ((s - 0.09) / 0.11) : 0.047 * Math.exp(-(s - 0.2) * 5);
-      paintFig?.({ ...base, hand: (s < 2 ? k : 0) + hand * 0.011 * c });
+      figTo?.({ ...base, hand: (s < 2 ? k : 0) + hand * 0.011 * c });
     }
     function tick(now) {
       frame = 0;
@@ -495,6 +496,9 @@
       const gap = now - last, dt = Math.min(0.1, gap / 1000), on = !host.audio.paused && !host.audio.ended; last = now;
       if (!on && now > skip + 4000 && handAt < T - 3 && Math.abs(turnTo - turn) < 0.01 && ring < 0.02) { if ((skip2 = !skip2)) { frame = requestAnimationFrame(tick); return; } } else if (on) skip = now; // 멈춰 있을 때는 초당 30장
       if (gap > 30 && gap < 200) { if (++slow > 50 && q > 0.5) { q -= 0.2; slow = 0; fit(); } } else slow = Math.max(0, slow - 0.5); // 느린 기기는 성을 조금 흐리게
+      step(dt, on); words(); draw(); flying(); frame = requestAnimationFrame(tick);
+    }
+    function step(dt, on) { // 소리에 맞춘 움직임을 dt 초만큼 나아가게
       T += dt; dtNow = dt; if (host.track() !== track) change(); const along = on && playAlong(host.audio.currentTime || 0);
       const i = Math.floor((host.audio.currentTime || 0) * 30) * 14, b = !on ? 0 : lv ? (lv[i] || 0) / 255 : Math.max(0, 1 - ((T * 2) % 1) * 4), a = !on ? 0 : lv ? (lv[i + 1] || 0) / 255 : 0.5;
       beat += (b * 0.75 + a * 0.12 - beat) * Math.min(1, dt * (b > beat ? 26 : 7));
@@ -524,9 +528,8 @@
       if (wave > 0) { wave += dt * 1.15; if (wave > 1) wave = 0; }
       lz += ((laser ? 1 : 0) - lz) * Math.min(1, dt * 7); if (!laser && lz < 0.004) lz = 0;
       if (lz) { if (laser) { bar += ((laser === "line" ? 0 : 1) - bar) * Math.min(1, dt * 8); hue().forEach((c, i) => c.forEach((x, n) => { paint[i][n] += (x - paint[i][n]) * Math.min(1, dt * 5); })); } if (bar < 0.004) bar = 0; bars(dt, on); }
-      flying(dt);
+      fly(dt);
       ring = Math.max(0, ring - dt * 0.9); gx += (tx - gx) * Math.min(1, dt * 5); gy += (ty - gy) * Math.min(1, dt * 5);
-      words(); draw(); frame = requestAnimationFrame(tick);
     }
     const hue = () => (laser === "album" && albumHue) || HUES[laser] || HUES.gold;
     function pickHue(im) { // 앨범 그림에서 가장 눈에 띄는 색 둘을 골라, 어두운 쪽에서 밝은 쪽으로 다섯 단계를 만든다
@@ -542,17 +545,20 @@
     }
     function burst(k) { // 막대가 맨 위까지 차면 줄 끝에서 불빛이 튄다
       if (calm.matches || sparks.length > 60) return;
-      const f = $(".cst-fig"), W = f.offsetWidth, x = f.offsetLeft + ([760, 767.5, 774.9, 781.5][k] / 896) * W, y = f.offsetTop + ([78, 79, 81, 84][k] / 896) * W, u = W / 300, c = paint[4], d = paint[3];
-      for (let i = 0; i < 7; i++) { const a = -1.15 + (Math.random() - 0.5) * 2.1, v = (50 + Math.random() * 95) * u, q = i % 3 ? d : c; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.4 + Math.random() * 0.45, r: (0.8 + Math.random() * 1.1) * u, c: q.map((n) => Math.round(n * 255)).join() }); }
+      const x = [760, 767.5, 774.9, 781.5][k], y = [78, 79, 81, 84][k], u = 896 / 300, c = paint[4], d = paint[3]; // 연주자 그림(폭 896) 위의 자리
+      for (let i = 0; i < 7; i++) { const a = -1.15 + (Math.random() - 0.5) * 2.1, v = (50 + Math.random() * 95) * u, q = i % 3 ? d : c; sparks.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.4 + Math.random() * 0.45, r: (0.8 + Math.random() * 1.1) * u, c: q.map((n) => Math.round(n * 255)).join() }); }
     }
-    function flying(dt) {
+    function fly(dt) { sparks = sparks.filter((p) => (p.t += dt) < p.life); for (const p of sparks) { p.vy += 567 * dt; p.vx *= 1 - 1.4 * dt; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; } }
+    function drawSparks(g) { // g: 연주자 그림 좌표로 맞춰 둔 붓
+      g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (const p of sparks) { const a = 1 - p.t / p.life;
+        g.strokeStyle = `rgba(${p.c},${0.28 * a})`; g.lineWidth = p.r * 4.4; g.beginPath(); g.moveTo(p.px, p.py); g.lineTo(p.x, p.y); g.stroke(); g.strokeStyle = `rgba(${p.c},${a})`; g.lineWidth = p.r * 1.3; g.beginPath(); g.moveTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); g.lineTo(p.x, p.y); g.stroke(); }
+      g.restore();
+    }
+    function flying() {
       if (!sparks.length && !sparkOn) return;
-      const c = $(".cst-spark"), w = el.clientWidth, h = el.clientHeight, k = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * k), H = Math.round(h * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-      const g = c.getContext("2d"), u = $(".cst-fig").offsetWidth / 300; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
-      sparks = sparks.filter((p) => (p.t += dt) < p.life);
-      for (const p of sparks) { p.vy += 190 * u * dt; p.vx *= 1 - 1.4 * dt; const x = p.x, y = p.y; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.life;
-        g.strokeStyle = `rgba(${p.c},${0.28 * a})`; g.lineWidth = p.r * 4.4; g.beginPath(); g.moveTo(x, y); g.lineTo(p.x, p.y); g.stroke(); g.strokeStyle = `rgba(${p.c},${a})`; g.lineWidth = p.r * 1.3; g.beginPath(); g.moveTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); g.lineTo(p.x, p.y); g.stroke(); }
-      sparkOn = sparks.length > 0;
+      const c = $(".cst-spark"), f = $(".cst-fig"), k = Math.min(devicePixelRatio || 1, 2), W = Math.round(el.clientWidth * k), H = Math.round(el.clientHeight * k), z = (f.offsetWidth / 896) * k; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(z, 0, 0, z, f.offsetLeft * k, f.offsetTop * k); drawSparks(g); sparkOn = sparks.length > 0;
     }
     function bars(dt, on) { // 막대 높이: 치면 바로 오르고 천천히 내려온다. 맨 위 칸은 잠깐 머물렀다 떨어진다
       const j = Math.floor((host.audio.currentTime || 0) * 30);
@@ -578,6 +584,61 @@
     let skip2 = false, rest = 0;
     function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
-    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get hue() { return albumHue; }, burst, get sparks() { return sparks.length; }, get pace() { return { z, bpm, speed }; }, get ready() { return !!pics; } };
+    // ── 공유 그림(still)과 녹화 영상: 1080×1920 자리에 지금 스킨 모습 그대로 ──
+    const BRUSH = '"Nanum Brush Script", "Gungsuh", "Pretendard", serif', BOX = { x: 280, y: 262, w: 520, h: 500 }, FIGURE = { x: 190, y: 690, w: 700, h: 1050 };
+    function upright(g, s, size, high) { // 세로쓰기: 한글은 바로, 영어는 눕혀서. 두 줄 안에 들어가게 크기를 줄여 [크기, 줄들]
+      const parts = s.match(/[A-Za-z0-9'’.,!?&()/:;+\-]+|\s+|[^\s]/g) || [];
+      let one = true; // 되도록 한 줄로, 7할까지 줄여도 넘치면 두 줄로
+      for (let px = size; ; px -= 4) { if (one && px < size * 0.68) { one = false; px = size; }
+        g.font = `${px}px ${BRUSH}`; const cols = [[]]; let y = 0;
+        for (const t of parts) { const turn = /^[A-Za-z0-9'’.,!?&()/:;+\-]+$/.test(t) && !/^[.,!?]$/.test(t), len = /^\s/.test(t) ? px * 0.34 : turn ? g.measureText(t).width + px * 0.06 : px * 0.86; if (y + len > high && y) { cols.push([]); y = 0; if (/^\s/.test(t)) continue; } cols.at(-1).push([t, y, turn, len]); y += len; }
+        if ((cols.length < (one ? 2 : 3) && cols.every((c) => c.every((q) => q[1] + q[3] <= high + 1))) || px <= 34) return [px, cols.slice(0, 3)];
+      }
+    }
+    function column(g, s, x, y, size, high, color) { // x: 첫 줄의 가운데. 세로쓰기라 다음 줄은 왼쪽으로
+      const [px, cols] = upright(g, s, size, high); g.save(); g.font = `${px}px ${BRUSH}`; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,.72)"; g.lineWidth = px * 0.13; g.fillStyle = color; g.shadowColor = "#000"; g.shadowBlur = px * 0.22;
+      const all = (how) => cols.forEach((c, i) => c.forEach(([t, at, turn, len]) => { g.save(); g.translate(x - i * px * 0.98, y + at); if (turn) { g.rotate(Math.PI / 2); g.textAlign = "left"; g[how](t, 0, 0); } else { g.textAlign = "center"; g[how](t, 0, len / 2); } g.restore(); }));
+      all("strokeText"); g.shadowBlur = 0; all("fillText"); g.restore(); return cols.length * px;
+    }
+    async function stage(d) { // d: { img, title, producer, still }
+      await Promise.race([Promise.all([document.fonts.load(`60px ${BRUSH}`, d.title + (d.producer || "") + (d.text || "")).catch(() => {})]), new Promise((ok) => setTimeout(ok, 4000))]);
+      const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }, k = d.still ? 1 : 0.6, roomC = mk(1080 * k, 1920 * k), figC = mk(d.still ? 896 : 520, d.still ? 1344 : 780), to = { room: makeRoom(roomC), fig: makeFig(figC), w: 1080, h: 1920 };
+      let at = 0, plucked = false, kid = null, wait = 3; const all = kids().sort(() => Math.random() - 0.5);
+      const drawKid = (g) => { // 연주자 뒤에서 빼꼼
+        if (!kid) return; const im = pics[kid.who], h = 300, w = (h * im.naturalWidth) / im.naturalHeight, s = kid.t, up = s < 0.7 ? ease(s / 0.7) : s < 2.7 ? 1 : 1 - ease((s - 2.7) / 0.5), x = 540 + kid.side * (120 + 235 * up), y = 1190 - 60 * up;
+        g.save(); g.translate(x, y); g.rotate(kid.side * up * 0.28 + Math.sin(s * 6.5) * 0.05 * (s > 0.7 && s < 2.7 ? 1 : 0)); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 16; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+      };
+      const paintAll = (g, line, open) => {
+        draw(to); g.fillStyle = "#0a0504"; g.fillRect(0, 0, 1080, 1920);
+        to.room ? g.drawImage(roomC, 0, 0, 1080, 1920) : g.drawImage(pics.room, 270, 0, 530, 941, 0, 0, 1080, 1920);
+        const B = BOX, p = 17; g.save(); g.shadowColor = "rgba(255,160,50,.34)"; g.shadowBlur = 90; g.fillStyle = "#3a1c0c"; g.fillRect(B.x, B.y, B.w, B.h); g.shadowColor = "rgba(0,0,0,.8)"; g.shadowBlur = 44; g.shadowOffsetY = 18; g.fillRect(B.x, B.y, B.w, B.h); g.restore();
+        const wood = g.createLinearGradient(B.x, 0, B.x + B.w, 0); [[0, "#2b1409"], [0.08, "#5d3015"], [0.5, "#3a1c0c"], [0.92, "#5d3015"], [1, "#2b1409"]].forEach(([a, c]) => wood.addColorStop(a, c)); g.fillStyle = wood; g.fillRect(B.x, B.y, B.w, B.h); g.strokeStyle = "#120804"; g.lineWidth = 2; g.strokeRect(B.x, B.y, B.w, B.h);
+        const x = B.x + p, y = B.y + p, w = B.w - 2 * p, h = B.h - 2 * p; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const im = d.img, z = Math.max(w / im.naturalWidth, h / im.naturalHeight); g.drawImage(im, x + (w - im.naturalWidth * z) / 2, y + (h - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z);
+        if (open < 1) { g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 24; g.drawImage(pics.doorL, x - (w / 2) * 1.05 * open, y, w / 2, h); g.drawImage(pics.doorR, x + w / 2 + (w / 2) * 1.05 * open, y, w / 2, h); } g.restore();
+        const F = FIGURE, a = g.createRadialGradient(540, 1330, 0, 540, 1330, 560); a.addColorStop(0, "rgba(8,4,3,.8)"); a.addColorStop(0.55, "rgba(8,4,3,.48)"); a.addColorStop(1, "rgba(8,4,3,0)"); g.fillStyle = a; g.fillRect(0, 760, 1080, 1160);
+        drawKid(g); g.save(); g.shadowColor = "rgba(255,170,70,.4)"; g.shadowBlur = 26; g.drawImage(to.fig ? figC : pics.fig, F.x, F.y, F.w, F.h); g.restore();
+        g.save(); g.translate(F.x, F.y); g.scale(F.w / 896, F.w / 896); drawSparks(g); g.restore();
+        const wide = column(g, d.title, 222, 280, 92, 620, "#fff"); if (d.producer) column(g, d.producer, 222 - wide + 6, 292, 46, 560, "#ffe0a8");
+        if (line) column(g, line, 972, 280, 84, 660, "#fff");
+      };
+      return {
+        paint(g, v) { // v: { t, line, rec: 녹화를 시작한 뒤 지난 초(없으면 미리보기), left: 끝나기까지 남은 초 }. 이미지는 null
+          if (!v) { // 이미지: 노래가 한창인 순간의 모습
+            const was = [lz, bar, [...meter], [...peaks], still]; pickHue(d.img); if (laser) { lz = 1; bar = laser === "line" ? 0 : 1; hue().forEach((c, i) => { paint[i] = [...c]; }); [0.92, 0.72, 0.84, 0.6].forEach((x, i) => { meter[i] = x; peaks[i] = x + 0.06; }); }
+            if (all.length) kid = { who: all[0], side: Math.random() < 0.5 ? -1 : 1, t: 1.4 }; paintAll(g, "", 1); [lz, bar] = was; was[2].forEach((x, i) => { meter[i] = x; peaks[i] = was[3][i]; }); return;
+          }
+          const now = performance.now(), dt = Math.min(0.1, at ? (now - at) / 1000 : 0.016), on = !host.audio.paused && !host.audio.ended; at = now;
+          if (v.rec > 0 && !plucked) { plucked = true; play(false); nodOnce(); } if (v.rec == null) plucked = false;
+          hush = true; try { step(dt, on); } finally { hush = false; }
+          if (kid && (kid.t += dt) > 3.2) { kid = null; wait = 5 + Math.random() * 5; } if (!kid && all.length && on && (wait -= dt) < 0) { all.push(all.shift()); kid = { who: all[0], side: Math.random() < 0.5 ? -1 : 1, t: 0 }; }
+          const open = v.rec == null ? 1 : Math.min(ease(Math.max(0, Math.min(1, (v.rec - 0.35) / 0.7))), v.left == null ? 1 : ease(Math.max(0, Math.min(1, (v.left - 0.12) / 0.6)))); // 문이 열리며 시작하고 닫히며 끝난다
+          paintAll(g, v.line, open);
+        },
+        ready: () => pickHue(d.img),
+        free() { for (const c of [roomC, figC]) (c.getContext("webgl") || c.getContext("experimental-webgl"))?.getExtension("WEBGL_lose_context")?.loseContext(); wake(); },
+      };
+    }
+    let hush = false; // 녹화 화면을 그리는 동안에는 비파 소리를 내지 않는다
+    return { unlock, stage, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get hue() { return albumHue; }, burst, get sparks() { return sparks.length; }, get pace() { return { z, bpm, speed }; }, get ready() { return !!pics; } };
   };
 })();

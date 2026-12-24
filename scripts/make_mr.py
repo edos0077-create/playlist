@@ -6,6 +6,7 @@
 곡마다 mr/<곡 id>.m4a (반주) 와 mr/<곡 id>.json ({"h": 음악 파일 해시, "n": [[시작, 길이, 음 높이(MIDI)], ...]}) 을 만든다.
 이미 있고 음악 파일이 그대로면 건너뛰고, 목록에 없는 곡의 파일은 지운다. 새로 만든 곡이 있으면 마지막 줄에 new=개수 를 찍는다.
 music/곡이름.mr.m4a 처럼 진짜 반주 파일을 넣어 두면 그것을 쓴다 (멜로디는 원곡 - 반주에서 뽑는다).
+--words 폴더 를 주면 노래를 듣고 가사의 글자마다 부르는 시각을 찾아 같은 json 에 "w" 로 넣는다 (word_times.py. "wh": 가사 해시).
 모델: UVR-MDX-NET-Inst_HQ_4 (k2-fsa/sherpa-onnx 배포본)
 """
 import argparse
@@ -18,6 +19,7 @@ import time
 import numpy as np
 
 from song_levels import ROOT, ffmpeg, song_id
+from word_times import Aligner, voice_of, word_times, words_hash
 
 SR, HOP, DIM_T = 44100, 1024, 256
 VER = "1"  # 만드는 방법을 바꾸면 올린다 (모두 새로 만든다)
@@ -140,6 +142,7 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--out", default=str(ROOT / "mr"))
+    ap.add_argument("--words")
     ap.add_argument("--limit", type=float, default=1e9)
     a = ap.parse_args()
     ses, out, t0, new = None, pathlib.Path(a.out), time.time(), 0
@@ -173,6 +176,29 @@ def main():
             continue
         new += 1
         print(f"{t['title']}: 음표 {len(notes)}개, {time.time() - s:.0f}초", flush=True)
+    al = None
+    for t in json.loads((ROOT / "playlist.json").read_text(encoding="utf-8"))["tracks"]:  # 가사의 글자 시각
+        j = out / f"{song_id(t['src'])}.json"
+        if "locked" in t or not t.get("lrc") or not (ROOT / t["lrc"]).exists() or not j.exists():
+            continue
+        text, d = (ROOT / t["lrc"]).read_text(encoding="utf-8-sig"), json.loads(j.read_text())
+        if d.get("wh") == words_hash(text):
+            continue
+        if a.check:
+            new += 1
+            continue
+        if not a.words or time.time() - t0 > a.limit:
+            continue
+        s, w = time.time(), []
+        try:
+            if al is None:
+                al = Aligner(pathlib.Path(a.words))
+            w = word_times(al, [voice_of(ROOT / t["src"], j.with_suffix(".m4a")), ROOT / t["src"]], text, d["n"])
+        except Exception as e:  # 찾지 못해도 적어 두어, 배포할 때마다 다시 하지 않는다
+            print(f"글자 시각 실패: {t['title']}: {e}", flush=True)
+        j.write_text(json.dumps({**d, "wh": words_hash(text), "w": w}, separators=(",", ":")), encoding="utf-8")
+        new += 1
+        print(f"{t['title']}: 글자 시각 {len(w)}줄, {time.time() - s:.0f}초", flush=True)
     for p in out.iterdir():
         if p.stem not in keep:
             p.unlink()

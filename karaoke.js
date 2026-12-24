@@ -151,24 +151,50 @@
     const b = mic.buf; mic.an.getFloatTimeDomainData(b);
     const n = 1024, x = voicePitch.x ||= new Float32Array(n), sr = ac.sampleRate / 2; let e = 0;
     for (let i = 0; i < n; i++) { x[i] = (b[i * 2] + b[i * 2 + 1]) / 2; e += x[i] * x[i]; }
-    if (Math.sqrt(e / n) < 0.012) return 0;
+    const loud = Math.sqrt(e / n), low = mic.low ?? 0.004; mic.low = loud < low ? low + (loud - low) * 0.4 : Math.min(0.012, low * 1.004); // 방의 잡음 크기: 조용해지면 바로, 커질 때는 천천히 따라간다
+    if (loud < Math.max(0.006, mic.low * 2.4)) return 0; // 작은 목소리도 놓치지 않으면서 잡음은 거른다
     const lo = Math.floor(sr / 900), hi = Math.min(n >> 1, Math.floor(sr / 75)), c = voicePitch.c ||= new Float32Array(n); let mx = 0;
     for (let L = lo - 1; L <= hi + 1; L++) { let s = 0, p = 0, q = 0; for (let i = 0; i < n - L; i++) { s += x[i] * x[i + L]; p += x[i] * x[i]; q += x[i + L] * x[i + L]; } c[L] = s / Math.sqrt(p * q + 1e-9); if (L >= lo && L <= hi && c[L] > mx) mx = c[L]; }
     if (mx < 0.8) return 0;
     for (let L = lo; L <= hi; L++) if (c[L] >= 0.9 * mx && c[L] >= c[L - 1] && c[L] >= c[L + 1]) { const d = c[L - 1] - 2 * c[L] + c[L + 1]; return 69 + 12 * Math.log2(sr / (L + (d ? 0.5 * (c[L - 1] - c[L + 1]) / d : 0)) / 440); }
     return 0;
   }
-  function judge(ct) { // 0.05초마다: 지금 불러야 할 음과 비교한다 (옥타브가 달라도 맞은 것으로 친다)
-    const p = voicePitch(), N = now.notes, at = ct - 0.09; let best = 9, need = false;
-    for (let i = Math.max(0, now.ni - 6); i < N.length && N[i][0] < at + 0.1; i++) {
-      if (N[i][0] + N[i][1] > at) need = true;
-      if (p && N[i][0] + N[i][1] > at - 0.14) best = Math.min(best, Math.abs(((p - N[i][2] - set.key + 606) % 12) - 6));
-    }
-    if (p) { mic.hist.push([ct, p, best < 1.2]); if (mic.hist.length > 400) mic.hist.shift(); }
-    if (!need) return;
-    now.need++; if (p) { now.sang++; now.fit += best < 0.8 ? 1 : best < 1.6 ? 0.75 : best < 2.6 ? 0.35 : 0; }
+  // 부른 음 하나가 악보와 얼마나 가까운지. 0.5반음 안쪽은 만점, 2.5반음부터 0점 (옥타브가 달라도 맞은 것으로 친다)
+  const credit = (d) => clamp((2.5 - d) / 2, 0, 1), apart = (p, m) => Math.abs((((p - m) % 12) + 18) % 12 - 6);
+  function near(p, at, N, from = 0) { // 그 순간의 음표와의 거리. 음이 바뀌는 순간에는 앞뒤 음표를 다 인정한다. need: 지금 불러야 하는 때인지
+    let d = 9, need = false;
+    for (let i = from; i < N.length && N[i][0] < at + 0.1; i++) { const end = N[i][0] + N[i][1]; if (N[i][0] <= at && end > at) need = true; if (end > at - 0.14) d = Math.min(d, apart(p, N[i][2])); }
+    return [d, need];
   }
-  const points = (s) => { if (!s.need || s.sang < 40) return null; const join = Math.min(1, s.sang / s.need / 0.6), fit = s.fit / s.sang; return Math.round(clamp(38 + 62 * Math.min(1, fit / 0.78) * (0.35 + 0.65 * join), 0, 100)); };
+  const startAt = (N, t) => { let a = 0, b = N.length; while (a < b) { const m = (a + b) >> 1; N[m][0] + N[m][1] < t ? a = m + 1 : b = m; } return Math.max(0, a - 3); };
+  function delayOf(sung, N, was = 0.09) { // 소리가 마이크를 거쳐 들어오기까지 늦는 시간(초). 기기마다 다르므로 가장 잘 맞는 값을 찾는다
+    const v = sung.filter((q) => q[1]).slice(-1200); if (v.length < 60) return was; let best = -1, at = was;
+    for (let g = 0; g < 0.42; g += 0.03) { let e = 0; for (const [t, p, rate] of v) { const T = t - g * rate, [d, need] = near(p, T, N, startAt(N, T)); if (need) e += credit(d); } e *= 1 - Math.abs(g - 0.09) * 0.12; if (e > best) { best = e; at = g; } }
+    return at;
+  }
+  function judge(ct) { // 0.05초마다: 부른 음을 적어 두고, 지금 불러야 할 음과 비교해 화면에 보여 준다
+    let p = voicePitch(); const l = mic.last ||= []; l.push(p); if (l.length > 3) l.shift();
+    if (p) { const v = l.filter(Boolean); if (v.length === 3) { const m = [...v].sort((a, b) => a - b)[1]; if (Math.abs(p - m) > 5) p = m; } } // 한순간 튄 값은 앞뒤에 맞춘다
+    const rate = audio.playbackRate, k = p && p - set.key; now.sung.push([ct, k, rate]);
+    if (now.sung.length % 160 === 0) now.late = delayOf(now.sung, now.notes, now.late);
+    if (p) { const T = ct - now.late * rate; mic.hist.push([T, p, near(k, T, now.notes, startAt(now.notes, T))[0] < 1.2]); if (mic.hist.length > 400) mic.hist.shift(); }
+  }
+  // 노래가 끝난 뒤 처음부터 다시 견주어 매긴다. 음정(음 높이), 박자(소절을 제때 시작했는지), 완창(빠뜨리지 않았는지)
+  function grade(sung, N, late) {
+    late = delayOf(sung, N, late); let need = 0, sang = 0, fit = 0; const S = sung.map(([t, p, rate]) => [t - late * rate, p]);
+    for (const [t, p] of S) { const [d, on] = near(p, t, N, startAt(N, t)); if (!on) continue; need++; if (p) { sang++; fit += credit(d); } }
+    if (!need || sang < 40) return null;
+    const pitch = clamp((fit / sang - 0.34) / 0.6, 0, 1), full = clamp(sang / need / 0.86, 0, 1); // 아무 음이나 내도 0.34 쯤은 맞는다. 녹음에서 뽑은 악보라 0.94 면 만점
+    let hits = 0, all = 0;
+    for (let i = 0; i < N.length; i++) { // 앞에 쉼이 있는 음 = 소절의 시작
+      const a = N[i][0]; if (i && a - N[i - 1][0] - N[i - 1][1] < 0.3) continue;
+      const w = S.filter(([t]) => t > a - 0.75 && t < a + 0.75); if (w.length < 18) continue; all++; let best = 9;
+      for (let j = 3; j < w.length; j++) if (w[j][1] && !w[j - 1][1] && !w[j - 2][1] && !w[j - 3][1]) best = Math.min(best, Math.abs(w[j][0] - a));
+      hits += clamp((0.42 - best) / 0.34, 0, 1);
+    }
+    const beat = all < 4 ? Math.min(pitch, full) : clamp(hits / all / 0.88, 0, 1), sum = pitch * 0.6 + beat * 0.15 + full * 0.25;
+    const pct = (v) => Math.round(v * 100); return { score: Math.round(clamp(35 + 65 * sum * (0.3 + 0.7 * full), 0, 100)), parts: [["음정", pct(pitch)], ["박자", pct(beat)], ["완창", pct(full)]] };
+  }
 
   // ── 멜로디 안내음 ──
   let live = [];
@@ -207,10 +233,10 @@
     clearTimeout(over); over = 0; hideFind(); num("");
     if (s.tj) return openTJ(s);
     ytStop(); const me = ++token; pend = null; stopNotes(); audio.pause(); clearLyr();
-    now = { s, lines: [], notes: [], ni: 0, si: -1, need: 0, sang: 0, fit: 0, mr: false, ready: false }; bar(); back(s); if (mic) mic.hist = [];
+    now = { s, lines: [], notes: [], ni: 0, si: -1, sung: [], late: start.late ?? 0.09, mr: false, ready: false }; bar(); back(s); if (mic) mic.hist = [];
     card(`<small>${s.no}</small><h2>${esc(s.name)}</h2><p>${s.by ? "노래 " + esc(s.by) : ""}</p>`);
     const n = now, [lines, m] = await Promise.all([lyricsOf(s), melodyOf(s)]); if (me !== token) return;
-    n.mr = !!m; n.h = m && m.h; n.notes = m ? m.n : []; n.lines = time(lines, n.notes);
+    n.mr = !!m; n.h = m && m.h; n.notes = m ? m.n : []; n.lines = time(lines, n.notes, m && m.w);
     const mid = n.notes.map((q) => q[2]).sort((a, b) => a - b)[n.notes.length >> 1]; n.up = mid < 60;
     n.ready = true; load(0);
     const c = store.get("fav", {}); c[s.id] = (c[s.id] || 0) + 1; store.set("fav", c);
@@ -224,11 +250,11 @@
   }
   const running = () => now && now.ready;
   function finish(cut) { // 곡이 끝났을 때 (cut: 취소로 끝냄)
-    const s = now, pt = scoring && mic && !cut ? points(s) : null; token++; stopNotes(); audio.pause(); clearLyr(); now = null; bar();
+    const s = now, g = scoring && mic && !cut ? grade(s.sung, s.notes, s.late) : null, pt = g && g.score; start.late = s.late; token++; stopNotes(); audio.pause(); clearLyr(); now = null; bar();
     if (cut) return queue.length ? next() : idle();
     if (pt != null) {
       fanfare(); let k = 0; const say = pt >= 95 ? "가수가 따로 없네요!" : pt >= 85 ? "정말 잘 부르셨어요!" : pt >= 70 ? "멋진 무대였어요!" : "다음엔 더 잘할 수 있어요!";
-      const roll = setInterval(() => { const end = ++k > 22; card(`<p>점수</p><div class="pt">${end ? pt : Math.floor(rnd(40, 100))}</div><p>${end ? say : "&nbsp;"}</p>`); if (end) { clearInterval(roll); if (over) applause(); } }, 70);
+      const roll = setInterval(() => { const end = ++k > 22; card(`<p>점수</p><div class="pt">${end ? pt : Math.floor(rnd(40, 100))}</div><p>${end ? say : "&nbsp;"}</p><div class="parts">${g.parts.map(([n, v]) => `<span>${n}<i><b style="width:${end ? v : 0}%"></b></i><em>${end ? v : "&nbsp;"}</em></span>`).join("")}</div>`); if (end) { clearInterval(roll); if (over) applause(); } }, 70);
     } else { card(`<h2>수고하셨습니다</h2><p>${scoring && mic ? "노래가 너무 짧아 점수를 내지 못했어요" : "정밀채점을 켜면 점수가 나와요"}</p>`); applause(); }
     over = setTimeout(() => { over = 0; queue.length ? next() : idle(); }, pt != null ? 7500 : 4500);
   }
@@ -296,13 +322,26 @@
 
   // ── 가사 ──
   const wide = (c) => (/[ㄱ-힣]/.test(c) ? 1 : c === " " ? 0.32 : /[A-Z0-9]/.test(c) ? 0.62 : 0.48);
-  function time(lines, notes) { // 줄마다 실제로 목소리가 나는 구간(v)을 찾아, 쉬는 동안에는 색이 멈추게 한다
+  // 글자마다 부르는 데 드는 몫: 한글은 한 글자가 한 소리, 영어는 모음 묶음 하나가 한 소리, 띄어쓰기는 0
+  const load1 = (text) => { const ch = [...text], w = ch.map((c) => (/[ㄱ-힣]/.test(c) ? 1 : 0)); let n = 0; for (const m of text.matchAll(/[A-Za-z'’]+|\d/g)) { const len = [...m[0]].length, k = Math.max(1, (m[0].toLowerCase().replace(/([^aeiouy])e$/, "$1").match(/[aeiouy]+/g) || []).length), at = [...text.slice(0, m.index)].length; for (n = 0; n < len; n++) w[at + n] = k / len; } return w; };
+  // 줄마다 글자가 채워지는 시각 c = [[시작, 끝], ...] 을 정한다. w: 노래를 듣고 찾아 둔 글자 시각 (scripts/word_times.py). 없는 줄은 멜로디로 짐작한다
+  function time(lines, notes, w) {
+    const known = new Map((w || []).map((q) => [Math.round(q[0] * 100), q]));
     return lines.map((l, i) => {
-      const nx = lines[i + 1] ? lines[i + 1].t : l.t + 8, est = Math.max(1.2, [...l.text].reduce((s, c) => s + wide(c), 0) * 0.34), v = [];
+      const ch = [...l.text], k = known.get(Math.round(l.t * 100));
+      if (k && k[1].length === ch.length) {
+        const T = k[1], c = T.map((a, n) => { // 다음 글자까지 천천히 채우되, 그 사이에 목소리가 끊기면 끊긴 데까지만
+          const b = T[n + 1] ?? k[2]; let e = b; if (b - a > 0.45) { e = a + 0.3; for (const [s, d] of notes) if (s < e + 0.15 && s + d > e) e = Math.min(b, s + d); }
+          return [a, Math.max(a + 0.02, Math.min(b, e))];
+        });
+        return { ...l, c, a: T[0], b: Math.max(k[2], T[T.length - 1] + 0.1) };
+      }
+      const nx = lines[i + 1] ? lines[i + 1].t : l.t + 8, est = Math.max(1.2, ch.reduce((s, c) => s + wide(c), 0) * 0.34), v = [];
       for (const [s, d] of notes) { const a = Math.max(s, l.t - 0.25), b = Math.min(s + d, nx - 0.05); if (b - a > 0.05) { const p = v[v.length - 1]; if (p && a - p[1] < 0.35) p[1] = b; else if (!p || a - p[1] < 2.5) v.push([a, b]); } }
-      const sum = v.reduce((s, q) => s + q[1] - q[0], 0);
-      if (sum < Math.min(est, nx - l.t) * 0.35) v.splice(0, 9e9, [l.t, Math.min(nx - 0.05, l.t + est)]);
-      return { ...l, v, a: v[0][0], b: v[v.length - 1][1], sum: v.reduce((s, q) => s + q[1] - q[0], 0) };
+      const len = () => v.reduce((s, q) => s + q[1] - q[0], 0); if (len() < Math.min(est, nx - l.t) * 0.35) v.splice(0, 9e9, [l.t, Math.min(nx - 0.05, l.t + est)]);
+      const u = load1(l.text), all = u.reduce((s, q) => s + q, 0) || 1, sum = len(), at = (d, late) => { for (const [a, b] of v) { if (d < b - a || (!late && d <= b - a)) return a + d; d -= b - a; } return v[v.length - 1][1]; };
+      let d = 0, last = -1; const c = u.map((q) => { let a = at(d / all * sum, true); if (q === 1) { const on = notes.find((n) => Math.abs(n[0] - a) < 0.1); if (on) a = on[0]; } a = Math.max(last, a); d += q; const b = Math.max(a + 0.02, at(d / all * sum)); last = a; return [a, b]; }); // 가까운 음이 있으면 그 음이 시작될 때로
+      return { ...l, c, a: v[0][0], b: v[v.length - 1][1] };
     });
   }
   const slot = [...$("lyr").children]; let shown = [-1, -1], done = [-1, -1];
@@ -310,6 +349,10 @@
   function put(i, k) {
     if (shown[i] === k) return; shown[i] = k; done[i] = -1; const p = slot[i]; if (k < 0) { p.innerHTML = ""; return; }
     const t = esc(now.lines[k].text); p.style.transform = ""; p.innerHTML = `<span class="a"><i>${t}</i><i>${t}</i></span><span class="b" aria-hidden="true"><i>${t}</i><i>${t}</i></span>`;
+    const L = now.lines[k]; if (!L.x || L.xw !== p.offsetWidth) { // 글자마다의 자리 (0~1)
+      const node = p.querySelector(".a i").firstChild, R = document.createRange(), box = p.getBoundingClientRect(); let o = 0; L.xw = p.offsetWidth;
+      L.x = [...L.text].map((ch) => { R.setStart(node, o); R.setEnd(node, o += ch.length); const q = R.getBoundingClientRect(); return [(q.left - box.left) / box.width, (q.right - box.left) / box.width]; });
+    }
     const w = p.offsetWidth, max = tv.clientWidth * 0.88; if (w > max) p.style.transform = `scale(${max / w})`;
   }
   function paint(ct) {
@@ -322,7 +365,7 @@
     const see = cur && !intro && !(rest && (prev ? ct > prev.b + 1.2 : true));
     if (!see) { if (!cur && prev && ct < prev.b + 1.5) return; put(0, -1); put(1, -1); }
     else { put(k % 2, k); const o = (k + 1) % 2; if (k + 1 < sing.length && sing[k + 1].a - cur.b < 9 && (!prev || ct > cur.a + 0.35 || shown[o] < 0 || prev.b + 1 < ct)) put(o, k + 1); else if (shown[o] > k + 1 || (shown[o] < k && prev && ct > prev.b + 1)) put(o, -1); }
-    slot.forEach((p, i) => { const l = sing[shown[i]]; if (!l) return; let d = 0; for (const [a, b] of l.v) d += clamp(ct - a, 0, b - a); const r = Math.round(d / l.sum * 1000) / 10; if (r !== done[i]) { done[i] = r; p.children[1].style.clipPath = r >= 100 ? "inset(-20% -5% -20% -5%)" : r <= 0 ? "inset(-20% 110% -20% -5%)" : `inset(-20% ${100 - r}% -20% -5%)`; } });
+    slot.forEach((p, i) => { const l = sing[shown[i]]; if (!l) return; let n = l.c.length - 1; while (n >= 0 && l.c[n][0] > ct) n--; const f = n < 0 ? 0 : l.x[n][0] + (l.x[n][1] - l.x[n][0]) * clamp((ct - l.c[n][0]) / (l.c[n][1] - l.c[n][0]), 0, 1), r = n === l.c.length - 1 && ct >= l.c[n][1] ? 100 : Math.round(f * 1000) / 10; if (r !== done[i]) { done[i] = r; p.children[1].style.clipPath = r >= 100 ? "inset(-20% -5% -20% -5%)" : r <= 0 ? "inset(-20% 110% -20% -5%)" : `inset(-20% ${100 - r}% -20% -5%)`; } });
     const cd = cur && gap > 5 && wait > 0 && wait < 3.1 ? Math.ceil(wait) : 0; $("dots").querySelectorAll("i").forEach((e, i) => e.classList.toggle("on", i < cd)); $("dots").style.cssText = k % 2 ? "left:auto;right:7.5%;top:66%" : "";
   }
   function drawRoll(ct) {
@@ -400,7 +443,7 @@
       case "reset": set.key = set.tempo = 0; stopNotes(); apply(); return osd("음정·템포 원래대로");
       case "medley": { const a = songs.slice().sort(() => Math.random() - 0.5); queue = a; bar(); if (!now && !ytv) next(); return osd(`메들리 ${a.length}곡`); }
       case "roll": showRoll = !showRoll; $("roll").hidden = !showRoll; sync(); return osd(showRoll ? "악보 켬" : "악보 끔");
-      case "score": if (scoring) { scoring = false; if (!ear) micOff(); } else { if (!(await micOn())) return; scoring = true; if (now) now.need = now.sang = now.fit = 0; } sync(); return osd(scoring ? "정밀채점 켬 · 마이크에 대고 부르세요" : "정밀채점 끔", 2500);
+      case "score": if (scoring) { scoring = false; if (!ear) micOff(); } else { if (!(await micOn())) return; scoring = true; if (now) now.sung = []; } sync(); return osd(scoring ? "정밀채점 켬 · 마이크에 대고 부르세요" : "정밀채점 끔", 2500);
       case "ear": { const on = !ear; if (on && !ear) { micOff(); ear = true; if (!(await micOn())) { ear = false; if (scoring) scoring = false; sync(); return; } } else { ear = false; micOff(); if (scoring) await micOn(); } apply(); sync(); return osd(ear ? "이어폰 켬 · 내 목소리가 들려요" : "이어폰 끔", 2500); }
       case "guide": guide = !guide; sync(); if (running()) load(audio.currentTime); return osd(guide ? "원곡(가수 목소리) 켬" : "반주만");
       case "fav": { const c = store.get("fav", {}), l = songs.filter((s) => c[s.id]).sort((a, b) => c[b.id] - c[a.id]); return l.length ? openFind("애창곡", l) : osd("아직 부른 노래가 없어요"); }
@@ -634,5 +677,5 @@
     const s = new URLSearchParams(location.search).get("no"); if (s && byNo(s)) { num(s); }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && ac) ac.resume(); });
-  sync(); window.karaoke = { get scan() { return scan; }, get now() { return now; }, get queue() { return queue; }, get songs() { return songs; }, get ac() { return ac; }, set, compose, points, press, start };
+  sync(); window.karaoke = { get scan() { return scan; }, get now() { return now; }, get queue() { return queue; }, get songs() { return songs; }, get ac() { return ac; }, set, compose, grade, press, start };
 })();

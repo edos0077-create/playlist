@@ -40,6 +40,7 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 #card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2cqh; padding: 0 6%; pointer-events: none; }
 #card h2 { font-weight: 400; font-size: 14cqh; line-height: 1.15; text-shadow: 0 .6cqh 0 #1c2f8d, 0 0 4cqh rgba(0,0,0,.8); word-break: keep-all; }
 #card p { font-size: 6.4cqh; text-shadow: 0 0 1.6cqh #000; } #card small { font-size: 5.2cqh; color: #ffe466; text-shadow: 0 0 1.6cqh #000; }
+#card .parts { display: flex; justify-content: center; gap: 5cqh; margin-top: 2cqh; font-size: 5.4cqh; } #card .parts span { display: flex; align-items: center; gap: 1.4cqh; } #card .parts i { width: 17cqh; height: 2.4cqh; border-radius: 9px; background: rgba(255,255,255,.25); overflow: hidden; } #card .parts b { display: block; height: 100%; border-radius: 9px; background: #ffe23d; transition: width .7s cubic-bezier(.2,.7,.2,1); } #card .parts em { min-width: 2.2em; font-style: normal; text-align: left; }
 #card .pt { font-size: 42cqh; line-height: 1; color: #ffe23d; -webkit-text-stroke: .7cqh #b32b00; text-shadow: 0 1.5cqh 0 #7a1200, 0 0 7cqh #ff8a00; }
 #card button { pointer-events: auto; font: inherit; font-size: 6.4cqh; padding: 2.2cqh 4cqw; border-radius: 99px; background: #ff1f3d; color: #fff; min-height: 34px; }
 #num { position: absolute; right: 4%; top: 17%; padding: 1.4cqh 2cqw; background: rgba(0,0,0,.72); border-radius: 1.2cqh; text-align: right; max-width: 80%; }
