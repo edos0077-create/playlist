@@ -1394,6 +1394,8 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst-peek canvas { width: 100%; height: 100%; display: block; transform-origin: 50% 90%; will-change: transform; }
 /* 칼 고르기와 베기 */
 .cst .cst-rack { position: absolute; z-index: 7; left: 56px; bottom: 10px; width: min(236px, calc(100% - 66px)); display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid rgba(255,206,122,.4); background: rgba(18,9,5,.93); }
+.cst .cst-rack { max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-height: 560px) { .cst .cst-rack { width: min(440px, calc(100% - 66px)); grid-template-columns: 1fr 1fr; } }
 .cst .cst-rack[hidden], .cst .cst-rack [hidden] { display: none; }
 .cst .cst-rack button { display: grid; justify-items: center; gap: 3px; padding: 7px 8px; min-height: 40px; border-radius: 9px; background: linear-gradient(180deg, #d9c49a, #b89b69); color: #2a1405; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.1; }
 .cst .cst-rack button.sel { box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,200,100,.8); }
