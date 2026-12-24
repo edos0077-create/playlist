@@ -2739,6 +2739,9 @@
       if (si >= 0) {
         single = true;
         pool = new Set([si]);
+        // 노래방도 이 곡만: 다른 곡과 TJ 노래방은 보이지 않게 곡 키를 넘긴다
+        const door = $("krkDoor");
+        if (door) { door.href = "karaoke.html?song=" + encodeURIComponent(sid); door.querySelector("small").textContent = "이 곡을 반주에 맞춰 직접 불러 보기 · 채점"; }
         app.classList.add("single");
         if (repeat === "cont") setRepeat("inf", false, false);
       } else if (sid) {

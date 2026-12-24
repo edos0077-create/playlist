@@ -11,6 +11,12 @@
   const url = (p, v) => encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") + (v ? "?v=" + v : "");
 
   // ── 곡 목록 ──
+  // 공유 링크로 받은 사람(karaoke.html?song=곡키)은 그 곡만 부를 수 있다: 다른 우리 노래와 TJ 노래방은 보이지 않는다
+  const ONLY = (new URLSearchParams(location.search).get("song") || "").toLowerCase().replace(/[^0-9a-f]/g, "") || null;
+  if (ONLY) {
+    document.documentElement.classList.add("krk-only");
+    document.querySelectorAll('a[href="./"]').forEach((a) => { a.href = "./?song=" + ONLY; });
+  }
   let songs = [];
   function songId(src) { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h; }
   const loaded = fetch("playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => {
@@ -21,6 +27,10 @@
       used.add(no);
       return { ...t, id: h.toString(16), no, name: t.title.replace(/_/g, " "), by: t.producer || "" };
     });
+    if (ONLY) {
+      songs = songs.filter((s) => s.id === ONLY);
+      if (!songs.length) $("doorMsg").textContent = "공유받은 곡을 찾지 못했어요. 링크를 다시 확인해 주세요.";
+    }
   }).catch(() => { $("doorMsg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
   function parseLRC(text) {
     const out = [];
@@ -178,7 +188,7 @@
   let osdT; function osd(text, ms = 1500) { const o = $("osd"); o.textContent = text; o.classList.add("on"); clearTimeout(osdT); osdT = setTimeout(() => o.classList.remove("on"), ms); }
   const label = (s) => (s.tj ? `<u>TJ</u>${esc(s.name)}<s> - ${esc(s.by)}</s>` : `<u>${s.no}</u>${esc(s.name)}${s.by ? `<s> - ${esc(s.by)}</s>` : ""}`);
   function bar() { $("bar").hidden = !now; if (now) $("barT").innerHTML = label(now.s); $("barQ").textContent = queue.length ? `예약 ${queue.length}곡` : ""; }
-  function idle() { ytStop(); clearLyr(); now = null; bar(); back(); card(`<h2>노래를 선택해 주세요</h2><p>번호를 누르고 시작, 또는 노래책</p><small>우리 노래 ${songs.length}곡 · TJ 노래방 검색</small>`); }
+  function idle() { ytStop(); clearLyr(); now = null; bar(); back(); card(ONLY && songs[0] ? `<h2>${esc(songs[0].name)}</h2><p>시작을 누르면 이 곡을 불러요</p><small>공유받은 곡 · ${esc(songs[0].by ? "Producer. " + songs[0].by : "Bunny 노래방")} · 번호 ${songs[0].no}</small>` : `<h2>노래를 선택해 주세요</h2><p>번호를 누르고 시작, 또는 노래책</p><small>우리 노래 ${songs.length}곡 · TJ 노래방 검색</small>`); }
   function back(s) { // 배경 영상: 별밤 → 한강 야경 → 곡 커버가 돌아가며 나온다
     const list = ["skins/karaoke/sky.webp", "skins/drive/far-l.webp"]; if (s && s.cover) list.splice(1, 0, url(s.cover, s.v)); let i = 0; const L = [...$("bg").children];
     const go = () => { const a = L[i % 2], b = L[(i + 1) % 2]; a.style.backgroundImage = `url("${list[i % list.length]}")`; a.classList.add("on"); b.classList.remove("on"); i++; };
@@ -343,7 +353,7 @@
   function look(q, mode) { const k = flat(q); if (!k) return songs; return songs.filter((s) => (mode !== "by" && mode !== "ly" && flat(s.name).includes(k)) || (mode !== "ti" && mode !== "ly" && flat(s.by).includes(k)) || ((mode === "ly" || mode === "all") && s.words && s.words.includes(k))); }
   const words = () => (words.p ||= loaded.then(() => Promise.all(songs.map((s) => lyricsOf(s).then((l) => { s.words = flat(l.map((x) => x.text).join("")); })))));
   async function tjFind(q, by = "q") {
-    if (!q) return { items: [] }; const c = tjFind.c ||= {}, k = by + q; if (c[k]) return c[k];
+    if (!q || ONLY) return { items: [] }; const c = tjFind.c ||= {}, k = by + q; if (c[k]) return c[k];
     try { const r = await fetch(`tj?${by}=${by === "list" ? q : encodeURIComponent(q)}`); if (!/json/.test(r.headers.get("content-type") || "")) return { off: true }; const d = await r.json(); if (d.items) { d.items = d.items.map((v) => { const m = v.title.replace(/^\s*\[TJ노래방[^\]]*\]\s*/, "").replace(/\s*\/\s*TJ Karaoke.*$/i, ""), i = m.lastIndexOf(" - "); return { tj: true, id: v.id, out: v.out, tag: (v.title.match(/^\s*\[TJ노래방\s*\/\s*([^\]]+)\]/) || [])[1]?.trim() || "", name: i > 0 ? m.slice(0, i) : m, by: i > 0 ? m.slice(i + 3) : "" }; }); c[k] = d; } return d; } catch (_) { return { off: true }; }
   }
   const tjLink = (q) => TJ + (q ? "/search?query=" + encodeURIComponent(q) : "/videos");
@@ -367,6 +377,7 @@
     if (!/^i-/.test(k)) beep(/^\d$/.test(k) ? 1180 : 1560);
     if (/^\d$/.test(k)) { hideFind(); return num((digits.length >= 5 ? "" : digits) + k); }
     const m = k.match(/^(\w+)([+-])$/); if (m) return adjust(m[1], m[2] === "+" ? 1 : -1);
+    if (ONLY && k === "f-tj") return osd("공유받은 곡만 부를 수 있어요", 2000);
     if (k.startsWith("f-")) return openFind(k.slice(2));
     if (k.startsWith("c-")) { if (!find) openFind("ti"); if (find.keys.length < 24) find.keys.push(k.slice(2)); return search(); }
     if (k.startsWith("i-")) return strike(+k.slice(2));
@@ -457,7 +468,7 @@
   let tab = "our", items = [], from = null;
   function openBook(t) { from = document.activeElement; $("book").hidden = false; setTab(t || tab); $("bookX").focus({ preventScroll: true }); }
   function closeBook() { scanStop(); $("book").hidden = true; if (from) from.focus({ preventScroll: true }); }
-  function setTab(t) { scanStop(); tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사로 찾기"; $("charts").hidden = true; t === "tj" ? tjBook(false) : ourBook(); }
+  function setTab(t) { scanStop(); if (ONLY) t = "our"; tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사로 찾기"; $("charts").hidden = true; t === "tj" ? tjBook(false) : ourBook(); }
   const rows = (l) => { items = l; $("bookL").innerHTML = l.map((s, i) => `<div class="it"><div><b>${esc(s.name)}</b><small><u>${s.tj ? "TJ" : s.no}</u>${esc(s.by)}${s.tag ? ` <em>${esc(s.tag)}</em>` : ""}</small></div><button data-r="${i}" aria-label="${esc(s.name)} 예약">예약</button><button class="p" data-s="${i}" aria-label="${esc(s.name)} 시작">시작</button></div>`).join(""); $("bookL").scrollTop = 0; };
   function ourBook() { const q = $("bookQ").value; rows(look(q, "all").slice().sort((a, b) => a.name.localeCompare(b.name, "ko"))); if (!items.length) $("bookL").innerHTML = `<p class="note">찾는 노래가 없어요.</p>`; if (q && !words.p) words().then(() => tab === "our" && !$("book").hidden && ourBook()); }
   async function tjBook(go) {

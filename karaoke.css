@@ -136,3 +136,8 @@ button.go { margin: 6px 6px 10px 0; } button.re { background: #2c2350; } .it sma
 .turn { overflow: hidden; background: #000; }
 @media (prefers-reduced-motion: reduce) { #bg div.on { animation: none; } }
 #lyr.mv { position: absolute; inset: 0; }
+
+/* 공유 링크로 들어온 경우: 그 곡만 (TJ 노래방 탭·차트·TJ곡 찾기 버튼 숨김) */
+.krk-only [data-tab="tj"], .krk-only #charts, .krk-only #scan, .krk-only #ytOpen, .krk-only .k[data-k="f-tj"] { display: none !important; }
+.krk-only .tabs [data-tab="our"] { pointer-events: none; }
+.krk-only .help li:nth-child(2) { display: none; }
