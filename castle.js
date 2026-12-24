@@ -65,7 +65,7 @@
     o.x+=nod*.004*smoothstep(.3,.4,u.y)*smoothstep(.75,.45,u.y)*smoothstep(.34,.2,u.x); // 긴 머리는 한 박자 늦게 흔들린다
     #endif
     #ifdef ARM
-    vec2 S=vec2(896.,1344.),w=(u*S-vec2(225.,815.))/vec2(130.,150.);o-=mv/S*.85*exp(-dot(w,w)*1.1)*smoothstep(345.,290.,u.x*S.x); // 소매 끝도 손을 따라간다
+    vec2 S=vec2(896.,1344.),w=(u*S-vec2(225.,815.))/vec2(130.,150.);o-=mv/S*.85*exp(-dot(w,w)*1.1)*smoothstep(-3.,-42.,u.x*S.x-308.-.0018*(u.y*S.y-880.)*(u.y*S.y-880.)); // 소매 끝도 손을 따라간다. 악기 몸통(왼쪽 둘레가 이 곡선)은 움직이지 않는다
     #endif
     vec4 c=texture2D(t,o);
     {float gl=0.,ln=0.;for(int i=0;i<4;i++){float k=float(i);vec2 a=vec2(.4738+k*.0268,1.0703),m=vec2(.6618+k*.0158,.5826+k*.0028),b=vec2(.843+k*.0125,.102+k*.003),P=vec2(o.x,o.y*1.5);P.x+=sin(length(P-a)*60.+T*70.+k)*.0014*ring;gl+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*230.,2.));P.x=o.x;ln+=exp(-pow(min(seg(P,a,m),seg(P,m,b))*620.,2.));}
@@ -346,28 +346,48 @@
     }
     // ── 꼬마들: 노래가 나오는 동안 가끔 문 옆 · 연주자 뒤 · 문 안 · 화면 가장자리에서 빼꼼 나왔다 들어간다 ──
     const kids = () => Object.keys(pics || {}).filter((k) => /^c\d+$/.test(k)); let bag = [], spot = -1, peekT = 0;
-    function peek(who, where) {
-      const im = pics[who], E = el.getBoundingClientRect(), box = (s) => { const r = $(s).getBoundingClientRect(); return { l: r.left - E.left, t: r.top - E.top, w: r.width, h: r.height }; }, u = parseFloat(el.style.getPropertyValue("--u")) || E.width, D = box(".cst-door"), F = box(".cst-fig"), W = E.width, H = E.height, side = Math.random() < 0.5 ? -1 : 1, wide = el.classList.contains("wide");
-      // [어디에 끼울지, 키, 숨은 자리, 나온 자리, 기울기] — 자리는 꼬마 한가운데
+    // 나올 때 버벅이지 않게 화면에 나올 크기로 그림자까지 미리 그려 둔다
+    const drawn = new Map(), PAD = 10, tall = () => (parseFloat(el.style.getPropertyValue("--u")) || el.clientWidth) * 0.29;
+    function sprite(who) {
+      const h = Math.round(tall()), im = pics[who], had = drawn.get(who); if (had?.h === h) return had;
+      const k = Math.min(devicePixelRatio || 1, 3), w = Math.round((h * im.naturalWidth) / im.naturalHeight), c = document.createElement("canvas"), g = c.getContext("2d"); c.width = (w + PAD * 2) * k; c.height = (h + PAD * 2) * k;
+      g.imageSmoothingQuality = "high"; g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 6 * k; g.shadowOffsetY = 3 * k; g.drawImage(im, PAD * k, PAD * k, w * k, h * k);
+      const s = { c, w, h }; drawn.set(who, s); return s;
+    }
+    function peek(who, where) { // 글자(제목·가사)와 버튼을 가리지 않는 자리를 찾는다. 없으면 이번에는 쉰다
+      const E = el.getBoundingClientRect(), box = (s) => { const r = $(s)?.getBoundingClientRect(); return r && r.width ? { l: r.left - E.left, t: r.top - E.top, w: r.width, h: r.height } : null; };
+      const { c, w, h } = sprite(who), u = tall() / 0.29, D = box(".cst-door"), F = box(".cst-fig"), W = E.width, H = E.height, wide = el.classList.contains("wide"), opened = el.classList.contains("open"), R = Math.random;
+      const keep = [".cst-name", ".cst-line", ".cst-ride", ".cst-sword", ".cst-duet"].map(box).filter(Boolean);
+      // [어디에 끼울지, 숨은 자리, 나온 자리, 기울기, 자리의 기준점] — 자리는 꼬마 한가운데
       const plans = [
-        () => { const h = u * 0.42, w = (h * im.naturalWidth) / im.naturalHeight, y = D.t + D.h * (0.38 + Math.random() * 0.2), e = side < 0 ? D.l : D.l + D.w; return [$(".cst-door"), h, [e - side * w * 0.7, y], [e + side * w * 0.16, y - h * 0.03], side * 15]; },
-        () => { const h = u * 0.36, x = F.l + F.w / 2, y = F.t + F.h * 0.62; return [$(".cst-fig"), h, [x + side * u * 0.04, y], [x + side * F.w * 0.46, y - h * 0.32], side * 17]; },
-        () => { const h = Math.min(u * 0.4, D.h * 0.78), x = D.w * (wide ? 0.3 + Math.random() * 0.4 : side < 0 ? 0.24 : 0.76); return [$(".cst-in .l"), h, [x, D.h + h * 0.55], [x, D.h - h * (wide ? 0.2 : 0.42)], side * 4]; },
-        () => { const h = u * 0.44, w = (h * im.naturalWidth) / im.naturalHeight, y = H * (0.3 + Math.random() * 0.25), e = side < 0 ? 0 : W; return [null, h, [e + side * w * 0.75, y], [e - side * w * 0.12, y], -side * 20]; },
-        () => { const h = u * 0.4, x = W - h * 0.42; return [null, h, [x, H + h * 0.55], [x, H + h * 0.02], -5]; },
+        (side) => { const y = D.t + D.h * (0.3 + R() * 0.45), e = side < 0 ? D.l : D.l + D.w; return [$(".cst-door"), [e - side * w * 0.7, y], [e + side * w * 0.2, y - h * 0.03], side * 15]; },
+        (side) => { const x = F.l + F.w / 2, y = F.t + F.h * (0.5 + R() * 0.2); return [$(".cst-fig"), [x + side * u * 0.04, y], [x + side * F.w * 0.47, y - h * 0.3], side * 17]; },
+        () => { const x = D.w * (0.2 + R() * 0.6); return [$(".cst-in .l"), [x, D.h + h * 0.55], [x, D.h - h * (wide ? 0.25 : 0.42)], (R() - 0.5) * 10, D]; },
+        (side) => { const y = H * (0.2 + R() * 0.6), e = side < 0 ? 0 : W; return [null, [e + side * w * 0.75, y], [e - side * w * 0.14, y], -side * 20]; },
+        () => { const x = W * (0.2 + R() * 0.8) - w * 0.55; return [null, [x, H + h * 0.6], [x, H - h * 0.02], (R() - 0.5) * 10]; },
       ];
-      if (where === 2 && !el.classList.contains("open")) where = 4;
-      const [before, h, a, b, r] = plans[where](), w = (h * im.naturalWidth) / im.naturalHeight, d = document.createElement("div"), p = im.cloneNode(); d.className = "cst-peek"; d.setAttribute("aria-hidden", "true"); p.alt = ""; d.style.cssText = `width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px`; d.append(p);
+      let plan = null;
+      for (let n = 0; n < 60 && !plan; n++) {
+        const k = where ?? Math.floor(R() * 5); if (where == null && k === spot && n < 40) continue; if (k === 2 && !opened) { if (where === 2) break; continue; }
+        const p = plans[k](R() < 0.5 ? -1 : 1), [, a, b, tip, o] = p, dx = o?.l || 0, dy = o?.t || 0, m = 8, z = (Math.abs(tip) * 1.12 * Math.PI) / 180, rx = (w * Math.cos(z) + h * Math.sin(z)) / 2 + Math.abs(b[0] - a[0]) * 0.07, ry = (h * Math.cos(z) + w * Math.sin(z)) / 2 + Math.abs(b[1] - a[1]) * 0.07; // 기울어진 만큼 넉넉하게
+        const L = o ? Math.max(o.l, b[0] + dx - rx) : Math.min(a[0], b[0]) - rx, Q = o ? Math.min(o.l + o.w, b[0] + dx + rx) : Math.max(a[0], b[0]) + rx, U = b[1] + dy - ry, V = o ? o.t + o.h : Math.max(a[1], b[1]) + ry; // 지나가는 길 전부
+        if (keep.some((r) => L < r.l + r.w + m && Q > r.l - m && U < r.t + r.h + m && V > r.t - m)) continue;
+        plan = p; spot = k;
+      }
+      if (!plan) return false;
+      const [before, a, b, r] = plan, d = document.createElement("div"); d.className = "cst-peek"; d.setAttribute("aria-hidden", "true"); d.style.cssText = `width:${w + PAD * 2}px;height:${h + PAD * 2}px;left:${-w / 2 - PAD}px;top:${-h / 2 - PAD}px`; d.append(c);
       before ? before.before(d) : $(".cst-duet").before(d);
-      const at = ([x, y], t) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${t}deg)`, mid = [a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42], over = [b[0] + (b[0] - a[0]) * 0.07, b[1] + (b[1] - a[1]) * 0.07], ms = 3400;
+      const at = ([x, y], t) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${t}deg)`, mid = [a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42], over = [b[0] + (b[0] - a[0]) * 0.07, b[1] + (b[1] - a[1]) * 0.07], ms = 3600;
+      const wob = calm.matches ? null : c.animate([{ transform: "rotate(-4deg) scale(1,1)" }, { transform: "rotate(0) scale(1.03,.97)" }, { transform: "rotate(4deg) scale(1,1)" }], { duration: 460, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: 1100 });
       d.animate(calm.matches ? [{ transform: at(b, r), opacity: 0 }, { transform: at(b, r), opacity: 1, offset: 0.15 }, { transform: at(b, r), opacity: 1, offset: 0.85 }, { transform: at(b, r), opacity: 0 }]
-        : [{ transform: at(a, 0), easing: "cubic-bezier(.3,0,.3,1)" }, { transform: at(mid, r * 0.5), offset: 0.1 }, { transform: at(mid, r * 0.5), offset: 0.23, easing: "cubic-bezier(.2,.8,.3,1)" }, { transform: at(over, r * 1.12), offset: 0.33, easing: "ease-in-out" }, { transform: at(b, r), offset: 0.38 }, { transform: at(b, r), offset: 0.84, easing: "cubic-bezier(.6,0,.9,.5)" }, { transform: at(a, 0) }], { duration: ms, fill: "both" }).onfinish = () => d.remove(); // 살짝 내다보고, 쏙 나왔다가, 쏙 들어간다
-      if (!calm.matches) p.animate([{ transform: "rotate(-4deg) scale(1,1)" }, { transform: "rotate(0) scale(1.03,.97)" }, { transform: "rotate(4deg) scale(1,1)" }], { duration: 420, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: 900 });
+        : [{ transform: at(a, 0), easing: "cubic-bezier(.3,0,.3,1)" }, { transform: at(mid, r * 0.5), offset: 0.12 }, { transform: at(mid, r * 0.5), offset: 0.22, easing: "cubic-bezier(.3,.1,.3,1)" }, { transform: at(over, r * 1.12), offset: 0.35, easing: "ease-in-out" }, { transform: at(b, r), offset: 0.42 }, { transform: at(b, r), offset: 0.82, easing: "cubic-bezier(.6,0,.8,.5)" }, { transform: at(a, 0) }], { duration: ms, delay: 300, fill: "both" }).onfinish = () => { wob?.cancel(); d.remove(); }; // 숨은 채로 잠깐 준비한 뒤 살짝 내다보고, 쏙 나왔다가, 쏙 들어간다
+      return true;
     }
     function peekSoon() {
       clearTimeout(peekT); if (!kids().length) return;
+      if (!bag.length) bag = kids().sort(() => Math.random() - 0.5); setTimeout(() => { if (bag.length && host.isOn() && el.clientWidth) sprite(bag.at(-1)); }, 5000); // 다음에 나올 꼬마를 미리 그려 둔다
       peekT = setTimeout(() => {
-        if (host.isOn() && !host.audio.paused && !document.hidden && seen && !host.busy() && !$(".cst-half,.cst-peek")) { if (!bag.length) bag = kids().sort(() => Math.random() - 0.5); let w; do w = Math.floor(Math.random() * 5); while (w === spot); spot = w; peek(bag.pop(), w); } // 여섯이 한 번씩 다 나온 뒤에 다시 섞는다
+        if (host.isOn() && !host.audio.paused && !document.hidden && seen && !host.busy() && !$(".cst-half,.cst-peek")) { if (!bag.length) bag = kids().sort(() => Math.random() - 0.5); if (peek(bag.at(-1))) bag.pop(); } // 여섯이 한 번씩 다 나온 뒤에 다시 섞는다
         peekSoon();
       }, 8000 + Math.random() * 11000);
     }

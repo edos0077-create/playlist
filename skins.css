@@ -1389,8 +1389,8 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst .cst-ride.on { background: linear-gradient(180deg, #ffc765, #d9821f); border-color: #ffe0a0; color: #2a1405; box-shadow: 0 0 12px rgba(255,170,60,.5); }
 .cst .cst-duet { z-index: 6; }
 /* 가끔 빼꼼 나오는 꼬마들 */
-.cst-peek { position: absolute; pointer-events: none; will-change: transform; filter: drop-shadow(0 3px 6px rgba(0,0,0,.55)); }
-.cst-peek img, .cst-in .cst-peek img { width: 100%; height: 100%; display: block; object-fit: contain; transform-origin: 50% 90%; }
+.cst-peek { position: absolute; pointer-events: none; will-change: transform; }
+.cst-peek canvas { width: 100%; height: 100%; display: block; transform-origin: 50% 90%; will-change: transform; }
 /* 칼 고르기와 베기 */
 .cst .cst-rack { position: absolute; z-index: 7; left: 56px; bottom: 10px; width: min(236px, calc(100% - 66px)); display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid rgba(255,206,122,.4); background: rgba(18,9,5,.93); }
 .cst .cst-rack[hidden], .cst .cst-rack [hidden] { display: none; }
