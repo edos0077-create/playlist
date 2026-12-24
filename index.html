@@ -746,11 +746,12 @@
   </div>
   <div class="skin-sheet" id="skinSheet" hidden>
     <div class="skin-panel" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
-      <h3 id="skinTitle">플레이어 스킨</h3>
-      <p>고른 스킨은 이 기기에 저장돼요.</p>
-      <a class="krk-door" id="krkDoor" href="karaoke.html"><b>Bunny <span>노래방</span></b><small>반주에 맞춰 직접 부르기 · 채점 · TJ 노래방 검색</small></a>
-      <div class="skin-grid" id="skinGrid"></div>
-      <button class="skin-close" id="skinClose">닫기</button>
+      <h3 id="skinTitle">스킨을 선택하세요</h3>
+      <p>누르면 바로 바뀌어요</p>
+      <div class="skin-grid" id="skinGrid">
+        <a class="skin-opt krk-opt" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp" width="264" height="264" alt=""><b>노래방</b><small>직접 부르기 · 채점</small></a>
+      </div>
+      <button class="skin-close" id="skinClose">지금 스킨 그대로</button>
     </div>
   </div>
 </main>
@@ -2790,7 +2791,10 @@
     if (single) return; // 공유 링크로 한 곡만 열었을 때는 안내하지 않는다
     const ev = newsEvents();
     showNewsBar(ev);
-    showNewsModal(ev);
+    const sheet = $("skinSheet"); // 스킨을 고르는 동안에는 기다렸다가 띄운다
+    if (sheet.hidden) { showNewsModal(ev); return; }
+    const mo = new MutationObserver(() => { if (sheet.hidden) { mo.disconnect(); showNewsModal(ev); } });
+    mo.observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   }
 
   try { setRepeat(localStorage.getItem("repeatMode") || "cont", false, false); } catch (_) { setRepeat("cont", false, false); }
@@ -2808,7 +2812,7 @@
         pool = new Set([si]);
         // 노래방도 이 곡만: 다른 곡과 TJ 노래방은 보이지 않게 곡 키를 넘긴다
         const door = $("krkDoor");
-        if (door) { door.href = "karaoke.html?song=" + encodeURIComponent(sid); door.querySelector("small").textContent = "이 곡을 반주에 맞춰 직접 불러 보기 · 채점"; }
+        if (door) { door.href = "karaoke.html?song=" + encodeURIComponent(sid); door.querySelector("small").textContent = "이 곡 직접 부르기"; }
         app.classList.add("single");
         if (repeat === "cont") setRepeat("inf", false, false);
       } else if (sid) {
@@ -3305,11 +3309,11 @@
     SKINS.forEach((sk) => {
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
-      b.innerHTML = `<img src="skins/${sk.id}.webp" width="390" height="624" alt="" loading="lazy" decoding="async" style="background:${sk.theme}"><b></b><small></small>`; // 실제 재생 화면을 찍은 그림
+      b.innerHTML = `<img src="skins/round/${sk.id}.webp" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
       b.querySelector("b").textContent = sk.name;
       b.querySelector("small").textContent = sk.sub;
       b.addEventListener("click", () => { applySkin(sk.id); $("skinSheet").hidden = true; }); // 고르면 바로 닫는다
-      grid.appendChild(b);
+      grid.insertBefore(b, $("krkDoor")); // 노래방은 맨 끝
     });
     const sheet = $("skinSheet");
     $("skinBtn").addEventListener("click", () => { sheet.hidden = false; grid.querySelector('[aria-pressed="true"]')?.focus(); });
@@ -3319,6 +3323,9 @@
     const query = new URLSearchParams(location.search);
     applySkin(skinNow(), query.has("at")); // 주소의 ?skin= 미리보기는 저장하지 않음 (다른 브라우저에서 옮겨 온 것이면 저장)
     try { localStorage.removeItem("skinPreview"); } catch (_) {}
+    // 플레이어를 켜면 스킨부터 고른다. 공유 링크로 온 사람, 노래방에서 돌아왔을 때는 바로 플레이어로
+    const nav = performance.getEntriesByType?.("navigation")[0]?.type;
+    if (!["song", "shot", "at"].some((k) => query.has(k)) && nav !== "back_forward" && !(nav !== "reload" && /\/karaoke(\.html)?($|\?)/.test(document.referrer))) sheet.hidden = false;
   })();
 
   // ── 앱 설치 (PWA) ──
