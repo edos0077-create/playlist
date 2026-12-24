@@ -5,9 +5,10 @@
     { key: "sw0", like: 0, name: "탄지로 · 물의 호흡", breath: "물의 호흡", forms: [[1, "수면 베기"], [2, "물방아", "ring"], [3, "유유춤", "multi"], [4, "들이친 파도", "big"], [5, "가뭄의 단비", "calm"], [6, "비틀린 소용돌이", "ring"], [7, "물방울 파문 찌르기", "calm"], [8, "용소", "big"], [9, "수류 물보라·란", "multi"], [10, "생생유전", "dragon"]], ink: "#2f7fd6", glow: "rgba(110,190,255,.95)", lay: [[1, "#0d3578"], [0.76, "#2673cf"], [0.46, "#7cc6ff"], [0.15, "#ffffff"]] },
     { key: "sw1", like: 1, name: "렌고쿠 · 화염의 호흡", breath: "화염의 호흡", forms: [[1, "부지화"], [2, "상승염천", "ring"], [3, "기염만상", "big"], [4, "성염의 파도", "ring"], [5, "염호", "multi"], [9, "연옥", "dragon"]], ink: "#d8261c", glow: "rgba(255,120,40,.95)", lay: [[1, "#a50f14"], [0.76, "#f2541b"], [0.48, "#ffb52e"], [0.18, "#fff6c8"]] },
     { key: "sw2", like: 2, name: "젠이츠 · 번개의 호흡", breath: "번개의 호흡", forms: [[1, "벽력일섬"], [1, "벽력일섬 6연", "multi", 6], [1, "벽력일섬 신속", "big"], [1, "벽력일섬 8연", "multi", 8], [7, "화뢰신", "dragon"]], ink: "#e0a400", glow: "rgba(255,225,90,.95)", lay: [[0.3, "#ffcf1f"], [0.12, "#ffffff"]] },
-    { key: "sw3", like: 0, mid: 0.335, name: "기유 · 물의 호흡", breath: "물의 호흡", forms: [[11, "잔잔한 물결", "still"], [2, "물방아", "ring"], [3, "유유춤", "multi"], [4, "들이친 파도", "big"], [7, "물방울 파문 찌르기", "calm"]], ink: "#2b6f9e", glow: "rgba(170,225,245,.95)", lay: [[1, "#12405f"], [0.76, "#3f8fb8"], [0.46, "#a9dcec"], [0.15, "#ffffff"]], tint: ["#3f8fb8", "#d5f0f7", "#2a6a90"] },
+    { key: "sw3", like: 0, fine: true, mid: 0.335, name: "기유 · 물의 호흡", breath: "물의 호흡", forms: [[11, "잔잔한 물결", "still"], [2, "물방아", "ring"], [3, "유유춤", "multi"], [4, "들이친 파도", "big"], [7, "물방울 파문 찌르기", "calm"]], ink: "#2b6f9e", glow: "rgba(170,225,245,.95)", lay: [[1, "#12405f"], [0.76, "#3f8fb8"], [0.46, "#a9dcec"], [0.15, "#ffffff"]], tint: ["#3f8fb8", "#d5f0f7", "#2a6a90"] },
     { key: "sw4", like: 2, mid: 0.335, name: "카이가쿠 · 번개의 호흡", breath: "번개의 호흡", forms: [[2, "도혼", "multi", 5], [3, "취문성뢰", "ring"], [4, "원뢰"], [5, "열계뢰", "big"], [6, "전굉뇌굉", "multi", 9]], ink: "#8a35e0", glow: "rgba(180,95,255,.95)", lay: [[0.3, "#7a22d8"], [0.12, "#efd9ff"]], dark: "#0b0414", bolt: ["rgba(130,40,240,.34)", "#b05cff", "#fbf2ff"] },
   ];
+  // fine: 같은 물의 호흡이라도 물마루 없이 가늘고 빠른 물줄기로 (기유)
   // like: 물결(0) · 불길(1) · 번개(2) 가운데 무엇으로 그리고 소리 낼지. mid: 칼 그림에서 칼날 높이(장식이 늘어진 칼은 위쪽)
   // 칼 주인이 원작에서 쓴 기술만 넣는다. 벨 때마다 차례로 나온다
   // 기술마다 모양: 없음 = 한 줄 · multi 여러 번 베기 · ring 회오리 · big 크게 한 칼 · calm 가는 칼자국과 잔물결 · still 물보라 없이 고요해지고 파문만 퍼진다 · dragon 용처럼 굽이치는 큰 줄기
@@ -23,7 +24,7 @@
   }
   function tone(c, t, len, f0, f1, amp, type = "sine") { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(c.destination); o.start(t); o.stop(t + len + 0.02); }
   function sound(c, vol, what, k) {
-    if (!c || c.state === "closed" || vol <= 0) return; const t = c.currentTime + 0.01, v = vol * (what === "draw" ? 1.7 : [1.35, 1.25, 0.5][k]) * (what === "still" ? 0.55 : 1);
+    if (!c || c.state === "closed" || vol <= 0) return; const t = c.currentTime + 0.01, v = vol * (what === "draw" ? 1.7 : [1.35, 1.25, 0.5][k]) * (what === "still" ? 0.55 : what === "fine" ? 0.75 : 1);
     if (what === "draw") { blow(c, t, 0.34, "bandpass", [[0, 2600], [0.26, 7800]], 3, v * 0.5, 0.05); [2917, 4386, 6121, 8230].forEach((f, i) => tone(c, t + 0.2, 0.9 - i * 0.16, f, f * 0.996, v * 0.075)); return; }
     blow(c, t, 0.26, "bandpass", [[0, 700], [0.09, 5200], [0.26, 900]], 1.1, v * 0.9, 0.03); [3380, 5240, 7710].forEach((f, i) => tone(c, t + 0.05, 0.42 - i * 0.09, f, f * 0.985, v * 0.06));
     if (k === 0) { blow(c, t + 0.04, 1.1, "lowpass", [[0, 500], [0.22, 2600], [1.1, 320]], 0.8, v * 0.8, 0.16); for (let i = 0; i < 9; i++) { const f = 500 + Math.random() * 1100; tone(c, t + 0.25 + Math.random() * 0.6, 0.07, f, f * 1.9, v * 0.05); } }
@@ -35,7 +36,11 @@
   function aura(g, k, P, W, t) {
     if (P.length < 3) return; const K = KINDS[k], [T1, T2, T3] = K.tint || ["#2673cf", "#bfe4ff", "#1b56a8"]; k = K.like;
     const band = (up, dn) => { g.beginPath(); P.forEach((p, i) => { const w = up(p, i); g[i ? "lineTo" : "moveTo"](p[0] + p[2] * w, p[1] + p[3] * w); }); for (let i = P.length - 1; i >= 0; i--) { const p = P[i], w = dn(p, i); g.lineTo(p[0] - p[2] * w, p[1] - p[3] * w); } g.closePath(); g.fill(); };
-    if (k === 0) {
+    if (k === 0 && K.fine) { // 고요한 물: 끝이 뾰족한 가는 칼빛 하나와 곁을 따라 흐르는 실 같은 물줄기
+      g.lineCap = "round"; g.fillStyle = "rgba(120,200,228,.2)"; band((p) => W * 1.5 * p[5], (p) => W * 1.5 * p[5]);
+      [[-1.25, 0.1, "#a9dcec"], [-0.72, 0.07, "#fff"], [0.8, 0.08, "#d5f0f7"], [1.4, 0.06, "#7fc3dc"]].forEach(([o, lw, col], n) => { g.strokeStyle = col; g.lineWidth = Math.max(1, W * lw); g.beginPath(); P.forEach((p, i) => { const w = W * p[5] * (o + 0.16 * Math.sin(p[4] * 9 - t * 9 + n * 2)); g[i ? "lineTo" : "moveTo"](p[0] + p[2] * w, p[1] + p[3] * w); }); g.stroke(); });
+      K.lay.forEach(([a, col]) => { g.fillStyle = col; band((p) => W * a * 0.5 * p[5], (p) => W * a * 0.5 * p[5]); });
+    } else if (k === 0) {
       const mid = (p) => Math.sin(p[4] * 10 - t * 8) * W * 0.34 * p[5], sw = (p, n) => 0.82 + 0.3 * Math.sin(p[4] * 24 - t * 13 + n);
       const wave = (o, a, lw, col) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); P.forEach((p, i) => { const w = mid(p) + W * p[5] * (o + a * Math.sin(p[4] * 19 - t * 12 + o * 9)); g[i ? "lineTo" : "moveTo"](p[0] + p[2] * w, p[1] + p[3] * w); }); g.stroke(); };
       const curls = (n, side, size) => { let key = -1; for (let i = 1; i < P.length - 1; i++) { const p = P[i], q = Math.floor(p[4] * n + (side > 0 ? 0.5 : 0)); if (q === key) continue; key = q; if (i < 2) continue; const h = hash(q + side * 7), R = W * p[5] * size * (0.75 + 0.6 * h), w = mid(p) + side * W * p[5] * 0.8, x = p[0] + p[2] * w, y = p[1] + p[3] * w, a = Math.atan2(p[3] * side, p[2] * side) - side * 0.5 + 0.35 * Math.sin(t * 7 + q); if (R < 3) continue; // 말려 오르는 물마루
@@ -112,12 +117,16 @@
       // 길이 화면에 들어오는 구간만 물결·불길로 덮는다
       let a = -R, b = R; const inx = (s) => { const x = mx + dx * s, y = my + dy * s; return x > -30 && x < w + 30 && y > -30 && y < h + 30; }; while (a < 0 && !inx(a)) a += 8; while (b > 0 && !inx(b)) b -= 8;
       const [no, form, look, many = 4] = K.forms[nth[own]++ % K.forms.length], m = Math.min(w, h), W = m * 0.075, cx = mx + dx * (a + b) / 2, cy = my + dy * (a + b) / 2;
-      sound(host.fx(), host.vol(), look === "still" ? "still" : "cut", k);
+      sound(host.fx(), host.vol(), look === "still" ? "still" : K.fine ? "fine" : "cut", k);
       const lineOf = (t, size, wait = 0, amp = 0) => { const c = Math.cos(t), z = Math.sin(t), ex = dx * c - dy * z, ey = dx * z + dy * c, ox = t ? cx : mx, oy = t ? cy : my, half = t ? (b - a) * 0.36 : 0, a1 = t ? -half : a, b1 = t ? half : b; return { size: size * W, wait, len: b1 - a1, at: (u) => { const s = a1 + (b1 - a1) * u, o = amp * Math.sin(u * 7.5) * m, sl = Math.cos(u * 7.5) * amp * m * 7.5 / (b1 - a1), l = Math.hypot(1, sl); return [ox + ex * s - ey * o, oy + ey * s + ex * o, (-ey - ex * sl) / l, (ex - ey * sl) / l]; } }; };
       const ringOf = (R, size, wait, from, turns) => ({ size: size * W, wait, len: R * 6.28 * turns, at: (u) => { const q = from + u * 6.28 * turns, e = R * (1 - 0.35 * (turns > 1 ? u : 0)); return [cx + Math.cos(q) * e, cy + Math.sin(q) * e, Math.cos(q), Math.sin(q)]; } });
-      const ways = look === "multi" ? Array.from({ length: many }, (_, i) => lineOf(i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (3.1 / many) * 0.93 : 0, i ? 0.6 : 0.85, i * (0.2 / many))) : look === "ring" ? [lineOf(0, 0.55), ringOf(m * 0.36, 0.95, 0.02, Math.atan2(dy, dx) + 3.14, 1.35)] : look === "big" ? [lineOf(0, 1.75)] : look === "still" ? [lineOf(0, 0.16)] : look === "calm" ? [lineOf(0, 0.4)] : look === "dragon" ? [lineOf(0, 0.8), lineOf(0, 1.35, 0.03, 0.17)] : [lineOf(0, 1)];
+      const wavy = (o, size, wait, amp, turn = 0) => { const y = lineOf(turn, size, wait, amp), at = y.at; return { ...y, at: (u) => { const p = at(u); return [p[0] + n[0] * o * m, p[1] + n[1] * o * m, p[2], p[3]]; } }; };
+      const fine = !K.fine ? null : { ring: () => [lineOf(0, 0.5), ringOf(m * 0.4, 0.5, 0.02, Math.atan2(dy, dx) + 3.14, 1.1), ringOf(m * 0.27, 0.34, 0.07, Math.atan2(dy, dx), 1.1)], // 물방아: 겹으로 도는 가는 고리
+        multi: () => [-0.24, -0.08, 0.08, 0.24].map((o, i) => wavy(o, 0.42, i * 0.05, i % 2 ? 0.09 : -0.09)), // 유유춤: 나란히 굽이쳐 흐르는 네 줄기
+        big: () => [0, -0.13, 0.13, -0.27, 0.27].map((o, i) => wavy(o, i ? 0.36 : 0.8, i * 0.03, 0)) }[look]; // 들이친 파도: 한꺼번에 밀려오는 다섯 줄
+      const ways = fine ? fine() : look === "multi" ? Array.from({ length: many }, (_, i) => lineOf(i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (3.1 / many) * 0.93 : 0, i ? 0.6 : 0.85, i * (0.2 / many))) : look === "ring" ? [lineOf(0, 0.55), ringOf(m * 0.36, 0.95, 0.02, Math.atan2(dy, dx) + 3.14, 1.35)] : look === "big" ? [lineOf(0, 1.75)] : look === "still" ? [lineOf(0, 0.16)] : look === "calm" ? [lineOf(0, 0.4)] : look === "dragon" ? [lineOf(0, 0.8), lineOf(0, 1.35, 0.03, 0.17)] : [lineOf(0, 1)];
       cut = { t: now(), k: own, look, ways, cx, cy, m };
-      parts = calm.matches || look === "still" ? [] : Array.from({ length: k === 2 ? 26 : 54 }, () => { const s = a + (b - a) * Math.random(), v = (Math.random() - 0.5) * 2; return { x: mx + dx * s, y: my + dy * s, vx: n[0] * v * 230 + dx * 130 * Math.random(), vy: n[1] * v * 230 + dy * 130 * Math.random(), r: 1.5 + Math.random() * 4, l: 0.5 + Math.random() * 0.7, at: ((s - a) / (b - a)) * 0.16 }; });
+      parts = calm.matches || look === "still" ? [] : Array.from({ length: K.fine ? 16 : k === 2 ? 26 : 54 }, () => { const s = a + (b - a) * Math.random(), v = (Math.random() - 0.5) * 2; return { x: mx + dx * s, y: my + dy * s, vx: n[0] * v * 230 + dx * 130 * Math.random(), vy: n[1] * v * 230 + dy * 130 * Math.random(), r: 1.5 + Math.random() * 4, l: 0.5 + Math.random() * 0.7, at: ((s - a) / (b - a)) * 0.16 }; });
       halves.forEach((x) => x.remove()); el.querySelectorAll(".cst-peek").forEach((x) => x.remove()); draw(); halves = [1, -1].map((s) => half(line, s, K.glow)); const mine = halves; cv.before(...mine);
       const far = Math.max(w, h) * 0.8, dur = calm.matches ? 420 : 1080;
       mine.forEach((x, i) => { const s = i ? -1 : 1, t = (u, r, slip, drop) => `translate(${(n[0] * s * u + dx * s * slip).toFixed(1)}px,${(n[1] * s * u + dy * s * slip + drop).toFixed(1)}px) rotate(${r * s}deg)`;
@@ -144,7 +153,7 @@
           if (cut.look === "still") { g.globalAlpha = 0.34 * Math.min(1, s / 0.12) * fade; g.fillStyle = "#0b2a3c"; g.fillRect(0, 0, w, h); g.strokeStyle = "#e4f6fb"; for (let i = 0; i < 8; i++) { const u = (s - i * 0.06) / 0.85; if (u <= 0 || u >= 1) continue; const e = 1 - (1 - u) ** 2; g.globalAlpha = (1 - u) * 0.85; g.lineWidth = 0.8 + 2.4 * (1 - u); g.beginPath(); g.ellipse(cut.cx, cut.cy, cut.m * 1.15 * e, cut.m * 0.42 * e, 0, 0, 7); g.stroke(); } }
           if (cut.look === "calm") { g.strokeStyle = "#dff3ff"; for (let i = 0; i < 5; i++) { const u = (s - i * 0.07) / 0.75; if (u <= 0 || u >= 1) continue; g.globalAlpha = (1 - u) * 0.9; g.lineWidth = 1 + 3 * (1 - u); g.beginPath(); g.ellipse(cut.cx, cut.cy, cut.m * 0.62 * u, cut.m * 0.24 * u, 0, 0, 7); g.stroke(); } } // 고요한 물 위의 파문
           g.globalAlpha = fade;
-          for (const y of cut.ways) { const z = s - y.wait; if (z <= 0) continue; const head = Math.min(1, z / 0.16), tail = Math.max(0, (z - 0.32) / 0.6) ** 1.4, N = Math.max(24, Math.min(320, Math.round(y.len / 4))), P = [];
+          for (const y of cut.ways) { const z = s - y.wait; if (z <= 0) continue; const head = Math.min(1, z / (KINDS[cut.k].fine ? 0.1 : 0.16)), tail = Math.max(0, (z - 0.32) / 0.6) ** 1.4, N = Math.max(24, Math.min(320, Math.round(y.len / 4))), P = [];
             for (let i = 0; i <= N; i++) { const u = i / N; if (u > head || u < tail) continue; const v = (u - tail) / Math.max(0.01, head - tail); P.push([...y.at(u), u, Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, v))), 0.55) * (0.75 + 0.5 * Math.min(1, z / 0.25))]); }
             aura(g, cut.k, P, y.size, t % 100); }
           const like = KINDS[cut.k].like;
