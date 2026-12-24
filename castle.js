@@ -244,11 +244,14 @@
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
     const $ = (s) => el.querySelector(s);
 
+    // 켤 때와 스킨을 고를 때 거의 동시에 불려도 그림은 한 번만 받고, 화면도 하나만 만든다
+    let getting = null, asking = null;
+    const get = () => getting ??= fetchPack().then((p) => { if (pics) return; pics = p; build(); fetchSound().then(() => readSound(host.fx())); }).finally(() => { getting = null; });
     async function unlock(ask) { // 그림이 준비되면 true
       if (pics) return true;
       for (;;) {
-        try { pics = await fetchPack(); build(); fetchSound().then(() => readSound(host.fx())); return true; }
-        catch (e) { if (!ask) return false; if (e.status !== 401) { host.toast(e.status ? e.message : "인터넷 연결을 확인해 주세요."); return false; } if (!(await askPassword())) return false; }
+        try { await get(); return true; }
+        catch (e) { if (!ask) return false; if (e.status !== 401) { host.toast(e.status ? e.message : "인터넷 연결을 확인해 주세요."); return false; } if (!(await (asking ??= askPassword().finally(() => { asking = null; })))) return false; }
       }
     }
     function build() {
