@@ -1375,19 +1375,20 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 .cst.open .cst-in i { transition: transform .62s cubic-bezier(.2,.7,.2,1); }
 .cst.open .cst-in .l { transform: translateX(-101%); } .cst.open .cst-in .r { transform: translateX(101%); }
 /* 함께 연주: 비파가 노래 멜로디를 따라 뜯는다 */
-.cst .cst-duet { position: absolute; z-index: 2; left: 10px; bottom: 10px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
+.cst .cst-duet { position: absolute; z-index: 2; left: 10px; bottom: 10px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; }
 .cst .cst-duet::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .cst .cst-duet svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.cst .cst-duet.on { background: linear-gradient(180deg, #ffc765, #d9821f); border-color: #ffe0a0; color: #2a1405; box-shadow: 0 0 12px rgba(255,170,60,.5); }
-.cst .cst-sword { position: absolute; z-index: 6; left: 10px; bottom: 58px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
+.cst .cst-sword { position: absolute; z-index: 6; left: 10px; bottom: 58px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; }
 .cst .cst-sword::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .cst .cst-sword svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.cst .cst-sword.on { background: var(--ink); border-color: #fff; color: #fff; box-shadow: 0 0 12px var(--ink); }
-.cst .cst-wave { position: absolute; z-index: 6; left: 10px; bottom: 106px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,206,122,.4); background: rgba(16,8,4,.62); color: #ffe3b0; }
+.cst .cst-wave { position: absolute; z-index: 6; left: 10px; bottom: 106px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; }
 .cst .cst-wave::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .cst .cst-wave svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.cst .cst-wave.on { background: linear-gradient(135deg, #14b8dd, #d9288a 55%, #f0a012); border-color: #fff; color: #fff; box-shadow: 0 0 12px rgba(230,60,170,.6); }
 .cst .cst-duet { z-index: 6; }
+/* 왼쪽 아래 버튼 셋: 배경이 비치는 유리에 은은한 금빛 선. 켜지면 금빛만 조금 밝아진다 */
+.cst .cst-duet, .cst .cst-sword, .cst .cst-wave { border: 1px solid rgba(255,206,122,.26); background: rgba(22,12,6,.3); color: rgba(255,224,170,.74); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: border-color .25s, color .25s, background-color .25s, box-shadow .25s; }
+.cst .cst-duet svg, .cst .cst-sword svg, .cst .cst-wave svg { filter: drop-shadow(0 0 2px rgba(0,0,0,.9)); }
+.cst .cst-duet.on, .cst .cst-sword.on, .cst .cst-wave.on { border-color: rgba(255,206,122,.85); background: rgba(120,66,20,.34); color: #ffdc94; box-shadow: 0 0 9px rgba(255,176,76,.28), inset 0 0 8px rgba(255,186,90,.2); }
 /* 가끔 빼꼼 나오는 꼬마들 */
 .cst-peek { position: absolute; pointer-events: none; will-change: transform; }
 .cst-peek canvas { width: 100%; height: 100%; display: block; transform-origin: 50% 90%; will-change: transform; }
