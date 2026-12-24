@@ -2,9 +2,9 @@
 // 칼 그림(sw0 물 · sw1 불꽃 · sw2 번개)은 비밀번호 뒤의 그림 묶음에 있고, 물결·불길·번개와 소리는 여기서 그리고 만든다. castle.js 가 부른다.
 (() => {
   const KINDS = [
-    { key: "sw0", name: "탄지로 · 물의 호흡", breath: "물의 호흡", forms: [[1, "수면 베기"], [2, "물레방아", "ring"], [3, "흐름 춤", "multi"], [4, "들이치는 물결", "big"], [5, "가뭄의 단비", "calm"], [6, "비틀린 소용돌이", "ring"], [7, "물방울 파문 찌르기", "calm"], [8, "용소", "big"], [9, "물보라 난류", "multi"], [10, "생생유전", "dragon"]], ink: "#2f7fd6", glow: "rgba(110,190,255,.95)", lay: [[1, "#0d3578"], [0.76, "#2673cf"], [0.46, "#7cc6ff"], [0.15, "#ffffff"]] },
-    { key: "sw1", name: "렌고쿠 · 화염의 호흡", breath: "화염의 호흡", forms: [[1, "부지화"], [2, "솟구치는 염천", "ring"], [3, "기염만상", "big"], [4, "성염의 너울", "ring"], [5, "염호", "multi"], [9, "연옥", "dragon"]], ink: "#d8261c", glow: "rgba(255,120,40,.95)", lay: [[1, "#a50f14"], [0.76, "#f2541b"], [0.48, "#ffb52e"], [0.18, "#fff6c8"]] },
-    { key: "sw2", name: "젠이츠 · 번개의 호흡", breath: "번개의 호흡", forms: [[1, "벽력일섬"], [1, "벽력일섬 육연", "multi", 6], [1, "벽력일섬 신속", "big"], [1, "벽력일섬 팔연", "multi", 8], [7, "화뢰신", "dragon"]], ink: "#e0a400", glow: "rgba(255,225,90,.95)", lay: [[0.3, "#ffcf1f"], [0.12, "#ffffff"]] },
+    { key: "sw0", name: "탄지로 · 물의 호흡", breath: "물의 호흡", forms: [[1, "수면 베기"], [2, "물방아", "ring"], [3, "유유춤", "multi"], [4, "들이친 파도", "big"], [5, "가뭄의 단비", "calm"], [6, "비틀린 소용돌이", "ring"], [7, "물방울 파문 찌르기", "calm"], [8, "용소", "big"], [9, "수류 물보라·란", "multi"], [10, "생생유전", "dragon"]], ink: "#2f7fd6", glow: "rgba(110,190,255,.95)", lay: [[1, "#0d3578"], [0.76, "#2673cf"], [0.46, "#7cc6ff"], [0.15, "#ffffff"]] },
+    { key: "sw1", name: "렌고쿠 · 화염의 호흡", breath: "화염의 호흡", forms: [[1, "부지화"], [2, "상승염천", "ring"], [3, "기염만상", "big"], [4, "성염의 파도", "ring"], [5, "염호", "multi"], [9, "연옥", "dragon"]], ink: "#d8261c", glow: "rgba(255,120,40,.95)", lay: [[1, "#a50f14"], [0.76, "#f2541b"], [0.48, "#ffb52e"], [0.18, "#fff6c8"]] },
+    { key: "sw2", name: "젠이츠 · 번개의 호흡", breath: "번개의 호흡", forms: [[1, "벽력일섬"], [1, "벽력일섬 6연", "multi", 6], [1, "벽력일섬 신속", "big"], [1, "벽력일섬 8연", "multi", 8], [7, "화뢰신", "dragon"]], ink: "#e0a400", glow: "rgba(255,225,90,.95)", lay: [[0.3, "#ffcf1f"], [0.12, "#ffffff"]] },
   ];
   // 칼 주인이 원작에서 쓴 기술만 넣는다 (기유의 11형, 카이가쿠의 2~6형은 그 칼이 생기면). 벨 때마다 차례로 나온다
   // 기술마다 모양: 없음 = 한 줄 · multi 여러 번 베기 · ring 회오리 · big 크게 한 칼 · calm 가는 칼자국과 잔물결 · dragon 용처럼 굽이치는 큰 줄기
@@ -53,7 +53,7 @@
     }
   }
 
-  window.castleBlade = ({ el, host, pics, draw, calm, busy }) => {
+  window.castleBlade = ({ el, host, pics, draw, calm, busy, again }) => {
     const $ = (s) => el.querySelector(s), now = () => performance.now() / 1000;
     const nth = [0, 0, 0]; let kind = -1, id = null, path = [], start = null, cut = null, demo = null, exit = null, frame = 0, block = 0, slid = false, parts = [], halves = [];
     const btn = document.createElement("button"); btn.className = "cst-sword"; btn.setAttribute("aria-label", "칼로 베기"); btn.title = "칼로 베기"; btn.setAttribute("aria-expanded", "false");
@@ -68,7 +68,7 @@
       kind = k; open(false); btn.classList.toggle("on", k >= 0); btn.style.setProperty("--ink", k >= 0 ? KINDS[k].ink : ""); el.classList.toggle("armed", k >= 0); off.hidden = k < 0;
       rack.querySelectorAll("button").forEach((b) => b.classList.toggle("sel", +b.dataset.k === k && k >= 0));
       if (k < 0) { path = []; host.toast("칼을 넣었어요"); return; }
-      host.wakeFx(); sound(host.fx(), host.vol(), "draw"); demo = calm.matches ? null : { t: now() }; run(); host.toast("화면을 쓱 그어 보세요. 찢어지면서 다음 곡으로 넘어가요");
+      host.wakeFx(); sound(host.fx(), host.vol(), "draw"); demo = calm.matches ? null : { t: now() }; run(); host.toast("화면을 쓱 그어 보세요. 찢어지면서 다음 곡으로 넘어가요 (반복 재생이면 같은 곡을 처음부터)");
     }
     off.hidden = true;
     btn.onclick = () => open(rack.hidden);
@@ -113,12 +113,13 @@
       const ways = look === "multi" ? Array.from({ length: many }, (_, i) => lineOf(i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (3.1 / many) * 0.93 : 0, i ? 0.6 : 0.85, i * (0.2 / many))) : look === "ring" ? [lineOf(0, 0.55), ringOf(m * 0.36, 0.95, 0.02, Math.atan2(dy, dx) + 3.14, 1.35)] : look === "big" ? [lineOf(0, 1.75)] : look === "calm" ? [lineOf(0, 0.4)] : look === "dragon" ? [lineOf(0, 0.8), lineOf(0, 1.35, 0.03, 0.17)] : [lineOf(0, 1)];
       cut = { t: now(), k, look, ways, cx, cy, m };
       parts = calm.matches ? [] : Array.from({ length: k === 2 ? 26 : 54 }, () => { const s = a + (b - a) * Math.random(), v = (Math.random() - 0.5) * 2; return { x: mx + dx * s, y: my + dy * s, vx: n[0] * v * 230 + dx * 130 * Math.random(), vy: n[1] * v * 230 + dy * 130 * Math.random(), r: 1.5 + Math.random() * 4, l: 0.5 + Math.random() * 0.7, at: ((s - a) / (b - a)) * 0.16 }; });
-      halves.forEach((x) => x.remove()); draw(); halves = [1, -1].map((s) => half(line, s, K.glow)); const mine = halves; cv.before(...mine);
+      halves.forEach((x) => x.remove()); el.querySelectorAll(".cst-peek").forEach((x) => x.remove()); draw(); halves = [1, -1].map((s) => half(line, s, K.glow)); const mine = halves; cv.before(...mine);
       const far = Math.max(w, h) * 0.8, dur = calm.matches ? 420 : 1080;
       mine.forEach((x, i) => { const s = i ? -1 : 1, t = (u, r, slip, drop) => `translate(${(n[0] * s * u + dx * s * slip).toFixed(1)}px,${(n[1] * s * u + dy * s * slip + drop).toFixed(1)}px) rotate(${r * s}deg)`;
         x.animate(calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: t(0, 0, 0, 0), easing: "steps(1,end)" }, { transform: t(2.5, 0, 5, 0), offset: 0.13, easing: "cubic-bezier(.2,.7,.3,1)" }, { transform: t(13, 0.7, 15, 0), offset: 0.36, easing: "cubic-bezier(.6,0,.9,.55)" }, { transform: t(far * 0.62, 7, 40, h * 0.12), opacity: 1, offset: 0.88 }, { transform: t(far, 11, 52, h * 0.2), opacity: 0 }], { duration: dur, fill: "forwards" }).onfinish = () => { x.remove(); halves = halves.filter((y) => y !== x); }; });
       const tech = document.createElement("p"); tech.className = "cst-tech"; tech.setAttribute("aria-hidden", "true"); tech.style.setProperty("--ink", K.ink); tech.style.setProperty("--n", form.length); const sm = document.createElement("small"); sm.innerHTML = K.breath + ` 제<b>${no}</b>형`; tech.append(sm, form); el.append(tech); setTimeout(() => tech.remove(), 1500);
-      setTimeout(() => host.next(), 130); run();
+      setTimeout(() => { if (host.cut()) again(); }, 130); // 반복 재생 중이면 같은 곡을 처음부터
+      run();
     }
 
     // ── 그리기 ──

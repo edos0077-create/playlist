@@ -950,7 +950,7 @@
     const el = document.createElement("script"); el.src = "castle.js"; el.onerror = () => { castleLib = null; el.remove(); no(new Error("castle.js")); };
     el.onload = () => ok(castle = castleSkin({
       audio, card: document.querySelector(".card"), isOn: isCastle, track: () => (idle ? null : current()), cover: (t) => fileUrl(coverOf(t), t), lvUrl: (t) => `lv/${songId(t)}.bin?v=${t.v}`,
-      line: () => (idle ? PICK : lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text : ""), next: () => next(false), prev: () => prev(), toggle, toast: (m) => toast(m, 2600),
+      line: () => (idle ? PICK : lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text : ""), next: () => next(false), prev: () => prev(), cut: cutNext, toggle, toast: (m) => toast(m, 2600),
       busy: () => !!rec || !!document.querySelector(".modal:not([hidden])"), fx: () => fxCtx, wakeFx: fxWake, vol: () => outState.vol,
     }));
     document.head.append(el);
@@ -2506,6 +2506,12 @@
       if (!skipLocked || !isLocked(current())) break;
     }
     load(true, skipLocked);
+  }
+  // 칼로 벴을 때: 곡이 끝났을 때와 같은 규칙. 반복 중이면 같은 곡을 처음부터(남은 횟수 하나 줄임, true), 아니면 다음 곡
+  function cutNext() {
+    if (radio?.on || idle || !audio.loop || isLocked(current())) { next(false); return false; }
+    if (repeat !== "inf") repeatsLeft = Math.max(0, repeatsLeft - 1);
+    syncLoop(); resetListen(); wrapT = 0; audio.currentTime = 0; audio.play().catch(() => {}); return true;
   }
   function prev(skipLocked = false) {
     if (radio?.on) { radio.step(-1); return; }

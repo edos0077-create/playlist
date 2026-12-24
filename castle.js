@@ -1,6 +1,6 @@
 // 무한성 스킨 (비밀번호가 있어야 열린다). index.html 이 필요할 때만 받는다.
 // 그림은 여기에도 저장소에도 없다: 서버(functions/api 의 castle)가 비밀번호를 확인한 뒤 꾸러미 하나로 내려 준다.
-//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. 그 아래로 줄 짚는 손과 손가락 셋이 더 있으면 노래에 맞춰 짚는다 · sw0~2 칼(칼로 베기, blade.js) · head 머리(몸은 가만히 있고 머리만 앞뒤로 움직인다). arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
+//   꾸러미 = "BNY1" + 머리말 길이(uint32) + 머리말 JSON { 이름: [자리, 길이] } + webp 들 (room 성 · doorL/doorR 문 두 짝 · fig 연주자 · arm 술대/손/소매 끝을 세로로 쌓은 층. 그 아래로 줄 짚는 손과 손가락 셋이 더 있으면 노래에 맞춰 짚는다 · c0~5 꼬마들(재생 중에 가끔 빼꼼) · sw0~2 칼(칼로 베기, blade.js) · head 머리(몸은 가만히 있고 머리만 앞뒤로 움직인다). arm 이 없는 옛 꾸러미는 그림 한 장을 밀고 당긴다)
 // 성: 가운데가 어두운 그림 한 장을 크기만 다르게 겹겹이 넣어 끝없이 떨어지게 한다. 층마다 도는 방향이 달라 방들이 엇갈려 돈다.
 (() => {
   const VERT = "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}";
@@ -270,7 +270,7 @@
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
       let sx = 0, sy = 0, id = null, moved = false, blade = null;
-      if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn() }); }; document.head.append(j); } // 칼로 베기
+      if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn(), again }); }; document.head.append(j); } // 칼로 베기
       el.addEventListener("pointerdown", (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; host.wakeFx(); readSound(host.fx()); });
       el.addEventListener("pointerup", (e) => { if (e.pointerId !== id) return; id = null; if (blade?.held) return; const dx = e.clientX - sx; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) { moved = true; dx < 0 ? host.next() : host.prev(); } });
       el.addEventListener("pointercancel", () => { id = null; });
@@ -301,7 +301,7 @@
       host.audio.addEventListener("play", wake);
       addEventListener("deviceorientation", (e) => { if (e.gamma == null) return; const land = innerWidth > innerHeight; tx = Math.max(-1, Math.min(1, (land ? e.beta : e.gamma) / 28)); ty = Math.max(-1, Math.min(1, ((land ? -e.gamma : e.beta) - 45) / 32)); });
       el.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 1.4; ty = ((e.clientY - r.top) / r.height - 0.5) * 1.4; });
-      if (host.track()) change(true); fit();
+      if (host.track()) change(true); fit(); peekSoon();
     }
     function full(on) {
       if (root.classList.contains("cst-full") === on) return;
@@ -325,6 +325,36 @@
       if (sound) ring1(host.fx(), host.vol(), twice, HIT - skip);
     }
     const door = (open) => el.classList.toggle("open", open);
+    function again() { // 같은 곡을 처음부터: 비파를 뜯고 문이 닫혔다 열린다
+      clearTimeout(openTimer); door(false); setTimeout(() => clack(host.fx(), host.vol()), 230); play(true, true); nodOnce(); turnTo += Math.PI; openTimer = setTimeout(() => door(true), 700); wake();
+    }
+    // ── 꼬마들: 노래가 나오는 동안 가끔 문 옆 · 연주자 뒤 · 문 안 · 화면 가장자리에서 빼꼼 나왔다 들어간다 ──
+    const kids = () => Object.keys(pics || {}).filter((k) => /^c\d+$/.test(k)); let bag = [], spot = -1, peekT = 0;
+    function peek(who, where) {
+      const im = pics[who], E = el.getBoundingClientRect(), box = (s) => { const r = $(s).getBoundingClientRect(); return { l: r.left - E.left, t: r.top - E.top, w: r.width, h: r.height }; }, u = parseFloat(el.style.getPropertyValue("--u")) || E.width, D = box(".cst-door"), F = box(".cst-fig"), W = E.width, H = E.height, side = Math.random() < 0.5 ? -1 : 1, wide = el.classList.contains("wide");
+      // [어디에 끼울지, 키, 숨은 자리, 나온 자리, 기울기] — 자리는 꼬마 한가운데
+      const plans = [
+        () => { const h = u * 0.42, w = (h * im.naturalWidth) / im.naturalHeight, y = D.t + D.h * (0.38 + Math.random() * 0.2), e = side < 0 ? D.l : D.l + D.w; return [$(".cst-door"), h, [e - side * w * 0.7, y], [e + side * w * 0.16, y - h * 0.03], side * 15]; },
+        () => { const h = u * 0.36, x = F.l + F.w / 2, y = F.t + F.h * 0.62; return [$(".cst-fig"), h, [x + side * u * 0.04, y], [x + side * F.w * 0.46, y - h * 0.32], side * 17]; },
+        () => { const h = Math.min(u * 0.4, D.h * 0.78), x = D.w * (wide ? 0.3 + Math.random() * 0.4 : side < 0 ? 0.24 : 0.76); return [$(".cst-in .l"), h, [x, D.h + h * 0.55], [x, D.h - h * (wide ? 0.2 : 0.42)], side * 4]; },
+        () => { const h = u * 0.44, w = (h * im.naturalWidth) / im.naturalHeight, y = H * (0.3 + Math.random() * 0.25), e = side < 0 ? 0 : W; return [null, h, [e + side * w * 0.75, y], [e - side * w * 0.12, y], -side * 20]; },
+        () => { const h = u * 0.4, x = W - h * 0.42; return [null, h, [x, H + h * 0.55], [x, H + h * 0.02], -5]; },
+      ];
+      if (where === 2 && !el.classList.contains("open")) where = 4;
+      const [before, h, a, b, r] = plans[where](), w = (h * im.naturalWidth) / im.naturalHeight, d = document.createElement("div"), p = im.cloneNode(); d.className = "cst-peek"; d.setAttribute("aria-hidden", "true"); p.alt = ""; d.style.cssText = `width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px`; d.append(p);
+      before ? before.before(d) : $(".cst-duet").before(d);
+      const at = ([x, y], t) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${t}deg)`, mid = [a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42], over = [b[0] + (b[0] - a[0]) * 0.07, b[1] + (b[1] - a[1]) * 0.07], ms = 3400;
+      d.animate(calm.matches ? [{ transform: at(b, r), opacity: 0 }, { transform: at(b, r), opacity: 1, offset: 0.15 }, { transform: at(b, r), opacity: 1, offset: 0.85 }, { transform: at(b, r), opacity: 0 }]
+        : [{ transform: at(a, 0), easing: "cubic-bezier(.3,0,.3,1)" }, { transform: at(mid, r * 0.5), offset: 0.1 }, { transform: at(mid, r * 0.5), offset: 0.23, easing: "cubic-bezier(.2,.8,.3,1)" }, { transform: at(over, r * 1.12), offset: 0.33, easing: "ease-in-out" }, { transform: at(b, r), offset: 0.38 }, { transform: at(b, r), offset: 0.84, easing: "cubic-bezier(.6,0,.9,.5)" }, { transform: at(a, 0) }], { duration: ms, fill: "both" }).onfinish = () => d.remove(); // 살짝 내다보고, 쏙 나왔다가, 쏙 들어간다
+      if (!calm.matches) p.animate([{ transform: "rotate(-4deg) scale(1,1)" }, { transform: "rotate(0) scale(1.03,.97)" }, { transform: "rotate(4deg) scale(1,1)" }], { duration: 420, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: 900 });
+    }
+    function peekSoon() {
+      clearTimeout(peekT); if (!kids().length) return;
+      peekT = setTimeout(() => {
+        if (host.isOn() && !host.audio.paused && !document.hidden && seen && !host.busy() && !$(".cst-half,.cst-peek")) { if (!bag.length) bag = kids().sort(() => Math.random() - 0.5); let w; do w = Math.floor(Math.random() * 5); while (w === spot); spot = w; peek(bag.pop(), w); } // 여섯이 한 번씩 다 나온 뒤에 다시 섞는다
+        peekSoon();
+      }, 8000 + Math.random() * 11000);
+    }
     function change(first) { // 곡이 바뀜: 비파를 뜯으면 문이 닫히고, 방들이 돌고, 다음 방의 문이 열린다
       if (!el) return;
       const t = host.track(); if (!t) return;
@@ -425,6 +455,6 @@
     let skip2 = false, rest = 0;
     function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
-    return { unlock, change: () => change(), wake, get ready() { return !!pics; } };
+    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get ready() { return !!pics; } };
   };
 })();
