@@ -401,7 +401,7 @@
       if (!first && on) { play(true, true); nodOnce(); turnTo += Math.PI; }
       swapTimer = setTimeout(() => {
         const im = $(".cst-in img"); im.onload = im.onerror = () => { clearTimeout(openTimer); openTimer = setTimeout(() => door(true), first ? 80 : 420); }; im.src = host.cover(t);
-        $(".cst-name b").textContent = t.title; $(".cst-name small").textContent = t.producer || ""; el.style.setProperty("--nl", Math.max(8, [...t.title].length));
+        el.style.setProperty("--nl", Math.max(8, upright($(".cst-name b"), t.title))); upright($(".cst-name small"), t.producer || "");
       }, was ? 260 : 0);
       if (calm.matches) turn = turnTo;
       lvOf = t; lv = null;
@@ -436,9 +436,16 @@
     let still = true; try { still = !localStorage.getItem("cstNod"); } catch (_) {} // 처음에는 고개를 까딱이지 않는다. 머리를 누르면 박자에 맞춰 까딱인다
     const nodOnce = () => { nodAt = T; nodAmp = 0.85; }; // 곡을 넘기거나 악기를 누르면 뜯는 손과 함께 한 번
     let nodV = 0, nodAt = -9, nodAmp = 0, kick = 0, dtNow = 0.016;
+    function upright(p, s) { // 세로쓰기: 영어·숫자도 한글처럼 똑바로 세워 한 자씩. 글자 폭이 좁으니 사이를 조금 좁힌다. 돌려주는 값 = 한글로 치면 몇 자 길이인지
+      p.textContent = ""; let n = 0;
+      for (const part of s.split(/([A-Za-z0-9À-ɏ'’.,!?&()-]+(?: +[A-Za-z0-9À-ɏ'’.,!?&()-]+)*)/)) { if (!part) continue; const eng = /[A-Za-z0-9À-ɏ]/.test(part); n += [...part].length * (eng ? 0.78 : 1); if (eng || /^[^가-힣\s]+$/.test(part)) { const e = document.createElement("span"); e.className = eng ? "en" : "pt"; e.textContent = part; p.append(e); } else p.append(part); }
+      return Math.ceil(n);
+    }
     function words() {
-      const s = host.line() || ""; if (s === line) return; line = s;
-      const p = $(".cst-line"); p.textContent = s; p.style.setProperty("--n", Math.max(8, [...s].length)); p.classList.remove("in"); void p.offsetWidth; p.classList.toggle("in", !!s);
+      const s = host.line() || ""; if (s !== line) showLine(s);
+    }
+    function showLine(s) { line = s;
+      const p = $(".cst-line"); p.style.setProperty("--n", Math.max(8, upright(p, s))); p.classList.remove("in"); void p.offsetWidth; p.classList.toggle("in", !!s);
     }
     function draw() {
       const w = el.clientWidth, h = el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
@@ -501,6 +508,6 @@
     let skip2 = false, rest = 0;
     function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
-    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, get ride() { return { z, px, py, bpm, speed }; }, get ready() { return !!pics; } };
+    return { unlock, peek: (i, w) => peek(kids()[i], w), change: () => change(), wake, words: (s) => { line = null; showLine(s); }, get ride() { return { z, px, py, bpm, speed }; }, get ready() { return !!pics; } };
   };
 })();
