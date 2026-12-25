@@ -1,12 +1,14 @@
 // 바니 DJ: 플레이어 두 대와 믹서. 곡을 통째로 풀어 손끝을 따라 앞뒤로 읽는다 (스크래치·거꾸로·멈춤이 모두 같은 원리)
 const DECK = `registerProcessor("deck", class extends AudioWorkletProcessor {
-  constructor() { super(); this.s = null; this.m = null; this.p = 0; this.v = 0; this.on = false; this.rate = 1; this.rev = 1; this.goal = null; this.loop = null; this.slow = 0; this.voc = 1; this.vg = 1; this.n = 0; this.g = 0; this.lock = true; this.h = null; this.h2 = 0; this.fd = 0; this.sp = -1;
+  constructor() { super(); this.s = null; this.m = null; this.p = 0; this.v = 0; this.on = false; this.rate = 1; this.rev = 1; this.goal = null; this.loop = null; this.slow = 0; this.voc = 1; this.vg = 1; this.n = 0; this.g = 0; this.lock = true; this.h = null; this.h2 = 0; this.fd = 0; this.sp = -1; this.gn = 0; this.gs = 0; this.gt = 0;
     this.port.onmessage = ({ data: d }) => {
       if ("on" in d || "p" in d || "goal" in d || d.s) this.sp = -1; if (d.spin) this.sp = 0;
       if (d.s) { this.s = d.s; this.m = null; this.len = d.s[0].length; this.p = 0; this.v = 0; this.on = false; this.loop = null; this.goal = null; this.rev = 1; }
       if (d.m) { this.m = d.m; this.off = d.off; }
-      for (const k of ["rate", "rev", "goal", "loop", "slow", "voc", "lock"]) if (k in d) this[k] = d[k];
-      if ("p" in d) { this.p = Math.max(0, Math.min(this.len || 0, d.p)); if (this.goal != null) this.goal = this.p; this.h = null; this.fd = 0; }
+      // 손: 띄엄띄엄 오는 손가락 자리를 곧은 선으로 이어 소리가 계단지지 않게 한다
+      if ("goal" in d) { if (d.goal == null || this.goal == null) { this.goal = d.goal; this.gn = 0; } else { this.gn = Math.max(256, Math.min(2200, currentFrame - this.gt)); this.gs = (d.goal - this.goal) / this.gn; } this.gt = currentFrame; }
+      for (const k of ["rate", "rev", "loop", "slow", "voc", "lock"]) if (k in d) this[k] = d[k];
+      if ("p" in d) { this.p = Math.max(0, Math.min(this.len || 0, d.p)); if (this.goal != null) { this.goal = this.p; this.gn = 0; } this.h = null; this.fd = 0; }
       if ("on" in d) { this.on = d.on; if (d.on && !this.slow) this.v = this.rate * this.rev; }
       this.tell();
     }; }
@@ -29,7 +31,8 @@ const DECK = `registerProcessor("deck", class extends AudioWorkletProcessor {
     const [L, R] = o, s = this.s, N = L.length; if (!s) return true;
     const max = this.len - 3, hand = this.goal != null, k = hand ? 0.012 : this.slow ? 1 / (this.slow * sampleRate) : 0.004;
     for (let i = 0; i < N; i++) {
-      const want = hand ? (this.goal - this.p) / 900 : this.on ? this.rate * this.rev : 0;
+      if (hand && this.gn > 0) { this.goal += this.gs; this.gn--; }
+      const want = hand ? (this.goal - this.p) / 600 : this.on ? this.rate * this.rev : 0;
       if (this.slow && !hand) this.v += Math.max(-k, Math.min(k, want - this.v)); else this.v += (Math.max(-9, Math.min(9, want)) - this.v) * k;
       if (this.sp >= 0) { const t = this.sp; this.v = t < 0.07 ? 1 - t * 114 : -7 * Math.exp((0.07 - t) * 2.3); this.sp += 1 / sampleRate; if (t > 1.45) { this.sp = -1; this.v = 0; this.on = false; } }
       const a = Math.abs(this.v), g = a < 0.02 ? 0 : Math.min(1, a * 3); this.g += (g - this.g) * 0.01; this.vg += (this.voc - this.vg) * 0.002;
