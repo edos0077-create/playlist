@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id), cv = $("cv"), c = cv.getContext("2d", { alpha: false }), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "사이렌", "환호", "징", "촤르르", "음성1", "음성2", "음성3"], DN = ["킥", "스네어", "하이햇", "오픈햇", "높은톰", "낮은톰", "심벌", "쾅"], FN = ["되감기", "에코", "멈춤", "게이트", "플랜저", "리버스", "리버브", "먹먹"], MC = ["#ff2f5e", "#b061ff", "#ffd21f", "#22e1ff", "#4d86ff", "#ff8a1f"];
+  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "긴에어혼", "경찰차", "구급차", "공습경보", "징", "음성1", "음성2"], DN = ["킥", "스네어", "하이햇", "오픈햇", "높은톰", "낮은톰", "심벌", "쾅"], FN = ["되감기", "에코", "멈춤", "게이트", "플랜저", "리버스", "리버브", "먹먹"], MC = ["#ff2f5e", "#b061ff", "#ffd21f", "#22e1ff", "#4d86ff", "#ff8a1f"];
   const MODE = ["효과음", "효과", "핫큐", "반복", "점프", "드럼"], LEN = [0.5, 1, 2, 4, 8, 16, 32], JUMP = [-16, -8, -4, -1, 1, 4, 8, 16];
   const FONT = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
   // ── 사진 속 자리 (사진 픽셀) ──
@@ -162,7 +162,7 @@
     if (m === 5) { if (on && E.hit.drum(j) === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); return; }
     if (m > 1) { if (!on || !d.song || d.loading) return; if (m === 2) return hotcue(i, j); if (m === 3) return setLoop(i, LEN[j] || 0); goTo(i, near(d, d.now()) + JUMP[j] * 60 / d.bpm); return; }
     const q = d.on && d.song ? d : D[other(i)].on ? D[other(i)] : null, beat = q ? 60 / (q.bpm * q.rate) : 60 / 129, phase = q ? (((q.now() - q.b0) / q.rate) % beat + beat) % beat : 0;
-    if (!m) { if (!on) return; if (j > 4) return myPad(j - 5); if (E.hit[["horn", "siren", "cheer", "gong", "swell"][j]]() === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); return; }
+    if (!m) { if (!on) return; if (j > 5) return myPad(j - 6); if ([E.hit.horn, E.hit.hornLong, () => E.hit.siren("police"), () => E.hit.siren("rescue"), () => E.hit.siren("raid"), E.hit.gong][j]() === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); return; }
     if (j === 0) { if (on) rewind(i); }
     else if (j === 1) { wetHold = on; E.echo(on, 45 / (d.bpm * d.rate || 120)); }
     else if (j === 2) { if (on) { d.back = d.on; if (d.on) d.play(false, 0.9); } else if (d.back) d.play(true, 0.25); }
@@ -176,9 +176,9 @@
     let t = v.p + (performance.now() - v.t) / 1000 * d.rate; if (d.loop) t = d.loop[0] + (t - d.loop[0]) % (d.loop[1] - d.loop[0]); d.seek(clamp(t, 0, d.dur - 0.5));
   }
   // ── 내 소리: 빈 단추를 누르면 마이크로 4초까지 녹음하고, 다시 누르면 나온다. 이 기기에만 저장한다 ──
-  const mine = [null, null, null]; let mic = null;
+  const mine = [null, null]; let mic = null;
   const mineKey = (n) => `dj-mine-${n}`;
-  function loadMine() { [0, 1, 2].forEach((n) => { let u = null; try { u = localStorage.getItem(mineKey(n)); } catch (_) {} if (u && !mine[n]) fetch(u).then((r) => r.arrayBuffer()).then((b) => E.clip(b)).then((q) => { mine[n] = q; }).catch(() => {}); }); }
+  function loadMine() { [0, 1].forEach((n) => { let u = null; try { u = localStorage.getItem(mineKey(n)); } catch (_) {} if (u && !mine[n]) fetch(u).then((r) => r.arrayBuffer()).then((b) => E.clip(b)).then((q) => { mine[n] = q; }).catch(() => {}); }); }
   function myPad(n) { if (mic) { if (mic.r) mic.r.stop(); return; } if (mine[n]) { E.say(mine[n]); return true; } recMine(n); }
   async function recMine(n) {
     const M = window.MediaRecorder; if (!M || !navigator.mediaDevices?.getUserMedia) return say("이 브라우저에서는 녹음할 수 없어요", 1800);
@@ -327,8 +327,8 @@
     for (const q of g.decks) {
       const i = q.d < 0 ? focus : q.d, d = D[i], col = COL[i]; screen(q, i, T[i]); jog(q, i, T[i]);
       ring(...q.play, "#35ff7a", d?.on ? 1 : 0.35 + 0.25 * Math.sin(now / 420)); ring(...q.cue, "#ff9d2e", 0.55); { const [x, y, r] = q.play, a = r * 0.3; c.fillStyle = "#d9ffe6"; if (d?.on) { c.fillRect(x - a, y - a, a * 0.7, a * 2); c.fillRect(x + a * 0.3, y - a, a * 0.7, a * 2); } else { c.beginPath(); c.moveTo(x - a * 0.7, y - a * 1.1); c.lineTo(x + a * 1.1, y); c.lineTo(x - a * 0.7, y + a * 1.1); c.fill(); } } txt("처음", q.cue[0], q.cue[1], q.cue[2] * 0.5, "#ffd7a3");
-      const m = S.mode[i], pc = (j) => (m === 3 || m === 4 ? MC[m] : PAD[j]), blank = (j) => (m === 2 ? cueOf(i)[j] == null : !m && j > 4 && !mine[j - 5]);
-      q.pads.forEach((p, j) => { const on = Math.max(who[j] === i ? S.lit[j] : 0, (loops[i] && m === 3 && LEN[j] === loops[i]) || (!m && mic?.n === j - 5) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (blank(j) ? 0.08 : 0.42) + on * 0.55, 0.85); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
+      const m = S.mode[i], pc = (j) => (m === 3 || m === 4 ? MC[m] : PAD[j]), blank = (j) => (m === 2 ? cueOf(i)[j] == null : !m && j > 5 && !mine[j - 6]);
+      q.pads.forEach((p, j) => { const on = Math.max(who[j] === i ? S.lit[j] : 0, (loops[i] && m === 3 && LEN[j] === loops[i]) || (!m && mic?.n === j - 6) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (blank(j) ? 0.08 : 0.42) + on * 0.55, 0.85); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
       ["곡 목록", "A/B", "A↔B 자동", canTurn ? (rot ? "세로보기" : "가로보기") : "자동", "전체화면", "초기화"].forEach((s, j) => { const p = q.top[j]; if (j === 3 && canTurn) light(p, "#ff8a1f", 0.75); else if (j === 3 && auto) light(p, "#ff4bd8", 0.6); if (j === 2) light(p, "#35d7ff", duel ? 0.7 + 0.3 * Math.sin(now / 90) : 0.4); fitTxt(s, p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs * 0.92, "#fff", p[2] - 2); });
       ["◀ 이전", "다음 ▶", "↺ 10초"].forEach((s, j) => { const p = q.side[j]; c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 3, p[2] - 4, p[3] - 5); txt(s, p[0] + p[2] / 2, p[1] + p[3] / 2, g.fs * 0.95, "#e6e6ec"); });
       q.mode.forEach((p, j) => { if (m === j) light(p, MC[j], 1); else { c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 2, p[2] - 4, p[3] - 3); } fitTxt(MODE[j], p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs, m === j ? "#fff" : "#e6e6ec", p[2] - 3, "center", 800); });
@@ -416,7 +416,7 @@
   });
   function up(e, ok) {
     const h = ptr.get(e.pointerId); if (!h) return; ptr.delete(e.pointerId); const d = D[h.i];
-    if (h.k === "jog" && h.a != null) { d.hold(null); if (d.on) d.play(true); } if (h.k === "pad") { held.delete(h.j); if (ok && !h.m && h.had && performance.now() - h.t > 700) { mine[h.j - 5] = null; try { localStorage.removeItem(mineKey(h.j - 5)); } catch (_) {} say(`음성 ${h.j - 4} 지움`); } if (ok && h.m === 2 && h.had && performance.now() - h.t > 700) { cueOf(h.i)[h.j] = null; keep(); say(`핫큐 ${h.j + 1} 지움`); } pad(h.i, h.j, false, h.m); }
+    if (h.k === "jog" && h.a != null) { d.hold(null); if (d.on) d.play(true); } if (h.k === "pad") { held.delete(h.j); if (ok && !h.m && h.had && performance.now() - h.t > 700) { mine[h.j - 6] = null; try { localStorage.removeItem(mineKey(h.j - 6)); } catch (_) {} say(`음성 ${h.j - 5} 지움`); } if (ok && h.m === 2 && h.had && performance.now() - h.t > 700) { cueOf(h.i)[h.j] = null; keep(); say(`핫큐 ${h.j + 1} 지움`); } pad(h.i, h.j, false, h.m); }
     if (h.k === "rec" && ok) record();
     if (!ok || h.mv > 12) return;
     if (h.k === "none" && performance.now() - h.t0 < 400) return full();
