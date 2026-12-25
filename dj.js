@@ -177,29 +177,27 @@ function djEngine() {
   const work = (k, v, tr) => (man ? new Promise((ok, no) => { const n = ++jobN; wait.set(n, { ok, no }); man.postMessage({ n, k, v }, tr); }) : Promise.resolve().then(() => jobs[k](...v)));
   const pull = async (b, ch) => { const x = b.getChannelData(ch), y = new Float32Array(x.length), N = 1 << 19; for (let p = 0; p < x.length; p += N) { y.set(x.subarray(p, p + N), p); await new Promise((ok) => setTimeout(ok)); } return y; }; // 큰 덩어리를 조금씩 나누어 옮긴다
   // 효과음: 진짜 악기 녹음으로 만든 소리들 (재료: Virtuosity Drums, VCSL, VSCO 2 CE — 모두 CC0 공개 녹음)
-  // 드럼필과 빌드업은 빠르기마다 따로 연주한 판이 있어, 곡과 가장 가까운 판을 살짝만 늘이거나 줄여 쓴다
-  const TEMPO = [80, 87, 94, 102, 110, 119, 129, 139, 150, 162], box = {}, voice = {};
-  const near = (bpm) => { let b = bpm || 129; while (b > 170) b /= 2; while (b < 77) b *= 2; return [b, TEMPO.reduce((x, y) => (Math.abs(Math.log(y / b)) < Math.abs(Math.log(x / b)) ? y : x))]; };
+  const box = {}, voice = {};
   const get = (n) => box[n] ??= fetch(`skins/dj/fx/${n}.mp3`).then((q) => { if (!q.ok) throw Error(n); return q.arrayBuffer(); }).then((q) => ac.decodeAudioData(q)).then((b) => { const d = b.getChannelData(0); let m = 0, i = 0; for (const v of d) m = Math.max(m, Math.abs(v)); while (i < d.length && Math.abs(d[i]) < m * 0.08) i++; box[n].ok = { b, at: Math.max(0, i / b.sampleRate - 0.002) }; }).catch((e) => { delete box[n]; console.warn(e); });
-  const ready4 = (bpm) => { const t = near(bpm)[1]; get("fill_" + t); get("build_" + t); }; get("horn"); get("boom"); get("cheer");
-  // from: 이미 지나간 박자만큼 건너뛰고 시작할 초, wait: 다음 박까지 기다릴 초
-  function shot(n, v, rate = 1, from = 0, wait = 0) {
+  const DRUM = [["d_kick1", "d_kick2"], ["d_snare1", "d_snare2"], ["d_hat1", "d_hat2"], ["d_open"], ["d_tom1"], ["d_tom2"], ["d_crash"], ["boom"]], VOL = [1.5, 1.75, 2.1, 1.9, 1.4, 1.4, 1.3, 1.5], turn = DRUM.map(() => 0);
+  ["horn", "cheer", "gong", "swell", ...DRUM.flat()].forEach(get);
+  // group: 같은 묶음의 앞 소리를 끊고 새로 낸다 (닫힌 하이햇을 치면 열린 하이햇이 멎는다)
+  function shot(n, v, group = n) {
     const f = box[n]?.ok; if (!f) { get(n); return false; }
-    const t = ac.currentTime + 0.005 + wait, old = voice[n[0]]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.01); old.n.stop(t + 0.08); }
-    const q = ac.createBufferSource(), g = gain(0); q.buffer = f.b; q.playbackRate.value = rate; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (from ? 0.006 : 0.001)); chain(q, g, pads); q.start(t, f.at + from * rate); voice[n[0]] = { n: q, g }; q.onended = () => { if (voice[n[0]]?.n === q) voice[n[0]] = null; }; return true;
+    const t = ac.currentTime + 0.002, old = voice[group]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.01); old.n.stop(t + 0.08); }
+    const q = ac.createBufferSource(), g = gain(0); q.buffer = f.b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.001); chain(q, g, pads); q.start(t, f.at); voice[group] = { n: q, g }; q.onended = () => { if (voice[group]?.n === q) voice[group] = null; }; return true;
   }
-  // 박자에 맞춰 시작한다: beat = 한 박(초), phase = 지난 박에서 흐른 시간(초)
-  const synced = (kind, beats, depth) => (beat, phase) => { const [b, t] = near(60 / beat), one = 60 / b, late = phase % one, wait = late > one * 0.72 ? one - late : 0; if (!shot(`${kind}_${t}`, 1.75, b / t, wait ? 0 : late, wait)) return false; duck(wait + (wait ? 0 : -late) + beats * one + 0.35, depth); return true; };
   const hit = {
     horn() { if (!shot("horn", 1.45)) return false; duck(1.45, 0.45); return true; },
     boom() { if (!shot("boom", 1.5)) return false; duck(0.7); return true; },
     cheer() { if (!shot("cheer", 1.5)) return false; duck(2.6, 0.6); return true; },
-    fill: synced("fill", 4, 0.35),
-    build: synced("build", 8, 0.5),
+    gong() { if (!shot("gong", 1.3)) return false; duck(1.6, 0.6); return true; },
+    swell() { if (!shot("swell", 1.35)) return false; duck(2.7, 0.6); return true; },
+    drum(j) { const k = DRUM[j]; if (j === 7) return hit.boom(); return shot(k[turn[j]++ % k.length], VOL[j], j === 2 || j === 3 ? "hat" : "drum" + j); }, // 같은 북을 이어 쳐도 두 녹음을 번갈아 써서 기계 같지 않다
     siren(t = ac.currentTime + 0.005) { if (!wail) return false; duck(2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wail; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
   };
   // 내 목소리: 앞의 빈 곳을 자르고 크기를 고르게 맞춘 뒤 단추에 넣는다
   let mineNow = null; async function clip(bytes) { const b = await ac.decodeAudioData(bytes), d = b.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m < 0.012) return null; let a = 0, e = d.length - 1; while (a < e && Math.abs(d[a]) < m * 0.09) a++; while (e > a && Math.abs(d[e]) < m * 0.05) e--; return { b, at: Math.max(0, a / b.sampleRate - 0.02), len: (e - a) / b.sampleRate + 0.15, v: 0.95 / m }; }
   function say(q) { const t = ac.currentTime + 0.005; if (mineNow) { mineNow.g.gain.setTargetAtTime(0, t, 0.01); mineNow.n.stop(t + 0.08); } const n = ac.createBufferSource(), g = gain(q.v); n.buffer = q.b; chain(n, g, pads); n.start(t, q.at, q.len); g.gain.setValueAtTime(q.v, t + Math.max(0, q.len - 0.06)); g.gain.linearRampToValueAtTime(0, t + q.len); mineNow = { n, g }; n.onended = () => { if (mineNow?.n === n) mineNow = null; }; duck(q.len, 0.45); }
-  return { ac, knob: all.knob, tape, module, deck, ready4, hit, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  return { ac, knob: all.knob, tape, module, deck, hit, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }

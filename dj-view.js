@@ -1,22 +1,22 @@
 (() => {
   const $ = (id) => document.getElementById(id), cv = $("cv"), c = cv.getContext("2d", { alpha: false }), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "사이렌", "드럼필", "빌드업", "쾅", "환호", "음성1", "음성2"], FN = ["되감기", "에코", "멈춤", "게이트", "플랜저", "리버스", "리버브", "먹먹"], MC = ["#ff2f5e", "#b061ff", "#ffd21f", "#22e1ff", "#4d86ff"];
-  const MODE = ["효과음", "효과", "핫큐", "반복", "점프"], LEN = [0.5, 1, 2, 4, 8, 16, 32], JUMP = [-16, -8, -4, -1, 1, 4, 8, 16];
+  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "사이렌", "환호", "징", "촤르르", "음성1", "음성2", "음성3"], DN = ["킥", "스네어", "하이햇", "오픈햇", "높은톰", "낮은톰", "심벌", "쾅"], FN = ["되감기", "에코", "멈춤", "게이트", "플랜저", "리버스", "리버브", "먹먹"], MC = ["#ff2f5e", "#b061ff", "#ffd21f", "#22e1ff", "#4d86ff", "#ff8a1f"];
+  const MODE = ["효과음", "효과", "핫큐", "반복", "점프", "드럼"], LEN = [0.5, 1, 2, 4, 8, 16, 32], JUMP = [-16, -8, -4, -1, 1, 4, 8, 16];
   const FONT = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
   // ── 사진 속 자리 (사진 픽셀) ──
   const row = (xs, y, h) => xs.map(([a, b]) => [a, y, b - a, h]);
   const G = {
     p: { w: 940, h: 1672, box: [98, 2, 746, 1642], fs: 15,
       decks: [{ d: -1, scr: [254, 64, 682, 289, 0], jog: [470.7, 592.8, 187.5, 182.1, 470.7, 592.8, 90.8, 88.2, 470.7, 592.8, 235.2, 228.5, 5.2, 245.5, 238.5], play: [175, 802, 40], cue: [175, 703, 39], pads: row([[223, 262], [279, 328], [345, 394], [413, 463], [483, 532], [550, 600], [616, 665], [680, 720]], 314, 19), padT: 344,
-        top: row([[254, 311], [330, 388], [407, 463], [482, 537], [556, 611], [628, 684]], 27, 16), side: row([[143, 206]], 440, 21).concat(row([[143, 206]], 495, 21), row([[142, 206]], 550, 21)), tempo: [773, 575, 795, 671, 744, 658, 58, 46, 1, 0.0138], pow: [755.4, 161.7, 25], rgb: [174, 619, 24], mode: row([[154, 202]], 87, 18).concat(row([[155, 201]], 135, 18), row([[155, 201]], 178, 18), row([[155, 201]], 223, 18), row([[155, 199]], 264, 18)), sync: [771, 407, 17], key: [772, 461, 16] }],
+        top: row([[254, 311], [330, 388], [407, 463], [482, 537], [556, 611], [628, 684]], 27, 16), side: row([[143, 206]], 440, 21).concat(row([[143, 206]], 495, 21), row([[142, 206]], 550, 21)), tempo: [773, 575, 795, 671, 744, 658, 58, 46, 1, 0.0138], pow: [755.4, 161.7, 25], drum: [178, 322, 17], rgb: [174, 619, 24], mode: row([[154, 202]], 87, 18).concat(row([[155, 201]], 135, 18), row([[155, 201]], 178, 18), row([[155, 201]], 223, 18), row([[155, 199]], 264, 18)), sync: [771, 407, 17], key: [772, 461, 16] }],
       rec: [131, 1273, 41, 18],
       kx: [299, 397, 494, 590], ky: [937, 1004, 1070, 1137, 1203], kr: 21, lab: 240, all: [[177, 973], [176.6, 1043], [176.6, 1103], [175.7, 1164], [175.2, 1224]], ar: 19, al: [121, 179, 926], leds: row([[275, 322]], 1258, 20).concat(row([[374, 420]], 1258, 20), row([[472, 519]], 1258, 20), row([[569, 615]], 1258, 20)), btn: row([[275, 322]], 1323, 20).concat(row([[374, 420]], 1323, 20), row([[472, 519]], 1323, 20), row([[569, 615]], 1323, 20)),
       fx: [299, 397, 496, 594], fader: [1384, 1502, 1464, 27, 1446, 38, 1409.5], xf: [386, 510, 447, 1590, 432, 1560, 31, 62, 398], met: [[661, 11], [689, 10], 984, 1138], lcd: [738, 998, 86, 138], auto: [785, 1567, 22], mix: [758, 1323, 47, 20], mk: [680, 933] },
     l: { w: 1672, h: 941, box: [20, 90, 1640, 734], fs: 11,
       decks: [{ d: 0, scr: [143, 134, 453, 322, -8], jog: [291.8, 576, 141.2, 147.8, 291.8, 576, 68.4, 71.6, 291.8, 576, 177.2, 185.4, 3.3, 185, 193.5], play: [66, 758, 30], cue: [70, 671, 29], pads: row([[116, 141], [145, 183], [194, 237], [248, 292], [302, 344], [354, 397], [407, 446], [450, 475]], 343, 15), padT: 368,
-        top: row([[142, 184], [199, 241], [255, 297], [309, 352], [363, 406], [418, 460]], 111, 9), side: row([[57, 98]], 450, 21).concat(row([[55, 96]], 492, 20), row([[53, 94]], 532, 22)), tempo: [512, 552, 765, 660, 491, 642, 40, 42, 62, -0.003], pow: [502.6, 222.2, 15], rgb: [71.5, 596, 16], mode: row([[72, 104]], 188, 14).concat(row([[70, 101]], 225, 15), row([[68, 99]], 265, 17), row([[67, 98]], 305, 17), row([[66, 94]], 338, 16)), sync: [511, 364, 12], key: [512, 414, 12] },
+        top: row([[142, 184], [199, 241], [255, 297], [309, 352], [363, 406], [418, 460]], 111, 9), side: row([[57, 98]], 450, 21).concat(row([[55, 96]], 492, 20), row([[53, 94]], 532, 22)), tempo: [512, 552, 765, 660, 491, 642, 40, 42, 62, -0.003], pow: [502.6, 222.2, 15], drum: [80.2, 388, 12], rgb: [71.5, 596, 16], mode: row([[72, 104]], 188, 14).concat(row([[70, 101]], 225, 15), row([[68, 99]], 265, 17), row([[67, 98]], 305, 17), row([[66, 94]], 338, 16)), sync: [511, 364, 12], key: [512, 414, 12] },
       { d: 1, scr: [1223, 134, 1535, 322, 0], jog: [1390.8, 576, 140.1, 147.8, 1390.8, 576, 67.9, 71.6, 1390.8, 576, 175.8, 185.4, 3.3, 183.5, 193.5], play: [1183, 758, 30], cue: [1181, 671, 29], pads: row([[1206, 1231], [1234, 1273], [1281, 1324], [1335, 1377], [1387, 1429], [1439, 1483], [1491, 1529], [1533, 1560]], 343, 15), padT: 368,
-        top: row([[1223, 1265], [1279, 1321], [1334, 1376], [1388, 1430], [1442, 1484], [1497, 1538]], 111, 9), side: row([[1154, 1196]], 450, 21).concat(row([[1155, 1197]], 492, 20), row([[1156, 1197]], 532, 22)), tempo: [1614, 552, 765, 660, 1594, 642, 44, 42, 105, 0.056], pow: [1591, 220.8, 15], rgb: [1178.5, 595, 16], mode: row([[1151, 1183]], 190, 14).concat(row([[1152, 1184]], 226, 15), row([[1152, 1184]], 266, 17), row([[1155, 1186]], 305, 17), row([[1157, 1184]], 338, 16)), sync: [1597, 365, 12], key: [1599, 414, 12] }],
+        top: row([[1223, 1265], [1279, 1321], [1334, 1376], [1388, 1430], [1442, 1484], [1497, 1538]], 111, 9), side: row([[1154, 1196]], 450, 21).concat(row([[1155, 1197]], 492, 20), row([[1156, 1197]], 532, 22)), tempo: [1614, 552, 765, 660, 1594, 642, 44, 42, 105, 0.056], pow: [1591, 220.8, 15], drum: [1172.5, 388, 12], rgb: [1178.5, 595, 16], mode: row([[1151, 1183]], 190, 14).concat(row([[1152, 1184]], 226, 15), row([[1152, 1184]], 266, 17), row([[1155, 1186]], 305, 17), row([[1157, 1184]], 338, 16)), sync: [1597, 365, 12], key: [1599, 414, 12] }],
       rec: [580, 492, 30, 16],
       kx: [704, 779, 853, 927], ky: [177, 239, 300, 361, 423], kr: 17, lab: 656, all: [[612.2, 206], [611.5, 272.5], [610.9, 332.5], [610.4, 390.5], [609.7, 445.5]], ar: 15, al: [578, 613, 176], leds: row([[687, 721]], 479, 17).concat(row([[762, 796]], 479, 17), row([[836, 870]], 479, 17), row([[911, 945]], 479, 17)), btn: row([[687, 721]], 534, 16).concat(row([[762, 796]], 534, 16), row([[836, 870]], 534, 16), row([[911, 945]], 534, 16)),
       fx: [704, 779, 854, 928], fader: [596, 672, 671, 21, 659, 27, 622], xf: [768, 866, 817, 776, 806, 750, 23, 52, 777], met: [[985, 9], [1004, 9], 204, 356], lcd: [1037, 224, 72, 142], auto: [1079, 762, 17], mix: [1062, 541, 33, 14], mk: [996, 165] },
@@ -43,7 +43,7 @@
     if (s.lrc) fetch(SRC + url(s.lrc, s.v)).then((r) => (r.ok && !html(r) ? r.text() : "")).then((x) => { if (d.want === s) lyr[i] = parse(x); }).catch(() => {});
     const h = await fetch(`${SRC}mr/${s.id}.json?v=${s.v}`).then((r) => (r.ok && !html(r) ? r.json() : null)).then((j) => j?.h).catch(() => null);
     let ok = false; try { ok = d.want === s && await d.load(s, BASE + url(s.src, s.v), h && `${BASE}mr/${s.id}.m4a?v=${h}`); } catch (e) { console.warn(e); if (d.want === s) say("곡을 불러오지 못했어요. 다른 곡을 골라 주세요", 2200); }
-    if (!ok) return false; bpms[s.id] = Math.round(d.bpm * 10) / 10; try { localStorage.setItem("dj-bpm", JSON.stringify(bpms)); } catch (_) {} tiles[i] = paintWave(d, i); E.ready4(d.bpm); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play && power) d.play(true); return true;
+    if (!ok) return false; bpms[s.id] = Math.round(d.bpm * 10) / 10; try { localStorage.setItem("dj-bpm", JSON.stringify(bpms)); } catch (_) {} tiles[i] = paintWave(d, i); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play && power) d.play(true); return true;
   }
   const other = (i) => 1 - i, main = () => (S.xf > 0.5 ? 1 : 0);
   let qi = 0; const nextSong = () => { const on = D.map((d) => d.want); let s; do s = order[qi++ % order.length]; while (order.length > 2 && on.includes(s)); return s; };
@@ -137,7 +137,7 @@
   function goTo(i, t) { const d = D[i], n = d.now(); d.setLoop(null); loops[i] = 0; d.seek(clamp(d.on ? t + n - near(d, n) : t, 0, d.dur - 0.5)); }
   function hotcue(i, j) { const d = D[i], id = d.song.id, a = cues[id] ||= []; if (a[j] == null) { a[j] = +near(d, d.now()).toFixed(3); keep(); say(`핫큐 ${j + 1} 저장 ${time(a[j])}`); return false; } goTo(i, a[j]); return true; }
   function setLoop(i, n) { const d = D[i]; if (!n || loops[i] === n) { loops[i] = 0; d.setLoop(null); return say("반복 끝"); } const b = 60 / d.bpm, s = loops[i] ? d.loop[0] : Math.max(0, d.b0 + Math.floor((d.now() - d.b0) / b + 0.12) * b); loops[i] = n; d.setLoop([s, Math.min(d.dur - 0.05, s + b * n)]); say(`${n === 0.5 ? "반" : n} 박 반복`); }
-  const padName = (i, j) => [PN[j], FN[j], cueOf(i)[j] != null ? time(cueOf(i)[j]) : "비었음", j < 7 ? (LEN[j] === 0.5 ? "반 박" : LEN[j] + "박") : "해제", (JUMP[j] < 0 ? "◀" : "") + Math.abs(JUMP[j]) + (JUMP[j] > 0 ? "▶" : "")][S.mode[i]];
+  const padName = (i, j) => [PN[j], FN[j], cueOf(i)[j] != null ? time(cueOf(i)[j]) : "비었음", j < 7 ? (LEN[j] === 0.5 ? "반 박" : LEN[j] + "박") : "해제", (JUMP[j] < 0 ? "◀" : "") + Math.abs(JUMP[j]) + (JUMP[j] > 0 ? "▶" : ""), DN[j]][S.mode[i]];
   // ── 믹스 녹음 ──
   let rec = null;
   function record() {
@@ -159,9 +159,10 @@
   const who = [0, 0, 0, 0, 0, 0, 0, 0]; // 단추 불은 누른 쪽 플레이어에만 켠다
   function pad(i, j, on, m = S.mode[i]) {
     if (!E) return; const d = D[i]; if (on) { S.lit[j] = 1; who[j] = i; }
+    if (m === 5) { if (on && E.hit.drum(j) === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); return; }
     if (m > 1) { if (!on || !d.song || d.loading) return; if (m === 2) return hotcue(i, j); if (m === 3) return setLoop(i, LEN[j] || 0); goTo(i, near(d, d.now()) + JUMP[j] * 60 / d.bpm); return; }
     const q = d.on && d.song ? d : D[other(i)].on ? D[other(i)] : null, beat = q ? 60 / (q.bpm * q.rate) : 60 / 129, phase = q ? (((q.now() - q.b0) / q.rate) % beat + beat) % beat : 0;
-    if (!m) { if (!on) return; if (j > 5) return myPad(j - 6); if (E.hit[["horn", "siren", "fill", "build", "boom", "cheer"][j]](...(j === 2 || j === 3 ? [beat, phase] : [])) === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); return; }
+    if (!m) { if (!on) return; if (j > 4) return myPad(j - 5); if (E.hit[["horn", "siren", "cheer", "gong", "swell"][j]]() === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); return; }
     if (j === 0) { if (on) rewind(i); }
     else if (j === 1) { wetHold = on; E.echo(on, 45 / (d.bpm * d.rate || 120)); }
     else if (j === 2) { if (on) { d.back = d.on; if (d.on) d.play(false, 0.9); } else if (d.back) d.play(true, 0.25); }
@@ -175,9 +176,9 @@
     let t = v.p + (performance.now() - v.t) / 1000 * d.rate; if (d.loop) t = d.loop[0] + (t - d.loop[0]) % (d.loop[1] - d.loop[0]); d.seek(clamp(t, 0, d.dur - 0.5));
   }
   // ── 내 소리: 빈 단추를 누르면 마이크로 4초까지 녹음하고, 다시 누르면 나온다. 이 기기에만 저장한다 ──
-  const mine = [null, null]; let mic = null;
+  const mine = [null, null, null]; let mic = null;
   const mineKey = (n) => `dj-mine-${n}`;
-  function loadMine() { [0, 1].forEach((n) => { let u = null; try { u = localStorage.getItem(mineKey(n)); } catch (_) {} if (u && !mine[n]) fetch(u).then((r) => r.arrayBuffer()).then((b) => E.clip(b)).then((q) => { mine[n] = q; }).catch(() => {}); }); }
+  function loadMine() { [0, 1, 2].forEach((n) => { let u = null; try { u = localStorage.getItem(mineKey(n)); } catch (_) {} if (u && !mine[n]) fetch(u).then((r) => r.arrayBuffer()).then((b) => E.clip(b)).then((q) => { mine[n] = q; }).catch(() => {}); }); }
   function myPad(n) { if (mic) { if (mic.r) mic.r.stop(); return; } if (mine[n]) { E.say(mine[n]); return true; } recMine(n); }
   async function recMine(n) {
     const M = window.MediaRecorder; if (!M || !navigator.mediaDevices?.getUserMedia) return say("이 브라우저에서는 녹음할 수 없어요", 1800);
@@ -301,9 +302,11 @@
     // 가운데 앨범
     c.fillStyle = "#050507"; c.beginPath(); c.arc(0, 0, dw * 1.03, 0, TAU); c.fill(); c.save(); c.rotate(a); c.beginPath(); c.arc(0, 0, dw * 0.86, 0, TAU); c.clip(); if (covers[i]) { const m = covers[i], n = Math.min(m.width, m.height), r = dw * 0.88; c.drawImage(m, (m.width - n) / 2, (m.height - n) / 2, n, n, -r, -r, r * 2, r * 2); } c.restore();
     c.lineWidth = dw * 0.07; c.strokeStyle = "rgba(255,255,255,.1)"; c.beginPath(); c.arc(0, 0, dw * 0.945, 0, TAU); c.stroke(); if (d?.dur) { c.strokeStyle = col; c.beginPath(); c.arc(0, 0, dw * 0.945, -TAU / 4, -TAU / 4 + TAU * t / d.dur); c.stroke(); } c.restore();
-    // 불빛 고리: 은테 자리에 꼭 맞춘 반투명 관
-    c.beginPath(); el(cx, cy, rx, ry); c.lineWidth = half * 1.5; c.strokeStyle = "#0b0a0e"; c.stroke(); c.lineWidth = half; c.strokeStyle = tn.bow ? "#2c2a33" : mix3(lc, BLACK, 0.72); c.stroke();
-    const lx = rx / 0.82, ly = ry / 0.82, tb = tube(i, lc, tn.bow), say2 = (v) => { c.globalAlpha = v; c.drawImage(tb, -lx, -lx, lx * 2, lx * 2); }; c.save(); c.translate(cx, cy); c.scale(1, ly / lx); if (tn.bow) c.rotate(last / 5200 * TAU); say2(tn.a * (live ? 1 : 0.6)); if (live) { c.globalCompositeOperation = "lighter"; say2(tn.a * 0.5); } c.restore();
+    // 불빛 고리: 은테를 고른 두께로 다듬고, 그 안쪽에 판 홈 한가운데에 고리를 앉힌다 (모두 한 중심, 바깥 테두리 반지름 기준)
+    const hr = ew * 0.8145, lx = hr / 0.82, tb = tube(i, lc, tn.bow), say2 = (v) => { c.globalAlpha = v; c.drawImage(tb, -lx, -lx, lx * 2, lx * 2); };
+    c.save(); c.translate(ex, ey); c.scale(1, eh / ew); const band = (r0, r1, st) => { c.beginPath(); c.arc(0, 0, ew * r1, 0, TAU); c.arc(0, 0, ew * r0, 0, TAU, true); c.fillStyle = st; c.fill("evenodd"); };
+    band(0.79, 0.8345, "#08070b"); band(0.8055, 0.8235, tn.bow ? "#2c2a33" : mix3(lc, BLACK, 0.72)); if (!live || !power) band(0.8345, 0.8475, "rgba(0,0,0,.35)");
+    if (tn.bow) c.rotate(last / 5200 * TAU); say2(tn.a * (live ? 1 : 0.6)); if (live) { c.globalCompositeOperation = "lighter"; say2(tn.a * 0.5); } c.restore();
     c.globalAlpha = 1;
   }
   function knob(x, y, r, v) { c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.translate(x, y); c.rotate(v * 2.36); c.drawImage(pic, x - r, y - r, r * 2, r * 2, -r, -r, r * 2, r * 2); c.restore(); }
@@ -317,8 +320,8 @@
     for (const q of g.decks) {
       const i = q.d < 0 ? focus : q.d, d = D[i], col = COL[i]; screen(q, i, T[i]); jog(q, i, T[i]);
       ring(...q.play, "#35ff7a", d?.on ? 1 : 0.35 + 0.25 * Math.sin(now / 420)); ring(...q.cue, "#ff9d2e", 0.55); { const [x, y, r] = q.play, a = r * 0.3; c.fillStyle = "#d9ffe6"; if (d?.on) { c.fillRect(x - a, y - a, a * 0.7, a * 2); c.fillRect(x + a * 0.3, y - a, a * 0.7, a * 2); } else { c.beginPath(); c.moveTo(x - a * 0.7, y - a * 1.1); c.lineTo(x + a * 1.1, y); c.lineTo(x - a * 0.7, y + a * 1.1); c.fill(); } } txt("처음", q.cue[0], q.cue[1], q.cue[2] * 0.5, "#ffd7a3");
-      const m = S.mode[i], pc = (j) => (m > 2 ? MC[m] : PAD[j]), blank = (j) => (m === 2 ? cueOf(i)[j] == null : !m && j > 5 && !mine[j - 6]);
-      q.pads.forEach((p, j) => { const on = Math.max(who[j] === i ? S.lit[j] : 0, (loops[i] && m === 3 && LEN[j] === loops[i]) || (!m && mic?.n === j - 6) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (blank(j) ? 0.08 : 0.42) + on * 0.55, 0.85); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
+      const m = S.mode[i], pc = (j) => (m === 3 || m === 4 ? MC[m] : PAD[j]), blank = (j) => (m === 2 ? cueOf(i)[j] == null : !m && j > 4 && !mine[j - 5]);
+      q.pads.forEach((p, j) => { const on = Math.max(who[j] === i ? S.lit[j] : 0, (loops[i] && m === 3 && LEN[j] === loops[i]) || (!m && mic?.n === j - 5) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (blank(j) ? 0.08 : 0.42) + on * 0.55, 0.85); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
       ["곡 목록", "A/B", "A↔B 자동", canTurn ? (rot ? "세로보기" : "가로보기") : "자동", "전체화면", "초기화"].forEach((s, j) => { const p = q.top[j]; if (j === 3 && canTurn) light(p, "#ff8a1f", 0.75); else if (j === 3 && auto) light(p, "#ff4bd8", 0.6); if (j === 2) light(p, "#35d7ff", duel ? 0.7 + 0.3 * Math.sin(now / 90) : 0.4); fitTxt(s, p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs * 0.92, "#fff", p[2] - 2); });
       ["◀ 이전", "다음 ▶", "↺ 10초"].forEach((s, j) => { const p = q.side[j]; c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 3, p[2] - 4, p[3] - 5); txt(s, p[0] + p[2] / 2, p[1] + p[3] / 2, g.fs * 0.95, "#e6e6ec"); });
       q.mode.forEach((p, j) => { if (m === j) light(p, MC[j], 1); else { c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 2, p[2] - 4, p[3] - 3); } fitTxt(MODE[j], p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs, m === j ? "#fff" : "#e6e6ec", p[2] - 3, "center", 800); });
@@ -340,6 +343,7 @@
     g.all.forEach(([x, y], j) => { const v = S.knob[2][j]; if (v) knob(x, y, g.ar, v); txt(KT[j], g.al[0], y, g.fs * 0.8, "#aeb0ba"); }); txt("전체", g.al[1], g.al[2], g.fs * 0.82, "#fff", "center", 800);
     for (const q of g.decks) { // 전원과 조명 단추
       const [x, y, r] = q.pow, cl = power ? "#35ff7a" : "#ff3b30", keep = pw; pw = 1; ring(x, y, r * 1.1, cl, power ? 0.8 : 0.45 + 0.25 * Math.sin(now / 500)); pw = keep; c.strokeStyle = power ? "#d9ffe6" : "#ff9b94"; c.lineWidth = r * 0.13; c.lineCap = "round"; c.beginPath(); c.arc(x, y + r * 0.04, r * 0.4, -TAU / 4 + 0.62, -TAU / 4 - 0.62 + TAU); c.stroke(); c.beginPath(); c.moveTo(x, y - r * 0.52); c.lineTo(x, y - r * 0.08); c.stroke(); c.lineCap = "butt";
+      { const m = S.mode[q.d < 0 ? focus : q.d] === 5; ring(...q.drum, MC[5], m ? 1 : 0.22); txt("드럼", q.drum[0], q.drum[1], q.drum[2] * 0.72, m ? "#ffe2c4" : "#fff", "center", 800); }
       const tn = tone(q.d < 0 ? focus : q.d, now); ring(...q.rgb, tn.bow || glowSet.move === "cycle" ? hex(Math.floor(now / 250) % 12 * 30) : tn.col, 0.25 + 0.7 * tn.a); txt("조명", q.rgb[0], q.rgb[1], q.rgb[2] * 0.62, "#fff", "center", 700);
     }
     pw += clamp((power ? 1 : 0) - pw, -dt * 1.6, dt * 1.6); off(...g.lcd);
@@ -370,7 +374,7 @@
       if (x > x0 && x < x1 && y > y0 && y < y1) return { k: "scr", i, q };
       const r = Math.hypot((x - ex) / ew, (y - ey) / eh); if (r < 1.02) return { k: Math.hypot((x - cx) / rx, (y - cy) / ry) < 1 ? "jog" : "rim", i, q };
       q.pads.forEach((p, j) => box(p, { k: "pad", i, j }, 7, slop)); q.top.forEach((p, j) => box(p, { k: "top", i, j }, 8, slop * 0.7)); q.side.forEach((p, j) => box(p, { k: "side", i, j }, slop * 0.6, 14));
-      q.mode.forEach((p, j) => box(p, { k: "mode", i, j }, slop * 0.6, 12)); [["sync", q.sync], ["key", q.key]].forEach(([n, p]) => near(Math.hypot(x - p[0], y - p[1]) / Math.max(p[2] * 1.5, slop * 0.9), { k: n, i }));
+      q.mode.forEach((p, j) => box(p, { k: "mode", i, j }, slop * 0.6, 12)); near(Math.hypot(x - q.drum[0], y - q.drum[1]) / Math.max(q.drum[2] * 1.3, slop * 0.7), { k: "mode", i, j: 5 }); [["sync", q.sync], ["key", q.key]].forEach(([n, p]) => near(Math.hypot(x - p[0], y - p[1]) / Math.max(p[2] * 1.5, slop * 0.9), { k: n, i }));
       near(Math.hypot(x - q.pow[0], y - q.pow[1]) / Math.max(q.pow[2] * 1.6, slop), { k: "power" }); near(Math.hypot(x - q.rgb[0], y - q.rgb[1]) / Math.max(q.rgb[2] * 1.3, slop * 0.9), { k: "rgb" }); near(Math.hypot(x - q.play[0], y - q.play[1]) / (q.play[2] * 1.25), { k: "play", i }); near(Math.hypot(x - q.cue[0], y - q.cue[1]) / (q.cue[2] * 1.25), { k: "cue", i }); const t = q.tempo; box([t[4], t[1], t[6], t[2] - t[1]], { k: "tempo", i, q }, slop * 0.5, 6);
     }
     const kx = (g.kx[1] - g.kx[0]) / 2, ky = (g.ky[1] - g.ky[0]) / 2; for (let n = 0; n < 2; n++) g.ky.forEach((yy, j) => near(Math.max(Math.abs(x - g.kx[n]) / kx, Math.abs(y - yy) / ky), { k: "knob", i: n, j }));
@@ -387,7 +391,7 @@
     if (h.k === "power") return powerGo(); if (!power) return say("전원이 꺼져 있어요. 오른쪽 위 전원 단추를 눌러 주세요", 1800); if (h.k === "rgb") return rgbOpen();
     Object.assign(h, { x, y, sx: x, sy: y, mv: 0 }); ptr.set(e.pointerId, h); const d = D[h.i];
     if ("jog rim".includes(h.k) && d.song) { h.a = jang(h, x, y); h.g = d.now(); if (h.k === "jog") d.hold(h.g); }
-    if (h.k === "pad") { held.add(h.j); h.m = S.mode[h.i]; h.t = performance.now(); h.had = pad(h.i, h.j, true); } if (h.k === "mode") { S.mode[h.i] = h.j; say(["효과음: 누르면 소리가 나요", "효과: 누르고 있는 동안 노래가 바뀌어요", "핫큐: 빈 단추를 누르면 저장, 길게 누르면 지워요", "반복할 길이를 고르세요", "박자 단위로 건너뛰기"][h.j], h.j < 3 ? 1800 : 900); } if (h.k === "sync") syncOn(h.i); if (h.k === "key") { S.key[h.i] = !S.key[h.i]; d.send({ lock: S.key[h.i] }); say(S.key[h.i] ? "음정 유지 켜짐" : "음정 유지 꺼짐"); } if (h.k === "play") toggle(h.i); if (h.k === "cue") { d.seek(0); } if (h.k === "auto") { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.k === "mix") mix(true); if (h.k === "med") medGo();
+    if (h.k === "pad") { held.add(h.j); h.m = S.mode[h.i]; h.t = performance.now(); h.had = pad(h.i, h.j, true); } if (h.k === "mode") { S.mode[h.i] = h.j; say(["효과음: 누르면 소리가 나요", "효과: 누르고 있는 동안 노래가 바뀌어요", "핫큐: 빈 단추를 누르면 저장, 길게 누르면 지워요", "반복할 길이를 고르세요", "박자 단위로 건너뛰기", "드럼: 아래 단추를 북 치듯 두드려 보세요"][h.j], h.j < 3 ? 1800 : 900); } if (h.k === "sync") syncOn(h.i); if (h.k === "key") { S.key[h.i] = !S.key[h.i]; d.send({ lock: S.key[h.i] }); say(S.key[h.i] ? "음정 유지 켜짐" : "음정 유지 꺼짐"); } if (h.k === "play") toggle(h.i); if (h.k === "cue") { d.seek(0); } if (h.k === "auto") { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.k === "mix") mix(true); if (h.k === "med") medGo();
     if (h.k === "tag" && h.j === 2) { const on = S.fade[2] < 0.5; setFade(2, on ? 1 : 0); say(on ? "가수 목소리 켜짐" : "가수 목소리 꺼짐"); }
     if (h.k === "tag" && h.j === 3) { S.mode = [0, 0]; if (S.fade[3] < 0.2) setFade(3, 0.85); S.lit[0] = 1; E.hit.horn(); say("화면 아래 색깔 단추가 효과음이에요", 1800); }
     if (h.k === "ch") { S.cue[h.i] = !S.cue[h.i]; setFade(h.i, S.fade[h.i]); } if (h.k === "xf") { if (med) { med = null; say("하이라이트 믹스 멈춤"); } duelEnd(false); rest = null; } if (h.k === "xf" && mixing) { mixing.stop = true; endMix(); }
@@ -405,7 +409,7 @@
   });
   function up(e, ok) {
     const h = ptr.get(e.pointerId); if (!h) return; ptr.delete(e.pointerId); const d = D[h.i];
-    if (h.k === "jog" && h.a != null) { d.hold(null); if (d.on) d.play(true); } if (h.k === "pad") { held.delete(h.j); if (ok && !h.m && h.had && performance.now() - h.t > 700) { mine[h.j - 6] = null; try { localStorage.removeItem(mineKey(h.j - 6)); } catch (_) {} say(`음성 ${h.j - 5} 지움`); } if (ok && h.m === 2 && h.had && performance.now() - h.t > 700) { cueOf(h.i)[h.j] = null; keep(); say(`핫큐 ${h.j + 1} 지움`); } pad(h.i, h.j, false, h.m); }
+    if (h.k === "jog" && h.a != null) { d.hold(null); if (d.on) d.play(true); } if (h.k === "pad") { held.delete(h.j); if (ok && !h.m && h.had && performance.now() - h.t > 700) { mine[h.j - 5] = null; try { localStorage.removeItem(mineKey(h.j - 5)); } catch (_) {} say(`음성 ${h.j - 4} 지움`); } if (ok && h.m === 2 && h.had && performance.now() - h.t > 700) { cueOf(h.i)[h.j] = null; keep(); say(`핫큐 ${h.j + 1} 지움`); } pad(h.i, h.j, false, h.m); }
     if (h.k === "rec" && ok) record();
     if (!ok || h.mv > 12) return;
     if (h.k === "none" && performance.now() - h.t0 < 400) return full();
