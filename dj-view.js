@@ -230,7 +230,10 @@
   // 전원을 켤 때의 불빛 잔치 (3.4초). 전원 단추에서 가까운 단추부터 차례로 켜지고 → 무지개가 흐르고 → 두 번 크게 반짝인 뒤 제 색으로 돌아온다
   // fest: 켠 뒤 지난 초, 잔치가 아니면 -1. 번쩍임은 눈이 편하도록 1초에 세 번을 넘기지 않는다
   const FEST = 3.4, calm = matchMedia("(prefers-reduced-motion: reduce)"), sure = (a, b, t) => { const v = clamp((t - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-  const party = (p) => { boot = performance.now(); from = p; };
+  let bag = [], chime = 0; try { chime = +localStorage.getItem("dj-boot") || 0; } catch (_) {}
+  const party = (p) => { // 소리 네 가지를 섞어서 하나씩. 다 나온 뒤에 다시 섞고, 방금 나온 소리는 이어서 나오지 않는다
+    if (!bag.length) { bag = [1, 2, 3, 4].sort(() => Math.random() - 0.5); if (bag[3] === chime) bag.reverse(); } chime = bag.pop(); try { localStorage.setItem("dj-boot", chime); } catch (_) {}
+    boot = performance.now(); from = p; E.hit.boot(chime); };
   const flash = () => (fest < 2.15 ? 0 : fest < 2.55 ? Math.exp(-(fest - 2.15) * 5) : Math.exp(-(fest - 2.55) * 3.2));
   const sweep = () => sure(0.95, 1.5, fest) - sure(1.65, 2.15, fest) + flash() * 0.95;
   function lampAt(x, y, col, a) { // 자리마다 다른 때에 다른 색으로 켠다
@@ -242,7 +245,7 @@
   }
   function powerGo(at) {
     power = !power; if (power) { party(at); return say("전원 켜짐 · 재생을 누르면 이어서 나와요", 2000); }
-    if (rec) record(); if (med) med = null; if (duel) duelEnd(false); if (mixing) endMix(); rest = null; for (const j of held) pad(focus, j, false, S.mode[focus]); held.clear(); D.forEach((d) => d.on && d.play(false, 0.9)); E.echo(false); E.fx.gate(false); E.fx.flange(false, 0.5); E.fx.hall(false); E.fx.deep(false); say("전원 꺼짐", 1200);
+    E.hit.bootOff(); if (rec) record(); if (med) med = null; if (duel) duelEnd(false); if (mixing) endMix(); rest = null; for (const j of held) pad(focus, j, false, S.mode[focus]); held.clear(); D.forEach((d) => d.on && d.play(false, 0.9)); E.echo(false); E.fx.gate(false); E.fx.flange(false, 0.5); E.fx.hall(false); E.fx.deep(false); say("전원 꺼짐", 1200);
   }
   // ── 원판 조명 ── 색과 움직임을 고른다. 고른 값은 이 기기에 남는다
   const HUES = [["기본", ""], ["빨강", "#ff2a3c"], ["주황", "#ff7a1a"], ["노랑", "#ffd21f"], ["초록", "#2bff6a"], ["민트", "#1fffd0"], ["파랑", "#2f7dff"], ["보라", "#9a4bff"], ["분홍", "#ff4bc8"], ["흰색", "#f4f4ff"]], MOVES = [["fix", "고정"], ["breath", "숨쉬기"], ["rainbow", "무지개"], ["cycle", "색 순환"], ["beat", "박자"]];
@@ -506,7 +509,7 @@
       E = E || djEngine(); loadMine(); const woke = E.ac.resume(); await loaded; if (!songs.length) throw 0; await E.module(); await woke; if (!D.length) D = [E.deck(), E.deck()];
       E.pads(S.fade[3]); E.master(1); setXf(0); const want = (new URLSearchParams(location.search).get("song") || "").toLowerCase(); order = songs.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } const f = order.findIndex((s) => s.id === want); if (f > 0) order.unshift(order.splice(f, 1)[0]);
       D.forEach((d, i) => { d.onend = () => { if (med && main() === i && !duel) { const o = other(i), n = D[o]; if (n.song && !n.loading) { n.setRate(1); n.seek(n.b0 + best(o) * 60 / n.bpm); n.play(true); setXf(o); focus = o; put(i, fitSong(o)); } return; } if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"); b.dataset.n = n; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); b.append(m, t); $("rows").append(b); });
-      $("door").hidden = true; party(g.decks[0].pow); await put(0, nextSong(), true); put(1, nextSong());
+      await Promise.race([E.BOOT, new Promise((ok) => setTimeout(ok, 900))]); $("door").hidden = true; party(g.decks[0].pow); await put(0, nextSong(), true); put(1, nextSong());
     } catch (e) { console.warn(e); $("go").disabled = false; $("go").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && E) E.ac.resume(); });
@@ -517,5 +520,5 @@
   HUES.forEach(([n, v], j) => { const b = document.createElement("button"); b.style.setProperty("--c", v || `linear-gradient(90deg,${COL[0]} 50%,${COL[1]} 50%)`); b.textContent = n; b.addEventListener("click", () => rgbSet({ hue: j, ...(/rainbow|cycle/.test(glowSet.move) ? { move: "fix" } : {}) })); $("hues").append(b); });
   MOVES.forEach(([m, n]) => { const b = document.createElement("button"); b.dataset.m = m; b.textContent = n; b.addEventListener("click", () => rgbSet({ move: m })); $("moves").append(b); });
   $("bright").addEventListener("input", (e) => rgbSet({ bright: clamp(e.target.value / 100, 0.15, 1) }));
-  window.__dj = { get fest() { return fest; }, set boot(v) { boot = v; }, get gauge() { return gauge; }, get power() { return power; }, get pw() { return pw; }, get rgb() { return glowSet; }, S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, get duel() { return duel; }, get med() { return med; }, best, medGo, mine, mix, gap, loops, get rec() { return rec; }, get take() { return take; }, G, map: (x, y) => { const d = cv.width / W, a = (x * k + ox) / d, b = (y * k + oy) / d; return rot ? [H - b, a] : [a, b]; } };
+  window.__dj = { get chime() { return chime; }, get fest() { return fest; }, set boot(v) { boot = v; }, get gauge() { return gauge; }, get power() { return power; }, get pw() { return pw; }, get rgb() { return glowSet; }, S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, get duel() { return duel; }, get med() { return med; }, best, medGo, mine, mix, gap, loops, get rec() { return rec; }, get take() { return take; }, G, map: (x, y) => { const d = cv.width / W, a = (x * k + ox) / d, b = (y * k + oy) / d; return rot ? [H - b, a] : [a, b]; } };
 })();

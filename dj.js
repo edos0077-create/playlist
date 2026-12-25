@@ -216,12 +216,13 @@ function djEngine() {
   const get = (n) => box[n] ??= fetch(`skins/dj/fx/${n}.mp3`).then((q) => { if (!q.ok) throw Error(n); return q.arrayBuffer(); }).then((q) => ac.decodeAudioData(q)).then((b) => { const d = b.getChannelData(0); let m = 0, i = 0; for (const v of d) m = Math.max(m, Math.abs(v)); while (i < d.length && Math.abs(d[i]) < m * 0.08) i++; box[n].ok = { b, at: Math.max(0, i / b.sampleRate - 0.002) }; }).catch((e) => { delete box[n]; console.warn(e); });
   const DRUM = [["d_kick1", "d_kick2"], ["d_snare1", "d_snare2"], ["d_hat1", "d_hat2"], ["d_open"], ["d_tom1"], ["d_tom2"], ["d_crash"], ["boom"]], VOL = [1.5, 1.75, 2.1, 1.9, 1.4, 1.4, 1.3, 1.5], turn = DRUM.map(() => 0);
   const CRY = ["copKR", "copUS", "medKR", "medUS", "fire"];
+  const BOOT = Promise.all([1, 2, 3, 4].map((n) => get("b_" + n)));
   ["horn", "horn_long", ...CRY.map((k) => "s_" + k), ...DRUM.flat()].forEach(get);
   // group: 같은 묶음의 앞 소리를 끊고 새로 낸다 (닫힌 하이햇을 치면 열린 하이햇이 멎는다)
   function shot(n, v, group = n) {
     const f = box[n]?.ok; if (!f) { get(n); return false; }
     const t = ac.currentTime + 0.002, old = voice[group]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.01); old.n.stop(t + 0.08); }
-    const q = ac.createBufferSource(), g = gain(0); q.buffer = f.b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.001); chain(q, g, pads); q.start(t, f.at); voice[group] = { n: q, g }; q.onended = () => { if (voice[group]?.n === q) voice[group] = null; }; return true;
+    const q = ac.createBufferSource(), g = gain(0); q.buffer = f.b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.001); chain(q, g, pads); q.start(t, group === "boot" ? 0 : f.at); voice[group] = { n: q, g }; q.onended = () => { if (voice[group]?.n === q) voice[group] = null; }; return true;
   }
   // 악기: 진짜 녹음을 음마다 이어 붙인 파일에서 필요한 음을 골라 화음으로 쌓는다 (재료: VCSL, VSCO 2 CE — CC0)
   const INST = { piano: ["i_piano", 2.4, [42, 46, 50, 54, 58, 62, 66, 70, 74]], brass: ["i_brass", 0.75, [46, 53, 58, 62, 65, 70, 74, 77]], long: ["i_brassl", 1.75, [46, 53, 58, 62, 65, 70, 74, 77]], bass: ["i_bass", 1.05, [28, 31, 34, 37, 40, 43]] }, STEP = [[0, 4], [2, 3], [4, 3], [5, 4], [7, 4], [9, 3]], ringing = {};
@@ -274,11 +275,14 @@ function djEngine() {
     boom() { if (!shot("boom", 1.5)) return false; duck(0.7); return true; },
     hornLong() { if (!shot("horn_long", 1.45, "horn")) return false; duck(2.1, 0.45); return true; },
     drum(j) { const k = DRUM[j]; if (j === 7) return hit.boom(); return shot(k[turn[j]++ % k.length], VOL[j], j === 2 || j === 3 ? "hat" : "drum" + j); }, // 같은 북을 이어 쳐도 두 녹음을 번갈아 써서 기계 같지 않다
+    // 전원 켜는 소리: 조명과 박자가 맞아야 해서 늦게 받아지면 내지 않는다
+    boot(n) { if (!shot("b_" + n, n === 2 ? 1.7 : 2.3, "boot")) return false; duck(2.9, 0.35); return true; },
+    bootOff() { const o = voice.boot; if (o) { o.g.gain.setTargetAtTime(0, ac.currentTime, 0.08); o.n.stop(ac.currentTime + 0.5); } },
     cry(k) { if (!shot("s_" + k, 0.9, "cry")) return false; duck(3.6, 0.5); return true; },
     siren(k) { const t = ac.currentTime + 0.005; if (!wails[k]) return false; duck(k === "raid" ? 3.8 : 2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wails[k]; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
   };
   // 내 목소리: 앞의 빈 곳을 자르고 크기를 고르게 맞춘 뒤 단추에 넣는다
   let mineNow = null; async function clip(bytes) { const b = await ac.decodeAudioData(bytes), d = b.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m < 0.012) return null; let a = 0, e = d.length - 1; while (a < e && Math.abs(d[a]) < m * 0.09) a++; while (e > a && Math.abs(d[e]) < m * 0.05) e--; return { b, at: Math.max(0, a / b.sampleRate - 0.02), len: (e - a) / b.sampleRate + 0.15, v: 0.95 / m }; }
   function say(q) { const t = ac.currentTime + 0.005; if (mineNow) { mineNow.g.gain.setTargetAtTime(0, t, 0.01); mineNow.n.stop(t + 0.08); } const n = ac.createBufferSource(), g = gain(q.v); n.buffer = q.b; chain(n, g, pads); n.start(t, q.at, q.len); g.gain.setValueAtTime(q.v, t + Math.max(0, q.len - 0.06)); g.gain.linearRampToValueAtTime(0, t + q.len); mineNow = { n, g }; n.onended = () => { if (mineNow?.n === n) mineNow = null; }; duck(q.len, 0.45); }
-  return { ac, knob: all.knob, tape, module, deck, hit, tune, edm, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  return { ac, knob: all.knob, tape, module, deck, hit, tune, edm, BOOT, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }
