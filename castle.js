@@ -156,13 +156,16 @@
     };
     if (!boot()) return null;
     let lost = false;
-    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
-    cv.addEventListener("webglcontextrestored", () => { lost = !boot(); });
+    // 그래픽 기능이 도중에 멈추면 캔버스가 하얗게 떠서 화면을 가린다. 숨기고 그 자리에 그림을 그대로 둔다
+    let stand = null, snap = "", drew = 0; const show = (ok) => { cv.style.visibility = ok ? "" : "hidden"; if (ok) { if (stand) stand.remove(); stand = null; } else if (!stand && cv.parentNode) { stand = document.createElement("i"); stand.className = cv.className; stand.setAttribute("aria-hidden", "true"); stand.style.position = "absolute"; stand.style.background = `url(${snap || [img].flat()[0].src}) center / ${opts.alpha ? "contain" : "cover"} no-repeat`; cv.after(stand); } if (ok) dispatchEvent(new Event("resize")); };
+    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; show(false); });
+    cv.addEventListener("webglcontextrestored", () => { try { lost = !boot(); } catch (_) {} if (!lost) show(true); });
     return (vals) => {
       if (lost) return;
       gl.viewport(0, 0, cv.width, cv.height);
       for (const n in vals) { const x = vals[n]; if (x instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, x); else if (x.length === 3) gl.uniform3f(U[n], x[0], x[1], x[2]); else if (Array.isArray(x)) gl.uniform2f(U[n], x[0], x[1]); else gl.uniform1f(U[n], x); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (cv.parentNode && ++drew === 5) try { cv.toBlob((b) => { if (b && !lost) snap = URL.createObjectURL(b); }); } catch (_) {} // 그림이 멈추면 대신 보여 줄 한 장
     };
   }
 

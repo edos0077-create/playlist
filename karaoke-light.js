@@ -34,7 +34,12 @@ void main(){
   vec3 o=(lit*surf+spot*mix(1.,min(1.,tvk*1.7),inTV))*alb*tint+haze*air; float mx=max(o.r,max(o.g,o.b)); o*=(1.-exp(-mx*1.25))/max(mx,1e-3); // 가장 센 색을 기준으로 눌러서, 빛이 세도 하얗게 뜨지 않고 제 색이 남는다
   gl_FragColor=vec4(o+(h1(v*917.+twinkle)-.5)*.012,1.);
 }`;
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" }) || null; let U = null, tex = null, src = "", geo = null, box = null, dead = !gl, asp = 1, D = 3, W = 0, H = 0, scale = 1;
+  // 윈도우 PC 에서는 이 조명 때문에 브라우저의 그래픽 기능이 통째로 멈춰 화면이 하얗게 된 적이 있어서 늘 가벼운 그림(flatDraw)으로 그린다.
+  // 다른 기기도 도중에 멈춘 적이 있으면 한 달 동안 처음부터 가벼운 그림(flatDraw)으로 그린다. 다시 켜면 또 멈추고, 멈춘 캔버스는 하얗게 떠서 방을 가린다
+  const LOST = "krk-gl-lost", weak = /Windows/.test(navigator.userAgent) || (() => { try { return Date.now() - (+localStorage.getItem(LOST) || 0) < 30 * 864e5; } catch (_) { return false; } })();
+  let view = canvas, g2 = null, room = null;
+  const gl = weak ? null : canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" }) || null; let U = null, tex = null, src = "", geo = null, box = null, dead = !gl, asp = 1, D = 3, W = 0, H = 0, scale = 1;
+  let last = 0, spin = 0, spin2 = 0, clear = true, slow = 0, frames = 0; const now = [0, 0, 0, 0, 0, 0];
   function build() {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
@@ -45,26 +50,67 @@ void main(){
     if (src) photo(src);
   }
   function photo(s) { const im = new Image(); im.onload = () => { if (src !== s || dead || gl.isContextLost()) return; const c = document.createElement("canvas"); c.height = 768; c.width = Math.round(768 * im.width / im.height); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); }; im.src = s; }
-  if (gl) { try { build(); } catch (e) { console.warn("조명:", e.message); dead = true; } canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); U = null; canvas.style.visibility = "hidden"; clear = true; }); canvas.addEventListener("webglcontextrestored", () => { try { build(); size(); } catch (_) { dead = true; } }); }
-  function size() { const k = Math.min(devicePixelRatio || 1, 1.5, 820 / Math.max(W, H * 0.8)) * scale; canvas.width = Math.max(2, Math.round(W * k)); canvas.height = Math.max(2, Math.round(H * k)); if (gl) gl.viewport(0, 0, canvas.width, canvas.height); }
+  if (gl) { try { build(); } catch (e) { console.warn("조명:", e.message); dead = true; } canvas.addEventListener("webglcontextlost", () => { dead = true; U = null; try { localStorage.setItem(LOST, Date.now()); } catch (_) {} swap(); }); }
+  if (dead) swap();
+  // ── 그래픽 기능 없이 그리기: 같은 방, 같은 빛을 보통 그림판으로 그린다 ──
+  function swap() { // 멈춘 캔버스는 다시 쓸 수 없으니 새것으로 바꿔 끼운다
+    const c = canvas.cloneNode(false); c.style.visibility = "hidden"; (canvas.parentNode ? canvas : view).replaceWith(c); view = c; g2 = c.getContext("2d"); clear = true; if (geo) { size(); if (src) flatPhoto(src); }
+  }
+  function flatPhoto(s) { // 방 사진의 밝기: 빛에 곱해서 술잔·소파·벽 무늬가 드러나게 한다
+    const im = new Image(); im.onload = () => {
+      if (src !== s) return; const c = document.createElement("canvas"); c.width = 640; c.height = Math.round(640 * im.height / im.width); const g = c.getContext("2d"); g.drawImage(im, 0, 0, c.width, c.height); const q = g.getImageData(0, 0, c.width, c.height), d = q.data;
+      for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]) / 255, a = (0.13 + 1.25 * Math.pow(m, 0.85)) * 1.7; for (let k = 0; k < 3; k++) d[i + k] = 255 * a * (0.78 + 0.22 * d[i + k] / 255 / (m + 0.05)); } g.putImageData(q, 0, 0); room = c;
+    }; im.src = s;
+  }
+  const sprites = new Map(), RGB = (c) => c.map((x) => Math.round(Math.min(1, x) * 255)).join(",");
+  function sprite(c, soft) { const k = c + soft; let o = sprites.get(k); if (o) return o; o = document.createElement("canvas"); o.width = o.height = 64; const g = o.getContext("2d"), z = g.createRadialGradient(32, 32, 0, 32, 32, 32); (soft ? [[0, 1], [0.2, 0.5], [0.5, 0.14], [1, 0]] : [[0, 1], [0.5, 0.9], [0.72, 0.62], [0.82, 0.12], [1, 0]]).forEach(([a, b]) => z.addColorStop(a, `rgba(${c},${b})`)); g.fillStyle = z; g.fillRect(0, 0, 64, 64); sprites.set(k, o); return o; }
+  const seen = (p) => [0.5 + p[0] / p[2] / asp, geo[0] - p[1] / p[2]];
+  function mark(o, d, r, a, paint) { // 방향 d 로 나간 원뿔(반지름 r)이 벽에 맺힌 자리에 paint 를 -1~1 크기로 그린다
+    const p = hit3(o, d); if (p[2] < 0.72 || a < 0.01) return; const n = Math.hypot(d[0], d[2]) || 1e-3, u = [-d[2] / n, 0, d[0] / n], v = [-d[1] * d[0] / n, n, -d[1] * d[2] / n], at = (e, k) => seen(hit3(o, d.map((x, i) => x + e[i] * r * k))), [x, y] = seen(p), W2 = view.width, H2 = view.height, M = 0.16 * W2;
+    const ax = (e) => { const [x1, y1] = at(e, 0.5), [x2, y2] = at(e, -0.5); let X = (x1 - x2) * W2, Y = (y1 - y2) * H2; const l = Math.hypot(X, Y); if (l > M) { X *= M / l; Y *= M / l; } return [X, Y]; }, [a1, b1] = ax(u), [a2, b2] = ax(v); g2.setTransform(a1, b1, a2, b2, x * W2, y * H2); g2.globalAlpha = Math.min(1, a); paint(g2);
+  }
+  const BALL = ["255,5,13", "5,255,31", "10,41,255", "255,8,204", "255,128,0", "0,204,255"];
+  function flatDraw(t, beat, flash, flashC, mirC, tvk) {
+    const g = g2, w = view.width, h = view.height, yc = geo[2]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+    if (lv[5] > 0.003) { g.globalAlpha = lv[5]; g.fillStyle = "rgb(70,24,235)"; g.fillRect(0, 0, w, h); } if (flash > 0.003) { g.globalCompositeOperation = "lighter"; g.globalAlpha = flash; g.fillStyle = `rgb(${RGB(flashC)})`; g.fillRect(0, 0, w, h); }
+    g.globalCompositeOperation = "lighter";
+    if (lv[0] > 0.003) for (let k = 0; k < 8; k++) { const th = (k + 0.5) * 0.3, n = Math.max(3, Math.floor(6.2832 * Math.sin(th) / 0.36)); for (let c = 0; c < n; c++) { const f = ((c + 0.5) / n) * 6.2832 - spin * (k % 2 ? -0.8 : 1), im = sprite(BALL[(c + k * 2) % 6], 0); mark([0, yc - 0.06, D * 0.5], [Math.sin(th) * Math.cos(f), -Math.cos(th), Math.sin(th) * Math.sin(f)], 0.14, ((c + k + beat.n) % 3 ? 1.3 : 0.15) * lv[0], (q) => q.drawImage(im, -1, -1, 2, 2)); } }
+    if (lv[1] > 0.003) { g.fillStyle = `rgb(${RGB(mirC)})`; for (let k = 3; k < 27; k++) { const th = (k + 0.5) * 0.105, n = Math.max(3, Math.floor(6.2832 * Math.sin(th) / 0.115)); for (let c = 0; c < n; c++) { const e = ((Math.sin(c * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1; if (e < 0.42) continue; const f = ((c + 0.3 + e * 0.4) / n) * 6.2832 - spin2; mark([0, yc - 0.2, D * 0.56], [Math.sin(th) * Math.cos(f), Math.cos(th), Math.sin(th) * Math.sin(f)], 0.03, lv[1] * (0.35 + 0.65 * e * e) * (0.75 + 0.25 * Math.sin(t * 3 + e * 40)), (q) => q.fillRect(-1, -0.85, 2, 1.7)); } } }
+    if (lv[2] > 0.003) for (let i = 0; i < 46; i++) { const a = i * 2.39996 + spin * 0.35, z = 0.25 + (i * 0.618) % 1 * 0.9, c = sprite(i % 4 ? "20,255,40" : "255,14,22", 0); mark([0, yc, D * 0.35], [Math.sin(a) * z, -0.55 + 0.5 * Math.cos(a * 1.3), 0.75], 0.02, lv[2] * (0.6 + 0.4 * Math.sin(t * 4 + i * 7)), (q) => q.drawImage(c, -1, -1, 2, 2)); }
+    for (let i = 0; i < 6; i++) if (col[i * 4 + 3] > 0.003 && wide[i] > 0) { const c = sprite(RGB([...col.subarray(i * 4, i * 4 + 3)]), 0); mark([...org.subarray(i * 3, i * 3 + 3)], [...dir.subarray(i * 3, i * 3 + 3)], 0.17, col[i * 4 + 3] * 1.3, (q) => q.drawImage(c, -1, -1, 2, 2)); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (room) { g.globalCompositeOperation = "multiply"; g.drawImage(room, 0, 0, w, h); } g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < BEAMS; i++) { // 공기 중의 빛줄기
+      const a = Math.min(1.2, col[i * 4 + 3]); if (a < 0.003) continue; const c = RGB([...col.subarray(i * 4, i * 4 + 3)]), x = seg[i * 4] * w, y = seg[i * 4 + 1] * h, X = seg[i * 4 + 2] * w, Y = seg[i * 4 + 3] * h, l = Math.hypot(X - x, Y - y) || 1, nx = -(Y - y) / l, ny = (X - x) / l;
+      if (wide[i] > 0) { const z = g.createLinearGradient(x, y, X, Y); z.addColorStop(0, `rgba(${c},${Math.min(0.6, a * 0.5)})`); z.addColorStop(1, `rgba(${c},${a * 0.08})`); g.fillStyle = z; for (const m of [1, 0.6]) { const k = h * (0.012 + wide[i] * 0.62) * m; g.beginPath(); g.moveTo(x + nx * h * 0.005, y + ny * h * 0.005); g.lineTo(X + nx * k, Y + ny * k); g.lineTo(X - nx * k, Y - ny * k); g.lineTo(x - nx * h * 0.005, y - ny * h * 0.005); g.fill(); } }
+      else for (const [k, b] of [[0.016, 0.14], [0.0045, 0.75]]) { g.strokeStyle = `rgba(${c},${Math.min(1, a * b)})`; g.lineWidth = Math.max(1, h * k); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); }
+      const r = h * 0.07; g.globalAlpha = Math.min(1, a * 0.8); g.drawImage(sprite(c, 1), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+    }
+    if (lv[5] > 0.003) for (let i = 0; i < 90; i++) { g.globalAlpha = lv[5] * (0.45 + 0.4 * Math.sin(t * 1.7 + i * 9)); g.fillStyle = ["#ff5ae6", "#4dffbf", "#8cbfff"][i % 3]; const r = Math.max(1, h * 0.003 * (1 + i % 3 * 0.5)); g.fillRect((i * 0.61803 % 1) * w, (i * 0.7548 % 1) * h * 0.8, r, r); }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = `rgba(0,0,0,${1 - Math.min(1, tvk * 1.4)})`; g.fillRect(box.x * w, box.y * h, box.w * w, box.h * h);
+  }
+  function size() {
+    if (g2) { const k = Math.min(1, 640 / Math.max(W, H)) * (scale < 1 ? 0.7 : 1); view.width = Math.max(2, Math.round(W * k)); view.height = Math.max(2, Math.round(H * k)); return; }
+     const k = Math.min(devicePixelRatio || 1, 1.5, 820 / Math.max(W, H * 0.8)) * scale; canvas.width = Math.max(2, Math.round(W * k)); canvas.height = Math.max(2, Math.round(H * k)); if (gl) gl.viewport(0, 0, canvas.width, canvas.height); }
   // 방의 크기: 그림에서 뒷벽이 차지하는 자리로 정한다 [눈높이, 옆벽까지, 천장까지, 테이블까지]
   function layout(w, h, wideRoom, tvBox, pic) {
     W = w; H = h; asp = w / h; box = tvBox; const cy = wideRoom ? 0.33 : 0.35, [hw, top, bot] = wideRoom ? [0.365 * asp, 0.02, 0.71] : [0.54 * asp, 0.045, 0.755]; geo = [cy, hw * D, (cy - top) * D, (bot - cy) * D];
-    if (pic !== src) { src = pic; if (!dead) photo(pic); } size();
+    if (pic !== src) { src = pic; room = null; if (g2) flatPhoto(pic); else photo(pic); } size();
   }
   const seg = new Float32Array(BEAMS * 4), col = new Float32Array(BEAMS * 4), org = new Float32Array(BEAMS * 3), dir = new Float32Array(BEAMS * 3), wide = new Float32Array(BEAMS), lv = new Float32Array(6);
   const PAL = [[1, 0.08, 0.2], [0.15, 0.35, 1], [0.1, 1, 0.35], [1, 0.12, 0.85], [1, 0.6, 0.08], [0.1, 0.85, 1], [0.95, 0.9, 1]];
-  function beam(i, o, d, c, a, w) { // 빛이 방의 벽에 닿는 곳까지
-    const n = Math.hypot(...d); d = d.map((x) => x / n); const [, X, Yc, Yt] = geo; let s = 9; if (d[2] > 1e-3) s = Math.min(s, (D - o[2]) / d[2]); if (d[2] < -1e-3) s = Math.min(s, (0.7 - o[2]) / d[2]);
+  function hit3(o, d) { // 빛이 방의 벽에 닿는 곳
+    const [, X, Yc, Yt] = geo; let s = 9; if (d[2] > 1e-3) s = Math.min(s, (D - o[2]) / d[2]); if (d[2] < -1e-3) s = Math.min(s, (0.7 - o[2]) / d[2]);
     if (Math.abs(d[0]) > 1e-3) s = Math.min(s, ((d[0] > 0 ? X : -X) - o[0]) / d[0]); if (Math.abs(d[1]) > 1e-3) s = Math.min(s, ((d[1] > 0 ? Yc : -Yt) - o[1]) / d[1]);
-    const e = o.map((x, k) => x + d[k] * Math.max(s, 0.05)), P = (p) => [0.5 + p[0] / p[2] / asp, geo[0] - p[1] / p[2]]; seg.set([...P(o), ...P(e)], i * 4); col.set([...c, a], i * 4); org.set(o, i * 3); dir.set(d, i * 3); wide[i] = w;
+    return o.map((x, k) => x + d[k] * Math.max(s, 0.05));
   }
-  let last = 0, spin = 0, spin2 = 0, clear = true, slow = 0, frames = 0; const now = [0, 0, 0, 0, 0, 0];
+  function beam(i, o, d, c, a, w) {
+    const n = Math.hypot(...d); d = d.map((x) => x / n); seg.set([...seen(o), ...seen(hit3(o, d))], i * 4); col.set([...c, a], i * 4); org.set(o, i * 3); dir.set(d, i * 3); wide[i] = w;
+  }
   // on: [회전, 미러볼, 레이저, 무대, 번쩍, 야광] 0~1, beat: { n: 몇 번째 박, p: 박 안의 자리 0~1 }, power: 흔드는 세기 0~1, flash: 0~1
   function draw(t, on, beat, power, hit, flash, tvk, calm) {
     const dt = Math.min(0.1, Math.max(0, t - last)); last = t; let any = flash > 0.003; for (let i = 0; i < 6; i++) { now[i] += (on[i] - now[i]) * Math.min(1, dt * 5); if (on[i] === 0 && now[i] < 0.004) now[i] = 0; if (now[i] > 0.003) any = true; lv[i] = now[i]; }
-    if (dead || !U || !geo) return false;
-    if (!any) { if (!clear) { clear = true; canvas.style.visibility = "hidden"; } return true; } if (clear) { clear = false; canvas.style.visibility = "visible"; }
+    if ((!U && !g2) || !geo) return false;
+    if (!any) { if (!clear) { clear = true; view.style.visibility = "hidden"; } return true; } if (clear) { clear = false; view.style.visibility = "visible"; }
     // 느린 휴대폰에서는 그림을 작게 그린다
     if (dt > 0.03) slow++; if (++frames >= 60) { if (api.auto && slow > 32 && scale > 0.45) { scale *= 0.75; size(); } frames = slow = 0; }
     const go = (calm ? 0.35 : 1) * (1 + power * 2.6), kick = Math.exp(-beat.p * 4.5), bar = Math.floor(beat.n / 4), [, X, Yc] = geo; spin += dt * go * (0.42 + 0.16 * hit); spin2 += dt * go * 0.2;
@@ -77,8 +123,9 @@ void main(){
     if (now[2] > 0.003) for (let i = 0; i < 10; i++) { // 레이저: 양쪽 위에서 다섯 가닥씩 부채처럼 펴졌다 모인다
       const s = i % 2 ? 1 : -1, k = (i >> 1) - 2, open = 0.1 + 0.16 * (0.5 + 0.5 * Math.sin(t * go * 0.9)) + kick * 0.04, a = 0.75 + 0.42 * Math.sin(t * go * 0.55 + (s > 0 ? 1.4 : 0)) + k * open; beam(6 + i, [s * X * 0.93, Yc - 0.05, D * 0.95], [-s * Math.cos(a), -Math.sin(a), -0.28 + 0.2 * Math.sin(t * 0.4 + s)], bar % 4 === 3 ? [1, 0.06, 0.1] : bar % 4 === 1 && s > 0 ? [0.15, 0.4, 1] : [0.08, 1, 0.2], now[2] * (0.75 + 0.5 * kick) * many, 0);
     }
-    const c = PAL[(bar >> 1) % 7]; gl.uniform4fv(U.geo, geo); gl.uniform4f(U.tv, box.x, box.y, box.w, box.h); gl.uniform1f(U.asp, asp); gl.uniform1f(U.D, D); gl.uniform1f(U.tvk, tvk); gl.uniform1f(U.tick, beat.n % 3); gl.uniform1f(U.spin, spin % 6283.185); gl.uniform1f(U.spin2, spin2 % 6.283185); gl.uniform1f(U.twinkle, t % 1000);
-    gl.uniform1f(U.flash, flash); gl.uniform3f(U.flashC, ...(beat.n % 4 === 2 ? [0.75, 0.8, 1] : [1, 0.93, 0.98])); gl.uniform3f(U.mirC, 0.55 + c[0] * 0.55, 0.55 + c[1] * 0.55, 0.6 + c[2] * 0.55); gl.uniform1fv(U.L, lv);
+    const c = PAL[(bar >> 1) % 7], flashC = beat.n % 4 === 2 ? [0.75, 0.8, 1] : [1, 0.93, 0.98], mirC = [0.55 + c[0] * 0.55, 0.55 + c[1] * 0.55, 0.6 + c[2] * 0.55]; if (g2) { flatDraw(t, beat, flash, flashC, mirC, tvk); return true; }
+    gl.uniform4fv(U.geo, geo); gl.uniform4f(U.tv, box.x, box.y, box.w, box.h); gl.uniform1f(U.asp, asp); gl.uniform1f(U.D, D); gl.uniform1f(U.tvk, tvk); gl.uniform1f(U.tick, beat.n % 3); gl.uniform1f(U.spin, spin % 6283.185); gl.uniform1f(U.spin2, spin2 % 6.283185); gl.uniform1f(U.twinkle, t % 1000);
+    gl.uniform1f(U.flash, flash); gl.uniform3f(U.flashC, ...flashC); gl.uniform3f(U.mirC, ...mirC); gl.uniform1fv(U.L, lv);
     gl.uniform4fv(U.seg, seg); gl.uniform4fv(U.col, col); gl.uniform3fv(U.org, org); gl.uniform3fv(U.dir, dir); gl.uniform1fv(U.wide, wide); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   }
   const api = { auto: true, draw, layout, get dead() { return dead; }, get level() { return now; } };

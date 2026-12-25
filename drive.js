@@ -132,7 +132,7 @@ void main(){vec2 f=Z.xy+vec2(gl_FragCoord.x,HH-gl_FragCoord.y)/Z.z;
       U = (n) => (U[n] ??= G.getUniformLocation(pr, n)); G.uniform2f(U("R"), F.w, F.h); G.uniform2f(U("X"), F.ox, F.iw); G.uniform3f(U("V"), ...F.vp);
     };
     try { if (!G || !G.getShaderPrecisionFormat(G.FRAGMENT_SHADER, G.HIGH_FLOAT)?.precision) throw 0; boot(); } catch (e) { dead = true; if (e) console.warn("drive: 셰이더", e); }
-    gc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; }); gc.addEventListener("webglcontextrestored", () => { try { U = null; boot(); dead = false; } catch (_) {} });
+    gc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; gc.style.visibility = "hidden"; dispatchEvent(new Event("resize")); }); gc.addEventListener("webglcontextrestored", () => { try { U = null; boot(); dead = false; gKey = ""; gc.style.visibility = ""; dispatchEvent(new Event("resize")); } catch (_) {} }); // 멈춘 동안은 하얗게 떠서 화면을 가리므로 숨긴다
     let flat = null; // WebGL 이 안 되는 기기: 멈춘 그림
     const still = () => { if (flat) return flat; flat = document.createElement("canvas"); flat.width = F.iw; flat.height = F.h; const x = flat.getContext("2d"); x.translate(-F.ox, 0); const k = F.vp[2], a = [F.vp[0] - 860 * k, F.vp[1] - 560 * k, 1660 * k, 904 * k]; x.drawImage(far, ...a); x.save(); x.beginPath(); // 가로수·난간·길만 (하늘 이음매가 보이지 않게)
       [[0, 2], [-900, 119], [-900, 900], [1500, 900], [1500, -1400], [150, -140], [150, 2]].forEach(([p, q], i) => x[i ? "lineTo" : "moveTo"](F.vp[0] + p * k, F.vp[1] + q * k)); x.clip(); x.drawImage(road, ...a); x.restore(); x.drawImage(cabin, F.ox, 0); return flat; };
