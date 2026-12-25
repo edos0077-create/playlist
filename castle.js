@@ -148,12 +148,22 @@
     return (v) => {
       const k = cv.width / 896, nod = v.nod || 0; if (v.lvl) lvl = v.lvl;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, cv.height / 1344, 0, 0); g.drawImage(pics.fig, 0, 0, 896, 1344);
-      const lz = v.lz || 0, bar = v.bar || 0, ring = Math.min(1, v.ring || 0); if (lz > 0.01 || ring > 0.02) { // 줄: 뜯을 때 빛나고, 음악 파동을 켜면 색으로 물결친다
-        const N = 26, M = v.m1 ? [...v.m1, ...v.m2] : [0, 0, 0, 0], C = [v.c0, v.c1, v.c2, v.c3, v.c4]; g.save(); g.lineCap = "butt";
-        for (let n = 0; n < 4; n++) { if (ring > 0.02) { g.globalAlpha = ring; g.strokeStyle = "#ffeec4"; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo(...stringAt(n, i / 12)); g.stroke(); }
-          if (lz > 0.01) for (let i = 0; i < N; i++) { const s = i / N, h = lvl ? lvl[Math.min(63, Math.floor(s * 63)) * 4 + n] / 255 : 0, on = s < M[n], z = s * 3.999, q = bar > 0.5 && C[0] ? C[Math.floor(z)].map((x, j) => x + (C[Math.floor(z) + 1][j] - x) * (z % 1)) : SOLO[n], a = bar > 0.5 ? (on ? 1 : 0.24) : 0.35 + 0.65 * h, w = bar > 0.5 ? 10 - 5.5 * s : 3 + 4.5 * h, A = stringAt(n, s), B = stringAt(n, s + (bar > 0.5 ? 0.72 : 1.02) / N); g.globalAlpha = lz * a * 0.3; g.strokeStyle = rgb(q, 1); g.lineWidth = w * 2.4; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); g.globalAlpha = lz * a; g.lineWidth = w; g.stroke(); } }
-        g.restore();
+      const lz = v.lz || 0, ring = Math.min(1, v.ring || 0), ln = lz * (1 - (v.bar || 0)), br = lz * (v.bar || 0), path = (n, a, b, N, off) => { g.beginPath(); for (let i = 0; i <= N; i++) { const s = a + ((b - a) * i) / N, p = stringAt(n, s); g.lineTo(p[0] + (off ? off(s) : 0), p[1]); } };
+      const glow = (c, a, w) => { g.strokeStyle = c; g.lineCap = g.lineJoin = "round"; for (const [k, q] of [[1, 0.16], [0.72, 0.16], [0.46, 0.2]]) { g.globalAlpha = a * q; g.lineWidth = w * k; g.stroke(); } }; // 부드러운 빛: 굵기를 달리해 이어 그린다 (칸마다 따로 그리면 막대가 두 겹으로 보인다)
+      g.save();
+      if (ring > 0.02) for (let n = 0; n < 4; n++) { path(n, 0, 1, 14); glow("#ffcc66", ring, 13); g.globalAlpha = ring * 0.8; g.strokeStyle = "#fff5db"; g.lineWidth = 2; g.stroke(); }
+      if (ln > 0.01) for (let n = 0; n < 4; n++) { // 한 줄 레이저
+        const h = (s) => (lvl ? lvl[Math.min(63, Math.floor(s * 63)) * 4 + n] / 255 : 0); let e = 0; for (let i = 0; i < 16; i++) e += h(i / 16) / 16; path(n, 0, 1, 44, (s) => Math.sin(s * (70 + n * 9) - (v.T || 0) * (26 + n * 3)) * 3.8 * h(s) * Math.min(1, s * 20, (1 - s) * 14));
+        glow(rgb(SOLO[n], 1), ln * (0.5 + e), 12); g.globalAlpha = ln; g.strokeStyle = rgb(SOLO[n].map((x) => x + (1 - x) * (0.08 + 0.5 * e)), 1); g.lineWidth = 2.6; g.stroke();
       }
+      if (br > 0.01 && v.c0) { // 칸칸이 켜지는 음량 막대
+        const N = 26, C = [v.c0, v.c1, v.c2, v.c3, v.c4], M = [...v.m1, ...v.m2], Q = [...v.p1, ...v.p2].map((x) => Math.floor(x * N - 0.01)), step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+        const hue = (z) => { let q = z < 0.5 ? mix(C[0], C[1], step(0.1, 0.36, z)) : mix(C[2], C[3], step(0.56, 0.74, z)); q = mix(q, C[2], step(0.36, 0.5, z) * (1 - step(0.5, 0.56, z))); return mix(q, C[4], step(0.82, 0.97, z)); };
+        for (let n = 0; n < 4; n++) { path(n, 0, 1, 14); g.lineCap = "butt"; g.strokeStyle = "#1a0d06"; g.globalAlpha = br * 0.62; g.lineWidth = 5; g.stroke(); }
+        for (let i = 0; i < N; i++) { const s = i / N, q = hue(i / (N - 1)), w = Math.max(3.8, 10.8 - 8.2 * s); for (let n = 0; n < 4; n++) { const lit = Math.max(Math.min(1, Math.max(0, M[n] * N - i)), Q[n] === i && i > 0 ? 1 : 0); path(n, s + 0.05 / N, s + 0.76 / N, 1); g.lineCap = "butt";
+          g.strokeStyle = "#1a0d06"; g.globalAlpha = br * 0.5; g.lineWidth = w + 2.4; g.stroke(); g.strokeStyle = rgb(q.map((x) => x * (0.3 + 1.05 * lit)), 1); g.globalAlpha = br * (0.16 + 0.84 * lit); g.lineWidth = w; g.stroke(); } }
+      }
+      g.restore();
       if (pics.head) { g.save(); g.translate(447, 400); g.scale(1 + 0.03 * nod, 1); g.translate(-447, -400 + 13 * nod); g.drawImage(pics.head, 60, 0, 640, 560); g.restore(); }
       if (!arm) return; const mv = v.mv || [0, 0], rot = v.rot || [0, 0], g1 = v.g1 || [0, 0], g2 = v.g2 || [0, 0], put = (n, o) => { hg.setTransform(1, 0, 0, 1, -180, -730); hg.translate(mv[0], mv[1]); about(hg, 300, 797, rot[0]); if (o) about(hg, ...o); tile(hg, n, 180, 730); };
       hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = "source-over"; hg.clearRect(0, 0, 400, 260); put(0, [434, 854, rot[1]]); if (tiles === 10) { put(9, [377.8, 875.8, g2[0]]); put(8, [396, 862, g1[1]]); put(7, [409.5, 841.2, g1[0]]); } put(1);
@@ -208,17 +218,18 @@
   const BEND = [[0, 0.03, 0.055, 0.09, 0.14, 0.25, 0.7], [0.985, 1, 0.985, 0.915, 0.905, 0.913, 0.912]]; // 음 높이: 세게 당겨졌다가 0.1초 만에 한 음 반쯤 떨어진다
   const lerp = (xs, ys, x) => { let k = 1; while (k < xs.length - 1 && x > xs[k]) k++; const a = Math.max(0, Math.min(1, (x - xs[k - 1]) / (xs[k] - xs[k - 1]))); return ys[k - 1] + (ys[k] - ys[k - 1]) * a; };
   const twangs = new Map();
-  function twang(c, f0, tune) { // tune: 가락용. 음이 떨어지지 않고 조금 더 길게 울린다
-    const id = f0 + ":" + c.sampleRate + (tune ? "t" : ""), slowT = tune ? 1.7 : 1; if (twangs.has(id)) return twangs.get(id);
+  const setOf = (c, k, tune) => k + ":" + c.sampleRate + (tune ? "t" + (tune === 2 ? 2 : "") : "");
+  function twang(c, f0, tune) { // tune: 가락용. 음이 떨어지지 않고 조금 더 길게 울린다. 2 는 조용한 노래용: 손끝으로 뜯듯 부드럽고 더 길게
+    const id = setOf(c, f0, tune), mild = tune === 2, slowT = mild ? 3.4 : tune ? 1.7 : 1; if (twangs.has(id)) return twangs.get(id);
     const sr = c.sampleRate, len = Math.round(sr * 0.72 * slowT), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), phase = new Float32Array(len), xs = DB.map((r) => Math.log(r[0]));
-    for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * (tune ? 1 + 0.012 * Math.exp(-t * 45) : lerp(BEND[0], BEND[1], t))) / sr; }
+    for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * (tune ? 1 + (mild ? 0.004 : 0.012) * Math.exp(-t * 45) : lerp(BEND[0], BEND[1], t))) / sr; }
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let h = 1; h * f0 < Math.min(tune ? 8500 : 15500, sr * 0.45); h++) {
-      const x = Math.log(h * f0), env = AT.map((_, k) => lerp(xs, DB.map((r) => r[1][k]), x) + (h > 4 ? (rnd() - 0.5) * 5 : 0)), a = rnd() * 6.283, a2 = rnd() * 6.283, bend = h * (1 + 0.000025 * h * h), wob = 40 + rnd() * 110;
-      let g = 0; for (let i = 0; i < len; i++) { if (!(i & 63)) g = Math.pow(10, lerp(AT, env, i / sr / slowT) / 20); d[i] += g * (1 + 0.28 * Math.sin((i / sr) * wob + a2)) * (Math.sin(phase[i] * bend + a) + 0.35 * Math.sin(phase[i] * bend * 1.0035 + a2)); }
+    for (let h = 1; h * f0 < Math.min(mild ? 5200 : tune ? 8500 : 15500, sr * 0.45); h++) {
+      const x = Math.log(h * f0), env = AT.map((_, k) => lerp(xs, DB.map((r) => r[1][k]), x) + (h > 4 ? (rnd() - 0.5) * 5 : 0)).map((v, k) => (!mild ? v : (h === 1 ? Math.max(v, -5) - AT[k] * 22 : h < 4 ? Math.max(v, -9 - h * 2) - AT[k] * 26 : v) - Math.max(0, Math.log2((h * f0) / 1400)) * 2.5 - AT[k] * h * 2.2)), a = rnd() * 6.283, a2 = rnd() * 6.283, bend = h * (1 + 0.000025 * h * h), wob = 40 + rnd() * 110;
+      let g = 0; for (let i = 0; i < len; i++) { if (!(i & 63)) g = Math.pow(10, lerp(AT, env, i / sr / slowT) / 20); d[i] += g * (1 + (mild ? 0.07 : 0.28) * Math.sin((i / sr) * wob + a2)) * (Math.sin(phase[i] * bend + a) + 0.35 * Math.sin(phase[i] * bend * 1.0035 + a2)); }
     }
     let y = 0, top = 0; // 술대가 줄과 몸통을 때리는 순간
-    for (let i = 0; i < len; i++) { const t = i / sr, w = rnd() * 2 - 1; y += (w - y) * 0.5; d[i] = (d[i] + (w - y) * 1.1 * Math.exp(-t * 90) + y * 0.5 * Math.exp(-t * 45) + (w - y) * 0.7 * Math.pow(Math.max(0, Math.sin(phase[i])), 6) * Math.exp(-t * 14)) * Math.min(1, i / 60) * Math.min(1, (len - i) / (sr * 0.05)); top = Math.max(top, Math.abs(d[i])); }
+    for (let i = 0; i < len; i++) { const t = i / sr, w = rnd() * 2 - 1; y += (w - y) * 0.5; const hit = mild ? 0.22 : 1; d[i] = (d[i] + hit * ((w - y) * 1.1 * Math.exp(-t * 90) + y * 0.5 * Math.exp(-t * 45) + (w - y) * 0.7 * Math.pow(Math.max(0, Math.sin(phase[i])), 6) * Math.exp(-t * 14))) * Math.min(1, i / (mild ? 170 : 60)) * Math.min(1, (len - i) / (sr * 0.05)); top = Math.max(top, Math.abs(d[i])); }
     for (let i = 0; i < len; i++) d[i] /= top;
     twangs.set(id, b); return b;
   }
@@ -234,15 +245,16 @@
   // 곡이 넘어갈 때는 "챙!" 한 번 + 성이 움직이는 낮은 울림, 연주자를 누르면 울림을 줄여 한 번
   const WAYS = { shift: [[0, 1, 1]], one: [[0, 1, 1]] };
   // 함께 연주: 노래 멜로디의 음 하나를 "챙" 으로 뜯는다. 소리 셋(라·미·시)을 만들어 두고 빠르기를 바꿔 모든 음을 낸다
-  const KEYS = [57, 64, 71], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const warmTune = (c) => KEYS.forEach((k, i) => setTimeout(() => { if (c.state !== "closed") twang(c, hz(k), true); }, 60 + i * 180)); // 화면이 멈칫하지 않게 하나씩
-  function pluckNote(c, at, midi, dur, vol, hard = 0.8, slide = 0) { // hard: 세기, slide: 한 음 아래에서 밀어 올린다
-    if (vol <= 0 || !twangs.has(hz(KEYS[2]) + ":" + c.sampleRate + "t")) return; // 아직 소리를 만드는 중
-    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), soft = c.createBiquadFilter(), a = vol * 0.5 * Math.pow(hard, 1.35), end = t + Math.max(0.1, dur + 0.03);
-    s.buffer = twang(c, hz(k), true); const speed = Math.pow(2, (midi - k) / 12); s.playbackRate.value = speed; if (slide) { s.playbackRate.setValueAtTime(speed * 0.905, t); s.playbackRate.setValueAtTime(speed * 0.905, t + 0.035); s.playbackRate.linearRampToValueAtTime(speed, t + 0.1); }
+  const MILD = 1, KEYS = [57, 64, 71], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const warmTune = (c, tune = true) => KEYS.forEach((k, i) => setTimeout(() => { if (c.state !== "closed") twang(c, hz(k), tune); }, 60 + i * 180)); // 화면이 멈칫하지 않게 하나씩
+  function pluckNote(c, at, midi, dur, vol, hard = 0.8, slide = 0, mild = false) { // hard: 세기, slide: 한 음 아래에서 밀어 올린다
+    const kind = mild ? 2 : true; if (vol <= 0 || !twangs.has(setOf(c, hz(KEYS[2]), kind))) return; // 아직 소리를 만드는 중
+    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), soft = c.createBiquadFilter(), a = vol * 0.5 * Math.pow(hard, mild ? 1 : 1.35) * (mild ? MILD : 1), end = t + Math.max(0.1, dur + 0.03);
+    s.buffer = twang(c, hz(k), kind); const speed = Math.pow(2, (midi - k) / 12); s.playbackRate.value = speed; if (slide) { s.playbackRate.setValueAtTime(speed * 0.905, t); s.playbackRate.setValueAtTime(speed * 0.905, t + 0.035); s.playbackRate.linearRampToValueAtTime(speed, t + 0.1); }
+    if (mild && dur > 0.55) { const o = c.createOscillator(), w = c.createGain(); o.frequency.value = 4.9 + Math.random() * 0.5; w.gain.setValueAtTime(0, t + 0.22); w.gain.linearRampToValueAtTime(11 * Math.min(1, dur), t + 0.6); o.connect(w).connect(s.detune); o.start(t); o.stop(end + 0.7); } // 길게 끄는 음은 왼손으로 줄을 흔든다
     soft.type = "lowpass"; soft.frequency.value = 900 + 9000 * hard * hard; // 살살 뜯으면 부드럽게, 세게 뜯으면 날카롭게
-    g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.045); wet.gain.value = 0.22;
-    s.connect(soft).connect(g).connect(c.destination); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.5); s.onended = () => { g.disconnect(); wet.disconnect(); };
+    g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, mild ? 0.16 : 0.045); wet.gain.value = mild ? 0.34 : 0.22;
+    s.connect(soft).connect(g).connect(c.destination); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + (mild ? 0.9 : 0.5)); s.onended = () => { g.disconnect(); wet.disconnect(); };
   }
   function strum(c, vol, twice, o = {}) {
     if (!c || c.state === "closed" || vol <= 0) return;
@@ -325,7 +337,7 @@
     const HUES = { gold: [[0.86, 0.56, 0.1], [0.95, 0.68, 0.16], [1, 0.79, 0.28], [1, 0.89, 0.5], [1, 0.97, 0.82]], bar: [[0.05, 0.72, 0.36], [0.72, 0.92, 0.1], [1, 0.74, 0.05], [0.98, 0.26, 0.1], [0.82, 0.1, 0.5]] }; let albumHue = null, sparks = [], sparkOn = false; const paint = (HUES[laser] || HUES.gold).map((c) => [...c]), fired = [0, 0, 0, 0];
     if (laser === "line") bar = 0;
     let bpm = 110; // 곡의 평균 빠르기: 성으로 들어가는 속도를 정한다
-    let duet = 0, quiet = false, level = 1, lute = 1, quietT = 0, lag = 0, lagN = 0, lagR = 1, tune = null, tuneUp = 0, ni = 0, vi = 0, seekAt = -1; try { duet = localStorage.getItem("cstDuet") ? 1 : 0; } catch (_) {}
+    let duet = 0, quiet = false, level = 1, lute = 1, quietT = 0, lag = 0, lagN = 0, lagR = 1, tune = null, mild = false, warmed = 0, tuneUp = 0, ni = 0, vi = 0, seekAt = -1; try { duet = localStorage.getItem("cstDuet") ? 1 : 0; } catch (_) {}
     let fingers = false, grip = false, gs = 0, sway = 0, flux = 0.3, loud = 0.5, tapAt = -9, tapDir = 1, tapAmp = 0, tapped = true, was2 = 0; const fin = [0, 0, 0, 0], avg = [0.4, 0.4, 0.4, 0.4];
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
     const $ = (s) => el.querySelector(s);
@@ -482,7 +494,7 @@
       fetch(host.lvUrl(t).replace("lv/", "mr/").replace(".bin", ".json")).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null)).then((d) => {
         if (lvOf !== t) return; const own = d?.b?.[0]?.length > 3, n = d?.b?.length ? d.b.map(([a, l, k, v, s]) => [a, l, k + (d.bt || 0), v, s]) : (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), // b: 비파용으로 다듬은 악보 (scripts/biwa.py). 아직 없으면 노래방용 멜로디
           m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
-        tune = n; tuneUp = own ? 0 : m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
+        tune = n; mild = !!(own && d.bs); tuneUp = own ? 0 : m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
       }).catch(() => { if (lvOf === t) tune = []; });
       wake();
     }
@@ -496,10 +508,10 @@
       if (!duet || !tune?.length) return false;
       const c = hush ? null : host.fx(), rate = host.audio.playbackRate || 1, find = (x) => { let a = 0, b = tune.length; while (a < b) { const m = (a + b) >> 1; if (tune[m][0] < x) a = m + 1; else b = m; } return a; };
       if (seekAt < 0 || t < seekAt - 0.05 || t > seekAt + 0.6) { ni = find(t - 0.02); vi = find(t); lagN = 0; }
-      seekAt = t; if (c && warm !== c) { warm = c; warmTune(c); }
+      seekAt = t; const kind = mild ? 2 : true; if (c && (warm !== c || warmed !== kind)) { warm = c; warmed = kind; warmTune(c, kind); }
       if (c && c.state === "running") {
         const late = Math.min(0.25, c.outputLatency || 0), raw = c.currentTime - t / rate; if (rate !== lagR || Math.abs(raw - lag) > 0.12) { lagN = 0; lagR = rate; } lag = lagN ? lag + (raw - lag) * Math.max(0.05, 1 / (lagN + 1)) : raw; lagN++; // 휴대폰은 노래 시계가 껑충껑충 간다. 고르게 펴서 박자가 흔들리지 않게 한다
-        for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m, hard, slide] = tune[ni]; if (at > t - 0.04) pluckNote(c, lag + at / rate - late, m + tuneUp, d / rate, host.vol() * lute, hard, slide); }
+        for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m, hard, slide] = tune[ni]; if (at > t - 0.04) pluckNote(c, lag + at / rate - late, m + tuneUp, d / rate, host.vol() * lute, hard, slide, mild); }
       } else ni = find(t);
       for (; vi < tune.length && tune[vi][0] < t + 0.1 * rate; vi++) {
         const [, d, m, hard = 0.7] = tune[vi]; if (T - tapAt > 0.1) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.35 + hard * 0.75); tapped = false; }
