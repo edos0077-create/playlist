@@ -10,7 +10,7 @@ import re
 
 import numpy as np
 
-BVER = "4"  # 만드는 방법을 바꾸면 올린다
+BVER = "5"  # 만드는 방법을 바꾸면 올린다
 SR, HOP, N = 11025, 256, 1024
 STEP = HOP / SR
 LO, HI = 45, 84  # 다루는 음
@@ -125,7 +125,7 @@ def score(voice, back, words=None, lyrics=""):
     p, clear, rms = track(voice)
     on = p > 0
     if on.sum() < 40:
-        return 0.0, []
+        return 0.0, [], []
     calm = on & (np.abs(np.gradient(p)) < 0.25)  # 미끄러지지 않는 곳만으로 조율을 잰다
     tune = float(np.angle((np.exp(2j * np.pi * p[calm]) * rms[calm]).sum()) / (2 * np.pi))
     ch = chroma(back, len(p), tune)
@@ -194,7 +194,7 @@ def score(voice, back, words=None, lyrics=""):
                 m = c
             keep.append([a, b, m])
     if not keep:
-        return round(tune, 3), []
+        return round(tune, 3), [], []
     keep = smooth_octaves(keep, float(np.median([x[2] for x in keep])))
     # 박자가 또렷한 곡은 뜯는 때를 16분음표 자리로 끌어당긴다
     sure, unit, first = beat_grid(back)
@@ -212,8 +212,8 @@ def score(voice, back, words=None, lyrics=""):
         out.append([a, max(b, a + 0.1), m])
     g = grid(back)
     if g:
-        return round(tune, 3), guitar(out, ch, scale_at(ch, h), back, g, q, chorus(lyrics, len(back) / SR))
-    return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady, q, quick)
+        return round(tune, 3), *guitar(out, ch, scale_at(ch, h), back, g, q, chorus(lyrics, len(back) / SR))
+    return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady, q, quick), []
 
 
 def downbeat(back, ch, unit, first, div):
@@ -533,7 +533,7 @@ def guitar(mel, ch, inside, back, g, q, loudly):
         ok = inside[a]
         fit.append([99 if shapes[i] is None else -3 * float(c @ tpl[i]) / (np.linalg.norm(c) + 1e-6) / 1.63 + 0.5 * sum(not ok[(k + x) % 12] for x in t) for i, (k, t) in enumerate(kinds)])
     if not fit:
-        return []
+        return [], []
     s, bk = np.array(fit[0]), []
     for n, c in enumerate(fit[1:], 1):
         z = s[:, None] + (0.32 if n % 2 else 0.14) * (1 - np.eye(24))
@@ -656,7 +656,38 @@ def guitar(mel, ch, inside, back, g, q, loudly):
             same[1], same[3] = max(same[1], round(l, 2)), max(same[3], round(v, 2))
             continue
         done.append([round(t, 3), round(l, 2), m, round(v, 2), slide])
-    return done
+    return done, deep([kinds[i] for i in path], bt, b0, bars, loudly, push, line[-1][1] + 8 * pace)
+
+
+def deep(path, bt, b0, bars, loudly, push, last):
+    """거문고: 비파 아래를 받치는 낮은 줄. 화음의 뿌리음을 마디 첫 박에 길게 울리고, 후렴에서는 더 자주 친다.
+    path: 반 마디마다의 화음 (뿌리, 음들). 돌려주는 것: [[시작, 길이, 음, 세기, 농현], ...]"""
+    root = lambda j: 35 + (path[min(j, len(path) - 1)][0] - 35) % 12
+    five = lambda r: r + 7 if r < 41 else r - 5
+    out = []
+
+    def add(a, b, m, v, shake=0):
+        out.append([round(bt(a), 3), round(bt(b) - bt(a), 2), int(m), round(float(v), 2), shake])
+
+    for n in range(bars):
+        a = b0 + n * 4
+        if bt(a) > last:
+            break
+        r, r2, same, p = root(2 * n), root(2 * n + 1), path[2 * n] == path[2 * n + 1], 0.6 + 0.4 * push(bt(a))
+        if any(x - 0.4 <= bt(a) < y for x, y in loudly):
+            add(a, a + 1.5, r, p)
+            add(a + 1.5, a + 2, r, 0.55 * p)
+            add(a + 2, a + 3.5, five(r) if same else r2, 0.88 * p)
+            if n % 2:  # 다음 마디로 건너가는 음
+                nx, k = root(2 * n + 2), path[2 * n + 1][0]
+                add(a + 3.5, a + 4, nx + 2 if (nx + 2 - k) % 12 in (0, 2, 5, 7, 9) else five(nx), 0.5 * p)
+        else:
+            add(a, a + (3.8 if same else 1.95), r, 0.85 * p, int(n % 4 == 0))
+            if not same:
+                add(a + 2, a + 3.9, r2, 0.7 * p)
+            elif n % 2:
+                add(a + 3, a + 3.9, five(r), 0.42 * p)
+    return [x for x in out if x[0] > 0.05 and x[1] > 0.05]
 
 
 def c_odd(i, div):
