@@ -768,10 +768,11 @@
 
   // ── 매 프레임 ──
   let ledAt = 0, judgeAt = 0, melAt = 0;
+  let hitWas = "";
   function frame(ms) {
     requestAnimationFrame(frame); if (document.hidden) return; const t = ms / 1000;
     if (ana) { ana.getByteFrequencyData(freq); let e = 0; for (let i = 1; i < 9; i++) e += freq[i]; energy = e / 2040; if (energy > avg * 1.14 && energy > 0.25) hit = Math.min(1, hit + 0.35); avg += (energy - avg) * 0.04; }
-    hit *= 0.9; $("lights").style.setProperty("--hit", hit.toFixed(2)); drawLights(t);
+    hit *= 0.9; { const v = hit.toFixed(1); if (v !== hitWas) $("lights").style.setProperty("--hit", hitWas = v); } drawLights(t);
     if (t - ledAt > 0.066) { ledAt = t; drawLed(t); }
     if (showRoll) $("roll").hidden = !running();
     if (!running()) return; const ct = audio.currentTime;

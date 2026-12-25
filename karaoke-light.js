@@ -39,7 +39,7 @@ void main(){
   const LOST = "krk-gl-lost", weak = /Windows/.test(navigator.userAgent) || (() => { try { return Date.now() - (+localStorage.getItem(LOST) || 0) < 30 * 864e5; } catch (_) { return false; } })();
   let view = canvas, g2 = null, room = null;
   const gl = weak ? null : canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" }) || null; let U = null, tex = null, src = "", geo = null, box = null, dead = !gl, asp = 1, D = 3, W = 0, H = 0, scale = 1;
-  let last = 0, spin = 0, spin2 = 0, clear = true, slow = 0, frames = 0; const now = [0, 0, 0, 0, 0, 0];
+  let last = 0, spin = 0, spin2 = 0, clear = true, half = false, slow = 0, frames = 0; const now = [0, 0, 0, 0, 0, 0];
   function build() {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
@@ -54,7 +54,7 @@ void main(){
   if (dead) swap();
   // ── 그래픽 기능 없이 그리기: 같은 방, 같은 빛을 보통 그림판으로 그린다 ──
   function swap() { // 멈춘 캔버스는 다시 쓸 수 없으니 새것으로 바꿔 끼운다
-    const c = canvas.cloneNode(false); c.style.visibility = "hidden"; (canvas.parentNode ? canvas : view).replaceWith(c); view = c; g2 = c.getContext("2d"); clear = true; if (geo) { size(); if (src) flatPhoto(src); }
+    const c = canvas.cloneNode(false); c.style.display = "none"; (canvas.parentNode ? canvas : view).replaceWith(c); view = c; g2 = c.getContext("2d"); clear = true; if (geo) { size(); if (src) flatPhoto(src); }
   }
   function flatPhoto(s) { // 방 사진의 밝기: 빛에 곱해서 술잔·소파·벽 무늬가 드러나게 한다
     const im = new Image(); im.onload = () => {
@@ -89,7 +89,7 @@ void main(){
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = `rgba(0,0,0,${1 - Math.min(1, tvk * 1.4)})`; g.fillRect(box.x * w, box.y * h, box.w * w, box.h * h);
   }
   function size() {
-    if (g2) { const k = Math.min(1, 640 / Math.max(W, H)) * (scale < 1 ? 0.7 : 1); view.width = Math.max(2, Math.round(W * k)); view.height = Math.max(2, Math.round(H * k)); return; }
+    if (g2) { const k = Math.min(1, 640 / Math.max(W, H)); view.width = Math.max(2, Math.round(W * k)); view.height = Math.max(2, Math.round(H * k)); return; }
      const k = Math.min(devicePixelRatio || 1, 1.5, 820 / Math.max(W, H * 0.8)) * scale; canvas.width = Math.max(2, Math.round(W * k)); canvas.height = Math.max(2, Math.round(H * k)); if (gl) gl.viewport(0, 0, canvas.width, canvas.height); }
   // 방의 크기: 그림에서 뒷벽이 차지하는 자리로 정한다 [눈높이, 옆벽까지, 천장까지, 테이블까지]
   function layout(w, h, wideRoom, tvBox, pic) {
@@ -108,11 +108,12 @@ void main(){
   }
   // on: [회전, 미러볼, 레이저, 무대, 번쩍, 야광] 0~1, beat: { n: 몇 번째 박, p: 박 안의 자리 0~1 }, power: 흔드는 세기 0~1, flash: 0~1
   function draw(t, on, beat, power, hit, flash, tvk, calm) {
+    if (half && t - last < 0.03) return true;
     const dt = Math.min(0.1, Math.max(0, t - last)); last = t; let any = flash > 0.003; for (let i = 0; i < 6; i++) { now[i] += (on[i] - now[i]) * Math.min(1, dt * 5); if (on[i] === 0 && now[i] < 0.004) now[i] = 0; if (now[i] > 0.003) any = true; lv[i] = now[i]; }
     if ((!U && !g2) || !geo) return false;
-    if (!any) { if (!clear) { clear = true; view.style.visibility = "hidden"; } return true; } if (clear) { clear = false; view.style.visibility = "visible"; }
-    // 느린 휴대폰에서는 그림을 작게 그린다
-    if (dt > 0.03) slow++; if (++frames >= 60) { if (api.auto && slow > 32 && scale > 0.45) { scale *= 0.75; size(); } frames = slow = 0; }
+    if (!any) { if (!clear) { clear = true; view.style.display = "none"; } return true; } if (clear) { clear = false; view.style.display = "block"; }
+    // 느린 기기에서는 그림을 작게 그린다. 가벼운 그림은 이미 작으므로 대신 초당 30장까지만 그린다 (큰 화면에서 무거운 것은 화면에 겹치는 일이다)
+    if (dt > 0.03) slow++; if (++frames >= 60) { if (api.auto && slow > 32) { if (g2) half = true; else if (scale > 0.45) { scale *= 0.75; size(); } } frames = slow = 0; }
     const go = (calm ? 0.35 : 1) * (1 + power * 2.6), kick = Math.exp(-beat.p * 4.5), bar = Math.floor(beat.n / 4), [, X, Yc] = geo; spin += dt * go * (0.42 + 0.16 * hit); spin2 += dt * go * 0.2;
     const many = 1 / Math.sqrt(Math.max(1, now.reduce((x, y) => x + y, 0) * 0.75)); for (let i = 0; i < 6; i++) lv[i] *= many; // 여러 개를 켜도 하얗게 뜨지 않게
     lv[0] *= 0.72 + 0.4 * kick + power * 0.3; col.fill(0);

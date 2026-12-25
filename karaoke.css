@@ -63,7 +63,7 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 
 /* 조명 */
 #lights, #laser, #strobe { position: absolute; inset: 0; pointer-events: none; }
-#laser { width: 100%; height: 100%; mix-blend-mode: screen; }
+#laser { width: 100%; height: 100%; mix-blend-mode: screen; display: none; }
 #lights { mix-blend-mode: screen; overflow: hidden; opacity: .5; transition: opacity .4s; }
 #lights i { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; filter: blur(26px); opacity: calc(.12 + var(--hit, 0) * .4); }
 #lights i:nth-child(1) { left: -14%; top: 8%; background: #ff1fa8; } #lights i:nth-child(2) { right: -14%; top: 14%; background: #2a5bff; } #lights i:nth-child(3) { left: 26%; bottom: -8%; background: #8a2bff; }
@@ -125,7 +125,7 @@ button.go { margin: 6px 6px 10px 0; } button.re { background: #2c2350; } .it sma
 #enter { margin: 30px 0 14px; min-height: 58px; padding: 0 44px; border-radius: 99px; font-size: 20px; font-weight: 800; background: #ff2d5e; box-shadow: 0 0 30px rgba(255,45,94,.7); } #door p { font-size: 14px; } #door a { display: inline-block; margin-top: 18px; padding: 10px; color: #d9d2ee; font-size: 14px; }
 
 @media (min-width: 900px) and (min-height: 520px) {
-  #app { display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100dvh; } #stage { position: relative; height: 100dvh; } #remote { overflow-y: auto; height: 100dvh; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100dvh; } #spill { left: auto; right: 0; width: 410px; } #stage { position: relative; height: 100dvh; } #remote { overflow-y: auto; height: 100dvh; }
   #door { background-image: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-l.webp); }
   .sheet { border-radius: 20px; margin: auto; } #book, #rank { align-items: center; }
 }
