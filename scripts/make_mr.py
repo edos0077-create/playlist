@@ -207,7 +207,8 @@ def main():
         if "locked" in t or not j.exists():
             continue
         d = json.loads(j.read_text())
-        ver = f"{biwa.BVER}-{d['h']}-{d.get('wh', '')}"
+        quiet = j.stem in biwa.CALM  # 노래하듯 치는 곡
+        ver = f"{biwa.BVER}{biwa.CVER if quiet else ''}-{d['h']}-{d.get('wh', '')}"
         if d.get("bh") == ver or (a.check and new):
             continue
         if a.check:
@@ -216,10 +217,10 @@ def main():
         s, tune, b = time.time(), 0, []
         try:
             v, m = (x[:len(x) // 4 * 4].reshape(-1, 4).mean(1) for x in parts(ROOT / t["src"], j.with_suffix(".m4a"), biwa.SR * 4))
-            tune, b = biwa.score(v, m, d.get("w"))
+            tune, b = biwa.score(v, m, d.get("w"), quiet)
         except Exception as e:
             print(f"비파 악보 실패: {t['title']}: {e}", flush=True)
-        j.write_text(json.dumps({**d, "bh": ver, "bt": tune, "b": b}, separators=(",", ":")), encoding="utf-8")
+        j.write_text(json.dumps({**d, "bh": ver, "bt": tune, "bs": int(quiet), "b": b}, separators=(",", ":")), encoding="utf-8")
         new += 1
         print(f"{t['title']}: 비파 {len(b)}음, {time.time() - s:.0f}초", flush=True)
     for t in json.loads((ROOT / "playlist.json").read_text(encoding="utf-8"))["tracks"]:  # 박자 "g" (판 "gh")
