@@ -133,7 +133,30 @@
   const LUTE = [[640, 78], [728, 40], [836, 58], [880, 158], [842, 236], [776, 250], [800, 330], [730, 420], [672, 530], [694, 690], [694, 880], [640, 1020], [520, 1068], [400, 1050], [325, 970], [306, 850], [340, 745], [440, 640], [565, 530], [622, 400], [688, 225], [640, 170]]; // 그림 속 악기의 둘레(px)
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const pluckAt = (s) => (s < 0.05 ? -0.45 * ease(s / 0.05) : s < 0.11 ? -0.45 + 1.45 * ease((s - 0.05) / 0.06) : 1 - ease((s - 0.11) / 0.3)); // 박자마다 가볍게 뜯기: 0.1초에 줄에 닿는다
-  function painter(cv, frag, img, opts, names) { // 그림 한 장짜리 WebGL 화면
+  // 그래픽 기능(WebGL)을 못 쓰거나 도중에 멈춘 기기: 몸통에 머리·손·손가락을 붙여 보통 그림판으로 그린다. 고개와 손은 똑같이 움직인다
+  const STRING = [[0.09, 0.84826, 0.85658, 0.86489, 0.87414], [0.12277, 0.83437, 0.84302, 0.85213, 0.86155], [0.23996, 0.79033, 0.80016, 0.81088, 0.82144], [0.29241, 0.77081, 0.78167, 0.79286, 0.80421], [0.33482, 0.75565, 0.76694, 0.77872, 0.79063], [0.4375, 0.71968, 0.73134, 0.74514, 0.75813], [0.52455, 0.68522, 0.69903, 0.71573, 0.73064], [0.58594, 0.65937, 0.67496, 0.69393, 0.71013], [1.07031, 0.47291, 0.49829, 0.52619, 0.55329], [1.14, 0.4529, 0.47801, 0.50435, 0.53214]];
+  const stringAt = (n, s) => { const y = 1.14 - s * 1.05; let i = 1; while (i < STRING.length - 1 && y > STRING[i][0]) i++; const a = STRING[i - 1], b = STRING[i], k = (y - a[0]) / (b[0] - a[0]); return [(a[n + 1] + (b[n + 1] - a[n + 1]) * k) * 896, (y / 1.5) * 1344]; };
+  function flatFig(cv, pics) {
+    let g = cv.getContext("2d"); if (!g) { if (!cv.parentNode) return null; const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; g = c.getContext("2d"); }
+    const arm = pics.arm, tiles = arm ? (arm.naturalHeight > 2000 ? 10 : arm.naturalHeight > 1000 ? 7 : 3) : 0, hand = document.createElement("canvas"), hg = hand.getContext("2d"); hand.width = 400; hand.height = 260; let lvl = null;
+    const tile = (c, n, x, y) => c.drawImage(arm, 0, (n * arm.naturalHeight) / tiles, arm.naturalWidth, arm.naturalHeight / tiles, x, y, 400, 260), about = (c, x, y, a) => { c.translate(x, y); c.rotate(a); c.translate(-x, -y); }, rgb = (q, a) => `rgba(${q.map((x) => Math.round(Math.min(1, x) * 255)).join(",")},${a})`, SOLO = [[0.08, 0.85, 1], [1, 0.16, 0.62], [1, 0.72, 0.08], [0.3, 1, 0.3]];
+    return (v) => {
+      const k = cv.width / 896, nod = v.nod || 0; if (v.lvl) lvl = v.lvl;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, cv.height / 1344, 0, 0); g.drawImage(pics.fig, 0, 0, 896, 1344);
+      const lz = v.lz || 0, bar = v.bar || 0, ring = Math.min(1, v.ring || 0); if (lz > 0.01 || ring > 0.02) { // 줄: 뜯을 때 빛나고, 음악 파동을 켜면 색으로 물결친다
+        const N = 26, M = v.m1 ? [...v.m1, ...v.m2] : [0, 0, 0, 0], C = [v.c0, v.c1, v.c2, v.c3, v.c4]; g.save(); g.lineCap = "butt";
+        for (let n = 0; n < 4; n++) { if (ring > 0.02) { g.globalAlpha = ring; g.strokeStyle = "#ffeec4"; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo(...stringAt(n, i / 12)); g.stroke(); }
+          if (lz > 0.01) for (let i = 0; i < N; i++) { const s = i / N, h = lvl ? lvl[Math.min(63, Math.floor(s * 63)) * 4 + n] / 255 : 0, on = s < M[n], z = s * 3.999, q = bar > 0.5 && C[0] ? C[Math.floor(z)].map((x, j) => x + (C[Math.floor(z) + 1][j] - x) * (z % 1)) : SOLO[n], a = bar > 0.5 ? (on ? 1 : 0.24) : 0.35 + 0.65 * h, w = bar > 0.5 ? 10 - 5.5 * s : 3 + 4.5 * h, A = stringAt(n, s), B = stringAt(n, s + (bar > 0.5 ? 0.72 : 1.02) / N); g.globalAlpha = lz * a * 0.3; g.strokeStyle = rgb(q, 1); g.lineWidth = w * 2.4; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); g.globalAlpha = lz * a; g.lineWidth = w; g.stroke(); } }
+        g.restore();
+      }
+      if (pics.head) { g.save(); g.translate(447, 400); g.scale(1 + 0.03 * nod, 1); g.translate(-447, -400 + 13 * nod); g.drawImage(pics.head, 60, 0, 640, 560); g.restore(); }
+      if (!arm) return; const mv = v.mv || [0, 0], rot = v.rot || [0, 0], g1 = v.g1 || [0, 0], g2 = v.g2 || [0, 0], put = (n, o) => { hg.setTransform(1, 0, 0, 1, -180, -730); hg.translate(mv[0], mv[1]); about(hg, 300, 797, rot[0]); if (o) about(hg, ...o); tile(hg, n, 180, 730); };
+      hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = "source-over"; hg.clearRect(0, 0, 400, 260); put(0, [434, 854, rot[1]]); if (tiles === 10) { put(9, [377.8, 875.8, g2[0]]); put(8, [396, 862, g1[1]]); put(7, [409.5, 841.2, g1[0]]); } put(1);
+      hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = "destination-out"; tile(hg, 2, mv[0] * 0.6, mv[1] * 0.6); hg.clearRect(0, 0, 38, 260); g.drawImage(hand, 180, 730);
+      if (tiles > 3) { const f1 = v.f1 || [0, 0], f2 = v.f2 || [0, 0]; for (const [n, o] of [[6, [698, 354.3, f2[0]]], [5, [699, 328.2, f1[1]]], [4, [705.3, 299.7, f1[0]]], [3]]) { g.save(); g.translate(0.34 * f2[1], -0.94 * f2[1]); if (o) about(g, ...o); tile(g, n, 600, 270); g.restore(); } }
+    };
+  }
+  function painter(cv, frag, img, opts, names, flat) { // 그림 한 장짜리 WebGL 화면
     let gl, U;
     const boot = () => {
       gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, ...opts }); if (!gl) return false;
@@ -157,15 +180,18 @@
     if (!boot()) return null;
     let lost = false;
     // 그래픽 기능이 도중에 멈추면 캔버스가 하얗게 떠서 화면을 가린다. 숨기고 그 자리에 그림을 그대로 둔다
-    let stand = null, snap = "", drew = 0; const show = (ok) => { cv.style.visibility = ok ? "" : "hidden"; if (ok) { if (stand) stand.remove(); stand = null; } else if (!stand && cv.parentNode) { stand = document.createElement("i"); stand.className = cv.className; stand.setAttribute("aria-hidden", "true"); stand.style.position = "absolute"; stand.style.background = `url(${snap || [img].flat()[0].src}) center / ${opts.alpha ? "contain" : "cover"} no-repeat`; cv.after(stand); } if (ok) dispatchEvent(new Event("resize")); };
+    let stand = null, spare = null; const show = (ok) => {
+      cv.style.visibility = ok ? "" : "hidden"; if (stand) stand.remove(); stand = spare = null;
+      if (!ok && cv.parentNode) { stand = document.createElement(flat ? "canvas" : "i"); stand.className = cv.className; stand.setAttribute("aria-hidden", "true"); stand.style.position = "absolute"; if (flat) spare = flat(stand); else stand.style.background = `url(${[img].flat()[0].src}) center / cover no-repeat`; cv.after(stand); }
+      dispatchEvent(new Event("resize"));
+    };
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; show(false); });
     cv.addEventListener("webglcontextrestored", () => { try { lost = !boot(); } catch (_) {} if (!lost) show(true); });
     return (vals) => {
-      if (lost) return;
+      if (lost) { if (spare) { if (stand.width !== cv.width || stand.height !== cv.height) { stand.width = cv.width; stand.height = cv.height; } spare(vals); } return; }
       gl.viewport(0, 0, cv.width, cv.height);
       for (const n in vals) { const x = vals[n]; if (x instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, x); else if (x.length === 3) gl.uniform3f(U[n], x[0], x[1], x[2]); else if (Array.isArray(x)) gl.uniform2f(U[n], x[0], x[1]); else gl.uniform1f(U[n], x); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (cv.parentNode && ++drew === 5) try { cv.toBlob((b) => { if (b && !lost) snap = URL.createObjectURL(b); }); } catch (_) {} // 그림이 멈추면 대신 보여 줄 한 장
     };
   }
 
@@ -323,7 +349,6 @@
       paintRoom = makeRoom($(".cst-room"));
       fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = makeFig($(".cst-fig"));
       if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
-      if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
       let sx = 0, sy = 0, id = null, moved = false, blade = null;
       if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn(), again }); }; document.head.append(j); } // 칼로 베기
@@ -361,7 +386,7 @@
       el.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 1.4; ty = ((e.clientY - r.top) / r.height - 0.5) * 1.4; });
       if (host.track()) change(true); fit(); peekSoon();
     }
-    const makeFig = (cv) => pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])]) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"]), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
+    const flat = (cv) => flatFig(cv, pics), makeFig = (cv) => (pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])], flat) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"], flat)) || flat(cv), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
     function full(on) {
       if (root.classList.contains("cst-full") === on) return;
       root.classList.toggle("cst-full", on);
