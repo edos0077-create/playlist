@@ -136,8 +136,13 @@
   // 그래픽 기능(WebGL)을 못 쓰거나 도중에 멈춘 기기: 몸통에 머리·손·손가락을 붙여 보통 그림판으로 그린다. 고개와 손은 똑같이 움직인다
   const STRING = [[0.09, 0.84826, 0.85658, 0.86489, 0.87414], [0.12277, 0.83437, 0.84302, 0.85213, 0.86155], [0.23996, 0.79033, 0.80016, 0.81088, 0.82144], [0.29241, 0.77081, 0.78167, 0.79286, 0.80421], [0.33482, 0.75565, 0.76694, 0.77872, 0.79063], [0.4375, 0.71968, 0.73134, 0.74514, 0.75813], [0.52455, 0.68522, 0.69903, 0.71573, 0.73064], [0.58594, 0.65937, 0.67496, 0.69393, 0.71013], [1.07031, 0.47291, 0.49829, 0.52619, 0.55329], [1.14, 0.4529, 0.47801, 0.50435, 0.53214]];
   const stringAt = (n, s) => { const y = 1.14 - s * 1.05; let i = 1; while (i < STRING.length - 1 && y > STRING[i][0]) i++; const a = STRING[i - 1], b = STRING[i], k = (y - a[0]) / (b[0] - a[0]); return [(a[n + 1] + (b[n + 1] - a[n + 1]) * k) * 896, (y / 1.5) * 1344]; };
+  function flatPen(cv) { let g = cv.getContext("2d"); if (!g && cv.parentNode) { const c = cv.cloneNode(false); cv.replaceWith(c); g = c.getContext("2d"); } return g; }
+  function flatRoom(cv, im) { // 성: 기울이는 쪽으로 조금 밀리는 그림
+    const g = flatPen(cv); if (!g) return null; cv = g.canvas;
+    return (v) => { const w = cv.width, h = cv.height, z = Math.max(w / im.naturalWidth, h / im.naturalHeight) * 1.06, W = im.naturalWidth * z, H = im.naturalHeight * z, [x, y] = v.tilt || [0, 0], lim = (a, m) => Math.max(-m, Math.min(m, a)); g.drawImage(im, (w - W) / 2 - lim(x * w * 0.03, w * 0.028), (h - H) / 2 + lim(y * h * 0.03, h * 0.028), W, H); };
+  }
   function flatFig(cv, pics) {
-    let g = cv.getContext("2d"); if (!g) { if (!cv.parentNode) return null; const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; g = c.getContext("2d"); }
+    const g = flatPen(cv); if (!g) return null; cv = g.canvas;
     const arm = pics.arm, tiles = arm ? (arm.naturalHeight > 2000 ? 10 : arm.naturalHeight > 1000 ? 7 : 3) : 0, hand = document.createElement("canvas"), hg = hand.getContext("2d"); hand.width = 400; hand.height = 260; let lvl = null;
     const tile = (c, n, x, y) => c.drawImage(arm, 0, (n * arm.naturalHeight) / tiles, arm.naturalWidth, arm.naturalHeight / tiles, x, y, 400, 260), about = (c, x, y, a) => { c.translate(x, y); c.rotate(a); c.translate(-x, -y); }, rgb = (q, a) => `rgba(${q.map((x) => Math.round(Math.min(1, x) * 255)).join(",")},${a})`, SOLO = [[0.08, 0.85, 1], [1, 0.16, 0.62], [1, 0.72, 0.08], [0.3, 1, 0.3]];
     return (v) => {
@@ -182,7 +187,7 @@
     // 그래픽 기능이 도중에 멈추면 캔버스가 하얗게 떠서 화면을 가린다. 숨기고 그 자리에 그림을 그대로 둔다
     let stand = null, spare = null; const show = (ok) => {
       cv.style.visibility = ok ? "" : "hidden"; if (stand) stand.remove(); stand = spare = null;
-      if (!ok && cv.parentNode) { stand = document.createElement(flat ? "canvas" : "i"); stand.className = cv.className; stand.setAttribute("aria-hidden", "true"); stand.style.position = "absolute"; if (flat) spare = flat(stand); else stand.style.background = `url(${[img].flat()[0].src}) center / cover no-repeat`; cv.after(stand); }
+      if (!ok && cv.parentNode) { stand = document.createElement("canvas"); stand.className = cv.className; stand.setAttribute("aria-hidden", "true"); spare = flat(stand); cv.after(stand); }
       dispatchEvent(new Event("resize"));
     };
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; show(false); });
@@ -348,7 +353,6 @@
       $(".l").style.backgroundImage = `url(${pics.doorL.src})`; $(".r").style.backgroundImage = `url(${pics.doorR.src})`;
       paintRoom = makeRoom($(".cst-room"));
       fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = makeFig($(".cst-fig"));
-      if (!paintRoom) $(".cst-room").style.background = `url(${pics.room.src}) center / cover`; // WebGL 이 없는 기기는 그림 그대로
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
       let sx = 0, sy = 0, id = null, moved = false, blade = null;
       if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn(), again }); }; document.head.append(j); } // 칼로 베기
@@ -386,7 +390,7 @@
       el.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 1.4; ty = ((e.clientY - r.top) / r.height - 0.5) * 1.4; });
       if (host.track()) change(true); fit(); peekSoon();
     }
-    const flat = (cv) => flatFig(cv, pics), makeFig = (cv) => (pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])], flat) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"], flat)) || flat(cv), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
+    const flat = (cv) => flatFig(cv, pics), makeFig = (cv) => (pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])], flat) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"], flat)) || flat(cv), flatR = (cv) => flatRoom(cv, pics.room), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"], flatR) || flatR(cv);
     function full(on) {
       if (root.classList.contains("cst-full") === on) return;
       root.classList.toggle("cst-full", on);
