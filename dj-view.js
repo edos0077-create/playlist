@@ -7,15 +7,15 @@
   const row = (xs, y, h) => xs.map(([a, b]) => [a, y, b - a, h]);
   const G = {
     p: { w: 940, h: 1672, box: [98, 2, 746, 1642], fs: 15,
-      decks: [{ d: -1, scr: [254, 64, 682, 289, 0], jog: [470.7, 592.8, 198.4, 192.7, 470.7, 592.8, 88.9, 86.3, 470.7, 592.8, 235.2, 228.5, 7.2, -1.35, 245.5, 238.5], play: [175, 802, 40], cue: [175, 703, 39], pads: row([[223, 262], [279, 328], [345, 394], [413, 463], [483, 532], [550, 600], [616, 665], [680, 720]], 314, 19), padT: 344,
+      decks: [{ d: -1, scr: [254, 64, 682, 289, 0], jog: [470.7, 592.8, 187.5, 182.1, 470.7, 592.8, 90.8, 88.2, 470.7, 592.8, 235.2, 228.5, 5.2, 245.5, 238.5], play: [175, 802, 40], cue: [175, 703, 39], pads: row([[223, 262], [279, 328], [345, 394], [413, 463], [483, 532], [550, 600], [616, 665], [680, 720]], 314, 19), padT: 344,
         top: row([[254, 311], [330, 388], [407, 463], [482, 537], [556, 611], [628, 684]], 27, 16), side: row([[143, 206]], 440, 21).concat(row([[143, 206]], 495, 21), row([[142, 206]], 550, 21)), tempo: [773, 575, 795, 671, 746, 657, 55, 38, 590], mode: row([[154, 202]], 87, 18).concat(row([[155, 201]], 135, 18), row([[155, 201]], 178, 18), row([[155, 201]], 223, 18), row([[155, 199]], 264, 18)), sync: [771, 407, 17], key: [772, 461, 16] }],
       rec: [131, 1273, 41, 18],
       kx: [299, 397, 494, 590], ky: [937, 1004, 1070, 1137, 1203], kr: 21, lab: 240, leds: row([[275, 322]], 1258, 20).concat(row([[374, 420]], 1258, 20), row([[472, 519]], 1258, 20), row([[569, 615]], 1258, 20)), btn: row([[275, 322]], 1323, 20).concat(row([[374, 420]], 1323, 20), row([[472, 519]], 1323, 20), row([[569, 615]], 1323, 20)),
       fx: [299, 397, 496, 594], fader: [1384, 1502, 1464, 27, 1446, 38, 1396], xf: [386, 510, 447, 1590, 432, 1560, 31, 62, 398], met: [[661, 11], [689, 10], 984, 1138], lcd: [738, 998, 86, 138], auto: [785, 1567, 22], mix: [758, 1323, 47, 20], mk: [680, 933] },
     l: { w: 1672, h: 941, box: [20, 90, 1640, 734], fs: 11,
-      decks: [{ d: 0, scr: [143, 134, 453, 322, -8], jog: [291.8, 576, 149.5, 156.3, 291.8, 576, 67.0, 70.0, 291.8, 576, 177.2, 185.4, 4.6, -0.6, 185, 193.5], play: [66, 758, 30], cue: [70, 671, 29], pads: row([[116, 141], [145, 183], [194, 237], [248, 292], [302, 344], [354, 397], [407, 446], [450, 475]], 343, 15), padT: 368,
+      decks: [{ d: 0, scr: [143, 134, 453, 322, -8], jog: [291.8, 576, 141.2, 147.8, 291.8, 576, 68.4, 71.6, 291.8, 576, 177.2, 185.4, 3.3, 185, 193.5], play: [66, 758, 30], cue: [70, 671, 29], pads: row([[116, 141], [145, 183], [194, 237], [248, 292], [302, 344], [354, 397], [407, 446], [450, 475]], 343, 15), padT: 368,
         top: row([[142, 184], [199, 241], [255, 297], [309, 352], [363, 406], [418, 460]], 111, 9), side: row([[57, 98]], 450, 21).concat(row([[55, 96]], 492, 20), row([[53, 94]], 532, 22)), tempo: [512, 552, 765, 660, 493, 641, 37, 39, 590], mode: row([[72, 104]], 188, 14).concat(row([[70, 101]], 225, 15), row([[68, 99]], 265, 17), row([[67, 98]], 305, 17), row([[66, 94]], 338, 16)), sync: [511, 364, 12], key: [512, 414, 12] },
-      { d: 1, scr: [1223, 134, 1535, 322, 0], jog: [1390.8, 576, 148.3, 156.3, 1390.8, 576, 66.4, 70.0, 1390.8, 576, 175.8, 185.4, 4.6, -2.55, 183.5, 193.5], play: [1183, 758, 30], cue: [1181, 671, 29], pads: row([[1206, 1231], [1234, 1273], [1281, 1324], [1335, 1377], [1387, 1429], [1439, 1483], [1491, 1529], [1533, 1560]], 343, 15), padT: 368,
+      { d: 1, scr: [1223, 134, 1535, 322, 0], jog: [1390.8, 576, 140.1, 147.8, 1390.8, 576, 67.9, 71.6, 1390.8, 576, 175.8, 185.4, 3.3, 183.5, 193.5], play: [1183, 758, 30], cue: [1181, 671, 29], pads: row([[1206, 1231], [1234, 1273], [1281, 1324], [1335, 1377], [1387, 1429], [1439, 1483], [1491, 1529], [1533, 1560]], 343, 15), padT: 368,
         top: row([[1223, 1265], [1279, 1321], [1334, 1376], [1388, 1430], [1442, 1484], [1497, 1538]], 111, 9), side: row([[1154, 1196]], 450, 21).concat(row([[1155, 1197]], 492, 20), row([[1156, 1197]], 532, 22)), tempo: [1614, 552, 765, 660, 1597, 641, 40, 39, 590], mode: row([[1151, 1183]], 190, 14).concat(row([[1152, 1184]], 226, 15), row([[1152, 1184]], 266, 17), row([[1155, 1186]], 305, 17), row([[1157, 1184]], 338, 16)), sync: [1597, 365, 12], key: [1599, 414, 12] }],
       rec: [580, 492, 30, 16],
       kx: [704, 779, 853, 927], ky: [177, 239, 300, 361, 423], kr: 17, lab: 656, leds: row([[690, 720]], 480, 20).concat(row([[765, 795]], 480, 20), row([[839, 869]], 480, 20), row([[914, 944]], 480, 20)), btn: row([[687, 721]], 534, 16).concat(row([[762, 796]], 534, 16), row([[836, 870]], 534, 16), row([[911, 945]], 534, 16)),
@@ -23,7 +23,7 @@
   };
   const img = {}; const getImg = (v) => img[v] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `skins/dj/${v}.webp`; });
   // ── 상태 ──
-  let E = null, D = [], songs = [], order = [], view = "", g = null, pic = null, k = 1, ox = 0, oy = 0, W = 0, H = 0, focus = 0, ang = [0, 0], lastP = [0, 0], auto = true, mixing = null, wetHold = false;
+  let E = null, D = [], songs = [], order = [], view = "", g = null, pic = null, k = 1, ox = 0, oy = 0, W = 0, H = 0, focus = 0, wheel = null, ang = [0, 0], lastP = [0, 0], auto = true, mixing = null, wetHold = false;
   const S = { knob: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]), fade: [1, 1, 1, 0.85], xf: 0, tempo: [0, 0], lit: new Float32Array(8), cue: [true, true, true, true], master: 0.8, mode: [0, 0], sync: [false, false], key: [true, true] };
   const KN = ["trim", "hi", "mid", "low", "filter"], KT = ["음량", "고음", "중음", "저음", "필터"];
   const covers = [null, null], lyr = [[], []], tiles = [null, null];
@@ -247,46 +247,34 @@
     c.restore();
   }
   // 원판 재료: 처음 한 번만 만들어 둔다
-  const canvas = (w, h = w) => { const e = document.createElement("canvas"); e.width = w; e.height = h; return e; }, discs = {}, bands = new Map();
-  // 돌아가는 것(결·눈금·글씨)과 멈춰 있는 것(조명이 홈에 맺힌 빛)을 따로 그린다. 진짜 판도 빛은 제자리에 있고 무늬만 돈다
-  function discOf(la) {
-    return discs[la] ||= (() => {
-      const Z = 560, R = Z / 2, turn = canvas(Z), shine = canvas(Z), t = turn.getContext("2d"), s = shine.getContext("2d");
-      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, im = t.createImageData(Z, Z), hi = s.createImageData(Z, Z), N = 720, streak = new Float32Array(N), groove = new Float32Array(R + 2);
+  const canvas = (w, h = w) => { const e = document.createElement("canvas"); e.width = w; e.height = h; return e; };
+  // 돌아가는 것(결·눈금·글씨). 멈춰 있는 조명은 wheel.webp 그림에 들어 있다
+  let turnT = null; function discOf() {
+    return turnT ||= (() => {
+      const Z = 560, R = Z / 2, turn = canvas(Z), t = turn.getContext("2d");
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, im = t.createImageData(Z, Z), N = 720, streak = new Float32Array(N), groove = new Float32Array(R + 2);
       for (let n = 0; n < N; n++) streak[n] = rnd(); for (let k = 0; k < 2; k++) for (let n = 0; n < N; n++) streak[n] = (streak[n] + streak[(n + 1) % N]) / 2;
       for (let n = 0; n < R + 2; n++) { const u = n / R, gap = [0.56, 0.665, 0.79].some((v) => Math.abs(u - v) < 0.007); groove[n] = gap ? 0.15 : 0.62 + 0.38 * rnd(); }
       for (let y = 0; y < Z; y++) for (let x = 0; x < Z; x++) {
         const dx = x - R + 0.5, dy = y - R + 0.5, r = Math.hypot(dx, dy), p = (y * Z + x) * 4; if (r > R || r < R * 0.4) continue; const th = Math.atan2(dy, dx), f = groove[Math.floor(r)], u = r / R;
         const st = streak[Math.floor((th + Math.PI) / TAU * N) % N], sec = 0.5 + 0.5 * Math.sin(th * 3 + u * 2.4), edge = u > 0.9 ? 0 : 1;
-        im.data[p] = im.data[p + 1] = im.data[p + 2] = 225; im.data[p + 3] = edge * f * (5 + 26 * Math.max(0, st - 0.42) + 9 * sec);
-        const a = Math.abs(Math.cos(th - la)), b = Math.abs(Math.cos(th - la - 1.25)); hi.data[p] = 236; hi.data[p + 1] = 232; hi.data[p + 2] = 255; hi.data[p + 3] = f * (112 * a ** 26 + 46 * a ** 7 + 30 * b ** 18) * (0.45 + 0.55 * u);
+        im.data[p] = im.data[p + 1] = im.data[p + 2] = 225; im.data[p + 3] = edge * f * (26 * Math.max(0, st - 0.46) + 5 * sec);
       }
-      t.putImageData(im, 0, 0); s.putImageData(hi, 0, 0); t.translate(R, R);
+      t.putImageData(im, 0, 0); t.translate(R, R);
       for (let n = 0; n < 90; n++) { t.save(); t.rotate(n / 90 * TAU); t.fillStyle = n % 15 ? "rgba(214,214,226,.42)" : "rgba(255,255,255,.95)"; t.fillRect(-1.5, -R * 0.965, 3, n % 15 ? R * 0.028 : R * 0.05); t.restore(); }
       t.font = `800 ${R * 0.085}px ${FONT}`; t.textAlign = "center"; t.textBaseline = "middle"; const W3 = ["BUNNY DJ", "BUNNY DJ", "BUNNY DJ"]; W3.forEach((w, n) => [...w].forEach((ch, j) => { t.save(); t.rotate(n * TAU / 3 + (j - (w.length - 1) / 2) * 0.098); t.fillStyle = "rgba(226,226,238,.5)"; t.fillText(ch, 0, -R * 0.86); t.restore(); }));
-      return { turn, shine };
+      return turn;
     })();
   }
-  // 손가락 홈이 지나갈 빈 띠: 원판과 중심이 같고 폭도 고르다. 조명은 빛이 오는 쪽이 밝다
-  function bandOf(J, la) {
-    let e = bands.get(J); if (e) return e; const w = Math.round(J[10] * 2), h = Math.round(J[11] * 2), q = (e = canvas(w, h)).getContext("2d"), im = q.createImageData(w, h), r0 = J[2] / J[10]; bands.set(J, e);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = (x + 0.5) / w * 2 - 1, Y = (y + 0.5) / h * 2 - 1, r = Math.hypot(X, Y); if (r > 1 || r < r0 - 0.02) continue; const u = (r - r0) / (1 - r0), sun = (1 + Math.cos(Math.atan2(Y, X) - la)) / 2, v = (13 + 58 * sun ** 1.7) * (0.62 + 0.38 * Math.sin(Math.min(1, Math.max(0, u)) * Math.PI)) + (u > 0.94 ? 26 * sun : 0) + Math.random() * 3, p = (y * w + x) * 4; im.data[p] = v; im.data[p + 1] = v * 0.96; im.data[p + 2] = v * 1.08; im.data[p + 3] = 255 * Math.min(1, (1 - r) * w / 3); }
-    q.putImageData(im, 0, 0); return e;
-  }
-  // 홈 하나: 빛을 등진 쪽이 밝고 빛 쪽이 그늘진 오목한 접시
-  const dents = {}; function dentOf(la) { return dents[la] ||= (() => { const e = canvas(72), q = e.getContext("2d"), x = Math.cos(la), y = Math.sin(la); q.translate(36, 36); q.beginPath(); q.arc(0, 0, 34, 0, TAU); q.clip(); const a = q.createLinearGradient(x * 34, y * 34, -x * 34, -y * 34); a.addColorStop(0, "rgba(0,0,0,.85)"); a.addColorStop(0.42, "rgba(28,26,34,.75)"); a.addColorStop(0.78, "rgba(128,124,142,.8)"); a.addColorStop(1, "rgba(206,202,220,.95)"); q.fillStyle = a; q.fillRect(-36, -36, 72, 72); const b = q.createRadialGradient(0, 0, 20, 0, 0, 34); b.addColorStop(0, "rgba(0,0,0,0)"); b.addColorStop(0.86, "rgba(0,0,0,.12)"); b.addColorStop(1, "rgba(0,0,0,.75)"); q.fillStyle = b; q.fillRect(-36, -36, 72, 72); return e; })(); }
   function jog(q, i, t) {
-    const J = q.jog, [cx, cy, rx, ry, , , dw, dh, ex, ey, ew, eh, half, la, ww, wh] = J, d = D[i], col = COL[i], a = ang[i], live = d?.on || d?.held, el = (x, y, a1, b1, rev) => c.ellipse(x, y, a1, b1, 0, 0, TAU, rev), ix = rx + half * 0.62, iy = ry + half * 0.62;
-    // 테두리: 띠는 그대로 있고 홈만 비탈을 따라 돈다
-    c.fillStyle = "#030304"; c.beginPath(); el(ex, ey, ww, wh); c.fill(); c.save(); c.beginPath(); el(ex, ey, ew, eh); el(cx, cy, ix, iy, true); c.clip("evenodd"); c.drawImage(bandOf(J, la), ex - ew, ey - eh, ew * 2, eh * 2); const dent = dentOf(la);
-    for (let n = 0; n < 24; n++) {
-      const th = a + n / 24 * TAU, x = Math.cos(th), y = Math.sin(th), x0 = cx + ix * x, y0 = cy + iy * y, x1 = ex + ew * x, y1 = ey + eh * y, th2 = Math.atan2(y1 - y0, x1 - x0), wide = Math.hypot(x1 - x0, y1 - y0), sun = (1 + Math.cos(th - la)) / 2;
-      c.save(); c.translate((x0 + x1) / 2, (y0 + y1) / 2); c.rotate(th2); c.scale(wide * 0.36, ew * 0.079); c.rotate(-th2); c.globalAlpha = 0.34 + 0.6 * sun; c.drawImage(dent, -1, -1, 2, 2); c.restore();
-    }
-    if (live) { c.globalCompositeOperation = "lighter"; c.globalAlpha = 1; c.translate(cx, cy); c.scale(1, iy / ix); const g0 = c.createRadialGradient(0, 0, ix, 0, 0, ix * 1.2); [[0, "59"], [0.12, "33"], [0.35, "17"], [0.65, "08"], [1, "00"]].forEach(([p, v]) => g0.addColorStop(p, col + v)); c.fillStyle = g0; c.fillRect(-ew * 1.3, -ew * 1.3, ew * 2.6, ew * 2.6); } c.restore(); c.globalAlpha = 1;
-    // 표면
-    const S0 = discOf(la), sx = rx - half * 0.55, sy = ry - half * 0.55; c.save(); c.beginPath(); el(cx, cy, sx, sy); c.clip(); c.translate(cx, cy); c.scale(1, sy / sx); c.fillStyle = "#08080b"; c.fillRect(-sx, -sx, sx * 2, sx * 2); c.save(); c.rotate(a); c.drawImage(S0.turn, -sx, -sx, sx * 2, sx * 2); c.restore();
-    c.save(); c.rotate(Math.sin(a) * 0.022); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.8 + 0.12 * Math.sin(a * 2 + 1); c.drawImage(S0.shine, -sx, -sx, sx * 2, sx * 2); c.restore();
+    const J = q.jog, [cx, cy, rx, ry, , , dw, dh, ex, ey, ew, eh, half, ww, wh] = J, d = D[i], col = COL[i], a = ang[i], live = d?.on || d?.held, el = (x, y, a1, b1, rev) => c.ellipse(x, y, a1, b1, 0, 0, TAU, rev);
+    // 테두리: 홈이 스물두 개로 똑같으니 한 칸 안에서만 돌리고 이웃 칸과 겹쳐 바꾼다. 홈은 계속 돌아가도 그늘은 늘 제자리에 있다
+    c.fillStyle = "#030304"; c.beginPath(); el(ex, ey, ww, wh); c.fill(); c.save(); c.translate(ex, ey); c.scale(1, eh / ew); const wd = (v, al) => { c.save(); c.rotate(v); c.globalAlpha = al; c.drawImage(wheel, -ew, -ew, ew * 2, ew * 2); c.restore(); }, st = TAU / 22, ph = ((a % st) + st) % st;
+    c.save(); c.beginPath(); c.arc(0, 0, ew * 1.01, 0, TAU); c.arc(0, 0, ew * 0.85, 0, TAU, true); c.clip("evenodd"); wd(ph, 1); wd(ph - st, ph / st);
+    if (live) { c.globalCompositeOperation = "lighter"; const g0 = c.createRadialGradient(0, 0, ew * 0.85, 0, 0, ew); [[0, "38"], [0.2, "1f"], [0.5, "0d"], [1, "00"]].forEach(([p, v]) => g0.addColorStop(p, col + v)); c.fillStyle = g0; c.fillRect(-ew, -ew, ew * 2, ew * 2); } c.restore();
+    // 표면: 홈에 맺힌 빛은 제자리에 두고 눈금·글씨·결만 돌린다
+    c.beginPath(); c.arc(0, 0, ew * 0.853, 0, TAU); c.clip(); wd(0, 1); c.restore();
+    const sx = rx - half * 0.55, sy = ry - half * 0.55; c.save(); c.beginPath(); el(cx, cy, sx, sy); c.clip(); c.translate(cx, cy); c.scale(1, sy / sx); c.save(); c.rotate(a); c.drawImage(discOf(), -sx, -sx, sx * 2, sx * 2); c.restore();
     if (live) { const g1 = c.createRadialGradient(0, 0, sx * 0.86, 0, 0, sx); g1.addColorStop(0, col + "00"); g1.addColorStop(0.5, col + "10"); g1.addColorStop(1, col + "4a"); c.fillStyle = g1; c.fillRect(-sx, -sx, sx * 2, sx * 2); }
     // 자리 표시: 진짜 장비처럼 하얀 막대 하나가 판과 함께 돈다
     c.save(); c.rotate(a); c.fillStyle = "#f4f4fa"; c.shadowColor = "rgba(255,255,255,.6)"; c.shadowBlur = 6; c.beginPath(); c.roundRect(-sx * 0.014, -sx * 0.79, sx * 0.028, sx * 0.24, sx * 0.012); c.fill(); c.restore();
@@ -340,7 +328,7 @@
     // 카메라 구멍과 상태 표시줄을 피한다
     const cs = getComputedStyle(safe), px = (q) => (parseFloat(cs["padding" + q]) || 0) * dpr, [sl, st, sr] = rot ? [px("Top"), px("Right"), px("Bottom")] : [px("Left"), px("Top"), px("Right")];
     const n = G[v], [x, y, w, h] = n.box, aw = cv.width - sl - sr, ah = cv.height - st; k = Math.min(aw / w, ah / h); ox = sl + aw / 2 - (x + w / 2) * k; oy = st + ah / 2 - (y + h / 2) * k;
-    if (view !== v) { view = v; pic = null; try { const p = await getImg(v); if (view === v) { pic = p; g = n; } } catch (_) { delete img[v]; } } 
+    if (view !== v) { view = v; pic = null; try { const [p, wh] = await Promise.all([getImg(v), getImg("wheel")]); wheel = wh; if (view === v) { pic = p; g = n; } } catch (_) { delete img[v]; delete img.wheel; } } 
   }
   const flip = () => { for (const id of [...ptr.keys()]) up({ pointerId: id }, false); turn = !turn; try { localStorage.setItem("dj-turn", turn ? "1" : "0"); } catch (_) {} fit(); };
   $("turn2").addEventListener("click", flip);
