@@ -227,7 +227,7 @@
   }
   // ── 전원 ──
   let wiped = -1e9, power = true, pw = 1, boot = -1e9, fest = -1, from = [0, 0];
-  // 전원을 켤 때의 불빛 잔치 (3.4초). 전원 단추에서 빛이 퍼져 나가고 → 무지개가 흐르고 → 두 번 크게 반짝인 뒤 제 색으로 돌아온다
+  // 전원을 켤 때의 불빛 잔치 (3.4초). 전원 단추에서 가까운 단추부터 차례로 켜지고 → 무지개가 흐르고 → 두 번 크게 반짝인 뒤 제 색으로 돌아온다
   // fest: 켠 뒤 지난 초, 잔치가 아니면 -1. 번쩍임은 눈이 편하도록 1초에 세 번을 넘기지 않는다
   const FEST = 3.4, calm = matchMedia("(prefers-reduced-motion: reduce)"), sure = (a, b, t) => { const v = clamp((t - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const party = (p) => { boot = performance.now(); from = p; };
@@ -336,8 +336,9 @@
     const hr = ew * 0.8145, lx = hr / 0.82, tb = tube(i, lc, tn.bow), say2 = (v) => { c.globalAlpha = v; c.drawImage(tb, -lx, -lx, lx * 2, lx * 2); };
     c.save(); c.translate(ex, ey); c.scale(1, eh / ew); const band = (r0, r1, st) => { c.beginPath(); c.arc(0, 0, ew * r1, 0, TAU); c.arc(0, 0, ew * r0, 0, TAU, true); c.fillStyle = st; c.fill("evenodd"); };
     band(0.79, 0.8345, "#08070b"); band(0.8055, 0.8235, tn.bow ? "#2c2a33" : mix3(lc, BLACK, 0.72)); if (!live || !power) band(0.8345, 0.8475, "rgba(0,0,0,.35)");
-    if (fest >= 0 && fest < 1.25) { const s0 = -TAU / 4, s1 = s0 + TAU * sure(0.15, 1.2, fest); if (s1 > s0 + 0.01) { const hx = Math.cos(s1) * hr, hy = Math.sin(s1) * hr; glow(hx, hy, ew * 0.5, ew * 0.5, "#ffffff", 1 - sure(1.1, 1.25, fest)); } c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, ew * 1.2, s0, s1); c.closePath(); c.clip(); } // 빛이 한 바퀴 돌며 고리를 켠다
+    if (fest >= 0 && fest < 1.25) { const s0 = -TAU / 4, s1 = s0 + TAU * sure(0.15, 1.2, fest); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, ew * 1.2, s0, s1); c.closePath(); c.clip(); } // 빛이 한 바퀴 돌며 고리를 켠다
     if (tn.bow) c.rotate(spin); say2(tn.a * (live ? 1 : 0.6)); if (live) { c.globalCompositeOperation = "lighter"; say2(tn.a * 0.5); } c.restore();
+    if (fest >= 0 && fest < 1.3) { const s1 = -TAU / 4 + TAU * sure(0.15, 1.2, fest), v = sure(0.15, 0.25, fest) * (1 - sure(1.1, 1.3, fest)); c.save(); c.translate(ex, ey); c.scale(1, eh / ew); c.lineCap = "round"; c.strokeStyle = "#fff"; for (let j = 0; j < 7; j++) { c.globalAlpha = v * (0.16 + j * 0.02); c.lineWidth = ew * (0.007 + j * 0.0012); c.beginPath(); c.arc(0, 0, hr, Math.max(-TAU / 4, s1 - 0.26 + j * 0.034), s1); c.stroke(); } c.restore(); } // 앞장서는 밝은 끝: 고리 안에서만 빛난다
     c.globalAlpha = 1;
   }
   // 다이얼: 눈금과 그늘은 사진 그대로 두고, 뚜껑 위의 흰 바늘만 돌린다
@@ -407,7 +408,6 @@
       const tn = tone(q.d < 0 ? focus : q.d, now); ring(...q.rgb, tn.bow || glowSet.move === "cycle" ? hex(Math.floor(now / 250) % 12 * 30) : tn.col, 0.25 + 0.7 * tn.a); txt("조명", q.rgb[0], q.rgb[1], q.rgb[2] * 0.62, "#fff", "center", 700);
     }
     pw += clamp((power ? 1 : 0) - pw, -dt * 1.6, dt * (fest >= 0 ? 5 : 1.6)); off(...g.lcd);
-    if (fest >= 0 && fest < 1.5) { const R = fest / 1.25 * Math.hypot(g.w, g.h), a = 1 - sure(0.7, 1.5, fest); c.save(); const W2 = g.w * 0.13, G = c.createRadialGradient(...from.slice(0, 2), Math.max(0, R - W2), ...from.slice(0, 2), R + W2 * 0.35); for (const [p, v] of [[0, 0], [0.35, 0.04], [0.62, 0.12], [0.74, 0.24], [0.86, 0.07], [1, 0]]) G.addColorStop(p, `rgba(190,170,255,${v * a})`); c.globalCompositeOperation = "lighter"; c.fillStyle = G; c.fillRect(0, 0, g.w, g.h); c.restore(); }
     for (let j = 0; j < 8; j++) if (!(held.has(j))) S.lit[j] = Math.max(0, S.lit[j] - dt * 3.2);
   }
   // ── 크기 ──
