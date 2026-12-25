@@ -1,0 +1,218 @@
+(() => {
+  const $ = (id) => document.getElementById(id), cv = $("cv"), c = cv.getContext("2d", { alpha: false }), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "사이렌", "박수", "드럼", "반복", "에코", "거꾸로", "멈춤"];
+  const FONT = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+  // ── 사진 속 자리 (사진 픽셀) ──
+  const row = (xs, y, h) => xs.map(([a, b]) => [a, y, b - a, h]);
+  const G = {
+    p: { w: 940, h: 1672, box: [98, 2, 746, 1642], fs: 15,
+      decks: [{ d: -1, scr: [254, 64, 682, 289, 0], jog: [472, 585, 199, 189, 470, 584, 86, 85, 471, 592, 236, 229], play: [175, 802, 40], cue: [175, 703, 39], pads: row([[223, 262], [279, 328], [345, 394], [413, 463], [483, 532], [550, 600], [616, 665], [680, 720]], 314, 19), padT: 344,
+        top: row([[254, 311], [330, 388], [407, 463], [482, 537], [556, 611], [628, 684]], 27, 16), side: row([[143, 206]], 440, 21).concat(row([[143, 206]], 495, 21), row([[142, 206]], 550, 21)), tempo: [773, 575, 795, 671, 746, 657, 55, 38, 590] }],
+      kx: [299, 397, 494, 590], ky: [937, 1004, 1070, 1137, 1203], kr: 21, lab: 240, leds: row([[275, 322]], 1258, 20).concat(row([[374, 420]], 1258, 20), row([[472, 519]], 1258, 20), row([[569, 615]], 1258, 20)), btn: row([[275, 322]], 1323, 20).concat(row([[374, 420]], 1323, 20), row([[472, 519]], 1323, 20), row([[569, 615]], 1323, 20)),
+      fx: [299, 397, 496, 594], fader: [1384, 1502, 1464, 27, 1446, 38, 1396], xf: [386, 510, 447, 1590, 432, 1560, 31, 62, 398], met: [[661, 11], [689, 10], 984, 1138], lcd: [738, 998, 86, 138], auto: [785, 1567, 22], mix: [758, 1323, 47, 20], mk: [680, 933] },
+    l: { w: 1672, h: 941, box: [20, 90, 1640, 734], fs: 11,
+      decks: [{ d: 0, scr: [143, 134, 453, 322, -8], jog: [287, 570, 151, 157, 286, 570, 64, 69, 289, 577, 178, 186], play: [66, 758, 30], cue: [70, 671, 29], pads: row([[116, 141], [145, 183], [194, 237], [248, 292], [302, 344], [354, 397], [407, 446], [450, 475]], 343, 15), padT: 368,
+        top: row([[142, 184], [199, 241], [255, 297], [309, 352], [363, 406], [418, 460]], 111, 9), side: row([[57, 98]], 450, 21).concat(row([[55, 96]], 492, 20), row([[53, 94]], 532, 22)), tempo: [512, 552, 765, 660, 493, 641, 37, 39, 590] },
+      { d: 1, scr: [1223, 134, 1535, 322, 0], jog: [1398, 570, 149, 157, 1396, 570, 64, 69, 1392, 577, 178, 186], play: [1183, 758, 30], cue: [1181, 671, 29], pads: row([[1206, 1231], [1234, 1273], [1281, 1324], [1335, 1377], [1387, 1429], [1439, 1483], [1491, 1529], [1533, 1560]], 343, 15), padT: 368,
+        top: row([[1223, 1265], [1279, 1321], [1334, 1376], [1388, 1430], [1442, 1484], [1497, 1538]], 111, 9), side: row([[1154, 1196]], 450, 21).concat(row([[1155, 1197]], 492, 20), row([[1156, 1197]], 532, 22)), tempo: [1614, 552, 765, 660, 1597, 641, 40, 39, 590] }],
+      kx: [704, 779, 853, 927], ky: [177, 239, 300, 361, 423], kr: 17, lab: 656, leds: row([[690, 720]], 480, 20).concat(row([[765, 795]], 480, 20), row([[839, 869]], 480, 20), row([[914, 944]], 480, 20)), btn: row([[687, 721]], 534, 16).concat(row([[762, 796]], 534, 16), row([[836, 870]], 534, 16), row([[911, 945]], 534, 16)),
+      fx: [704, 779, 854, 928], fader: [596, 672, 671, 21, 659, 27, 622], xf: [768, 866, 817, 776, 806, 750, 23, 52, 777], met: [[985, 9], [1004, 9], 204, 356], lcd: [1037, 224, 72, 142], auto: [1079, 762, 17], mix: [1062, 541, 33, 14], mk: [996, 165] },
+  };
+  const img = {}; const getImg = (v) => img[v] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `skins/dj/${v}.webp`; });
+  // ── 상태 ──
+  let E = null, D = [], songs = [], order = [], view = "", g = null, pic = null, k = 1, ox = 0, oy = 0, W = 0, H = 0, focus = 0, ang = [0, 0], lastP = [0, 0], auto = true, mixing = null, wetHold = false;
+  const S = { knob: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]), fade: [1, 1, 1, 0.85], xf: 0, tempo: [0, 0], lit: new Float32Array(8), cue: [true, true, true, true], master: 0.8 };
+  const KN = ["trim", "hi", "mid", "low", "filter"], KT = ["음량", "고음", "중음", "저음", "필터"];
+  const covers = [null, null], lyr = [[], []], tiles = [null, null];
+  let sayT = 0; const say = (s, ms = 900) => { $("say").textContent = s; $("say").classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => $("say").classList.remove("on"), ms); };
+  const url = (p, v) => encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") + (v ? "?v=" + v : ""), BASE = /\.pages\.dev$/i.test(location.hostname) ? "https://edos0077-create.github.io/playlist/" : "";
+  const sid = (src) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(src)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
+  const html = (r) => /text\/html/.test(r.headers.get("content-type") || "");
+  const loaded = fetch("playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => { songs = d.tracks.filter((t) => !t.locked).map((t) => ({ ...t, id: sid(t.src), name: t.title.replace(/_/g, " ") })); }).catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
+  const parse = (x) => x.split(/\r?\n/).flatMap((l) => { const w = l.replace(/\[[^\]]*\]/g, "").trim(); return [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map((m) => ({ t: +m[1] * 60 + +m[2], w })); }).sort((a, b) => a.t - b.t);
+  const lineAt = (i, t) => { let w = ""; for (const l of lyr[i]) { if (l.t > t) break; w = l.w; } return w; };
+
+  async function put(i, s, play) {
+    const d = D[i]; d.play(false); covers[i] = null; lyr[i] = []; tiles[i] = null; d.want = s; S.tempo[i] = 0; loops[i] = false;
+    const im = new Image(); im.onload = () => { if (d.want === s) covers[i] = im; }; im.src = s.cover ? url(s.cover, s.v) : "cover.jpg";
+    if (s.lrc) fetch(url(s.lrc, s.v)).then((r) => (r.ok && !html(r) ? r.text() : "")).then((x) => { if (d.want === s) lyr[i] = parse(x); }).catch(() => {});
+    const h = await fetch(`mr/${s.id}.json?v=${s.v}`).then((r) => (r.ok && !html(r) ? r.json() : null)).then((j) => j?.h).catch(() => null);
+    let ok = false; try { ok = d.want === s && await d.load(s, BASE + url(s.src, s.v), h && `${BASE}mr/${s.id}.m4a?v=${h}`); } catch (e) { console.warn(e); if (d.want === s) say("곡을 불러오지 못했어요. 다른 곡을 골라 주세요", 2200); }
+    if (!ok) return false; tiles[i] = paintWave(d, i); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play) d.play(true); return true;
+  }
+  const other = (i) => 1 - i, main = () => (S.xf > 0.5 ? 1 : 0);
+  let qi = 0; const nextSong = () => { const on = D.map((d) => d.want); let s; do s = order[qi++ % order.length]; while (order.length > 2 && on.includes(s)); return s; };
+  // ── 자동 믹스: 박자를 맞춰 8초쯤 겹쳐서 넘긴다 ──
+  function mix(quick) {
+    const a = main(), b = other(a), A = D[a], B = D[b]; if (mixing || !B.song || B.loading) { if (!mixing) say("다음 곡을 준비하고 있어요"); return; }
+    let r = A.bpm * A.rate / B.bpm; while (r > 1.42) r /= 2; while (r < 0.7) r *= 2; const sync = r > 0.88 && r < 1.13 && A.on;
+    B.setRate(sync ? r : 1); if (B.now() > B.dur * 0.6) B.seek(B.b0);
+    if (sync && !B.on) { const beatA = 60 / A.bpm, ph = (((A.now() - A.b0) % beatA) + beatA) % beatA / beatA, bb = 60 / B.bpm, base = B.now(); B.seek(Math.max(0, B.b0 + (Math.round((base - B.b0) / bb) + ph) * bb)); }
+    B.play(true); mixing = { a, b, t: performance.now(), from: S.xf, dur: quick ? 5000 : 8000, low: [S.knob[0][3], S.knob[1][3]] }; say(sync ? "박자를 맞춰 섞는 중" : "다음 곡으로 넘어가는 중", 1600);
+  }
+  function mixStep(now) {
+    if (!mixing) { const a = main(), A = D[a], left = (A.dur - A.now()) / (A.rate || 1); if (auto && A.on && !A.held && left < 9.5 && left > 0.5 && !loops[a]) mix(); return; }
+    const { a, b, t, from, dur, low } = mixing, x = clamp((now - t) / dur, 0, 1), to = b; setXf(from + (to - from) * (x * x * (3 - 2 * x)));
+    if (x < 1) { D[b].knob("low", Math.min(low[b], x < 0.5 ? -0.8 : low[b])); D[a].knob("low", x < 0.5 ? low[a] : -0.8); return; } // 저음은 한쪽만 나오게
+    D[a].knob("low", low[a]); D[b].knob("low", low[b]); mixing = null; D[a].play(false); focus = b; ease = b; put(a, nextSong());
+  }
+  let ease = -1; const loops = [false, false];
+  function setXf(v) { S.xf = clamp(v, 0, 1); if (!E) return; D[0].xf(Math.cos(S.xf * Math.PI / 2)); D[1].xf(Math.sin(S.xf * Math.PI / 2)); }
+  function toggle(i) { const d = D[i]; if (!d?.song) return say("곡을 불러오는 중이에요"); if (d.now() > d.dur - 0.3) d.seek(0); d.play(!d.on, d.on ? 0.25 : 0); if (d.on && D[other(i)].on === false && main() !== i) { setXf(i); } }
+  function loop(i) { const d = D[i]; if (!d.song) return; loops[i] = !loops[i]; if (!loops[i]) return d.setLoop(null); const b = 60 / d.bpm, s = d.b0 + Math.floor((d.now() - d.b0) / b + 0.12) * b; d.setLoop([Math.max(0, s), s + b * 4]); say("4박 반복"); }
+  function pad(i, j, on) {
+    if (!E) return; const d = D[i]; if (on) S.lit[j] = 1;
+    if (j < 4) { if (on) E.hit[["horn", "siren", "clap", "drum"][j]](); }
+    else if (j === 4) { if (on) loop(i); }
+    else if (j === 5) { wetHold = on; E.echo(on, 45 / (d.bpm * d.rate || 120)); }
+    else if (j === 6) d.send({ rev: on ? -1 : 1, slow: 0 });
+    else if (on) { d.back = d.on; if (d.on) d.play(false, 0.9); } else if (d.back) d.play(true, 0.25);
+  }
+  // ── 파형 그림 ──
+  function paintWave(d, i) {
+    const n = d.wave.length / 3, T = 2000, out = [], C = ["#2a63ff", "#ff9d2e", "#ffffff"], A = [1, 0.62, 0.34];
+    const strip = (w, at) => { const e = document.createElement("canvas"); e.width = w; e.height = 96; const x = e.getContext("2d"); for (let b = 0; b < 3; b++) { x.fillStyle = C[b]; for (let q = 0; q < w; q++) { const v = at(q, b) * A[b] * 0.36 / 2; if (v > 0.4) x.fillRect(q, 48 - v, 1, v * 2); } } return e; };
+    for (let s = 0; s < n; s += T) out.push(strip(Math.min(T, n - s), (q, b) => d.wave[(s + q) * 3 + b]));
+    const st = n / 800; return { z: out, T, o: strip(800, (q, b) => { let m = 0; const a = Math.floor(q * st), e = Math.floor((q + 1) * st); for (let j = a; j < e; j++) m += d.wave[j * 3 + b]; return m / (e - a || 1) * 1.5; }) };
+  }
+  // ── 그리기 ──
+  const txt = (s, x, y, z, col, al = "center", w = 700) => { c.font = `${w} ${z}px ${FONT}`; c.textAlign = al; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s, x, y); };
+  const fitTxt = (s, x, y, z, col, max, al, w) => { c.font = `${w || 700} ${z}px ${FONT}`; const m = c.measureText(s).width; txt(s, x, y, m > max ? Math.max(z * 0.55, z * max / m) : z, col, al, w); };
+  const glows = {}; function glow(x, y, rx, ry, col, a) { const s = glows[col] ||= (() => { const e = document.createElement("canvas"); e.width = e.height = 64; const q = e.getContext("2d"), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, col); r.addColorStop(0.35, col + "88"); r.addColorStop(1, col + "00"); q.fillStyle = r; q.fillRect(0, 0, 64, 64); return e; })(); c.globalAlpha = a; c.globalCompositeOperation = "lighter"; c.drawImage(s, x - rx, y - ry, rx * 2, ry * 2); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
+  function light([x, y, w, h], col, a) { if (a <= 0.01) return; glow(x + w / 2, y + h / 2, w * 0.95, h * 1.7, col, a * 0.55); c.globalAlpha = a * 0.92; c.fillStyle = col; c.beginPath(); c.roundRect(x + 1, y + 1, w - 2, h - 2, 3); c.fill(); c.globalAlpha = a * 0.5; c.fillStyle = "#fff"; c.fillRect(x + w * 0.2, y + h * 0.3, w * 0.6, h * 0.35); c.globalAlpha = 1; }
+  function ring(x, y, r, col, a) { c.lineWidth = r * 0.17; c.strokeStyle = col; c.globalAlpha = a; c.beginPath(); c.arc(x, y, r * 1.0, 0, TAU); c.stroke(); c.globalAlpha = 1; glow(x, y, r * 1.6, r * 1.6, col, a * 0.38); }
+  const time = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
+  function screen(q, i, t) {
+    const [x0, y0, x1, y1, sk] = q.scr, w = x1 - x0, h = y1 - y0, d = D[i], z = h / 100, col = COL[i], s = d?.want;
+    c.save(); c.transform(1, 0, sk / h, 1, x0 - (sk / h) * y0, 0); c.translate(0, y0); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = "#05070b"; c.fillRect(0, 0, w, h);
+    if (!s) { txt("BUNNY DJ", w / 2, h / 2, 15 * z, "#5d6272", "center", 800); c.restore(); return; }
+    c.fillStyle = "#12151d"; c.fillRect(0, 0, w, 21 * z); if (covers[i]) c.drawImage(covers[i], 2 * z, 2 * z, 17 * z, 17 * z); c.fillStyle = col; c.fillRect(0, 21 * z, w, 0.9 * z);
+    c.fillStyle = col; c.beginPath(); c.roundRect(22 * z, 5.4 * z, 9.6 * z, 10.4 * z, 2 * z); c.fill(); txt("AB"[i], 26.8 * z, 10.9 * z, 8 * z, "#08090c", "center", 800);
+    fitTxt(s.name, 34.5 * z, 7.6 * z, 8 * z, "#fff", w - 70 * z, "left", 700); fitTxt(s.producer || "BUNNY PLAYER", 34.5 * z, 15.8 * z, 5 * z, "#98a1b3", w - 70 * z, "left", 500);
+    txt(d.bpm && !d.loading ? (d.bpm * d.rate).toFixed(1) : "--", w - 3 * z, 8 * z, 9.5 * z, "#fff", "right", 800); txt("BPM", w - 3 * z, 16.3 * z, 4.6 * z, "#98a1b3", "right");
+    const wy = 24 * z, wh = 38 * z, tl = tiles[i];
+    if (tl && !d.loading) {
+      const pw = w / 7.5 / d.fps, cx = w / 2, f = t * d.fps; c.globalAlpha = 1; for (let j = Math.max(0, Math.floor((f - cx / pw) / tl.T)); j < tl.z.length && j <= (f + cx / pw) / tl.T; j++) c.drawImage(tl.z[j], cx + (j * tl.T - f) * pw, wy, tl.z[j].width * pw + 0.5, wh);
+      const b = 60 / d.bpm, px = pw * d.fps; for (let n = Math.ceil((t - 3.75 - d.b0) / b); d.b0 + n * b < t + 3.75; n++) { const xx = cx + (d.b0 + n * b - t) * px, bar = ((n % 4) + 4) % 4 === 0; c.fillStyle = bar ? "#ff4040" : "rgba(255,255,255,.5)"; c.fillRect(xx - 0.4 * z, wy, 0.8 * z, bar ? 4 * z : 2.4 * z); c.fillRect(xx - 0.4 * z, wy + wh - (bar ? 4 : 2.4) * z, 0.8 * z, (bar ? 4 : 2.4) * z); }
+      if (d.loop) { c.fillStyle = "rgba(34,225,255,.22)"; c.fillRect(cx + (d.loop[0] - t) * px, wy, (d.loop[1] - d.loop[0]) * px, wh); }
+      c.fillStyle = "#ff2d2d"; c.fillRect(cx - 0.5 * z, wy, z, wh);
+      const oy = 79 * z, oh = 13 * z; c.drawImage(tl.o, 2 * z, oy, w - 4 * z, oh); const p = t / d.dur; c.fillStyle = "rgba(4,6,10,.66)"; c.fillRect(2 * z, oy, (w - 4 * z) * p, oh); c.fillStyle = "#fff"; c.fillRect(2 * z + (w - 4 * z) * p - 0.5 * z, oy - z, z, oh + 2 * z);
+      txt(time(t), 2.5 * z, 96 * z, 5.4 * z, "#dfe5f0", "left"); txt("-" + time((d.dur - t) / d.rate), w - 2.5 * z, 96 * z, 5.4 * z, "#98a1b3", "right");
+      if (g.decks.length < 2) { const o = D[other(i)], ow = o?.want; if (ow) fitTxt(`${o.on ? "함께 나오는 곡" : "다음 곡"}  ${ow.name}`, w / 2, 96 * z, 5 * z, COL[other(i)], w - 50 * z, "center"); }
+    } else txt("곡을 불러오는 중…", w / 2, wy + wh / 2, 8 * z, "#c9d0de");
+    c.fillStyle = "#0f1219"; c.fillRect(0, 63.5 * z, w, 14 * z); const ln = lineAt(i, t); if (ln) fitTxt(ln, w / 2, 70.7 * z, 8.6 * z, "#ffe27a", w - 6 * z, "center", 700);
+    c.restore();
+  }
+  function jog(q, i, t) {
+    const [cx, cy, rx, ry, dx, dy, dw, dh, ex, ey, ew, eh] = q.jog, d = D[i], col = COL[i], a = ang[i];
+    // 테두리의 손가락 홈: 사진에서 고리만 잘라 돌린다
+    c.save(); c.beginPath(); c.ellipse(ex, ey, ew, eh, 0, 0, TAU); c.ellipse(cx, cy, rx * 1.045, ry * 1.045, 0, 0, TAU, true); c.clip("evenodd"); c.translate(ex, ey); c.scale(1, eh / ew); c.rotate(a); c.scale(1, ew / eh); c.drawImage(pic, ex - ew, ey - eh, ew * 2, eh * 2, -ew, -eh, ew * 2, eh * 2); c.restore();
+    const live = d?.on || d?.held; c.lineWidth = rx * 0.022; c.strokeStyle = col; c.globalAlpha = live ? 0.95 : 0.4; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.stroke(); c.globalCompositeOperation = "lighter"; c.globalAlpha = live ? 0.2 : 0.07; c.lineWidth = rx * 0.09; c.stroke(); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+    c.save(); c.translate(dx, dy); c.scale(1, dh / dw); // 원판 위 표시와 앨범
+    c.save(); c.rotate(a); c.fillStyle = "rgba(255,255,255,.8)"; c.fillRect(-rx * 0.012, -rx * 0.93, rx * 0.024, rx * 0.2); c.beginPath(); c.arc(0, 0, dw * 0.86, 0, TAU); c.clip(); if (covers[i]) { const m = covers[i], n = Math.min(m.width, m.height), r = dw * 0.88; c.drawImage(m, (m.width - n) / 2, (m.height - n) / 2, n, n, -r, -r, r * 2, r * 2); } c.restore();
+    c.lineWidth = dw * 0.075; c.strokeStyle = "rgba(255,255,255,.12)"; c.beginPath(); c.arc(0, 0, dw * 0.94, 0, TAU); c.stroke(); if (d?.dur) { c.strokeStyle = col; c.beginPath(); c.arc(0, 0, dw * 0.94, -TAU / 4, -TAU / 4 + TAU * t / d.dur); c.stroke(); } c.restore();
+  }
+  function knob(x, y, r, v) { c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.translate(x, y); c.rotate(v * 2.36); c.drawImage(pic, x - r, y - r, r * 2, r * 2, -r, -r, r * 2, r * 2); c.restore(); }
+  const buf = new Uint8Array(256), lv = [0, 0, 0]; function level(an, j) { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); lv[j] = Math.max(m / 128, lv[j] * 0.88); return lv[j]; }
+  let frame = 0, last = 0;
+  function draw(now) {
+    frame = requestAnimationFrame(draw); if (!pic || !g || document.hidden) return; const dt = Math.min(0.1, (now - last) / 1000); if (dt < 0.012) return; last = now;
+    if (E && D.length) { mixStep(now); if (ease >= 0 && !mixing) { const d = D[ease], r = d.rate + (1 + S.tempo[ease] * 0.08 - d.rate) * Math.min(1, dt * 0.25); d.setRate(Math.abs(r - 1 - S.tempo[ease] * 0.08) < 0.0004 ? 1 + S.tempo[ease] * 0.08 : r); if (d.rate === 1 + S.tempo[ease] * 0.08) ease = -1; } }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#050407"; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, ox, oy); c.drawImage(pic, 0, 0);
+    const T = [0, 1].map((i) => D[i]?.song ? D[i].now() : 0); T.forEach((t, i) => { ang[i] = (ang[i] + (t - lastP[i]) * TAU / 1.8) % TAU; lastP[i] = t; });
+    for (const q of g.decks) {
+      const i = q.d < 0 ? focus : q.d, d = D[i], col = COL[i]; screen(q, i, T[i]); jog(q, i, T[i]);
+      ring(...q.play, "#35ff7a", d?.on ? 1 : 0.35 + 0.25 * Math.sin(now / 420)); ring(...q.cue, "#ff9d2e", 0.55); { const [x, y, r] = q.play, a = r * 0.3; c.fillStyle = "#d9ffe6"; if (d?.on) { c.fillRect(x - a, y - a, a * 0.7, a * 2); c.fillRect(x + a * 0.3, y - a, a * 0.7, a * 2); } else { c.beginPath(); c.moveTo(x - a * 0.7, y - a * 1.1); c.lineTo(x + a * 1.1, y); c.lineTo(x - a * 0.7, y + a * 1.1); c.fill(); } } txt("처음", q.cue[0], q.cue[1], q.cue[2] * 0.5, "#ffd7a3");
+      q.pads.forEach((p, j) => { const on = Math.max(S.lit[j], j === 4 && loops[i] ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, PAD[j], 0.42 + on * 0.58); fitTxt(PN[j], p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
+      ["곡 목록", "A/B", "섞기", "자동", "전체화면", "초기화"].forEach((s, j) => { if (!s) return; const p = q.top[j]; if (j === 3 && auto) light(p, "#ff4bd8", 0.6); if (j === 2 && mixing) light(p, "#35d7ff", 0.8); fitTxt(s, p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs * 0.92, "#fff", p[2] - 2); });
+      ["◀ 이전", "다음 ▶", "↺ 10초"].forEach((s, j) => { const p = q.side[j]; c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 3, p[2] - 4, p[3] - 5); txt(s, p[0] + p[2] / 2, p[1] + p[3] / 2, g.fs * 0.95, "#e6e6ec"); });
+      const [tx, ta, tb, ty, bx, by, bw, bh, sy] = q.tempo, v = S.tempo[i], dy = v * (tb - ta) * 0.46; if (Math.abs(dy) > 0.5) { c.drawImage(pic, bx, sy, bw, bh, bx, by, bw, bh); c.drawImage(pic, bx, by, bw, bh, bx, by + dy, bw, bh); } if (v) txt(`${v > 0 ? "+" : ""}${(v * 8).toFixed(1)}%`, tx, ta - (g.fs > 12 ? 8 : 12), g.fs, col);
+    }
+    const names = ["A", "B", "목소리", "효과음"], cc = [COL[0], COL[1], "#ffe27a", "#ff4bd8"];
+    g.kx.forEach((x, n) => { if (n < 2) g.ky.forEach((y, j) => { const v = S.knob[n][j]; if (v) knob(x, y, g.kr, v); if (n === 0) txt(KT[j], g.lab, y, g.fs * 0.8, "#aeb0ba", "right"); }); });
+    const fa = g.fader; g.fx.forEach((x, n) => { const v = S.fade[n], y = fa[1] - (fa[1] - fa[0]) * v, dy = y - fa[2]; c.drawImage(pic, x - fa[3], fa[6], fa[3] * 2, fa[5], x - fa[3], fa[4], fa[3] * 2, fa[5]); c.drawImage(pic, x - fa[3], fa[4], fa[3] * 2, fa[5], x - fa[3], fa[4] + dy, fa[3] * 2, fa[5]);
+      const b = g.btn[n]; light(b, cc[n], n < 2 ? (S.cue[n] ? 0.85 : 0.12) : 0.45); fitTxt(names[n], b[0] + b[2] / 2, b[1] + b[3] / 2 + 0.5, g.fs, n < 2 && S.cue[n] ? "#08090c" : "#fff", b[2] - 4, "center", 800);
+      if (n < 2) { const e = E && D[n] ? level(D[n].an, n) : 0; light(g.leds[n], cc[n], Math.min(1, e * 1.2)); } });
+    { const X = g.xf, x = X[0] + (X[1] - X[0]) * S.xf, dx = x - X[2]; c.drawImage(pic, X[8], X[5], X[6], X[7], X[4], X[5], X[6], X[7]); c.drawImage(pic, X[4], X[5], X[6], X[7], X[4] + dx, X[5], X[6], X[7]); const f = g.fs > 12 ? 30 : 20; txt("A", X[0] - f * 1.6, X[3], f, COL[0], "center", 800); txt("B", X[1] + f * 1.6, X[3], f, COL[1], "center", 800); }
+    { const [a, b, y0, y1] = g.met, e = E ? level(E.ana, 2) : 0, N = 18; for (let j = 0; j < N; j++) { const on = j / N < e * 1.05, col = j > 15 ? "#ff3030" : j > 11 ? "#ffb02e" : "#3dff6e", y = y1 - (j + 0.8) * (y1 - y0) / N; c.fillStyle = on ? col : "rgba(255,255,255,.07)"; for (const [x, w] of [a, b]) c.fillRect(x, y, w, (y1 - y0) / N * 0.6); } }
+    { const [x, y, w, h] = g.lcd, z = w / 72; c.fillStyle = "#04060a"; c.fillRect(x, y, w, h); txt("AUTO MIX", x + w / 2, y + 12 * z, 10 * z, "#8f98ab"); txt(auto ? "켜짐" : "꺼짐", x + w / 2, y + 32 * z, 18 * z, auto ? "#ff7be2" : "#6b7080", "center", 800); const n = main(), l = D[n]?.song ? (D[n].dur - T[n]) / D[n].rate : 0; txt(mixing ? "섞는 중" : "남은 시간", x + w / 2, y + h * 0.5, 9.5 * z, "#8f98ab"); txt(mixing ? `${Math.round((1 - Math.abs(mixing.b - S.xf)) * 100)}%` : time(l), x + w / 2, y + h * 0.64, 19 * z, COL[mixing ? mixing.b : n], "center", 800); const v = D[n]; txt(v?.mr ? "목소리 조절 O" : v?.song ? "목소리 준비 중" : "", x + w / 2, y + h * 0.86, 8.6 * z, v?.mr ? "#ffe27a" : "#6b7080"); }
+    ring(...g.auto, "#ff4bd8", auto ? 0.95 : 0.25); txt("자동", g.auto[0], g.auto[1], g.auto[2] * 0.62, "#fff"); light(g.mix, "#35d7ff", mixing ? 0.6 + 0.4 * Math.sin(now / 90) : 0.5); txt("MIX", g.mix[0] + g.mix[2] / 2, g.mix[1] + g.mix[3] / 2 + 0.5, g.fs, "#fff", "center", 800);
+    knob(g.mk[0], g.mk[1], g.kr * 0.85, S.master * 2 - 1); txt("전체 음량", g.mk[0], g.fs > 12 ? g.mk[1] - g.kr * 1.5 : g.mk[1] + 29, g.fs * 0.8, "#aeb0ba");
+    for (let j = 0; j < 8; j++) if (!(held.has(j))) S.lit[j] = Math.max(0, S.lit[j] - dt * 3.2);
+  }
+  // ── 크기 ──
+  async function fit() {
+    const v = innerWidth > innerHeight ? "l" : "p"; W = innerWidth; H = innerHeight; const dpr = Math.min(devicePixelRatio || 1, 2.5); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const n = G[v], [x, y, w, h] = n.box; k = Math.min(cv.width / w, cv.height / h); ox = cv.width / 2 - (x + w / 2) * k; oy = cv.height / 2 - (y + h / 2) * k;
+    if (view !== v) { view = v; pic = null; try { const p = await getImg(v); if (view === v) { pic = p; g = n; } } catch (_) { delete img[v]; } } 
+  }
+  addEventListener("resize", fit); fit(); frame = requestAnimationFrame(draw);
+  // ── 손 ──
+  const held = new Set(), ptr = new Map(), at = (e) => { const d = cv.width / W; return [(e.clientX * d - ox) / k, (e.clientY * d - oy) / k]; };
+  function hit(x, y) {
+    let best = null, m = 1; const slop = 24 * (cv.width / W) / k, near = (d, o) => { if (d < m) { m = d; best = o; } }, box = ([a, b, w, h], o, px = slop * 0.5, py = slop * 0.8) => near(Math.max(Math.abs(x - a - w / 2) / (w / 2 + px), Math.abs(y - b - h / 2) / (h / 2 + py)), o);
+    for (const q of g.decks) {
+      const i = q.d < 0 ? focus : q.d, [cx, cy, rx, ry, , , , , ex, ey, ew, eh] = q.jog, [x0, y0, x1, y1] = q.scr;
+      if (x > x0 && x < x1 && y > y0 && y < y1) return { k: "scr", i, q };
+      const r = Math.hypot((x - ex) / ew, (y - ey) / eh); if (r < 1.02) return { k: Math.hypot((x - cx) / rx, (y - cy) / ry) < 1 ? "jog" : "rim", i, q };
+      q.pads.forEach((p, j) => box(p, { k: "pad", i, j }, 7, slop)); q.top.forEach((p, j) => box(p, { k: "top", i, j }, 8, slop * 0.7)); q.side.forEach((p, j) => box(p, { k: "side", i, j }, slop * 0.6, 14));
+      near(Math.hypot(x - q.play[0], y - q.play[1]) / (q.play[2] * 1.25), { k: "play", i }); near(Math.hypot(x - q.cue[0], y - q.cue[1]) / (q.cue[2] * 1.25), { k: "cue", i }); const t = q.tempo; box([t[4], t[1], t[6], t[2] - t[1]], { k: "tempo", i, q }, slop * 0.5, 6);
+    }
+    const kx = (g.kx[1] - g.kx[0]) / 2, ky = (g.ky[1] - g.ky[0]) / 2; for (let n = 0; n < 2; n++) g.ky.forEach((yy, j) => near(Math.max(Math.abs(x - g.kx[n]) / kx, Math.abs(y - yy) / ky), { k: "knob", i: n, j }));
+    near(Math.hypot(x - g.mk[0], y - g.mk[1]) / (g.kr * 1.9), { k: "master" }); g.fx.forEach((xx, n) => box([xx - g.fader[3], g.fader[0] - 10, g.fader[3] * 2, g.fader[1] - g.fader[0] + 24], { k: "fade", i: n }, kx - g.fader[3], 6)); g.btn.forEach((b, n) => n < 2 && box(b, { k: "ch", i: n }));
+    const X = g.xf; box([X[0] - 20, X[5], X[1] - X[0] + 40, X[7]], { k: "xf" }, slop, 14); near(Math.hypot(x - g.auto[0], y - g.auto[1]) / Math.max(g.auto[2] * 1.5, slop), { k: "auto" }); box(g.mix, { k: "mix" });
+    return best;
+  }
+  const jang = (h, x, y) => { const j = h.q.jog; return Math.atan2((y - j[1]) / j[3], (x - j[0]) / j[2]); };
+  function setTempo(i, v) { S.tempo[i] = Math.abs(v) < 0.06 ? 0 : clamp(v, -1, 1); D[i]?.setRate(1 + S.tempo[i] * 0.08); if (ease === i) ease = -1; }
+  function setKnob(i, j, v) { S.knob[i][j] = Math.abs(v) < 0.05 ? 0 : clamp(v, -1, 1); D[i]?.knob(KN[j], S.knob[i][j]); }
+  function setFade(n, v) { S.fade[n] = clamp(v, 0, 1); if (!E) return; if (n < 2) D[n].vol(S.cue[n] ? S.fade[n] : 0); if (n === 2) D.forEach((d) => d.voc(S.fade[2])); if (n === 3) E.pads(S.fade[3]); }
+  cv.addEventListener("pointerdown", (e) => {
+    if (!g || !E || (e.button && e.pointerType === "mouse")) return; e.preventDefault(); E.ac.resume(); const [x, y] = at(e), h = hit(x, y); if (!h) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    Object.assign(h, { x, y, sx: x, sy: y, mv: 0 }); ptr.set(e.pointerId, h); const d = D[h.i];
+    if ("jog rim".includes(h.k) && d.song) { h.a = jang(h, x, y); h.g = d.now(); if (h.k === "jog") d.hold(h.g); }
+    if (h.k === "pad") { held.add(h.j); pad(h.i, h.j, true); } if (h.k === "play") toggle(h.i); if (h.k === "cue") { d.seek(0); } if (h.k === "auto") { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.k === "mix") mix(true);
+    if (h.k === "ch") { S.cue[h.i] = !S.cue[h.i]; setFade(h.i, S.fade[h.i]); } if (h.k === "xf" && mixing) { mixing.stop = true; endMix(); }
+    if (h.k === "side" && d.song) { if (h.j === 2) d.seek(Math.max(0, d.now() - 10)); }
+    if (h.k === "knob" || h.k === "master") { const t = performance.now(), id = h.k + h.i + h.j; if (tap.id === id && t - tap.t < 330) { h.k === "knob" ? (setKnob(h.i, h.j, 0), say(`${KT[h.j]} 가운데`)) : 0; } tap = { id, t }; }
+    if (h.k === "fade") h.v = S.fade[h.i]; if (h.k === "xf") h.v = S.xf; if (h.k === "tempo") h.v = S.tempo[h.i]; if (h.k === "knob") h.v = S.knob[h.i][h.j]; if (h.k === "master") h.v = S.master;
+  });
+  let tap = {}; function endMix() { const { a, b, low } = mixing; mixing = null; D[a].knob("low", low[a]); D[b].knob("low", low[b]); }
+  cv.addEventListener("pointermove", (e) => {
+    const h = ptr.get(e.pointerId); if (!h) return; const [x, y] = at(e), s = k / (cv.width / W); h.mv = Math.max(h.mv, Math.hypot(x - h.sx, y - h.sy) * s); const d = D[h.i];
+    if (h.a != null) { const a = jang(h, x, y), da = ((a - h.a + Math.PI * 3) % TAU) - Math.PI; h.a = a; if (h.k === "jog") { h.g = clamp(h.g + da / TAU * 1.8, 0, d.dur - 0.05); d.hold(h.g); } else { h.g = clamp(d.now() + da / TAU * 14, 0, d.dur - 0.3); d.seek(h.g); } }
+    if (h.k === "fade") setFade(h.i, h.v - (y - h.sy) / (g.fader[1] - g.fader[0])); if (h.k === "xf") { setXf(h.v + (x - h.sx) / (g.xf[1] - g.xf[0])); if (S.xf < 0.02 || S.xf > 0.98) focus = Math.round(S.xf); }
+    if (h.k === "tempo") { setTempo(h.i, h.v + (y - h.sy) / ((h.q.tempo[2] - h.q.tempo[1]) * 0.46)); }
+    if (h.k === "knob") { setKnob(h.i, h.j, h.v - ((y - h.sy) - (x - h.sx)) * s / 75); say(`${"AB"[h.i]} ${KT[h.j]} ${Math.round(S.knob[h.i][h.j] * 100)}`, 600); } if (h.k === "master") { S.master = clamp(h.v - ((y - h.sy) - (x - h.sx)) * s / 130, 0, 1); E.master(S.master ** 2 * 1.5625); say(`전체 음량 ${Math.round(S.master * 100)}`, 600); }
+  });
+  function up(e, ok) {
+    const h = ptr.get(e.pointerId); if (!h) return; ptr.delete(e.pointerId); const d = D[h.i];
+    if (h.k === "jog" && h.a != null) { d.hold(null); if (d.on) d.play(true); } if (h.k === "pad") { held.delete(h.j); pad(h.i, h.j, false); }
+    if (!ok || h.mv > 12) return;
+    if (h.k === "scr") { const [x0, y0, x1, y1] = h.q.scr; if (d.song && !d.loading && (h.sy - y0) / (y1 - y0) > 0.75) d.seek(clamp((h.sx - x0) / (x1 - x0), 0, 1) * d.dur); else open(h.i); }
+    if (h.k === "top") { if (h.j === 0) open(h.i); if (h.j === 1) { if (g.decks.length < 2) { focus = other(focus); say(`${"AB"[focus]} 플레이어`); } else open(other(h.i)); } if (h.j === 2) mix(true); if (h.j === 3) { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.j === 4) full(); if (h.j === 5) reset(); }
+    if (h.k === "side" && h.j < 2) { const s = d.want, n = order.indexOf(s), play = d.on || main() === h.i; put(h.i, order[(n + (h.j ? 1 : -1) + order.length) % order.length], play); }
+  }
+  cv.addEventListener("pointerup", (e) => up(e, true)); cv.addEventListener("pointercancel", (e) => up(e, false)); cv.addEventListener("contextmenu", (e) => e.preventDefault());
+  function full() { const d = document, r = d.documentElement; if (d.fullscreenElement) return d.exitFullscreen(); if (!r.requestFullscreen) return say("이 휴대폰에서는 홈 화면에 추가하면 전체 화면으로 볼 수 있어요", 2200); r.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
+  function reset() { for (let i = 0; i < 2; i++) { KN.forEach((_, j) => setKnob(i, j, 0)); setTempo(i, 0); D[i].setLoop(null); loops[i] = false; D[i].send({ rev: 1 }); S.cue[i] = true; } [1, 1, 1, 0.85].forEach((v, n) => setFade(n, v)); E.echo(false); say("모두 처음 상태로"); }
+  addEventListener("keydown", (e) => { if (!E || e.repeat || document.querySelector("dialog[open]") || e.target.closest?.("a,button")) return; const n = +e.key; if (e.code === "Space") { e.preventDefault(); toggle(main()); } else if (n >= 1 && n <= 8) { held.add(n - 1); pad(main(), n - 1, true); } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { if (mixing) endMix(); setXf(S.xf + (e.key === "ArrowLeft" ? -0.1 : 0.1)); } else if (/^m$/i.test(e.key)) mix(true); });
+  addEventListener("keyup", (e) => { const n = +e.key; if (E && n >= 1 && n <= 8 && held.has(n - 1)) { held.delete(n - 1); pad(main(), n - 1, false); } });
+  // ── 곡 고르기 ──
+  let side = 0; const L = $("list"); function open(i) { side = i; paint(); L.showModal(); }
+  function paint() { $("sides").querySelectorAll("button").forEach((b, i) => { b.style.setProperty("--c", COL[i]); b.setAttribute("aria-pressed", String(i === side)); }); }
+  $("sides").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { side = +b.dataset.d; paint(); } });
+  $("rows").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const s = songs[+b.dataset.n]; L.close(); if (mixing) endMix(); const live = D[side].on; put(side, s, live || (main() === side && !D[other(side)].on)); if (g.decks.length < 2) focus = side; });
+  document.querySelectorAll("dialog").forEach((d) => { d.querySelector(".x").addEventListener("click", () => d.close()); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }); $("help").addEventListener("click", () => $("how").showModal());
+  $("go").addEventListener("click", async () => {
+    $("go").disabled = true; $("go").textContent = "준비하는 중…"; $("msg").textContent = "";
+    try {
+      E = E || djEngine(); const woke = E.ac.resume(); await loaded; if (!songs.length) throw 0; await E.module(); await woke; if (!D.length) D = [E.deck(), E.deck()];
+      E.pads(S.fade[3]); E.master(1); setXf(0); const want = (new URLSearchParams(location.search).get("song") || "").toLowerCase(); order = songs.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } const f = order.findIndex((s) => s.id === want); if (f > 0) order.unshift(order.splice(f, 1)[0]);
+      D.forEach((d, i) => { d.onend = () => { if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"); b.dataset.n = n; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); b.append(m, t); $("rows").append(b); });
+      $("door").hidden = true; await put(0, nextSong(), true); put(1, nextSong());
+    } catch (e) { console.warn(e); $("go").disabled = false; $("go").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && E) E.ac.resume(); });
+  window.__dj = { S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, mix, G, map: (x, y) => { const d = cv.width / W; return [(x * k + ox) / d, (y * k + oy) / d]; } };
+})();
