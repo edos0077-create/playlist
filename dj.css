@@ -29,9 +29,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb36b; outline-offs
 #back, #help { transition: opacity .2s; } .clean #back, .clean #help { opacity: 0; pointer-events: none; }
 /* 사용 방법 영상: 들고 있는 방향에 맞는 영상이 화면 안에 꽉 차게 */
 #how { width: max-content; max-width: 96vw; max-height: 96vh; max-height: 96dvh; } #how header { padding: 8px 8px 8px 12px; }
-#film { display: block; background: #08070c; aspect-ratio: 6 / 13; height: min(calc(96vh - 58px), calc(94vw * 13 / 6)); height: min(calc(96dvh - 58px), calc(94vw * 13 / 6)); }
-#how.wide #film { aspect-ratio: 16 / 9; height: auto; width: min(94vw, 1200px, calc((96vh - 58px) * 16 / 9)); width: min(94vw, 1200px, calc((96dvh - 58px) * 16 / 9)); }
-.rot #how { width: max-content; max-width: none; max-height: none; } .rot #how.wide #film { width: min(calc(var(--w) * .94), calc((var(--h) * .96 - 58px) * 16 / 9)); }
+#film { display: block; background: #08070c; aspect-ratio: 6 / 13; height: min(calc(96vh - 138px), calc(94vw * 13 / 6)); height: min(calc(96dvh - 138px), calc(94vw * 13 / 6)); }
+#how.wide #film { aspect-ratio: 16 / 9; height: auto; width: min(94vw, 1200px, calc((96vh - 100px) * 16 / 9)); width: min(94vw, 1200px, calc((96dvh - 100px) * 16 / 9)); }
+.rot #how { width: max-content; max-width: none; max-height: none; } .rot #how.wide #film { width: min(calc(var(--w) * .94), calc((var(--h) * .96 - 100px) * 16 / 9)); }
 #filmMsg { padding: 12px 18px 16px; font-size: 14px; line-height: 1.6; color: #ffc9a3; word-break: keep-all; } #filmMsg[hidden] { display: none; }
 /* 원판 조명 설정: 원판이 가려지지 않게 작게, 뒤도 어둡게 하지 않는다 */
 #rgb { width: min(360px, 94vw); margin: auto auto max(12px, env(safe-area-inset-bottom)); background: rgba(19,18,25,.96); } #rgb::backdrop { background: none; } #rgb > div { padding: 10px 16px 16px; overflow: auto; }
@@ -41,3 +41,4 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb36b; outline-offs
 #rgb label { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #a9a7b8; } #bright { flex: 1; min-height: 32px; accent-color: #ff8a1f; }
 @media (orientation: landscape) { #rgb { margin-bottom: 8px; max-height: 96dvh; } } @media (max-height: 420px) and (orientation: landscape) { #hues button { min-height: 44px; } #hues button::before { width: 18px; height: 18px; } #rgb header { padding: 4px 8px 4px 16px; } #rgb > div { padding: 6px 14px 10px; } #hues, #moves { margin-bottom: 6px; } }
 .rot #rgb { width: 340px; margin: 0; }
+#how .by { display: block; box-sizing: border-box; width: 0; min-width: 100%; padding: 6px 12px 10px; font-size: 10px; line-height: 1.45; opacity: .6; } #how .by a { color: inherit; }
