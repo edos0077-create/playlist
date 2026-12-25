@@ -73,7 +73,7 @@
   // [시작 박, 끝 박, 갈 곳(0 지금 곡 · 1 다음 곡)] 사이사이 여덟 박은 한 곡만 온전히 들려준다
   const BLEND = [[0, 12, 1], [20, 32, 0], [40, 56, 1]], soft = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; let duel = null, rest = null;
   const beatOf = (d) => (d.now() - d.b0) * d.bpm / 60;
-  function peak(d) { const w = d.wave, f = d.fps, n = 60 / d.bpm, last = d.dur * 0.7; let best = -1, at = d.b0; for (let t = d.b0 + Math.ceil(d.dur * 0.15 / (4 * n)) * 4 * n; t < last; t += 4 * n) { let m = 0; for (let j = Math.floor(t * f); j < (t + 16 * n) * f; j += 3) m += w[j * 3] || 0; if (m > best) { best = m; at = t; } } return at; } // 곡에서 가장 신나는 자리
+  function peak(d) { const w = d.wave, f = d.fps, n = 60 / d.bpm, last = d.dur * 0.7; let best = -1, at = d.b0; for (let t = d.b0 + Math.ceil(d.dur * 0.15 / (4 * n)) * 4 * n; t < last; t += 4 * n) { let m = 0; for (let j = Math.floor((t + 6 * n) * f); j < (t + 28 * n) * f; j += 3) m += w[j * 3] || 0; if (m > best) { best = m; at = t; } } return at; } // 섞이면서 처음 들리게 될 스물두 박이 가장 풍성한 자리
   function duelEnd(done) {
     if (!duel) return; const { a, b } = duel; duel = null; S.sync = [false, false]; [a, b].forEach((i) => { D[i].knob("low", S.knob[i][3]); D[i].voc(S.fade[2]); }); if (!done) return; setXf(b); D[a].play(false); focus = b; ease = b; put(a, nextSong());
   }
