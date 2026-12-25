@@ -153,7 +153,7 @@
     const mine = o.har ? o.har.key + o.semi : (sheet[o.want?.id]?.[2] ?? 0) + o.semi, mark = (s) => { const b = bpmOf(s), k = sheet[s.id]?.[2]; let r = b && o.bpm ? o.bpm / b : 1.5; while (r > 1.42) r /= 2; while (r < 0.7) r *= 2; return Math.abs(Math.log(r)) * 14 + (Math.abs(Math.log(r)) > 0.09 ? 2 : 0) + (k == null ? 0.8 : tuneTo(mine, k).cost * 0.4) + Math.random() * 0.7; }, s = list.map((s) => [mark(s), s]).sort((x, y) => x[0] - y[0])[0][1]; bot.past.add(s); return s;
   }
   let bot = null; const total = (d) => d.beat(d.dur), beatAt = (d, x) => d.time(x);
-  const TAG = { ready: "곡 듣는 중", play: "하이라이트", jump: "점프", loop: "반복 쌓기", cue: "핫큐", blend: "부드럽게 섞기", trade: "A↔B 주고받기", drop: "쌓았다가 터뜨리기", scratch: "핫큐 · 스크래치로 들이기", echo: "여운으로 넘기기" };
+  const TAG = { ready: "곡 듣는 중", play: "하이라이트", jump: "점프", loop: "반복 쌓기", cue: "핫큐", blend: "부드럽게 섞기", trade: "A↔B 주고받기", drop: "쌓았다가 터뜨리기", scratch: "스크래치", echo: "여운으로 넘기기" };
   const tag = (k) => { bot.tag = k; bot.log.push([+bot.clock.toFixed(2), k]); if (bot.log.length > 200) bot.log.shift(); };
   function botGo(n) {
     if (bot && n == null) return botEnd("자동 MIX 멈춤"); if (n != null) { flow = n; try { localStorage.setItem("dj-flow", n); } catch (_) {} if (bot) botEnd(); } if (med) med = null; if (duel) duelEnd(false); if (mixing) endMix(); rest = null;
@@ -608,9 +608,8 @@
   let press0 = null; document.addEventListener("pointerdown", (e) => { press0 = e.target; }, true); document.addEventListener("click", (e) => { const d = document.querySelector("dialog[open]"); if (d && e.detail && press0 && !d.contains(press0)) { e.preventDefault(); e.stopPropagation(); } }, true); // 단추에서 뗀 손가락이 막 열린 창을 누른 것으로 쳐지지 않게
   // ── 사용 방법 영상: 보는 동안 곡은 잠시 멈추고, 닫으면 이어서 나온다. 영상은 누를 때만 받는다 ──
   let was = []; const film = $("film");
-  function show(f) { $("films").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f))); const wide = g.decks.length > 1; $("how").classList.toggle("wide", wide); $("filmMsg").hidden = true; film.src = `skins/dj/how/${f}-${wide ? "l" : "p"}.mp4`; film.play().catch(() => {}); }
-  $("help").addEventListener("click", () => { const busy = mixing || duel; if (mixing) endMix(); if (bot) botEnd(); if (duel) { duelEnd(false); setXf(main()); } rest = null; was = [0, 1].filter((i) => D[i]?.on && (!busy || i === main())); D.forEach((d) => d.on && d.play(false)); $("how").showModal(); show("mix"); });
-  $("films").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.f); });
+  function show() { const wide = g.decks.length > 1; $("how").classList.toggle("wide", wide); $("filmMsg").hidden = true; film.src = `skins/dj/how/use-${wide ? "l" : "p"}.mp4`; film.play().catch(() => {}); }
+  $("help").addEventListener("click", () => { const busy = mixing || duel; if (mixing) endMix(); if (bot) botEnd(); if (duel) { duelEnd(false); setXf(main()); } rest = null; was = [0, 1].filter((i) => D[i]?.on && (!busy || i === main())); D.forEach((d) => d.on && d.play(false)); $("how").showModal(); show(); });
   film.addEventListener("error", () => { if (film.getAttribute("src")) $("filmMsg").hidden = false; });
   $("how").addEventListener("close", () => { film.pause(); film.removeAttribute("src"); film.load(); was.forEach((i) => D[i].play(true)); was = []; });
   $("go").addEventListener("click", async () => {
