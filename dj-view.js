@@ -201,28 +201,24 @@
   const txt = (s, x, y, z, col, al = "center", w = 700) => { c.font = `${w} ${z}px ${FONT}`; c.textAlign = al; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s, x, y); };
   const fitTxt = (s, x, y, z, col, max, al, w) => { c.font = `${w || 700} ${z}px ${FONT}`; const m = c.measureText(s).width; txt(s, x, y, m > max ? Math.max(z * 0.55, z * max / m) : z, col, al, w); };
   const glows = {}; function glow(x, y, rx, ry, col, a) { const s = glows[col] ||= (() => { const e = document.createElement("canvas"); e.width = e.height = 64; const q = e.getContext("2d"), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, col); r.addColorStop(0.35, col + "88"); r.addColorStop(1, col + "00"); q.fillStyle = r; q.fillRect(0, 0, 64, 64); return e; })(); c.globalAlpha = a; c.globalCompositeOperation = "lighter"; c.drawImage(s, x - rx, y - ry, rx * 2, ry * 2); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
-  // 단추 불빛: 반투명 고무 안쪽에 전구가 켜진 모양. 가운데가 밝고 가장자리로 갈수록 색이 짙어지며, 사진 속 단추의 결은 그대로 비친다
-  const mix3 = (h, to, v) => "rgb(" + [1, 3, 5].map((n, q) => Math.round(parseInt(h.slice(n, n + 2), 16) * (1 - v) + to[q] * v)).join(",") + ")", WHITE = [255, 255, 255], BLACK = [0, 0, 0], lamps = {};
-  function lamp(w, h, col) {
-    return lamps[`${w}|${h}|${col}`] ||= (() => {
-      const z = 3, m = Math.max(w, h) * 0.55, e = document.createElement("canvas"); e.width = Math.ceil((w + m * 2) * z); e.height = Math.ceil((h + m * 2) * z); const q = e.getContext("2d"); q.scale(z, z); q.translate(m, m);
-      q.save(); q.translate(w / 2, h / 2); q.scale(1, (h / 2 + m) / (w / 2 + m)); const o = q.createRadialGradient(0, 0, 0, 0, 0, w / 2 + m); o.addColorStop(0, col + "66"); o.addColorStop(0.45, col + "2e"); o.addColorStop(0.75, col + "0c"); o.addColorStop(1, col + "00"); q.fillStyle = o; q.beginPath(); q.arc(0, 0, w / 2 + m, 0, TAU); q.fill(); q.restore();
-      const rr = (d, r) => { q.beginPath(); q.roundRect(d, d, w - d * 2, h - d * 2, r); }, R = Math.min(w, h) * 0.2;
-      rr(1, R); q.save(); q.clip(); q.fillStyle = mix3(col, BLACK, 0.35); q.fillRect(0, 0, w, h);
-      q.save(); q.translate(w / 2, h * 0.54); q.scale(w / h, 1); const g1 = q.createRadialGradient(0, 0, 0, 0, 0, h * 0.62); g1.addColorStop(0, mix3(col, WHITE, 0.62)); g1.addColorStop(0.32, mix3(col, WHITE, 0.2)); g1.addColorStop(0.7, col); g1.addColorStop(1, mix3(col, BLACK, 0.3)); q.fillStyle = g1; q.fillRect(-h, -h, h * 2, h * 2); q.restore();
-      const g2 = q.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, "rgba(255,255,255,.34)"); g2.addColorStop(0.16, "rgba(255,255,255,.06)"); g2.addColorStop(0.5, "rgba(0,0,0,0)"); g2.addColorStop(1, "rgba(0,0,0,.38)"); q.fillStyle = g2; q.fillRect(0, 0, w, h); q.restore();
-      rr(1, R); q.lineWidth = 0.7; q.strokeStyle = "rgba(0,0,0,.6)"; q.stroke(); return { e, m };
+  // 불빛은 그림(pad·round·led.webp, 흰빛)에서 가져와 밝기에 따라 색을 입힌다: 어두운 곳은 짙은 색, 환한 곳은 흰빛에 가깝게
+  const mix3 = (h, to, v) => "rgb(" + [1, 3, 5].map((n, q) => Math.round(parseInt(h.slice(n, n + 2), 16) * (1 - v) + to[q] * v)).join(",") + ")", BLACK = [0, 0, 0], lamps = {}; let lampPic = {};
+  function lamp(name, col, hot) {
+    return lamps[`${name}|${col}|${hot}`] ||= (() => {
+      const m = lampPic[name], z = name === "led" ? 1 : 0.6, w = Math.round(m.width * z), h = Math.round(m.height * z), e = document.createElement("canvas"); e.width = w; e.height = h; const q = e.getContext("2d"); q.drawImage(m, 0, 0, w, h);
+      const im = q.getImageData(0, 0, w, h), D4 = im.data, C = [1, 3, 5].map((n) => parseInt(col.slice(n, n + 2), 16)), pad = name === "pad", bx = w * 0.3 / 1.6, by = h * 0.6 / 2.2, rad = (h - by * 2) * 0.14;
+      for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p += 4) {
+        const L = D4[p] / 255; let body = 0; if (pad) { const ax = Math.max(0, bx + rad - x, x - (w - bx - rad)), ay = Math.max(0, by + rad - y, y - (h - by - rad)); body = Math.min(1, Math.max(0, rad - Math.hypot(ax, ay) + 0.5)); }
+        const wh = Math.max(0, (L - 0.62) / 0.38) ** 1.5 * hot, dk = body ? 0.3 + 0.7 * Math.min(1, Math.max(0, (L - 0.3) / 0.42)) : 1; for (let n = 0; n < 3; n++) D4[p + n] = (C[n] * (1 - wh) + 255 * wh) * dk; D4[p + 3] = 255 * (body * 0.95 + (1 - body) * Math.min(1, pad ? L * 1.7 : L ** 0.85));
+      }
+      q.putImageData(im, 0, 0); return e;
     })();
   }
-  function light([x, y, w, h], col, a) {
-    if (a <= 0.01) return; const { e, m } = lamp(w, h, col); a = Math.min(1, a); if (a > 0.7) glow(x + w / 2, y + h / 2, w * 1.1, h * 2, col, (a - 0.7) * 1.1);
-    c.globalAlpha = a; c.drawImage(e, x - m, y - m, w + m * 2, h + m * 2); c.globalCompositeOperation = "screen"; c.globalAlpha = a * 0.55; c.drawImage(pic, x + 1, y + 1, w - 2, h - 2, x + 1, y + 1, w - 2, h - 2); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  function light([x, y, w, h], col, a, hot = 0.22) { // hot: 가운데가 흰빛으로 타오르는 정도. 글씨가 있는 단추는 낮게
+    if (a <= 0.01) return; const mx = w * 0.3, my = h * 0.6; c.globalAlpha = Math.min(1, a); c.drawImage(lamp("pad", col, hot), x - mx, y - my, w + mx * 2, h + my * 2);
+    c.globalAlpha = 1; if (a > 0.6) glow(x + w / 2, y + h / 2, w * 1.15, h * 2.1, col, Math.min(1, (a - 0.6) * 0.8));
   }
-  // 둥근 단추 테두리 불: 짙은 색 관 안에 밝은 심이 지나간다
-  function ring(x, y, r, col, a) {
-    glow(x, y, r * 1.65, r * 1.65, col, a * 0.34); c.beginPath(); c.arc(x, y, r, 0, TAU);
-    [[0.2, mix3(col, BLACK, 0.55), 0.9], [0.13, col, 1], [0.05, mix3(col, WHITE, 0.6), 0.9]].forEach(([w, st, v]) => { c.lineWidth = r * w; c.strokeStyle = st; c.globalAlpha = a * v; c.stroke(); }); c.globalAlpha = 1;
-  }
+  function ring(x, y, r, col, a) { const R = r / 0.572; c.globalAlpha = Math.min(1, 0.12 + a * 0.88); c.drawImage(lamp("round", col, 0.6), x - R, y - R, R * 2, R * 2); c.globalAlpha = 1; }
   const time = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
   function screen(q, i, t) {
     const [x0, y0, x1, y1, sk] = q.scr, w = x1 - x0, h = y1 - y0, d = D[i], z = h / 100, col = COL[i], s = d?.want;
@@ -282,7 +278,8 @@
     c.fillStyle = "#050507"; c.beginPath(); c.arc(0, 0, dw * 1.03, 0, TAU); c.fill(); c.save(); c.rotate(a); c.beginPath(); c.arc(0, 0, dw * 0.86, 0, TAU); c.clip(); if (covers[i]) { const m = covers[i], n = Math.min(m.width, m.height), r = dw * 0.88; c.drawImage(m, (m.width - n) / 2, (m.height - n) / 2, n, n, -r, -r, r * 2, r * 2); } c.restore();
     c.lineWidth = dw * 0.07; c.strokeStyle = "rgba(255,255,255,.1)"; c.beginPath(); c.arc(0, 0, dw * 0.945, 0, TAU); c.stroke(); if (d?.dur) { c.strokeStyle = col; c.beginPath(); c.arc(0, 0, dw * 0.945, -TAU / 4, -TAU / 4 + TAU * t / d.dur); c.stroke(); } c.restore();
     // 불빛 고리: 은테 자리에 꼭 맞춘 반투명 관
-    c.beginPath(); el(cx, cy, rx, ry); [[2.1, "#0b0a0e", 1], [1.7, mix3(col, BLACK, live ? 0.45 : 0.72), 1], [1.05, live ? col : mix3(col, BLACK, 0.45), 1], [0.4, mix3(col, WHITE, live ? 0.6 : 0.1), live ? 0.95 : 0.6]].forEach(([w, st, v]) => { c.lineWidth = half * w; c.strokeStyle = st; c.globalAlpha = v; c.stroke(); });
+    c.beginPath(); el(cx, cy, rx, ry); c.lineWidth = half * 1.5; c.strokeStyle = "#0b0a0e"; c.stroke(); c.lineWidth = half; c.strokeStyle = mix3(col, BLACK, 0.7); c.stroke();
+    const lx = rx / 0.82, ly = ry / 0.82; c.globalAlpha = live ? 1 : 0.6; c.drawImage(lamp("led", col, 0.85), cx - lx, cy - ly, lx * 2, ly * 2); if (live) { c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.5; c.drawImage(lamp("led", col, 0.85), cx - lx, cy - ly, lx * 2, ly * 2); c.globalCompositeOperation = "source-over"; }
     c.globalAlpha = 1;
   }
   function knob(x, y, r, v) { c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.translate(x, y); c.rotate(v * 2.36); c.drawImage(pic, x - r, y - r, r * 2, r * 2, -r, -r, r * 2, r * 2); c.restore(); }
@@ -297,7 +294,7 @@
       const i = q.d < 0 ? focus : q.d, d = D[i], col = COL[i]; screen(q, i, T[i]); jog(q, i, T[i]);
       ring(...q.play, "#35ff7a", d?.on ? 1 : 0.35 + 0.25 * Math.sin(now / 420)); ring(...q.cue, "#ff9d2e", 0.55); { const [x, y, r] = q.play, a = r * 0.3; c.fillStyle = "#d9ffe6"; if (d?.on) { c.fillRect(x - a, y - a, a * 0.7, a * 2); c.fillRect(x + a * 0.3, y - a, a * 0.7, a * 2); } else { c.beginPath(); c.moveTo(x - a * 0.7, y - a * 1.1); c.lineTo(x + a * 1.1, y); c.lineTo(x - a * 0.7, y + a * 1.1); c.fill(); } } txt("처음", q.cue[0], q.cue[1], q.cue[2] * 0.5, "#ffd7a3");
       const m = S.mode[i], pc = (j) => (m > 2 ? MC[m] : PAD[j]), blank = (j) => (m === 2 ? cueOf(i)[j] == null : !m && j > 5 && !mine[j - 6]);
-      q.pads.forEach((p, j) => { const on = Math.max(who[j] === i ? S.lit[j] : 0, (loops[i] && m === 3 && LEN[j] === loops[i]) || (!m && mic?.n === j - 6) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (blank(j) ? 0.08 : 0.42) + on * 0.55); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
+      q.pads.forEach((p, j) => { const on = Math.max(who[j] === i ? S.lit[j] : 0, (loops[i] && m === 3 && LEN[j] === loops[i]) || (!m && mic?.n === j - 6) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (blank(j) ? 0.08 : 0.42) + on * 0.55, 0.85); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
       ["곡 목록", "A/B", "A↔B 자동", canTurn ? (rot ? "세로보기" : "가로보기") : "자동", "전체화면", "초기화"].forEach((s, j) => { const p = q.top[j]; if (j === 3 && canTurn) light(p, "#ff8a1f", 0.75); else if (j === 3 && auto) light(p, "#ff4bd8", 0.6); if (j === 2) light(p, "#35d7ff", duel ? 0.7 + 0.3 * Math.sin(now / 90) : 0.4); fitTxt(s, p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs * 0.92, "#fff", p[2] - 2); });
       ["◀ 이전", "다음 ▶", "↺ 10초"].forEach((s, j) => { const p = q.side[j]; c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 3, p[2] - 4, p[3] - 5); txt(s, p[0] + p[2] / 2, p[1] + p[3] / 2, g.fs * 0.95, "#e6e6ec"); });
       q.mode.forEach((p, j) => { if (m === j) light(p, MC[j], 1); else { c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 2, p[2] - 4, p[3] - 3); } fitTxt(MODE[j], p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs, m === j ? "#fff" : "#e6e6ec", p[2] - 3, "center", 800); });
@@ -307,8 +304,8 @@
     const names = ["A", "B", "목소리", "효과음"], cc = [COL[0], COL[1], "#ffe27a", "#ff4bd8"];
     g.kx.forEach((x, n) => { if (n < 2) g.ky.forEach((y, j) => { const v = S.knob[n][j]; if (v) knob(x, y, g.kr, v); if (n === 0) txt(KT[j], g.lab, y, g.fs * 0.8, "#aeb0ba", "right"); }); });
     const fa = g.fader; g.fx.forEach((x, n) => { const v = S.fade[n], y = fa[1] - (fa[1] - fa[0]) * v, dy = y - fa[2]; c.drawImage(pic, x - fa[3], fa[6], fa[3] * 2, fa[5], x - fa[3], fa[4], fa[3] * 2, fa[5]); c.drawImage(pic, x - fa[3], fa[4], fa[3] * 2, fa[5], x - fa[3], fa[4] + dy, fa[3] * 2, fa[5]);
-      const b = g.btn[n]; light(b, cc[n], n < 2 ? (S.cue[n] ? 0.85 : 0.12) : 0.45); fitTxt(names[n], b[0] + b[2] / 2, b[1] + b[3] / 2 + 0.5, g.fs, n < 2 && S.cue[n] ? "#08090c" : "#fff", b[2] - 4, "center", 800);
-      if (n < 2) { const e = E && D[n] ? level(D[n].an, n) : 0; light(g.leds[n], cc[n], Math.min(1, e * 1.2)); } });
+      const b = g.btn[n]; light(b, cc[n], n < 2 ? (S.cue[n] ? 0.9 : 0.12) : 0.45, n < 2 ? 0.8 : 0.22); fitTxt(names[n], b[0] + b[2] / 2, b[1] + b[3] / 2 + 0.5, g.fs, n < 2 && S.cue[n] ? "#08090c" : "#fff", b[2] - 4, "center", 800);
+      if (n < 2) { const e = E && D[n] ? level(D[n].an, n) : 0; light(g.leds[n], cc[n], Math.min(1, e * 1.2), 0.85); } });
     { const X = g.xf, x = X[0] + (X[1] - X[0]) * S.xf, dx = x - X[2]; c.drawImage(pic, X[8], X[5], X[6], X[7], X[4], X[5], X[6], X[7]); c.drawImage(pic, X[4], X[5], X[6], X[7], X[4] + dx, X[5], X[6], X[7]); const f = g.fs > 12 ? 30 : 20; txt("A", X[0] - f * 1.6, X[3], f, COL[0], "center", 800); txt("B", X[1] + f * 1.6, X[3], f, COL[1], "center", 800); }
     { const [a, b, y0, y1] = g.met, e = E ? level(E.ana, 2) : 0, N = 18; for (let j = 0; j < N; j++) { const on = j / N < e * 1.05, col = j > 15 ? "#ff3030" : j > 11 ? "#ffb02e" : "#3dff6e", y = y1 - (j + 0.8) * (y1 - y0) / N; c.fillStyle = on ? col : "rgba(255,255,255,.07)"; for (const [x, w] of [a, b]) c.fillRect(x, y, w, (y1 - y0) / N * 0.6); } }
     { const [x, y, w, h] = g.lcd, z = w / 72; c.fillStyle = "#04060a"; c.fillRect(x, y, w, h); txt("AUTO MIX", x + w / 2, y + 12 * z, 10 * z, "#8f98ab"); txt(auto ? "켜짐" : "꺼짐", x + w / 2, y + 32 * z, 18 * z, auto ? "#ff7be2" : "#6b7080", "center", 800); const n = main(), l = D[n]?.song ? (D[n].dur - T[n]) / D[n].rate : 0; txt(med ? (duel ? "넘기는 중" : "하이라이트") : duel ? "A↔B 자동" : mixing ? "섞는 중" : "남은 시간", x + w / 2, y + h * 0.5, 9.5 * z, "#8f98ab"); txt(mixing ? `${Math.round((1 - Math.abs(mixing.b - S.xf)) * 100)}%` : time(l), x + w / 2, y + h * 0.64, 19 * z, COL[mixing ? mixing.b : n], "center", 800); const v = D[n]; { const p = [x + 4 * z, y + h * 0.775, w - 8 * z, h * 0.17]; c.beginPath(); c.roundRect(...p, 3 * z); c.globalAlpha = med ? 0.75 + 0.25 * Math.sin(now / 160) : 1; c.fillStyle = med ? "#ff4b6e" : "#2a1720"; c.fill(); c.globalAlpha = 1; c.lineWidth = 0.8 * z; c.strokeStyle = "#ff6d8a"; c.stroke(); fitTxt("하이라이트", x + w / 2, p[1] + p[3] / 2 + 0.5 * z, 11 * z, "#fff", w - 13 * z); } }
@@ -328,7 +325,7 @@
     // 카메라 구멍과 상태 표시줄을 피한다
     const cs = getComputedStyle(safe), px = (q) => (parseFloat(cs["padding" + q]) || 0) * dpr, [sl, st, sr] = rot ? [px("Top"), px("Right"), px("Bottom")] : [px("Left"), px("Top"), px("Right")];
     const n = G[v], [x, y, w, h] = n.box, aw = cv.width - sl - sr, ah = cv.height - st; k = Math.min(aw / w, ah / h); ox = sl + aw / 2 - (x + w / 2) * k; oy = st + ah / 2 - (y + h / 2) * k;
-    if (view !== v) { view = v; pic = null; try { const [p, wh] = await Promise.all([getImg(v), getImg("wheel")]); wheel = wh; if (view === v) { pic = p; g = n; } } catch (_) { delete img[v]; delete img.wheel; } } 
+    if (view !== v) { view = v; pic = null; try { const [p, wh, pad, round, led] = await Promise.all([v, "wheel", "pad", "round", "led"].map(getImg)); wheel = wh; lampPic = { pad, round, led }; if (view === v) { pic = p; g = n; } } catch (_) { for (const n in img) delete img[n]; } } 
   }
   const flip = () => { for (const id of [...ptr.keys()]) up({ pointerId: id }, false); turn = !turn; try { localStorage.setItem("dj-turn", turn ? "1" : "0"); } catch (_) {} fit(); };
   $("turn2").addEventListener("click", flip);
