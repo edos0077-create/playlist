@@ -353,6 +353,10 @@
   .album .name { display: block; font-family: "GmarketSans", "Pretendard", sans-serif; font-size: 15px; overflow-wrap: anywhere; }
   .album[aria-pressed="true"] .name { color: var(--yellow); }
 
+  /* 장르 */
+  .genre-bar { display: flex; gap: 6px; margin: 0 4px 12px; } .genre-bar[hidden], .single .genre-bar, .row[hidden] { display: none !important; }
+  .gen, .gen-play { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 5px; border: 0; border-radius: 12px; background: rgba(255,243,216,.14); color: var(--cream); font: inherit; font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer; } .gen small { margin-left: 3px; font-size: 10.5px; font-weight: 700; opacity: .65; }
+  .gen[aria-pressed="true"] { background: var(--cream); color: var(--ink); } .gen-play { flex: 0 0 44px; padding: 0; } .gen-play[hidden] { display: none; }
   /* 정렬 */
   .sort-bar { display: flex; gap: 6px; margin: -2px 4px 12px; overflow-x: auto; scrollbar-width: none; }
   .sort-bar::-webkit-scrollbar { display: none; }
@@ -674,6 +678,7 @@
     <h2 id="listTitle">트랙 리스트</h2>
     <div class="list-tools"><span id="count"></span><button class="pill" id="selBtn">선택해서 듣기</button></div>
   </div>
+  <div class="genre-bar" id="genreBar" role="group" aria-label="장르" hidden></div>
   <div class="sort-bar" role="group" aria-label="정렬">
     <button class="chip" data-sort="default" aria-pressed="true">기본순</button>
     <button class="chip" data-sort="plays" aria-pressed="false">재생 차트</button>
@@ -874,7 +879,7 @@
     $("selBtn").textContent = selecting ? "선택 끝내기" : "선택해서 듣기";
     app.classList.toggle("selecting", selecting);
     $("poolBar").hidden = !pool || selecting;
-    if (pool) $("poolText").textContent = poolLabel ? `Producer. ${poolLabel} 앨범 · ${pool.size}곡` : `고른 ${pool.size}곡만 듣는 중`;
+    if (pool) $("poolText").textContent = poolLabel?.[0] === "#" ? `${poolLabel.slice(1)} ${pool.size}곡만 듣는 중` : poolLabel ? `Producer. ${poolLabel} 앨범 · ${pool.size}곡` : `고른 ${pool.size}곡만 듣는 중`;
     $("albumRow").querySelectorAll(".album").forEach((b) => {
       b.setAttribute("aria-pressed", String(!selecting && (b.dataset.p ? !!pool && poolLabel === b.dataset.p : !pool)));
     });
@@ -1742,7 +1747,8 @@
       b.addEventListener("click", () => {
         if (selecting) { togglePick(i); return; }
         if (order[pos] === i) { toggle(); return; }
-        if (!order.includes(i)) { pool = null; poolLabel = null; buildOrder(i); paintPicks(); } // 고르지 않은 곡을 누르면 전체 듣기로
+        if (genre && !(pool && poolLabel === "#" + genre)) { pool = new Set(genreIdx(genre)); poolLabel = "#" + genre; buildOrder(i); paintPicks(); } // 장르를 골라 놓고 누르면 그 장르 안에서 이어 듣는다
+        else if (!order.includes(i)) { pool = null; poolLabel = null; buildOrder(i); paintPicks(); } // 고르지 않은 곡을 누르면 전체 듣기로
         else pos = order.indexOf(i);
         load(true);
       });
@@ -1767,7 +1773,25 @@
     renderAlbums();
     paintLikes();
     paintPicks();
+    paintGenre();
   }
+
+  // ── 장르 칸: genres.json (소리로 재어 나눈 것). 고르면 목록에 그 장르만 보이고, ▶ 를 누르면 그 장르만 이어 듣는다 ──
+  const GENRES = ["댄스", "힙합", "발라드", "팝"]; let genre = "", sheet = null;
+  const genreOf = (t) => sheet?.[songId(t)]?.[0], genreIdx = (g) => tracks.map((_, i) => i).filter((i) => genreOf(tracks[i]) === g);
+  function paintGenre() {
+    const bar = $("genreBar"), has = GENRES.filter((g) => genreIdx(g).length); bar.hidden = !sheet || single || has.length < 2; if (bar.hidden) return;
+    if (genre && !has.includes(genre)) genre = "";
+    if (bar.dataset.n !== has.map((g) => g + genreIdx(g).length).join() + tracks.length) {
+      bar.dataset.n = has.map((g) => g + genreIdx(g).length).join() + tracks.length; bar.innerHTML = "";
+      ["", ...has].forEach((g) => { const b = document.createElement("button"), n = document.createElement("small"); b.className = "gen"; b.dataset.g = g; b.append(document.createElement("span"), n); b.firstChild.textContent = g || "전체"; n.textContent = g ? genreIdx(g).length : tracks.length; b.addEventListener("click", () => { genre = g; if (!g && pool && poolLabel?.[0] === "#") clearPool(); paintGenre(); }); bar.append(b); });
+      const p = document.createElement("button"); p.className = "gen-play"; p.addEventListener("click", () => { pool = new Set(genreIdx(genre)); poolLabel = "#" + genre; selecting = false; idle = false; buildOrder(); skipToUnlocked(); paintPicks(); load(true); }); bar.append(p);
+    }
+    bar.querySelectorAll(".gen").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === genre)));
+    const p = bar.querySelector(".gen-play"); p.hidden = !genre; p.textContent = "▶"; p.setAttribute("aria-label", `${genre} 곡만 이어 듣기`);
+    let n = 0; list.querySelectorAll(".row").forEach((row) => { row.hidden = !!genre && genreOf(tracks[+row.dataset.i]) !== genre; if (!row.hidden) row.querySelector(".n").textContent = String(++n).padStart(2, "0"); });
+  }
+  fetch("genres.json").then((r) => r.json()).then((j) => { sheet = j; if (tracks.length) paintGenre(); }).catch(() => {});
 
   function markActive() {
     list.querySelectorAll(".row").forEach((row) => {

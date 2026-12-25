@@ -114,6 +114,13 @@ jobs:
           python -m pip install --quiet pillow
           python scripts/build_share_pages.py
           rm -rf og-cache
+      # 새 곡의 장르와 빠르기 (장르 칸·디제이 자동 MIX). 실패해도 배포는 계속한다.
+      - name: Sort new songs into genres (새 곡 장르 나누기)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          node scripts/genres.mjs
       # 완성본(playlist.json 포함)을 site 브랜치에 올린다.
       # Cloudflare Pages 가 이 브랜치를 그대로 배포해서 계정 이름 없는 주소(*.pages.dev)로도 열린다.
       - name: Publish built site to the site branch
@@ -123,7 +130,7 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git add -f playlist.json songs.json s og
+          git add -f playlist.json songs.json genres.json s og
           [ -d lv ] && git add -f lv
           [ -n "$(ls mr 2>/dev/null)" ] && git add -f mr
           commit=$(git commit-tree "$(git write-tree)" -m "site: ${GITHUB_SHA::7}")
