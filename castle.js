@@ -224,11 +224,11 @@
   const BEND = [[0, 0.03, 0.055, 0.09, 0.14, 0.25, 0.7], [0.985, 1, 0.985, 0.915, 0.905, 0.913, 0.912]]; // 음 높이: 세게 당겨졌다가 0.1초 만에 한 음 반쯤 떨어진다
   const lerp = (xs, ys, x) => { let k = 1; while (k < xs.length - 1 && x > xs[k]) k++; const a = Math.max(0, Math.min(1, (x - xs[k - 1]) / (xs[k] - xs[k - 1]))); return ys[k - 1] + (ys[k] - ys[k - 1]) * a; };
   const twangs = new Map();
-  const setOf = (c, k, tune) => k + ":" + c.sampleRate + (tune ? "t" : "");
+  const setOf = (c, k, tune) => (tune ? k + "t" : k + ":" + c.sampleRate);
   function twang(c, f0, tune) { const g = pluckOf(c, f0, tune); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
   function* pluckOf(c, f0, tune) { // tune: 가락용. 음이 떨어지지 않고 길게 울린다
     const id = setOf(c, f0, tune), slowT = tune ? 3.6 : 1; if (twangs.has(id)) return twangs.get(id);
-    const sr = c.sampleRate, len = Math.round(sr * 0.72 * slowT), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), phase = new Float32Array(len), xs = DB.map((r) => Math.log(r[0]));
+    const sr = tune ? 44100 : c.sampleRate, len = Math.round(sr * 0.72 * slowT), b = tune ? new AudioBuffer({ length: len, sampleRate: sr }) : c.createBuffer(1, len, sr), d = b.getChannelData(0), phase = new Float32Array(len), xs = DB.map((r) => Math.log(r[0]));
     for (let i = 0, p = 0; i < len; i++) { const t = i / sr; phase[i] = p; p += (2 * Math.PI * f0 * (tune ? 1 + 0.012 * Math.exp(-t * 45) : lerp(BEND[0], BEND[1], t))) / sr; }
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let h = 1; h * f0 < Math.min(tune ? 8500 : 15500, sr * 0.45); h++) {
@@ -254,9 +254,11 @@
   const WAYS = { shift: [[0, 1, 1]], one: [[0, 1, 1]] };
   // 함께 연주: 노래 멜로디의 음 하나를 "챙" 으로 뜯는다. 소리 셋(라·미·시)을 만들어 두고 빠르기를 바꿔 모든 음을 낸다
   const KEYS = [57, 64, 71], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const warmTune = (c) => { let n = 0, g = null; const go = () => { // 화면이 멈칫하지 않게 한 번에 6ms 씩만 만든다
-    if (c.state === "closed") return; const t = performance.now(); while (performance.now() - t < 6) { g ||= pluckOf(c, hz(KEYS[n]), true); if (g.next().done) { g = null; if (++n >= KEYS.length) return; } } setTimeout(go, 12);
-  }; setTimeout(go, 60); };
+  let warmed = false;
+  function warmTune(wait) { // 성 화면이 열리면 미리 만들어 둔다. 화면이 멈칫하지 않게 한 번에 6ms 씩만
+    if (warmed || !window.AudioBuffer) return; warmed = true; let n = 0, g = null;
+    const go = () => { const t = performance.now(); while (performance.now() - t < 6) { g ||= pluckOf(null, hz(KEYS[n]), true); if (g.next().done) { g = null; if (++n >= KEYS.length) return; } } setTimeout(go, 12); }; setTimeout(go, wait);
+  }
   function pluckNote(c, at, midi, dur, vol, hard = 0.8, slide = 0) { // hard: 세기, slide: 한 음 아래에서 밀어 올린다
     if (vol <= 0 || !twangs.has(setOf(c, hz(KEYS[2]), true))) return; // 아직 소리를 만드는 중
     // 사람이 치면 같은 음도 뜯는 자리·세기·음 높이가 조금씩 다르다. 바탕 소리도 가까운 둘 가운데서 번갈아 고른다
@@ -521,7 +523,7 @@
       if (!duet || !tune?.length) return false;
       const c = hush ? null : host.fx(), rate = host.audio.playbackRate || 1, find = (x) => { let a = 0, b = tune.length; while (a < b) { const m = (a + b) >> 1; if (tune[m][0] < x) a = m + 1; else b = m; } return a; };
       if (seekAt < 0 || t < seekAt - 0.05 || t > seekAt + 0.6) { ni = find(t - 0.02); vi = find(t); lagN = 0; }
-      seekAt = t; if (c && warm !== c) { warm = c; warmTune(c); }
+      seekAt = t;
       if (c && c.state === "running") {
         const late = Math.min(0.25, c.outputLatency || 0), raw = c.currentTime - t / rate; if (rate !== lagR || Math.abs(raw - lag) > 0.12) { lagN = 0; lagR = rate; } lag = lagN ? lag + (raw - lag) * Math.max(0.05, 1 / (lagN + 1)) : raw; lagN++; // 휴대폰은 노래 시계가 껑충껑충 간다. 고르게 펴서 박자가 흔들리지 않게 한다
         for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m, hard, slide] = tune[ni]; if (at > t - 0.04) pluckNote(c, lag + at / rate - late, m + tuneUp, d / rate, host.vol() * lute, hard, slide); }
@@ -532,7 +534,7 @@
       }
       return vi < tune.length && tune[vi][0] < t + 1.2 || (vi > 0 && t < tune[vi - 1][0] + tune[vi - 1][1] + 0.5);
     }
-    let pitchTo = 0, warm = null;
+    let pitchTo = 0;
     function nodNow() { // 고개: 박자에 숙였다가 살짝 뒤로 젖히며 돌아온다
       const n = T - nodAt, want = nodAmp * (n < 0.13 ? ease(n / 0.13) : n < 0.42 ? 1 - 1.32 * ease((n - 0.13) / 0.29) : -0.32 * (1 - ease((n - 0.42) / 0.3)));
       return (nodV += (want - nodV) * Math.min(1, dtNow * 38));
@@ -648,7 +650,7 @@
     // 앞으로 가는 속도: 곡 전체의 평균 빠르기(bpm)로만 정해져 한 곡 안에서는 늘 일정하다. 느린 곡은 천천히, 빠른 곡은 빠르게
     const pace = (on) => (on ? (host.audio.playbackRate || 1) * 0.34 * (bpm / 112) ** 2 : 0.025);
     let skip2 = false, rest = 0;
-    function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
+    function wake() { if (!frame && el && host.isOn() && !document.hidden && seen) { warmTune(900); last = performance.now() - 16; frame = requestAnimationFrame(tick); } }
     new MutationObserver(() => { if (!el) return; if (host.isOn()) { fit(); wake(); } else full(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     // ── 공유 그림(still)과 녹화 영상: 1080×1920 자리에 지금 스킨 모습 그대로 ──
     const BRUSH = '"Nanum Brush Script", "Gungsuh", "Pretendard", serif', BOX = { x: 280, y: 262, w: 520, h: 500 }, FIGURE = { x: 190, y: 690, w: 700, h: 1050 };
