@@ -3,7 +3,7 @@ html, body { height: 100%; background: #050407; color: #f1f1f4; font-family: Pre
 #cv { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
 #back, #help { position: fixed; z-index: 2; top: calc(6px + env(safe-area-inset-top)); width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; background: rgba(12,11,16,.72); color: #fff; font: 700 17px/1 inherit; font-family: inherit; text-decoration: none; }
 #back { left: calc(6px + env(safe-area-inset-left)); } #help { right: calc(6px + env(safe-area-inset-right)); }
-#say { position: fixed; z-index: 3; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 12px; background: rgba(8,8,12,.86); font-weight: 700; font-size: 15px; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#say { width: max-content; max-width: 88%; word-break: keep-all; position: fixed; z-index: 3; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 12px; background: rgba(8,8,12,.86); font-weight: 700; font-size: 15px; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #say.on { opacity: 1; }
 #door { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(4,3,7,.72); text-align: center; padding: 24px; }
 #door[hidden] { display: none; } #door h1 { font-size: 38px; letter-spacing: .04em; } #door p { margin: 10px 0 24px; color: #c9c8d2; font-size: 15px; word-break: keep-all; }
@@ -20,10 +20,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb36b; outline-offs
 #take audio { width: 100%; margin: 10px 0 14px; } #take .btns { display: flex; gap: 8px; margin-bottom: 10px; } #take .btns button { flex: 1; min-height: 48px; border: 0; border-radius: 24px; background: #ff8a1f; color: #140a00; font: 800 15px inherit; font-family: inherit; } #takeS { background: #2d2b38 !important; color: #fff !important; } #take [hidden] { display: none; }
 @media (orientation: portrait) { #back, #help { width: 34px; height: 34px; font-size: 14px; } }
 #ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; } #ui > * { pointer-events: auto; } #ui > #say { pointer-events: none; }
-#turn { position: fixed; z-index: 2; right: calc(6px + env(safe-area-inset-right)); top: calc(46px + env(safe-area-inset-top)); width: 34px; height: 34px; padding: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: #ff8a1f; color: #140a00; font: 800 12px/1 inherit; font-family: inherit; }
 #turn2 { display: block; min-width: 200px; min-height: 48px; margin: 12px auto 0; border: 1px solid #6d6a7c; border-radius: 24px; background: none; color: #fff; font: 700 15px inherit; font-family: inherit; }
-#turn[hidden], #turn2[hidden] { display: none; }
+#turn2[hidden] { display: none; }
 /* 화면이 세로인 채로 옆으로 돌려 보여 준다 */
 .rot #ui { inset: 0 auto auto 0; width: var(--w); height: var(--h); transform-origin: 0 0; transform: translateX(var(--h)) rotate(90deg); }
-.rot #back, .rot #help, .rot #turn { width: 32px; height: 32px; top: calc(6px + env(safe-area-inset-right)); } .rot #back { left: calc(6px + env(safe-area-inset-top)); } .rot #help { right: calc(6px + env(safe-area-inset-bottom)); } .rot #turn { right: calc(6px + env(safe-area-inset-bottom)); top: 44px; font-size: 11px; }
+.rot #back, .rot #help { width: 32px; height: 32px; top: calc(6px + env(safe-area-inset-right)); } .rot #back { left: calc(6px + env(safe-area-inset-top)); } .rot #help { right: calc(6px + env(safe-area-inset-bottom)); }
 .rot dialog { inset: 50% auto auto 50%; margin: 0; width: min(460px, calc(var(--w) * .94)); max-height: calc(var(--h) * .9); transform: translate(-50%, -50%) rotate(90deg); }
+#back, #help { transition: opacity .2s; } .clean #back, .clean #help { opacity: 0; pointer-events: none; }
