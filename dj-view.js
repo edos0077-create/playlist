@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id), cv = $("cv"), c = cv.getContext("2d", { alpha: false }), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "사이렌", "박수", "드럼", "반복", "에코", "거꾸로", "멈춤"];
+  const COL = ["#ff9420", "#35a7ff"], PAD = ["#ff2f5e", "#ff8a1f", "#ffd21f", "#3dff6e", "#22e1ff", "#4d86ff", "#b061ff", "#ff4bd8"], PN = ["에어혼", "사이렌", "드럼필", "빌드업", "쾅", "되감기", "에코", "멈춤"];
   const MODE = ["효과", "핫큐", "반복", "점프"], LEN = [0.5, 1, 2, 4, 8, 16, 32], JUMP = [-16, -8, -4, -1, 1, 4, 8, 16];
   const FONT = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
   // ── 사진 속 자리 (사진 픽셀) ──
@@ -41,7 +41,7 @@
     if (s.lrc) fetch(SRC + url(s.lrc, s.v)).then((r) => (r.ok && !html(r) ? r.text() : "")).then((x) => { if (d.want === s) lyr[i] = parse(x); }).catch(() => {});
     const h = await fetch(`${SRC}mr/${s.id}.json?v=${s.v}`).then((r) => (r.ok && !html(r) ? r.json() : null)).then((j) => j?.h).catch(() => null);
     let ok = false; try { ok = d.want === s && await d.load(s, BASE + url(s.src, s.v), h && `${BASE}mr/${s.id}.m4a?v=${h}`); } catch (e) { console.warn(e); if (d.want === s) say("곡을 불러오지 못했어요. 다른 곡을 골라 주세요", 2200); }
-    if (!ok) return false; tiles[i] = paintWave(d, i); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play) d.play(true); return true;
+    if (!ok) return false; tiles[i] = paintWave(d, i); E.ready4(d.bpm); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play) d.play(true); return true;
   }
   const other = (i) => 1 - i, main = () => (S.xf > 0.5 ? 1 : 0);
   let qi = 0; const nextSong = () => { const on = D.map((d) => d.want); let s; do s = order[qi++ % order.length]; while (order.length > 2 && on.includes(s)); return s; };
@@ -95,13 +95,14 @@
   addEventListener("beforeunload", (e) => { if (rec) { e.preventDefault(); e.returnValue = ""; } });
   function setXf(v) { S.xf = clamp(v, 0, 1); if (!E) return; D[0].xf(Math.cos(S.xf * Math.PI / 2)); D[1].xf(Math.sin(S.xf * Math.PI / 2)); }
   function toggle(i) { const d = D[i]; if (!d?.song) return say("곡을 불러오는 중이에요"); if (d.now() > d.dur - 0.3) d.seek(0); d.play(!d.on, d.on ? 0.25 : 0); if (d.on && D[other(i)].on === false && main() !== i) { setXf(i); } }
+  // 되감기: 판을 뒤로 휙 돌린 뒤 핫큐 1 (없으면 여덟 마디 앞)부터 다시 튼다
+  function rewind(i) { const d = D[i]; if (!d.song || d.loading || !d.on || d.spun) return; if (mixing) endMix(); const s = d.song, at = cueOf(i)[0] ?? Math.max(d.b0, near(d, d.now()) - 32 * 60 / d.bpm); loops[i] = 0; d.setLoop(null); d.send({ spin: true }); d.spun = setTimeout(() => { d.spun = 0; if (d.song !== s || !d.on || d.held) return; d.seek(at); d.play(true); }, 1700); }
   function pad(i, j, on, m = S.mode[i]) {
     if (!E) return; const d = D[i]; if (on) S.lit[j] = 1;
     if (m) { if (!on || !d.song || d.loading) return; if (m === 1) return hotcue(i, j); if (m === 2) return setLoop(i, LEN[j] || 0); goTo(i, near(d, d.now()) + JUMP[j] * 60 / d.bpm); return; }
-    if (j < 4) { if (on) E.hit[["horn", "siren", "clap", "drum"][j]](); }
-    else if (j === 4) { if (on) setLoop(i, loops[i] || 4); }
-    else if (j === 5) { wetHold = on; E.echo(on, 45 / (d.bpm * d.rate || 120)); }
-    else if (j === 6) d.send({ rev: on ? -1 : 1, slow: 0 });
+    if (j < 5) { if (!on) return; const q = d.on && d.song ? d : D[other(i)].on ? D[other(i)] : null, beat = q ? 60 / (q.bpm * q.rate) : 60 / 129, phase = q ? (((q.now() - q.b0) / q.rate) % beat + beat) % beat : 0; if (E.hit[["horn", "siren", "fill", "build", "boom"][j]](...(j === 2 || j === 3 ? [beat, phase] : [])) === false) say("소리를 준비하고 있어요. 다시 눌러 주세요"); }
+    else if (j === 5) { if (on) rewind(i); }
+    else if (j === 6) { wetHold = on; E.echo(on, 45 / (d.bpm * d.rate || 120)); }
     else if (on) { d.back = d.on; if (d.on) d.play(false, 0.9); } else if (d.back) d.play(true, 0.25);
   }
   // ── 파형 그림 ──
@@ -161,7 +162,7 @@
       const i = q.d < 0 ? focus : q.d, d = D[i], col = COL[i]; screen(q, i, T[i]); jog(q, i, T[i]);
       ring(...q.play, "#35ff7a", d?.on ? 1 : 0.35 + 0.25 * Math.sin(now / 420)); ring(...q.cue, "#ff9d2e", 0.55); { const [x, y, r] = q.play, a = r * 0.3; c.fillStyle = "#d9ffe6"; if (d?.on) { c.fillRect(x - a, y - a, a * 0.7, a * 2); c.fillRect(x + a * 0.3, y - a, a * 0.7, a * 2); } else { c.beginPath(); c.moveTo(x - a * 0.7, y - a * 1.1); c.lineTo(x + a * 1.1, y); c.lineTo(x - a * 0.7, y + a * 1.1); c.fill(); } } txt("처음", q.cue[0], q.cue[1], q.cue[2] * 0.5, "#ffd7a3");
       const m = S.mode[i], pc = (j) => (m === 2 ? "#22e1ff" : m === 3 ? "#4d86ff" : PAD[j]);
-      q.pads.forEach((p, j) => { const on = Math.max(S.lit[j], loops[i] && (m === 0 && j === 4 || m === 2 && LEN[j] === loops[i]) ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (m === 1 && cueOf(i)[j] == null ? 0.08 : 0.42) + on * 0.55); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
+      q.pads.forEach((p, j) => { const on = Math.max(S.lit[j], loops[i] && m === 2 && LEN[j] === loops[i] ? 0.75 + 0.25 * Math.sin(now / 120) : 0); light(p, pc(j), (m === 1 && cueOf(i)[j] == null ? 0.08 : 0.42) + on * 0.55); fitTxt(padName(i, j), p[0] + p[2] / 2, q.padT, g.fs, on > 0.3 ? "#fff" : "#c3c4cd", p[2] + 14, "center", 700); });
       ["곡 목록", "A/B", "섞기", "자동", "전체화면", "초기화"].forEach((s, j) => { if (!s) return; const p = q.top[j]; if (j === 3 && auto) light(p, "#ff4bd8", 0.6); if (j === 2 && mixing) light(p, "#35d7ff", 0.8); fitTxt(s, p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs * 0.92, "#fff", p[2] - 2); });
       ["◀ 이전", "다음 ▶", "↺ 10초"].forEach((s, j) => { const p = q.side[j]; c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 3, p[2] - 4, p[3] - 5); txt(s, p[0] + p[2] / 2, p[1] + p[3] / 2, g.fs * 0.95, "#e6e6ec"); });
       q.mode.forEach((p, j) => { if (m === j) light(p, ["#ff2f5e", "#ffd21f", "#22e1ff", "#4d86ff"][j], 0.85); else { c.fillStyle = "#29272d"; c.fillRect(p[0] + 2, p[1] + 2, p[2] - 4, p[3] - 3); } fitTxt(MODE[j], p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs, m === j ? "#08090c" : "#e6e6ec", p[2] - 3, "center", 800); });

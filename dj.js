@@ -1,7 +1,8 @@
 // 바니 DJ: 플레이어 두 대와 믹서. 곡을 통째로 풀어 손끝을 따라 앞뒤로 읽는다 (스크래치·거꾸로·멈춤이 모두 같은 원리)
 const DECK = `registerProcessor("deck", class extends AudioWorkletProcessor {
-  constructor() { super(); this.s = null; this.m = null; this.p = 0; this.v = 0; this.on = false; this.rate = 1; this.rev = 1; this.goal = null; this.loop = null; this.slow = 0; this.voc = 1; this.vg = 1; this.n = 0; this.g = 0; this.lock = true; this.h = null; this.h2 = 0; this.fd = 0;
+  constructor() { super(); this.s = null; this.m = null; this.p = 0; this.v = 0; this.on = false; this.rate = 1; this.rev = 1; this.goal = null; this.loop = null; this.slow = 0; this.voc = 1; this.vg = 1; this.n = 0; this.g = 0; this.lock = true; this.h = null; this.h2 = 0; this.fd = 0; this.sp = -1;
     this.port.onmessage = ({ data: d }) => {
+      if ("on" in d || "p" in d || "goal" in d || d.s) this.sp = -1; if (d.spin) this.sp = 0;
       if (d.s) { this.s = d.s; this.m = null; this.len = d.s[0].length; this.p = 0; this.v = 0; this.on = false; this.loop = null; this.goal = null; this.rev = 1; }
       if (d.m) { this.m = d.m; this.off = d.off; }
       for (const k of ["rate", "rev", "goal", "loop", "slow", "voc", "lock"]) if (k in d) this[k] = d[k];
@@ -30,6 +31,7 @@ const DECK = `registerProcessor("deck", class extends AudioWorkletProcessor {
     for (let i = 0; i < N; i++) {
       const want = hand ? (this.goal - this.p) / 900 : this.on ? this.rate * this.rev : 0;
       if (this.slow && !hand) this.v += Math.max(-k, Math.min(k, want - this.v)); else this.v += (Math.max(-9, Math.min(9, want)) - this.v) * k;
+      if (this.sp >= 0) { const t = this.sp; this.v = t < 0.07 ? 1 - t * 114 : -7 * Math.exp((0.07 - t) * 2.3); this.sp += 1 / sampleRate; if (t > 1.45) { this.sp = -1; this.v = 0; this.on = false; } }
       const a = Math.abs(this.v), g = a < 0.02 ? 0 : Math.min(1, a * 3); this.g += (g - this.g) * 0.01; this.vg += (this.voc - this.vg) * 0.002;
       if (this.g > 0.0005) {
         if (this.lock && !hand && this.on && this.rev === 1 && Math.abs(this.v - this.rate) < 0.01 && Math.abs(this.rate - 1) > 0.0015) {
@@ -66,8 +68,7 @@ function djEngine() {
   const echoIn = gain(0), delay = ac.createDelay(2), fb = gain(0.55), wet = gain(0.6); delay.delayTime.value = 0.36; chain(echoIn, delay, filt("highpass", 260), fb, delay); delay.connect(wet).connect(bus);
   const pads = gain(0.8); pads.connect(bus); pads.connect(echoIn);
   // 효과음이 울리는 동안 노래를 살짝 낮춘다
-  const songs = gain(1); songs.connect(bus); const duck = (sec) => { const t = ac.currentTime, g = songs.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.015); g.setTargetAtTime(1, t + sec, 0.12); };
-  const noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const songs = gain(1); songs.connect(bus); const duck = (sec, to = 0.5) => { const t = ac.currentTime, g = songs.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.015); g.setTargetAtTime(1, t + sec, 0.12); };
   // 경찰차 사이렌: 확성기의 거친 울림과 거리의 메아리까지 한 번 만들어 두고 꺼내 쓴다
   let wail = null, crying = null;
   (async () => {
@@ -147,14 +148,26 @@ function djEngine() {
     return { wave: w, bpm, b0, fps };
   }
   // 효과음: 녹음 파일 없이 그 자리에서 만든다
-  const env = (t, a, len, v) => { const g = gain(0); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len); g.connect(pads); return g; };
-  const osc = (type, f, t, len, out) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.connect(out); o.start(t); o.stop(t + len + 0.05); return o; };
-  const puff = (f, q, t, len, v, type = "bandpass") => { const n = ac.createBufferSource(), b = filt(type, f, q), g = gain(0); n.buffer = noise; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); chain(n, b, g, pads); n.start(t, Math.random(), len + 0.05); };
+  // 효과음: 진짜 악기 녹음으로 만든 소리들 (재료: Virtuosity Drums, VCSL, VSCO 2 CE — 모두 CC0 공개 녹음)
+  // 드럼필과 빌드업은 빠르기마다 따로 연주한 판이 있어, 곡과 가장 가까운 판을 살짝만 늘이거나 줄여 쓴다
+  const TEMPO = [80, 87, 94, 102, 110, 119, 129, 139, 150, 162], box = {}, voice = {};
+  const near = (bpm) => { let b = bpm || 129; while (b > 170) b /= 2; while (b < 77) b *= 2; return [b, TEMPO.reduce((x, y) => (Math.abs(Math.log(y / b)) < Math.abs(Math.log(x / b)) ? y : x))]; };
+  const get = (n) => box[n] ??= fetch(`skins/dj/fx/${n}.mp3`).then((q) => { if (!q.ok) throw Error(n); return q.arrayBuffer(); }).then((q) => ac.decodeAudioData(q)).then((b) => { const d = b.getChannelData(0); let m = 0, i = 0; for (const v of d) m = Math.max(m, Math.abs(v)); while (i < d.length && Math.abs(d[i]) < m * 0.08) i++; box[n].ok = { b, at: Math.max(0, i / b.sampleRate - 0.002) }; }).catch((e) => { delete box[n]; console.warn(e); });
+  const ready4 = (bpm) => { const t = near(bpm)[1]; get("fill_" + t); get("build_" + t); }; get("horn"); get("boom");
+  // from: 이미 지나간 박자만큼 건너뛰고 시작할 초, wait: 다음 박까지 기다릴 초
+  function shot(n, v, rate = 1, from = 0, wait = 0) {
+    const f = box[n]?.ok; if (!f) { get(n); return false; }
+    const t = ac.currentTime + 0.005 + wait, old = voice[n[0]]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.01); old.n.stop(t + 0.08); }
+    const q = ac.createBufferSource(), g = gain(0); q.buffer = f.b; q.playbackRate.value = rate; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (from ? 0.006 : 0.001)); chain(q, g, pads); q.start(t, f.at + from * rate); voice[n[0]] = { n: q, g }; q.onended = () => { if (voice[n[0]]?.n === q) voice[n[0]] = null; }; return true;
+  }
+  // 박자에 맞춰 시작한다: beat = 한 박(초), phase = 지난 박에서 흐른 시간(초)
+  const synced = (kind, beats, depth) => (beat, phase) => { const [b, t] = near(60 / beat), one = 60 / b, late = phase % one, wait = late > one * 0.72 ? one - late : 0; if (!shot(`${kind}_${t}`, 1.75, b / t, wait ? 0 : late, wait)) return false; duck(wait + (wait ? 0 : -late) + beats * one + 0.35, depth); return true; };
   const hit = {
-    horn(t = ac.currentTime + 0.005) { duck(1); [[0, 0.13], [0.17, 0.1], [0.3, 0.75]].forEach(([d, l]) => { const g = env(t + d, 0.012, l, 0.38), b = filt("lowpass", 3400, 1.5); b.connect(g); [349, 440, 466, 587].forEach((f, i) => { const o = osc("sawtooth", f * 0.97, t + d, l, b); o.frequency.linearRampToValueAtTime(f, t + d + 0.05); if (l > 0.5) o.frequency.linearRampToValueAtTime(f * 0.93, t + d + l); o.detune.value = i * 5 - 7; }); }); },
-    siren(t = ac.currentTime + 0.005) { if (!wail) return; duck(2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wail; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
-    clap(t = ac.currentTime + 0.005) { duck(0.16); [0, 0.011, 0.024].forEach((d) => puff(1300, 1.1, t + d, 0.03, 2.8)); puff(1500, 0.8, t + 0.034, 0.24, 2.6); },
-    drum(t = ac.currentTime + 0.005) { duck(0.14); const g = gain(1.1); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38); g.connect(pads); const o = osc("sine", 165, t, 0.38, g); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); puff(3500, 0.7, t, 0.012, 0.5); },
+    horn() { if (!shot("horn", 1.45)) return false; duck(1.45, 0.45); return true; },
+    boom() { if (!shot("boom", 1.5)) return false; duck(0.7); return true; },
+    fill: synced("fill", 4, 0.35),
+    build: synced("build", 8, 0.5),
+    siren(t = ac.currentTime + 0.005) { if (!wail) return false; duck(2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wail; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
   };
-  return { ac, tape, module, deck, hit, ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  return { ac, tape, module, deck, ready4, hit, ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }
