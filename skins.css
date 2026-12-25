@@ -1416,6 +1416,8 @@ html[data-skin="chart-castle"] .news-item { background: linear-gradient(180deg, 
 html.cst-full .cst .cst-sword { left: calc(12px + env(safe-area-inset-left)); bottom: calc(62px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-wave { left: calc(12px + env(safe-area-inset-left)); bottom: calc(110px + env(safe-area-inset-bottom)); }
 html.cst-full .cst .cst-rack { left: calc(58px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+.cst .cst-duet.solo { background: rgba(255,196,96,.92); color: #3a1a06; box-shadow: 0 0 14px rgba(255,176,76,.6); }
+.cst .cst-duet.solo svg { filter: none; }
 html.cst-full .cst .cst-duet { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 .cst-aura { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 1); height: calc(var(--u) * .78); transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 58%, rgba(8,4,3,.82), rgba(8,4,3,.5) 55%, transparent); pointer-events: none; }
 .cst .cst-fig, .cst .cst-hit { left: 50%; bottom: calc(50% - var(--u) * .655); width: calc(var(--u) * .53); height: calc(var(--u) * .795); margin-left: calc(var(--u) * -.265); position: absolute; }

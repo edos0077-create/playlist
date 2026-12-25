@@ -8,7 +8,7 @@
 """
 import numpy as np
 
-BVER = "2"  # 만드는 방법을 바꾸면 올린다
+BVER = "3"  # 만드는 방법을 바꾸면 올린다
 SR, HOP, N = 11025, 256, 1024
 STEP = HOP / SR
 LO, HI = 45, 84  # 다루는 음
@@ -168,9 +168,11 @@ def score(voice, back, words=None):
                 edge.append(x)
         out += [[x, y, m] for x, y in zip(edge, edge[1:] + [b])]
     # 스쳐 가는 짧은 음은 이어진 앞뒤 음에 붙이고, 홀로 있으면 버린다
-    done = []
+    done, quick = [], []
     for a, b, m in out:
         if b - a < 0.105:
+            if b - a >= 0.06:
+                quick.append([a, b, m])
             if done and a - done[-1][1] < 0.03:
                 done[-1][1] = b
             continue
@@ -183,7 +185,11 @@ def score(voice, back, words=None):
     for a, b, m in done:
         x = q[int(a / STEP):int(b / STEP) + 1]
         x = x[x > 0]
-        if len(x) and np.mean(np.abs((x - m + 6) % 12 - 6) < 0.7) >= 0.5:
+        if len(x) and np.mean(np.abs((x - m + 6) % 12 - 6) < 0.7) >= 0.5 or (len(x) > 4 and np.std(x) < 0.3):
+            real = x + np.round((m - x) / 12) * 12  # 또렷하게 다른 음으로 불렀으면 조보다 목소리를 따른다
+            c = int(np.round(np.median(real)))
+            if c != m and np.mean(np.abs(real - c) < 0.35) >= 0.55:
+                m = c
             keep.append([a, b, m])
     if not keep:
         return round(tune, 3), []
@@ -198,11 +204,11 @@ def score(voice, back, words=None):
     for a, b, m in keep:
         if steady:
             g = first + round((a - first) / unit) * unit
-            a += (g - a) * 0.8
+            a += float(np.clip((g - a) * 0.6, -0.03, 0.03))  # 목소리에서 멀어지지 않을 만큼만
         if out and a - out[-1][0] < 0.09:
             continue
         out.append([a, max(b, a + 0.1), m])
-    return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady)
+    return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady, q, quick)
 
 
 def chords(ch, inside, unit, first, div, bars):
@@ -232,8 +238,12 @@ def chords(ch, inside, unit, first, div, bars):
     return path[::-1]
 
 
-def perform(mel, ch, inside, back, unit, first, div, steady):
-    """가락 [[시작, 끝, MIDI], ...] 을 비파 연주로 편곡한다."""
+SWEET = (0, 3, 4, 5, 7, 8, 9)  # 목소리와 함께 울려도 부딪히지 않는 간격(반음)
+
+
+def perform(mel, ch, inside, back, unit, first, div, steady, q, quick=()):
+    """가락 [[시작, 끝, MIDI], ...] 을 비파 연주로 편곡한다. 노래하는 동안에는 목소리를 바짝 따라가고, 화려한 연주는 노래가 쉴 때 한다.
+    q: 칸마다 부른 음 높이(조율을 뺀 것, 없으면 0)"""
     if not mel:
         return []
     rnd = np.random.default_rng(len(mel) * 7 + 1)
@@ -277,9 +287,9 @@ def perform(mel, ch, inside, back, unit, first, div, steady):
     def strum(t, m, v, n=3):
         """낮은 줄부터 긁어 올려 마지막에 가락이 닿게."""
         k, pcs = chord_at(t + 0.05)
-        low = tone(m - 2, pcs, 45)[:n][::-1]
+        low = [x for x in tone(m - 2, pcs, 45) if (m - x) % 12 in SWEET][:n][::-1]
         for j, x in enumerate(low):
-            add(t - (len(low) - j) * 0.017, 0.9, x, v * 0.55)
+            add(t - (len(low) - j) * 0.017, 0.3, x, v * 0.42)
 
     def scale_run(a, z, start, goal, v0, v1):
         """a 칸부터 z 칸 앞까지 음계로 훑어 goal 로 간다."""
@@ -302,7 +312,7 @@ def perform(mel, ch, inside, back, unit, first, div, steady):
             path.append(five[int(np.clip(q, 0, len(five) - 1))])
         for j, m in enumerate(path[::-1]):
             i = a + j
-            add(at(i), unit * 2.2, m, (v0 + (v1 - v0) * j / max(1, n - 1)) * (1.15 if (i % (div // 2)) == 0 else 0.85))
+            add(at(i), unit * 1.1, m, (v0 + (v1 - v0) * j / max(1, n - 1)) * (1.15 if (i % (div // 2)) == 0 else 0.85))
 
     prev_end = -9
     for i, (a, b, m) in enumerate(mel):
@@ -312,64 +322,64 @@ def perform(mel, ch, inside, back, unit, first, div, steady):
         pos = c % div
         v = (0.95 if pos == 0 else 0.82 if pos == div // 2 else 0.7) * (0.72 + 0.28 * p)
         hold = min(b, nxt) - a
-        leap = m - mel[i - 1][2] if i and not open_ else 0
         k, pcs = chord_at(a + 0.02)
         if open_ or (c % (div * 4) == 0 and hold > 2.5 * unit):
             strum(a, m, v, 3 if p > 0.55 else 2)
-        elif (abs(leap) >= 3 or hold > 4 * unit) and a - (mel[i - 1][0] if i else -9) > 0.2 and rnd.random() < 0.6:  # 꾸밈음: 바로 아래위 음을 스치고
-            ok = inside[int(np.clip(a / STEP, 0, len(inside) - 1))]
-            g = next((x for x in ((m + 1, m + 2) if leap < 0 else (m - 1, m - 2)) if ok[x % 12]), m - 2)
-            add(a - 0.055, 0.09, g, v * 0.5)
-        add(a, max(hold, 0.35), m, v, 1 if hold > 3 * unit and rnd.random() < 0.45 and abs(leap) < 8 else 0)
-        # 낮은 줄: 마디 첫 박과 셋째 박
+        # 목소리가 아래에서 밀고 올라올 때만 비파도 밀어 올린다
+        head = q[int(a / STEP):int(a / STEP) + 5]
+        head = (head[head > 0] + up - m + 6) % 12 - 6
+        add(a, max(hold, 0.12), m, v, 1 if hold > 0.2 and len(head) > 1 and -2.2 < head[0] < -0.6 else 0)
         # 다음 음까지 남은 칸을 채운다
         n = cell(nxt) - c if steady else int((nxt - a) / unit)
         ring = max(1, int(round((min(b, nxt) - a) / unit)))
-        below = tone(m - 2, pcs) or [m - 12]
-        if 2 <= n <= div * 2 and p > 0.3:  # 가락 아래에서 화음을 굴린다
-            pat = ([0, 1, 0, 2, 1, 2, 0, 1] if i % 2 else [1, 0, 2, 0, 1, 2, 1, 0])
-            for j in range(1, n):
-                thin = p < 0.62 or (c // (div * 4)) % 4 == 3  # 조용한 절과 네 마디째는 숨 쉬듯 성기게
-                if thin and (c + j) % max(2, div // 2) or (n == 2 and i % 2 and p < 0.85):
+        sung = min(n, ring)  # 목소리가 이 음을 내고 있는 칸
+        near = [x for x in tone(m, pcs, 50) if (m - x) % 12 in SWEET][:2] or [m - 12]
+        time = (lambda j: at(c + j)) if steady else (lambda j: a + j * unit)
+        shaking = hold > div * unit * 0.9 and p > 0.4
+        if shaking:  # 길게 끄는 음은 같은 음을 떨어 쳐서 목소리와 함께 끈다: 작게 시작해 커졌다가 잦아든다
+            t, stop = a + unit, a + hold - 0.05
+            while t < stop:
+                w = (t - a) / (stop - a)
+                add(t, 0.1, m, (0.26 + 0.3 * np.sin(np.pi * min(1, w * 1.1))) * (0.6 + 0.4 * p))
+                t += unit / 2 if unit > 0.135 else unit * 2 / 3 if unit > 0.12 else unit
+        else:  # 같은 음을 빠르게 되뜯고, 사이에 어울리는 낮은 음을 하나씩
+            for j in range(1, sung):
+                left = a + hold - time(j)
+                if left < 0.07 or (p < 0.62 and (c + j) % max(2, div // 2)):
                     continue
-                x = below[min(pat[(j - 1) % 8], len(below) - 1)]
-                add(a + j * (nxt - a) / n if not steady else at(c + j), unit * 3, x, (0.42 if (c + j) % (div // 2) else 0.52) * (0.55 + 0.45 * p))
-        elif n > div * 2:
+                x = m if j % 2 == 0 else near[(j // 2 + i) % len(near)]
+                add(time(j), min(left, unit * 1.5), x, (0.4 if x == m else 0.27) * (0.55 + 0.45 * p))
+        free = c + ring + 1  # 노래가 쉬는 곳: 여기서부터 비파가 나선다
+        z0 = c + n
+        if steady and z0 - free >= 2:
             goal = mel[i + 1][2] if i + 1 < len(mel) else m
-            far = n > div * 9  # 간주
-            shake = min(n - 1, max(div, min(ring, div * 2)))
-            if p > 0.45 and hold > div * unit * 0.9:  # 긴 끝 음은 떨어 친다: 작게 시작해 커졌다가 잦아든다
-                t, j, stop = a + unit, 0, a + shake * unit
-                while t < stop - 0.02:
-                    w = (t - a) / (stop - a)
-                    add(t, 0.2, m, (0.3 + 0.34 * np.sin(np.pi * min(1, w * 1.1))) * (0.6 + 0.4 * p))
-                    t += unit / 2 if unit > 0.135 else unit * 2 / 3 if unit > 0.12 else unit
+            run = min(z0 - free, div * 2 if n >= div * 3 else div)
+            if n > div * 9:
+                riff(add, at, chord_at, push, inside, free, z0 - run, m, div, unit)
             else:
-                for j in range(1, shake):
+                for j in range(free, z0 - run):
                     if p < 0.62 and j % 2:
                         continue
-                    add(at(c + j) if steady else a + j * unit, unit * 3, below[(0, 1, 2, 1)[(j - 1) % 4] % len(below)], 0.42 * (0.55 + 0.45 * p))
-            if steady:
-                s0, z0 = c + shake, c + n
-                run = div * 2 if n >= div * 3 else max(0, z0 - s0)
-                if far:
-                    riff(add, at, chord_at, push, inside, s0, z0 - run, m, div, unit)
-                elif z0 - run > s0:  # 사이가 조금 비면 화음을 성기게
-                    for j in range(s0, z0 - run, max(1, div // 4)):
-                        _, q = chord_at(at(j))
-                        low = tone(m, q) or [m - 12]
-                        if (j - s0) % div != 0:
-                            add(at(j), unit * 3, low[(0, 1, 2, 1)[(j // max(1, div // 4)) % 4] % len(low)], 0.4 * push(at(j)))
-                if run and i + 1 < len(mel) and push(at(z0 - 1)) > 0.35:
-                    scale_run(max(s0, z0 - run), z0, m if not far else goal - 7, goal, 0.34, 0.62)  # 다음 소절로 훑어 올라간다
+                    _, pc = chord_at(at(j))
+                    low = tone(m, pc) or [m - 12]
+                    add(at(j), unit * 1.8, low[(0, 1, 2, 1)[(j - free) % 4] % len(low)], (0.5 if (j - free) % 2 == 0 else 0.38) * push(at(j)))
+            if i + 1 < len(mel) and push(at(z0 - 1)) > 0.35:
+                scale_run(z0 - run, z0, goal - 7 if n > div * 9 else m, goal, 0.34, 0.62)  # 다음 소절로 훑어 간다
         prev_end = min(b, nxt)
+    for a, b, m in quick:  # 목소리가 스치듯 지나간 꾸밈음
+        if any(x[0] - 0.3 < a < x[1] + 0.05 for x in mel):
+            add(a, b - a, m + up, 0.45)
+    busy = lambda t: next((x[2] for x in mel if x[0] - 0.05 <= t < x[1]), None)
     if steady:
         for n in range(bars):
             for half in (0, 2):
                 t = first + n * bar + half * unit * div
                 if mel[0][0] - bar < t < mel[-1][1] + bar and push(t) > 0.4:
                     k, _ = chord_at(t)
-                    add(t, 1.0, 45 + (k - 45) % 12, (0.5 if half == 0 else 0.38) * push(t))
+                    x = busy(t)
+                    if x is not None and (x - k) % 12 not in SWEET:
+                        continue
+                    add(t, 0.4, 45 + (k - 45) % 12, (0.5 if half == 0 else 0.38) * push(t))
         if mel[0][0] - first > bar * 1.5:  # 전주
             z = cell(mel[0][0])
             riff(add, at, chord_at, push, inside, max(cell(0.4), z - div * 4 * 8), z - div * 2, mel[0][2], div, unit)
@@ -379,7 +389,7 @@ def perform(mel, ch, inside, back, unit, first, div, steady):
     done = []
     for e in out:
         same = next((q for q in done[-6:] if q[2] == e[2] and e[0] - q[0] < 0.045), None)
-        if same:
+        if same is not None:
             same[3] = max(same[3], e[3])
             continue
         done.append(e)

@@ -953,7 +953,7 @@
     el.onload = () => ok(castle = castleSkin({
       audio, card: document.querySelector(".card"), isOn: isCastle, track: () => (idle ? null : current()), cover: (t) => fileUrl(coverOf(t), t), lvUrl: (t) => `lv/${songId(t)}.bin?v=${t.v}`,
       line: () => (idle ? PICK : lyrOn >= 0 && lyr[lyrOn] ? lyr[lyrOn].text : ""), next: () => next(false), prev: () => prev(), cut: cutNext, toggle, toast: (m) => toast(m, 2600),
-      busy: () => !!rec || !!document.querySelector(".modal:not([hidden])"), fx: () => fxCtx, wakeFx: fxWake, vol: () => outState.vol,
+      busy: () => !!rec || !!document.querySelector(".modal:not([hidden])"), fx: () => fxCtx, wakeFx: fxWake, vol: () => outState.vol, rec: () => !!rec, solo: (on) => { outState.solo = on; applyOutput(false); },
     }));
     document.head.append(el);
   });
@@ -2944,17 +2944,17 @@
     } catch (_) { eqCtx = null; return false; }
   }
   // ── 출력 크기: 볼륨(레트로 앰프)·음소거(소리파도) ──
-  const outState = { vol: 1, muted: false };
+  const outState = { vol: 1, muted: false, solo: false }; // solo: 무한성 단독 연주 중에는 노래를 끄고 비파만
   const canElVolume = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (_) { return false; } })();
   function applyOutput(fromGesture) {
-    const level = outState.muted ? 0 : outState.vol;
+    const level = outState.muted || outState.solo ? 0 : outState.vol;
     if (!eqCtx && !canElVolume && level !== 1 && fromGesture) eqBuild(); // 아이폰: 소리 처리 경로를 만들어 거기서 줄인다
     if (eqCtx && eqMaster) {
       audio.volume = 1; audio.muted = false;
       eqMaster.gain.setTargetAtTime(level, eqCtx.currentTime, 0.02);
       if (fromGesture) eqWake();
     } else {
-      audio.volume = outState.vol; audio.muted = outState.muted;
+      audio.volume = outState.vol; audio.muted = outState.muted || outState.solo;
     }
   }
   const eqWake = () => { if (eqCtx && eqCtx.state !== "running") eqCtx.resume().catch(() => {}); };
