@@ -7,8 +7,13 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#050407">
 <title>바니 DJ</title>
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="description" content="두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.">
+<meta property="og:title" content="바니 DJ">
+<meta property="og:description" content="두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.">
+<meta property="og:image" content="https://playlist-6r3.pages.dev/skins/dj/share.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="skins/dj/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="skins/dj/icon-192.png">
+<link rel="apple-touch-icon" href="skins/dj/app-180.png">
 <link rel="stylesheet" href="dj.css">
 </head>
 <body>
@@ -17,7 +22,7 @@
 <a id="back" href="./" aria-label="플레이어로 돌아가기">←</a>
 <button id="help" aria-label="사용 방법 영상">?</button>
 <div id="say" role="status"></div>
-<section id="door"><div><h1>BUNNY DJ</h1><p>두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.</p><button id="go">디제이 시작</button><button id="turn2">가로보기</button><a href="./">플레이어로 돌아가기</a><small id="msg"></small></div></section>
+<section id="door"><div><h1>BUNNY DJ</h1><p>두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.</p><button id="go" aria-label="디제이 시작"><i></i></button><b id="goT">디제이 시작</b><button id="turn2">가로보기</button><a href="./">플레이어로 돌아가기</a><small id="msg"></small></div></section>
 </div>
 <dialog id="list" class="rack"><header><b>곡 목록</b><span id="sides"><button data-d="0" aria-label="왼쪽 플레이어 A">A</button><button data-d="1" aria-label="오른쪽 플레이어 B">B</button></span><button class="x" aria-label="닫기">✕</button></header><div class="lcd"><div id="kinds" role="group" aria-label="장르"></div><div id="rows"></div></div><footer><p>자동 MIX 흐름</p><div id="flows"></div></footer></dialog>
 <dialog id="how"><header><span id="films"><button data-f="mix">믹스 방법</button><button data-f="play">가지고 놀기</button></span><button class="x" aria-label="닫기">✕</button></header><video id="film" controls playsinline preload="none"></video><p id="filmMsg" hidden>영상을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><small class="by">사이렌 녹음: 구급차 <a href="https://seoulsounds.wordpress.com/2010/09/16/135-%EC%9D%91%EA%B8%89%EC%B0%A8-%EC%82%AC%EC%9D%B4%EB%A0%8C-ambulance-siren/" target="_blank" rel="noopener">Steven Morphy, Seoul Sounds</a> (<a href="https://creativecommons.org/licenses/by/3.0/us/" target="_blank" rel="noopener">CC BY 3.0 US</a>, 잘라서 다듬음) · 경찰차 sazman, MultiMax2121 · 구급차(미국) stereobrother · 소방차 mrrap4food (CC0, Freesound)</small></dialog>

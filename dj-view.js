@@ -586,13 +586,13 @@
   film.addEventListener("error", () => { if (film.getAttribute("src")) $("filmMsg").hidden = false; });
   $("how").addEventListener("close", () => { film.pause(); film.removeAttribute("src"); film.load(); was.forEach((i) => D[i].play(true)); was = []; });
   $("go").addEventListener("click", async () => {
-    $("go").disabled = true; $("go").textContent = "준비하는 중…"; $("msg").textContent = "";
+    $("go").disabled = true; $("goT").textContent = "준비하는 중…"; $("msg").textContent = "";
     try {
       E = E || djEngine(); loadMine(); const woke = E.ac.resume(); await loaded; await sheetOk; if (!songs.length) throw 0; await E.module(); await woke; if (!D.length) D = [E.deck(), E.deck()];
       E.pads(S.fade[3]); E.master(1); setXf(0); const want = (new URLSearchParams(location.search).get("song") || "").toLowerCase(); order = songs.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } const f = order.findIndex((s) => s.id === want); if (f > 0) order.unshift(order.splice(f, 1)[0]);
       D.forEach((d, i) => { d.onend = () => { if ((med || bot) && main() === i && !duel) { const o = other(i), n = D[o]; if (n.song && !n.loading) { n.setRate(1); n.seek(n.b0 + best(o) * 60 / n.bpm); n.play(true); setXf(o); focus = o; put(i, fitSong(o)); } return; } if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"), q = document.createElement("i"), w = document.createElement("i"), u = document.createElement("em"); b.dataset.n = n; q.className = "on"; u.className = "info"; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); w.className = "disc"; w.append(m); b.append(q, w, t, u); $("rows").append(b); });
       await Promise.race([E.BOOT, new Promise((ok) => setTimeout(ok, 900))]); $("door").hidden = true; party(g.decks[0].pow); await put(0, nextSong(), true); put(1, nextSong());
-    } catch (e) { console.warn(e); $("go").disabled = false; $("go").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
+    } catch (e) { console.warn(e); $("go").disabled = false; $("goT").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && E) E.ac.resume(); });
   // ── 조명 설정 창 ──
