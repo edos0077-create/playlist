@@ -71,7 +71,18 @@ function djEngine() {
   const echoIn = gain(0), delay = ac.createDelay(2), fb = gain(0.55), wet = gain(0.6); delay.delayTime.value = 0.36; chain(echoIn, delay, filt("highpass", 260), fb, delay); delay.connect(wet).connect(bus);
   const pads = gain(0.8); pads.connect(bus); pads.connect(echoIn);
   // 효과음이 울리는 동안 노래를 살짝 낮춘다
-  const songs = gain(1); songs.connect(bus); const duck = (sec, to = 0.5) => { const t = ac.currentTime, g = songs.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.015); g.setTargetAtTime(1, t + sec, 0.12); };
+  const songs = gain(1), hush = gain(1), duck = (sec, to = 0.5) => { const t = ac.currentTime, g = songs.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.015); g.setTargetAtTime(1, t + sec, 0.12); };
+  // 노래가 지나가는 길: 먹먹하게(필터) → 게이트(잘게 끊기) → 플랜저 → 스피커, 리버브는 옆길로
+  const deep = filt("lowpass", 20000), deep2 = filt("lowpass", 20000), chop = gain(1), dry = gain(1), swirl = ac.createDelay(0.03), swIn = gain(0), swBack = gain(0.55), hall = ac.createConvolver(), hallIn = gain(0), lfo = ac.createOscillator(), lfoAmt = gain(0.0032);
+  chain(songs, hush, deep, deep2, chop, dry, bus); chain(chop, swIn, swirl, bus); chain(swirl, swBack, swirl); swirl.delayTime.value = 0.0042; lfo.frequency.value = 0.4; chain(lfo, lfoAmt).connect(swirl.delayTime); lfo.start(); chain(chop, hallIn, filt("highpass", 220), hall, gain(1.5), bus);
+  { const n = Math.floor(3.4 * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let q = 0; q < n; q++) { const u = q / n; l += (Math.random() * 2 - 1 - l) * (0.75 - 0.6 * u); d[q] = q < 0.018 * ac.sampleRate ? 0 : l * Math.exp(-6.2 * u); } } hall.buffer = b; }
+  // 누르고 있는 동안만 걸리는 효과. beat = 한 박(초), phase = 지난 박에서 흐른 시간(초)
+  const fx = {
+    gate(on, beat, phase) { const t = ac.currentTime, g = chop.gain; g.cancelScheduledValues(t); if (!on) return void g.setTargetAtTime(1, t, 0.008); const s = beat / 4; for (let n = Math.ceil(phase / s - 0.5), e = n + 128; n < e; n++) { const at = Math.max(t, t + n * s - phase); g.setTargetAtTime(1, at, 0.0025); g.setTargetAtTime(0.02, Math.max(t, t + (n + 0.52) * s - phase), 0.004); } },
+    flange(on, beat) { to(lfo.frequency, 1 / (beat * 4), 0.01); to(swIn.gain, on ? 0.55 : 0, 0.02); to(dry.gain, on ? 0.62 : 1, 0.02); },
+    hall(on) { to(hallIn.gain, on ? 0.8 : 0, 0.02); to(dry.gain, on ? 0.75 : 1, 0.02); },
+    deep(on) { for (const n of [deep, deep2]) { to(n.frequency, on ? 420 : 20000, on ? 0.09 : 0.05); to(n.Q, on ? 2 : 0.7, 0.05); } },
+  };
   // 경찰차 사이렌: 확성기의 거친 울림과 거리의 메아리까지 한 번 만들어 두고 꺼내 쓴다
   let wail = null, crying = null;
   (async () => {
@@ -156,7 +167,7 @@ function djEngine() {
   const TEMPO = [80, 87, 94, 102, 110, 119, 129, 139, 150, 162], box = {}, voice = {};
   const near = (bpm) => { let b = bpm || 129; while (b > 170) b /= 2; while (b < 77) b *= 2; return [b, TEMPO.reduce((x, y) => (Math.abs(Math.log(y / b)) < Math.abs(Math.log(x / b)) ? y : x))]; };
   const get = (n) => box[n] ??= fetch(`skins/dj/fx/${n}.mp3`).then((q) => { if (!q.ok) throw Error(n); return q.arrayBuffer(); }).then((q) => ac.decodeAudioData(q)).then((b) => { const d = b.getChannelData(0); let m = 0, i = 0; for (const v of d) m = Math.max(m, Math.abs(v)); while (i < d.length && Math.abs(d[i]) < m * 0.08) i++; box[n].ok = { b, at: Math.max(0, i / b.sampleRate - 0.002) }; }).catch((e) => { delete box[n]; console.warn(e); });
-  const ready4 = (bpm) => { const t = near(bpm)[1]; get("fill_" + t); get("build_" + t); }; get("horn"); get("boom");
+  const ready4 = (bpm) => { const t = near(bpm)[1]; get("fill_" + t); get("build_" + t); }; get("horn"); get("boom"); get("cheer");
   // from: 이미 지나간 박자만큼 건너뛰고 시작할 초, wait: 다음 박까지 기다릴 초
   function shot(n, v, rate = 1, from = 0, wait = 0) {
     const f = box[n]?.ok; if (!f) { get(n); return false; }
@@ -168,9 +179,13 @@ function djEngine() {
   const hit = {
     horn() { if (!shot("horn", 1.45)) return false; duck(1.45, 0.45); return true; },
     boom() { if (!shot("boom", 1.5)) return false; duck(0.7); return true; },
+    cheer() { if (!shot("cheer", 1.5)) return false; duck(2.6, 0.6); return true; },
     fill: synced("fill", 4, 0.35),
     build: synced("build", 8, 0.5),
     siren(t = ac.currentTime + 0.005) { if (!wail) return false; duck(2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wail; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
   };
-  return { ac, tape, module, deck, ready4, hit, ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  // 내 목소리: 앞의 빈 곳을 자르고 크기를 고르게 맞춘 뒤 단추에 넣는다
+  let mineNow = null; async function clip(bytes) { const b = await ac.decodeAudioData(bytes), d = b.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m < 0.012) return null; let a = 0, e = d.length - 1; while (a < e && Math.abs(d[a]) < m * 0.09) a++; while (e > a && Math.abs(d[e]) < m * 0.05) e--; return { b, at: Math.max(0, a / b.sampleRate - 0.02), len: (e - a) / b.sampleRate + 0.15, v: 0.95 / m }; }
+  function say(q) { const t = ac.currentTime + 0.005; if (mineNow) { mineNow.g.gain.setTargetAtTime(0, t, 0.01); mineNow.n.stop(t + 0.08); } const n = ac.createBufferSource(), g = gain(q.v); n.buffer = q.b; chain(n, g, pads); n.start(t, q.at, q.len); g.gain.setValueAtTime(q.v, t + Math.max(0, q.len - 0.06)); g.gain.linearRampToValueAtTime(0, t + q.len); mineNow = { n, g }; n.onended = () => { if (mineNow?.n === n) mineNow = null; }; duck(q.len, 0.45); }
+  return { ac, tape, module, deck, ready4, hit, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }
