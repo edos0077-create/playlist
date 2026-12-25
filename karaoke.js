@@ -710,10 +710,17 @@
     if (m <= 0 && warned > 0) { warned = 0; bell(); if (now || ytv || pend || over) osd("시간이 다 됐어요. 이 곡까지 부르세요", 4000); else closing(); }
   }
   setInterval(clock, 500);
+  const DIGIT = { 0: "111101101101111", 1: "010110010010111", 2: "111001111100111", 3: "111001111001111", 4: "101101111001001", 5: "111100111001111", 6: "111100111101111", 7: "111001001001001", 8: "111101111101111", 9: "111101111001111" };
   function drawLed(t) {
     const c = $("led"), g = c.getContext("2d"); g.fillStyle = "#050507"; g.fillRect(0, 0, 380, 216);
     if (digits) { g.fillStyle = "#ff3030"; g.font = "bold 104px Jua, monospace"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "#f00"; g.shadowBlur = 22; g.fillText(digits.padStart(5, "-"), 190, 112); g.shadowBlur = 0; return; }
-    if (inRoom && room && !now && !ytv) { g.fillStyle = left() < 6e5 && t % 1 > 0.6 ? "#5a0c0c" : "#ff3030"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "#f00"; g.shadowBlur = 20; g.font = "34px Jua, sans-serif"; g.fillText("남은 시간", 190, 50); g.font = `bold ${left() >= 36e5 ? 78 : 104}px Jua, monospace`; g.fillText(clockText(), 190, 130); g.shadowBlur = 0; return; }
+    if (inRoom && room && !now && !ytv) { // 남은 시간: 노래할 때 나오는 막대와 같은 네모 불빛으로. 뒤에는 막대가 은은하게 물결친다
+      const s = clockText(), big = s.length < 6, k = big ? 1 : 2, X = 19 * k, Y = 10 * k, a = 380 / X, b = 216 / Y, w = [...s].reduce((n, c) => n + (c === ":" ? 2 : 4), -1), x0 = (X - w) >> 1, y0 = big ? 4 : 9, dots = new Set(); let x = x0;
+      for (const c of s) { if (c === ":") { if (t % 1 < 0.6) dots.add(x + (y0 + 1) * 99).add(x + (y0 + 3) * 99); x += 2; } else { [...DIGIT[c]].forEach((v, i) => { if (v === "1") dots.add(x + (i % 3) + (y0 + (i / 3 | 0)) * 99); }); x += 4; } }
+      const soon = left() < 6e5 && t % 1 > 0.6;
+      for (let cx = 0; cx < X; cx++) { const d = Math.abs((cx + 0.5) / k - 9.5), v = 0.35 + 0.3 * Math.sin(t * 2 - d * 0.6), hue = d < 2 ? 0 : d < 6 ? 1 : 2; for (let cy = 0; cy < Y; cy++) { const on = dots.has(cx + cy * 99), o = Math.abs((cy + 0.5) / k - 5) + 0.5; g.fillStyle = on ? (soon ? "#7a1420" : ["#6f78ff", "#ff2b2b", "#e04bf5"][hue]) : o <= v * 5.4 ? ["#0e0e4a", "#3d0a0c", "#2a0a30"][hue] : "#160709"; g.fillRect(cx * a + 1.5 / k, cy * b + 1.5 / k, a - 3 / k, b - 3 / k); } }
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = "36px Jua, sans-serif"; const z = g.createLinearGradient(110, 0, 270, 0); z.addColorStop(0, "#e04bf5"); z.addColorStop(0.3, "#ff5050"); z.addColorStop(0.5, "#8a92ff"); z.addColorStop(0.7, "#ff5050"); z.addColorStop(1, "#e04bf5"); g.fillStyle = "#050507"; g.fillRect(100, 20, 180, 45); g.fillStyle = z; g.fillText("남은 시간", 190, 44); return;
+    }
     for (let x = 0; x < 19; x++) { const d = Math.abs(x - 9), v = ana && now ? freq[2 + d * d * 1.6 | 0] / 255 : 0.35 + 0.3 * Math.sin(t * 2 - d * 0.6); for (let y = 0; y < 10; y++) { const o = Math.abs(y - 4.5) + 0.5, lit = o <= v * 5.4; g.fillStyle = lit ? (d < 2 ? "#2a2aff" : d < 6 ? (o > 3.4 ? "#ff5a2a" : "#ff1212") : "#8a1296") : "#160709"; g.fillRect(x * 20 + 1.5, y * 21.6 + 1.5, 17, 18.6); } }
   }
 
