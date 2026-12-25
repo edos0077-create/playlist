@@ -12,8 +12,8 @@ html, body { height: 100%; background: #050407; color: #f1f1f4; font-family: Pre
 dialog { margin: auto; width: min(460px, 94vw); max-height: 84vh; max-height: 84dvh; padding: 0; border: 1px solid #34323e; border-radius: 18px; background: #131219; color: #f1f1f4; overflow: hidden; }
 dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { background: rgba(0,0,0,.6); }
 dialog header { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-bottom: 1px solid #2a2833; } dialog header .x { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #24222d; color: #fff; font-size: 15px; }
-#sides { display: flex; gap: 6px; } #sides button { min-height: 36px; padding: 0 12px; border: 1px solid #3a3846; border-radius: 18px; background: none; color: #c9c8d2; font: 700 13px inherit; font-family: inherit; } #sides button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #0a0a0e; }
-#rows, #how > div, #take > div { overflow: auto; overscroll-behavior: contain; } #how > div, #take > div { padding: 14px 18px 20px; font-size: 14px; line-height: 1.65; color: #cfced8; word-break: keep-all; } #how p { margin-bottom: 9px; } #how b { color: #fff; }
+#sides, #films { display: flex; gap: 6px; } #sides button, #films button { min-height: 36px; padding: 0 12px; border: 1px solid #3a3846; border-radius: 18px; background: none; color: #c9c8d2; font: 700 13px inherit; font-family: inherit; } #films button[aria-pressed="true"] { background: #ff8a1f; border-color: #ff8a1f; color: #140a00; } #sides button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #0a0a0e; }
+#rows, #take > div { overflow: auto; overscroll-behavior: contain; } #take > div { padding: 14px 18px 20px; font-size: 14px; line-height: 1.65; color: #cfced8; word-break: keep-all; }
 #rows button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 16px; border: 0; border-bottom: 1px solid #211f29; background: none; color: inherit; text-align: left; font: inherit; } #rows button:active { background: #211f2b; } #rows img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; } #rows b { display: block; font-size: 15px; } #rows span span { color: #9d9bab; font-size: 12.5px; }
 button:focus-visible, a:focus-visible { outline: 2px solid #ffb36b; outline-offset: 2px; }
 @media (max-height: 480px) { #back, #help { width: 32px; height: 32px; font-size: 14px; } }
@@ -27,3 +27,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb36b; outline-offs
 .rot #back, .rot #help { width: 32px; height: 32px; top: calc(6px + env(safe-area-inset-right)); } .rot #back { left: calc(6px + env(safe-area-inset-top)); } .rot #help { right: calc(6px + env(safe-area-inset-bottom)); }
 .rot dialog { inset: 50% auto auto 50%; margin: 0; width: min(460px, calc(var(--w) * .94)); max-height: calc(var(--h) * .9); transform: translate(-50%, -50%) rotate(90deg); }
 #back, #help { transition: opacity .2s; } .clean #back, .clean #help { opacity: 0; pointer-events: none; }
+/* 사용 방법 영상: 들고 있는 방향에 맞는 영상이 화면 안에 꽉 차게 */
+#how { width: max-content; max-width: 96vw; max-height: 96vh; max-height: 96dvh; } #how header { padding: 8px 8px 8px 12px; }
+#film { display: block; background: #08070c; aspect-ratio: 6 / 13; height: min(calc(96vh - 58px), calc(94vw * 13 / 6)); height: min(calc(96dvh - 58px), calc(94vw * 13 / 6)); }
+#how.wide #film { aspect-ratio: 16 / 9; height: auto; width: min(94vw, 1200px, calc((96vh - 58px) * 16 / 9)); width: min(94vw, 1200px, calc((96dvh - 58px) * 16 / 9)); }
+.rot #how { width: max-content; max-width: none; max-height: none; } .rot #how.wide #film { width: min(calc(var(--w) * .94), calc((var(--h) * .96 - 58px) * 16 / 9)); }
+#filmMsg { padding: 12px 18px 16px; font-size: 14px; line-height: 1.6; color: #ffc9a3; word-break: keep-all; } #filmMsg[hidden] { display: none; }

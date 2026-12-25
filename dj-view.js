@@ -293,7 +293,14 @@
   function paint() { $("sides").querySelectorAll("button").forEach((b, i) => { b.style.setProperty("--c", COL[i]); b.setAttribute("aria-pressed", String(i === side)); }); }
   $("sides").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { side = +b.dataset.d; paint(); } });
   $("rows").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const s = songs[+b.dataset.n]; L.close(); if (mixing) endMix(); const live = D[side].on; put(side, s, live || (main() === side && !D[other(side)].on)); if (g.decks.length < 2) focus = side; });
-  document.querySelectorAll("dialog").forEach((d) => { d.querySelector(".x").addEventListener("click", () => d.close()); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }); $("help").addEventListener("click", () => $("how").showModal());
+  document.querySelectorAll("dialog").forEach((d) => { d.querySelector(".x").addEventListener("click", () => d.close()); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }); 
+  // ── 사용 방법 영상: 보는 동안 곡은 잠시 멈추고, 닫으면 이어서 나온다. 영상은 누를 때만 받는다 ──
+  let was = []; const film = $("film");
+  function show(f) { $("films").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f))); const wide = g.decks.length > 1; $("how").classList.toggle("wide", wide); $("filmMsg").hidden = true; film.src = `skins/dj/how/${f}-${wide ? "l" : "p"}.mp4`; film.play().catch(() => {}); }
+  $("help").addEventListener("click", () => { const busy = mixing || duel; if (mixing) endMix(); if (duel) { duelEnd(false); setXf(main()); } rest = null; was = [0, 1].filter((i) => D[i]?.on && (!busy || i === main())); D.forEach((d) => d.on && d.play(false)); $("how").showModal(); show("mix"); });
+  $("films").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.f); });
+  film.addEventListener("error", () => { if (film.getAttribute("src")) $("filmMsg").hidden = false; });
+  $("how").addEventListener("close", () => { film.pause(); film.removeAttribute("src"); film.load(); was.forEach((i) => D[i].play(true)); was = []; });
   $("go").addEventListener("click", async () => {
     $("go").disabled = true; $("go").textContent = "준비하는 중…"; $("msg").textContent = "";
     try {
