@@ -28,18 +28,18 @@
   const KN = ["trim", "hi", "mid", "low", "filter"], KT = ["음량", "고음", "중음", "저음", "필터"];
   const covers = [null, null], lyr = [[], []], tiles = [null, null];
   let sayT = 0; const say = (s, ms = 900) => { $("say").textContent = s; $("say").classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => $("say").classList.remove("on"), ms); };
-  const url = (p, v) => encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") + (v ? "?v=" + v : ""), BASE = /\.pages\.dev$/i.test(location.hostname) ? "https://edos0077-create.github.io/playlist/" : "";
+  const url = (p, v) => encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") + (v ? "?v=" + v : ""), BASE = /\.pages\.dev$/i.test(location.hostname) ? "https://edos0077-create.github.io/playlist/" : "", SRC = /\.playlist-6r3\.pages\.dev$/i.test(location.hostname) ? BASE : ""; // 미리보기 주소에는 곡 목록·가사·그림이 없어 본 사이트 것을 가져온다
   const sid = (src) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(src)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
   const html = (r) => /text\/html/.test(r.headers.get("content-type") || "");
-  const loaded = fetch("playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => { songs = d.tracks.filter((t) => !t.locked).map((t) => ({ ...t, id: sid(t.src), name: t.title.replace(/_/g, " ") })); }).catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
+  const loaded = fetch(SRC + "playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => { songs = d.tracks.filter((t) => !t.locked).map((t) => ({ ...t, id: sid(t.src), name: t.title.replace(/_/g, " ") })); }).catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
   const parse = (x) => x.split(/\r?\n/).flatMap((l) => { const w = l.replace(/\[[^\]]*\]/g, "").trim(); return [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map((m) => ({ t: +m[1] * 60 + +m[2], w })); }).sort((a, b) => a.t - b.t);
   const lineAt = (i, t) => { let w = ""; for (const l of lyr[i]) { if (l.t > t) break; w = l.w; } return w; };
 
   async function put(i, s, play) {
     const d = D[i]; d.play(false); covers[i] = null; lyr[i] = []; tiles[i] = null; d.want = s; S.tempo[i] = 0; loops[i] = 0; S.sync[i] = false;
-    const im = new Image(); im.onload = () => { if (d.want === s) covers[i] = im; }; im.src = s.cover ? url(s.cover, s.v) : "cover.jpg";
-    if (s.lrc) fetch(url(s.lrc, s.v)).then((r) => (r.ok && !html(r) ? r.text() : "")).then((x) => { if (d.want === s) lyr[i] = parse(x); }).catch(() => {});
-    const h = await fetch(`mr/${s.id}.json?v=${s.v}`).then((r) => (r.ok && !html(r) ? r.json() : null)).then((j) => j?.h).catch(() => null);
+    const im = new Image(); im.onload = () => { if (d.want === s) covers[i] = im; }; im.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg";
+    if (s.lrc) fetch(SRC + url(s.lrc, s.v)).then((r) => (r.ok && !html(r) ? r.text() : "")).then((x) => { if (d.want === s) lyr[i] = parse(x); }).catch(() => {});
+    const h = await fetch(`${SRC}mr/${s.id}.json?v=${s.v}`).then((r) => (r.ok && !html(r) ? r.json() : null)).then((j) => j?.h).catch(() => null);
     let ok = false; try { ok = d.want === s && await d.load(s, BASE + url(s.src, s.v), h && `${BASE}mr/${s.id}.m4a?v=${h}`); } catch (e) { console.warn(e); if (d.want === s) say("곡을 불러오지 못했어요. 다른 곡을 골라 주세요", 2200); }
     if (!ok) return false; tiles[i] = paintWave(d, i); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play) d.play(true); return true;
   }
@@ -263,7 +263,7 @@
     try {
       E = E || djEngine(); const woke = E.ac.resume(); await loaded; if (!songs.length) throw 0; await E.module(); await woke; if (!D.length) D = [E.deck(), E.deck()];
       E.pads(S.fade[3]); E.master(1); setXf(0); const want = (new URLSearchParams(location.search).get("song") || "").toLowerCase(); order = songs.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } const f = order.findIndex((s) => s.id === want); if (f > 0) order.unshift(order.splice(f, 1)[0]);
-      D.forEach((d, i) => { d.onend = () => { if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"); b.dataset.n = n; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); b.append(m, t); $("rows").append(b); });
+      D.forEach((d, i) => { d.onend = () => { if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"); b.dataset.n = n; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); b.append(m, t); $("rows").append(b); });
       $("door").hidden = true; await put(0, nextSong(), true); put(1, nextSong());
     } catch (e) { console.warn(e); $("go").disabled = false; $("go").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
   });
