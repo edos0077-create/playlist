@@ -1421,6 +1421,7 @@ html.cst-full .cst .cst-rack { left: calc(58px + env(safe-area-inset-left)); bot
 html.cst-full .cst .cst-duet { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 .cst-aura { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 1); height: calc(var(--u) * .78); transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 58%, rgba(8,4,3,.82), rgba(8,4,3,.5) 55%, transparent); pointer-events: none; }
 .cst .cst-fig, .cst .cst-hit { left: 50%; bottom: calc(50% - var(--u) * .655); width: calc(var(--u) * .53); height: calc(var(--u) * .795); margin-left: calc(var(--u) * -.265); position: absolute; }
+.cst.plain .cst-fig { filter: none; } .cst.plain button { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .cst .cst-spark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cst .cst-fig { pointer-events: none; filter: drop-shadow(0 0 calc(var(--u) * .02) rgba(255,170,70,.35)); }
 /* 양옆의 세로 붓글씨: 왼쪽은 곡 이름, 오른쪽은 지금 가사 */

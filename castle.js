@@ -133,7 +133,57 @@
   const LUTE = [[640, 78], [728, 40], [836, 58], [880, 158], [842, 236], [776, 250], [800, 330], [730, 420], [672, 530], [694, 690], [694, 880], [640, 1020], [520, 1068], [400, 1050], [325, 970], [306, 850], [340, 745], [440, 640], [565, 530], [622, 400], [688, 225], [640, 170]]; // 그림 속 악기의 둘레(px)
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const pluckAt = (s) => (s < 0.05 ? -0.45 * ease(s / 0.05) : s < 0.11 ? -0.45 + 1.45 * ease((s - 0.05) / 0.06) : 1 - ease((s - 0.11) / 0.3)); // 박자마다 가볍게 뜯기: 0.1초에 줄에 닿는다
-  function painter(cv, frag, img, opts, names) { // 그림 한 장짜리 WebGL 화면
+  const STRING = [[0.09, 0.84826, 0.85658, 0.86489, 0.87414], [0.12277, 0.83437, 0.84302, 0.85213, 0.86155], [0.23996, 0.79033, 0.80016, 0.81088, 0.82144], [0.29241, 0.77081, 0.78167, 0.79286, 0.80421], [0.33482, 0.75565, 0.76694, 0.77872, 0.79063], [0.4375, 0.71968, 0.73134, 0.74514, 0.75813], [0.52455, 0.68522, 0.69903, 0.71573, 0.73064], [0.58594, 0.65937, 0.67496, 0.69393, 0.71013], [1.07031, 0.47291, 0.49829, 0.52619, 0.55329], [1.14, 0.4529, 0.47801, 0.50435, 0.53214]];
+  const stringAt = (n, s) => { const y = 1.14 - s * 1.05; let i = 1; while (i < STRING.length - 1 && y > STRING[i][0]) i++; const a = STRING[i - 1], b = STRING[i], k = (y - a[0]) / (b[0] - a[0]); return [(a[n + 1] + (b[n + 1] - a[n + 1]) * k) * 896, (y / 1.5) * 1344]; };
+  function flatPen(cv) { let g = cv.getContext("2d"); if (!g && cv.parentNode) { const c = cv.cloneNode(false); cv.replaceWith(c); g = c.getContext("2d"); } return g; }
+  function flatRoom(cv, im) { // 성: 같은 그림을 크기를 두 배씩 달리해 겹쳐, 안으로 끝없이 들어간다 (ROOM 과 같은 계산)
+    const g = flatPen(cv); if (!g) return null; cv = g.canvas; cv.flat = true;
+    const th = 720, tw = Math.round((th * im.naturalWidth) / im.naturalHeight), mk = () => { const c = document.createElement("canvas"); c.width = tw; c.height = th; return c; }, tile = mk(), glow = mk(), t = tile.getContext("2d"), o = glow.getContext("2d");
+    t.drawImage(im, 0, 0, tw, th); const d = t.getImageData(0, 0, tw, th), e = o.createImageData(tw, th), st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    for (let y = 0, i = 0; y < th; y++) for (let x = 0; x < tw; x++, i += 4) { const ex = Math.min(x + 0.5, tw - x - 0.5) / tw, ey = Math.min(y + 0.5, th - y - 0.5) / th, l = (d.data[i] * 0.3 + d.data[i + 1] * 0.55 + d.data[i + 2] * 0.15) / 255, q = st(0.1, 0.32, Math.min(ex, ey)), m = st(0, 0.13, ex) * st(0, 0.1, ey) * (st(0.02, 0.2, l) * (1 - q) + q), b = st(0.34, 0.8, l);
+      d.data[i + 3] = 255 * m; e.data[i] = d.data[i] * 1.1; e.data[i + 1] = d.data[i + 1] * 0.72; e.data[i + 2] = d.data[i + 2] * 0.35; e.data[i + 3] = 255 * m * b; }
+    t.putImageData(d, 0, 0); o.putImageData(e, 0, 0);
+    let dark = null, key = "";
+    return (v) => {
+      const w = cv.width, h = cv.height, U = w / v.box[0], f = v.z - Math.floor(v.z), n0 = Math.floor(v.z), rip = v.wave > 0 ? 1 + 0.035 * Math.sin(v.wave * 9) * (1 - v.wave) : 1;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+      const put = (im, i) => { const k = 2 - i, z = Math.pow(2, f + k) * rip, odd = (((k - n0) % 2) + 2) % 2, a = (odd * 2 - 1) * v.turn, H = z * U, W = H * v.A; if (H < 6) return; g.setTransform(1, 0, 0, 1, w / 2 - v.tilt[0] * 0.05 * z * U, h / 2 + v.tilt[1] * 0.05 * z * U); g.rotate(a); if (odd) g.scale(-1, 1); g.drawImage(im, -W / 2, -H / 2, W, H); };
+      for (let i = 0; i < 6; i++) put(tile, i);
+      if (v.beat > 0.04) { g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(1, v.beat); for (let i = 1; i < 4; i++) put(glow, i); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
+      g.setTransform(1, 0, 0, 1, 0, 0); if (key !== w + "x" + h) { key = w + "x" + h; dark = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, U * 0.42); for (let i = 0; i <= 6; i++) dark.addColorStop(i / 6, `rgba(1,2,6,${0.7 * (1 - st(0, 1, i / 6))})`); } g.fillStyle = dark; g.fillRect(0, 0, w, h);
+    };
+  }
+  function flatFig(cv, pics) {
+    const g = flatPen(cv); if (!g) return null; cv = g.canvas; cv.flat = true;
+    const arm = pics.arm, tiles = arm ? (arm.naturalHeight > 2000 ? 10 : arm.naturalHeight > 1000 ? 7 : 3) : 0, hand = document.createElement("canvas"), hg = hand.getContext("2d"); hand.width = 400; hand.height = 260; let lvl = null;
+    const tile = (c, n, x, y) => c.drawImage(arm, 0, (n * arm.naturalHeight) / tiles, arm.naturalWidth, arm.naturalHeight / tiles, x, y, 400, 260), about = (c, x, y, a) => { c.translate(x, y); c.rotate(a); c.translate(-x, -y); }, rgb = (q, a) => `rgba(${q.map((x) => Math.round(Math.min(1, x) * 255)).join(",")},${a})`, SOLO = [[0.08, 0.85, 1], [1, 0.16, 0.62], [1, 0.72, 0.08], [0.3, 1, 0.3]];
+    return (v) => {
+      const k = cv.width / 896, nod = v.nod || 0; if (v.lvl) lvl = v.lvl;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, cv.height / 1344, 0, 0); g.drawImage(pics.fig, 0, 0, 896, 1344);
+      const lz = v.lz || 0, ring = Math.min(1, v.ring || 0), ln = lz * (1 - (v.bar || 0)), br = lz * (v.bar || 0), path = (n, a, b, N, off) => { g.beginPath(); for (let i = 0; i <= N; i++) { const s = a + ((b - a) * i) / N, p = stringAt(n, s); g.lineTo(p[0] + (off ? off(s) : 0), p[1]); } };
+      const glow = (c, a, w) => { g.strokeStyle = c; g.lineCap = g.lineJoin = "round"; for (const [k, q] of [[1, 0.16], [0.72, 0.16], [0.46, 0.2]]) { g.globalAlpha = a * q; g.lineWidth = w * k; g.stroke(); } }; // 부드러운 빛: 굵기를 달리해 이어 그린다 (칸마다 따로 그리면 막대가 두 겹으로 보인다)
+      g.save();
+      if (ring > 0.02) for (let n = 0; n < 4; n++) { path(n, 0, 1, 14); glow("#ffcc66", ring, 13); g.globalAlpha = ring * 0.8; g.strokeStyle = "#fff5db"; g.lineWidth = 2; g.stroke(); }
+      if (ln > 0.01) for (let n = 0; n < 4; n++) { // 한 줄 레이저
+        const h = (s) => (lvl ? lvl[Math.min(63, Math.floor(s * 63)) * 4 + n] / 255 : 0); let e = 0; for (let i = 0; i < 16; i++) e += h(i / 16) / 16; path(n, 0, 1, 44, (s) => Math.sin(s * (70 + n * 9) - (v.T || 0) * (26 + n * 3)) * 3.8 * h(s) * Math.min(1, s * 20, (1 - s) * 14));
+        glow(rgb(SOLO[n], 1), ln * (0.5 + e), 12); g.globalAlpha = ln; g.strokeStyle = rgb(SOLO[n].map((x) => x + (1 - x) * (0.08 + 0.5 * e)), 1); g.lineWidth = 2.6; g.stroke();
+      }
+      if (br > 0.01 && v.c0) { // 칸칸이 켜지는 음량 막대
+        const N = 26, C = [v.c0, v.c1, v.c2, v.c3, v.c4], M = [...v.m1, ...v.m2], Q = [...v.p1, ...v.p2].map((x) => Math.floor(x * N - 0.01)), step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+        const hue = (z) => { let q = z < 0.5 ? mix(C[0], C[1], step(0.1, 0.36, z)) : mix(C[2], C[3], step(0.56, 0.74, z)); q = mix(q, C[2], step(0.36, 0.5, z) * (1 - step(0.5, 0.56, z))); return mix(q, C[4], step(0.82, 0.97, z)); };
+        for (let n = 0; n < 4; n++) { path(n, 0, 1, 14); g.lineCap = "butt"; g.strokeStyle = "#1a0d06"; g.globalAlpha = br * 0.62; g.lineWidth = 5; g.stroke(); }
+        for (let i = 0; i < N; i++) { const s = i / N, q = hue(i / (N - 1)), w = Math.max(3.8, 10.8 - 8.2 * s); for (let n = 0; n < 4; n++) { const lit = Math.max(Math.min(1, Math.max(0, M[n] * N - i)), Q[n] === i && i > 0 ? 1 : 0); path(n, s + 0.05 / N, s + 0.76 / N, 1); g.lineCap = "butt";
+          g.strokeStyle = "#1a0d06"; g.globalAlpha = br * 0.5; g.lineWidth = w + 2.4; g.stroke(); g.strokeStyle = rgb(q.map((x) => x * (0.3 + 1.05 * lit)), 1); g.globalAlpha = br * (0.16 + 0.84 * lit); g.lineWidth = w; g.stroke(); } }
+      }
+      g.restore();
+      if (pics.head) { g.save(); g.translate(447, 400); g.scale(1 + 0.03 * nod, 1); g.translate(-447, -400 + 13 * nod); g.drawImage(pics.head, 60, 0, 640, 560); g.restore(); }
+      if (!arm) return; const mv = v.mv || [0, 0], rot = v.rot || [0, 0], g1 = v.g1 || [0, 0], g2 = v.g2 || [0, 0], put = (n, o) => { hg.setTransform(1, 0, 0, 1, -180, -730); hg.translate(mv[0], mv[1]); about(hg, 300, 797, rot[0]); if (o) about(hg, ...o); tile(hg, n, 180, 730); };
+      hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = "source-over"; hg.clearRect(0, 0, 400, 260); put(0, [434, 854, rot[1]]); if (tiles === 10) { put(9, [377.8, 875.8, g2[0]]); put(8, [396, 862, g1[1]]); put(7, [409.5, 841.2, g1[0]]); } put(1);
+      hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = "destination-out"; tile(hg, 2, mv[0] * 0.6, mv[1] * 0.6); hg.clearRect(0, 0, 38, 260); g.drawImage(hand, 180, 730);
+      if (tiles > 3) { const f1 = v.f1 || [0, 0], f2 = v.f2 || [0, 0]; for (const [n, o] of [[6, [698, 354.3, f2[0]]], [5, [699, 328.2, f1[1]]], [4, [705.3, 299.7, f1[0]]], [3]]) { g.save(); g.translate(0.34 * f2[1], -0.94 * f2[1]); if (o) about(g, ...o); tile(g, n, 600, 270); g.restore(); } }
+    };
+  }
+  function painter(cv, frag, img, opts, names, flat) { // 그림 한 장짜리 WebGL 화면
     let gl, U;
     const boot = () => {
       gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, ...opts }); if (!gl) return false;
@@ -154,12 +204,12 @@
       }
       return true;
     };
-    if (!boot()) return null;
-    let lost = false;
-    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
-    cv.addEventListener("webglcontextrestored", () => { lost = !boot(); });
+    if (!boot()) return flat(cv);
+    let lost = false, stand = null, spare = null; const swap = (a, b) => { if (a?.parentNode && b) { a.replaceWith(b); b.closest(".cst")?.classList.toggle("plain", !!b.flat); dispatchEvent(new Event("resize")); } };
+    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; stand ||= cv.cloneNode(false); spare ||= flat(stand); swap(cv, stand); }); // 도중에 멈추면 그 캔버스를 빼고 보통 그림판을 대신 끼운다 (둘이 겹치지 않는다)
+    cv.addEventListener("webglcontextrestored", () => { try { lost = !boot(); } catch (_) {} if (!lost) swap(stand, cv); });
     return (vals) => {
-      if (lost) return;
+      if (lost) { spare?.(vals); return; }
       gl.viewport(0, 0, cv.width, cv.height);
       for (const n in vals) { const x = vals[n]; if (x instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, x); else if (x.length === 3) gl.uniform3f(U[n], x[0], x[1], x[2]); else if (Array.isArray(x)) gl.uniform2f(U[n], x[0], x[1]); else gl.uniform1f(U[n], x); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -287,7 +337,7 @@
   window.castleStrum = strum; // 시험용
   window.castleSkin = (host) => {
     const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
-    let pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
+    let blade = null, odd = false, pics = null, el = null, paintRoom = null, paintFig = null, frame = 0, last = 0, seen = true, skip = 0;
     let z = 0, speed = 0.03, turn = 0, turnTo = 0, wave = 0, beat = 0, hand = 0, handAt = -9, struck = true, ring = 0, low = 0, T = 0, tx = 0, ty = 0, gx = 0, gy = 0, q = 1, slow = 0;
     let laser = "", lz = 0, bar = 1; const waves = new Uint8Array(256), meter = [0, 0, 0, 0], peaks = [0, 0, 0, 0], held = [0, 0, 0, 0]; try { laser = { gold: "gold", bar: "bar", 1: "bar", album: "album", line: "line" }[localStorage.getItem("cstLaser")] || ""; } catch (_) {} // 음악 파동: "" 끔 · 칸칸이 켜지는 막대(gold 금빛 · bar 무지개 · album 앨범 색) · line 한 줄 레이저
     const HUES = { gold: [[0.86, 0.56, 0.1], [0.95, 0.68, 0.16], [1, 0.79, 0.28], [1, 0.89, 0.5], [1, 0.97, 0.82]], bar: [[0.05, 0.72, 0.36], [0.72, 0.92, 0.1], [1, 0.74, 0.05], [0.98, 0.26, 0.1], [0.82, 0.1, 0.5]] }; let albumHue = null, sparks = [], sparkOn = false; const paint = (HUES[laser] || HUES.gold).map((c) => [...c]), fired = [0, 0, 0, 0];
@@ -322,7 +372,7 @@
       paintRoom = makeRoom($(".cst-room"));
       fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = makeFig($(".cst-fig"));
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
-      let sx = 0, sy = 0, id = null, moved = false, blade = null;
+      let sx = 0, sy = 0, id = null, moved = false;
       if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn(), again }); }; document.head.append(j); } // 칼로 베기
       el.addEventListener("pointerdown", (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; host.wakeFx(); readSound(host.fx()); });
       el.addEventListener("pointerup", (e) => { if (e.pointerId !== id) return; id = null; if (blade?.held) return; const dx = e.clientX - sx; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) { moved = true; dx < 0 ? host.next() : host.prev(); } });
@@ -360,7 +410,7 @@
       el.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 1.4; ty = ((e.clientY - r.top) / r.height - 0.5) * 1.4; });
       if (host.track()) change(true); fit(); peekSoon();
     }
-    const makeFig = (cv) => pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])]) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"]), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"]);
+    const flat = (cv) => flatFig(cv, pics), makeFig = (cv) => pics.arm ? painter(cv, (pics.head ? "#define HEAD\n" : "") + (grip ? "#define GRIP\n#define FIN\n#define TILES 10.\n" : fingers ? "#define FIN\n#define TILES 7.\n" : "#define TILES 3.\n") + "#define ARM\n" + FIG, [pics.fig, pics.arm, pics.head].filter(Boolean), { alpha: true }, ["T", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4", "mv", "rot", ...(fingers ? ["f1", "f2", "nod"] : []), ...(grip ? ["g1", "g2"] : [])], flat) : painter(cv, FIG, pics.fig, { alpha: true }, ["T", "hand", "ring", "calm", "lz", "bar", "m1", "m2", "p1", "p2", "c0", "c1", "c2", "c3", "c4"], flat), makeRoom = (cv) => painter(cv, ROOM, pics.room, { alpha: false }, ["box", "tilt", "A", "z", "turn", "beat", "wave", "dim"], (c) => flatRoom(c, pics.room));
     function full(on) {
       if (root.classList.contains("cst-full") === on) return;
       root.classList.toggle("cst-full", on);
@@ -374,7 +424,8 @@
       const wide = w > h * 1.15; el.classList.toggle("wide", wide); el.classList.toggle("tall", h > w * 1.75);
       el.style.setProperty("--u", (wide ? Math.min(h, w / 2.05) : Math.min(w, h / 1.3)) + "px");
       const dpr = Math.min(devicePixelRatio || 1, 3), set = (c, k) => { const a = Math.max(1, Math.round(c.clientWidth * k)), b = Math.max(1, Math.round(c.clientHeight * k)); if (c.width !== a || c.height !== b) { c.width = a; c.height = b; } };
-      set($(".cst-room"), Math.min(dpr, 2, Math.sqrt(1.1e6 / (w * h))) * q); set($(".cst-fig"), Math.min(dpr, 896 / Math.max(1, $(".cst-fig").clientWidth)));
+      const plain = !!$(".cst-room").flat; el.classList.toggle("plain", plain); // 그래픽 기능 없이 그리는 기기: 큰 화면에서도 느려지지 않게 덜 촘촘히
+      set($(".cst-room"), Math.min(dpr, 2, Math.sqrt((plain ? 3.6e5 : 1.1e6) / (w * h))) * q); set($(".cst-fig"), Math.min(dpr, (plain ? 640 : 896) / Math.max(1, $(".cst-fig").clientWidth)));
       draw(); wake();
     }
     function play(sound, twice, skip = 0) { // skip: 직접 누를 때는 손을 드는 동작을 줄여 바로 울린다
@@ -491,7 +542,7 @@
     }
     function draw(to) { // to: 공유 그림·녹화 영상용 캔버스 { room, fig, w, h }
       const roomTo = to ? to.room : paintRoom, figTo = to ? to.fig : paintFig, w = to?.w || el.clientWidth, h = to?.h || el.clientHeight, m = Math.max(w * 1.15, h), c = calm.matches ? 0 : 1;
-      roomTo?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
+      if (to || !blade?.cutting || (odd = !odd)) roomTo?.({ box: [w / m, h / m], tilt: [gx, -gy], A: 941 / 1672, z, turn, beat, wave: c * (wave < 1 ? wave : 0), dim: 1 });
       const s = T - handAt, tap = Math.sin(Math.PI * hand) * c, base = { T: T % 600, ring: ring > 0.01 ? ring : 0, calm: c, lz, ...(lz > 0.003 ? { lvl: strings(), bar, m1: meter.slice(0, 2), m2: meter.slice(2), p1: peaks.slice(0, 2), p2: peaks.slice(2), c0: paint[0], c1: paint[1], c2: paint[2], c3: paint[3], c4: paint[4] } : {}) };
       if (pics.arm) { const m = stroke(s), g = gs * c, w = s < 0.9 ? 0 : sway * c;
         figTo?.({ ...base, mv: [m[1] + g * 13 + w * 5, m[2] + g * 8 + w * 3], rot: [m[3] + g * 0.055 + w * 0.02, m[4] + g * 0.15], ...(fingers ? { f1: [fin[0] * 0.2 * c, (fin[1] - 0.35 * fin[0]) * 0.13 * c], f2: [-fin[2] * 0.19 * c, (fin[3] * 7 + Math.sin(T * 33) * 1.1 * Math.abs(fin[3])) * c], nod: c * nodNow() } : {}),
