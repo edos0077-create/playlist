@@ -211,6 +211,87 @@ def score(voice, back, words=None):
     return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady, q, quick)
 
 
+def downbeat(back, ch, unit, first, div):
+    """(0.01초마다의 크기, 첫 마디가 시작하는 때)"""
+    end = len(back) / SR
+    # 박의 첫 칸과 마디의 첫 박: 소리가 새로 커지는 곳, 화음이 바뀌고 낮은 소리가 나는 곳
+    env = np.sqrt(np.convolve(back.astype("f8") ** 2, np.ones(220) / 220, "same")[::110])
+    rise = np.maximum(np.diff(env, prepend=env[0]), 0)
+    cells = int((end - first) / unit)
+    hit = np.array([rise[int((first + i * unit) / 0.009977) - 1:int((first + i * unit) / 0.009977) + 4].sum() for i in range(cells)])
+    p0 = int(np.argmax([hit[i::div].mean() for i in range(div)])) if cells > div * 8 else 0
+    first += p0 * unit
+    beats = int((end - first) / (unit * div))
+    seg = [ch[int((first + i * unit * div) / STEP):max(int((first + (i + 1) * unit * div) / STEP), int((first + i * unit * div) / STEP) + 1)].mean(0) for i in range(beats)]
+    turn = np.array([0] + [np.abs(seg[i] - seg[i - 1]).sum() for i in range(1, beats)])
+    b0 = int(np.argmax([turn[i::4].mean() for i in range(4)])) if beats > 16 else 0
+    first += b0 * unit * div
+    return env, first
+
+
+GVER = "2"
+
+
+def onsets(b):
+    """0.0116초마다 소리가 새로 커지는 정도 (느린 흐름은 뺀다)와 그 시각"""
+    fr = np.lib.stride_tricks.sliding_window_view(np.pad(b, (N // 2, N)), N)[::HOP // 2]
+    mag = np.concatenate([np.log1p(30 * np.abs(np.fft.rfft(fr[a:a + 2048] * np.hanning(N), axis=1))) for a in range(0, len(fr), 2048)])
+    o = np.maximum(np.diff(mag, axis=0), 0)
+    o = o.sum(1) + 1.5 * o[:, 1:14].sum(1) * o.shape[1] / 60  # 북처럼 낮은 소리를 더 친다
+    o = np.maximum(o - np.convolve(o, np.ones(43) / 43, "same"), 0)
+    return np.minimum(o / (np.sqrt(np.convolve(o ** 2, np.ones(431) / 431, "same")) + 0.15 * o.std() + 1e-9), 4), STEP / 2
+
+
+def grid(back):
+    """박을 하나하나 따라간다 (곡 중간에 빠르기가 조금 달라져도 맞게): [첫 마디가 시작하는 박의 번호, 첫 박(ms), 다음 박까지(ms), ...]"""
+    o, dt = onsets(back)
+    _, unit, _ = beat_grid(back)
+    beat = unit * 4
+    while beat > 0.72:
+        beat /= 2
+    while beat < 0.36:
+        beat *= 2
+    P = beat / dt
+    near = np.arange(int(P * 0.6), int(P * 1.6) + 1)
+    cost = 130 * np.log(near / P) ** 2
+    z = np.convolve(o, np.hanning(7) / np.hanning(7).sum(), "same")
+    C, bk = np.zeros(len(z)), np.full(len(z), -1)
+    for t in range(len(z)):
+        k = t - near
+        k = k[k >= 0]
+        C[t] = z[t]
+        if len(k):
+            q = C[k] - cost[:len(k)]
+            m = int(q.argmax())
+            if q[m] > 0:
+                C[t] += q[m]
+                bk[t] = k[m]
+    t = len(z) - int(P) + int(C[-int(P):].argmax())
+    path = []
+    while t >= 0:
+        path.append(t)
+        t = int(bk[t])
+    x = np.array(path[::-1], float)
+    if len(x) < 32:
+        return None
+    # 이웃 박들과 고르게 이어지도록 편다 (앞뒤 네 박의 직선)
+    y = x.copy()
+    for i in range(len(x)):
+        a, b = max(0, i - 4), min(len(x), i + 5)
+        w = np.arange(a, b) - i
+        y[i] = np.polyfit(w, x[a:b], 1)[1]
+    sec = (y + 1) * dt + 0.028
+    while sec[0] - beat > 0:
+        sec = np.concatenate([[sec[0] - (sec[1] - sec[0])], sec])
+    ch = chroma(back, int(len(back) / HOP) + 1, 0)
+    at = np.minimum((sec / STEP).astype(int), len(ch) - 1)
+    seg = np.array([ch[a:max(b, a + 1)].mean(0) for a, b in zip(at[:-1], at[1:])])
+    turn = np.concatenate([[0], np.abs(np.diff(seg, axis=0)).sum(1)])
+    b0 = int(np.argmax([turn[k::4].mean() for k in range(4)]))
+    ms = np.round(sec * 1000).astype(int)
+    return [b0, int(ms[0]), *np.diff(ms).tolist()]
+
+
 def chords(ch, inside, unit, first, div, bars):
     """반 마디마다의 화음 [근음, 구성음 셋]. 조 안의 화음을 좋아하고, 자주 바뀌지 않게 한다."""
     kinds = [(k, [(k + x) % 12 for x in t]) for k in range(12) for t in ((0, 4, 7), (0, 3, 7))]
@@ -253,18 +334,7 @@ def perform(mel, ch, inside, back, unit, first, div, steady, q, quick=()):
     mel = [[a, b, m + up] for a, b, m in mel]
     end = len(back) / SR
     first %= unit
-    # 박의 첫 칸과 마디의 첫 박: 소리가 새로 커지는 곳, 화음이 바뀌고 낮은 소리가 나는 곳
-    env = np.sqrt(np.convolve(back.astype("f8") ** 2, np.ones(220) / 220, "same")[::110])
-    rise = np.maximum(np.diff(env, prepend=env[0]), 0)
-    cells = int((end - first) / unit)
-    hit = np.array([rise[int((first + i * unit) / 0.009977) - 1:int((first + i * unit) / 0.009977) + 4].sum() for i in range(cells)])
-    p0 = int(np.argmax([hit[i::div].mean() for i in range(div)])) if cells > div * 8 else 0
-    first += p0 * unit
-    beats = int((end - first) / (unit * div))
-    seg = [ch[int((first + i * unit * div) / STEP):max(int((first + (i + 1) * unit * div) / STEP), int((first + i * unit * div) / STEP) + 1)].mean(0) for i in range(beats)]
-    turn = np.array([0] + [np.abs(seg[i] - seg[i - 1]).sum() for i in range(1, beats)])
-    b0 = int(np.argmax([turn[i::4].mean() for i in range(4)])) if beats > 16 else 0
-    first += b0 * unit * div
+    env, first = downbeat(back, ch, unit, first, div)
     bars = max(1, int((end - first) / (unit * div * 4)) + 1)
     chord = chords(ch, inside, unit, first, div, bars)
     bar = unit * div * 4

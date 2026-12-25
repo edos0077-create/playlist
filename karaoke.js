@@ -216,7 +216,7 @@
   let osdT; function osd(text, ms = 1500) { const o = $("osd"); o.textContent = text; o.classList.add("on"); clearTimeout(osdT); osdT = setTimeout(() => o.classList.remove("on"), ms); }
   const label = (s) => (s.tj ? `<u>TJ</u>${esc(s.name)}<s> - ${esc(s.by)}</s>` : `<u>${s.no}</u>${esc(s.name)}${s.by ? `<s> - ${esc(s.by)}</s>` : ""}`);
   function bar() { $("bar").hidden = !now; if (now) $("barT").innerHTML = label(now.s); $("barQ").textContent = queue.length ? `예약 ${queue.length}곡` : ""; }
-  function idle() { ytStop(); clearLyr(); now = null; bar(); back(); card(ONLY && songs[0] ? `<h2>${esc(songs[0].name)}</h2><p>시작을 누르면 이 곡을 불러요</p><small>공유받은 곡 · ${esc(songs[0].by ? "Producer. " + songs[0].by : "Bunny 노래방")} · 번호 ${songs[0].no}</small>` : `<h2>노래를 선택해 주세요</h2><p>번호를 누르고 시작, 또는 노래책</p><small>우리 노래 ${songs.length}곡 · TJ 노래방 검색</small>`); }
+  function idle() { if (overtime()) return closing(); ytStop(); clearLyr(); now = null; bar(); back(); card(ONLY && songs[0] ? `<h2>${esc(songs[0].name)}</h2><p>시작을 누르면 이 곡을 불러요</p><small>공유받은 곡 · ${esc(songs[0].by ? "Producer. " + songs[0].by : "Bunny 노래방")} · 번호 ${songs[0].no}</small>` : `<h2>노래를 선택해 주세요</h2><p>번호를 누르고 시작, 또는 노래책</p><small>우리 노래 ${songs.length}곡 · TJ 노래방 검색</small>`); }
   function back(s) { // 배경 영상: 별밤 → 한강 야경 → 곡 커버가 돌아가며 나온다
     const list = ["skins/karaoke/sky.webp", "skins/drive/far-l.webp"]; if (s && s.cover) list.splice(1, 0, url(s.cover, s.v)); let i = 0; const L = [...$("bg").children];
     const go = () => { const a = L[i % 2], b = L[(i + 1) % 2]; a.style.backgroundImage = `url("${list[i % list.length]}")`; a.classList.add("on"); b.classList.remove("on"); i++; };
@@ -229,6 +229,7 @@
     if (on && cur) queue.unshift(cur); start(s, true); osd(`◀ 이전 곡 ${s.name}`, 2000); // 부르던 곡은 다음 곡 자리로 돌려놓는다
   }
   async function start(s, back2) {
+    if (overtime()) { if (!queue.includes(s)) queue.unshift(s); hideFind(); num(""); bar(); if (now || ytv) return osd("시간이 다 됐어요. 연장하면 이어서 불러요", 3500); clearTimeout(over); over = 0; return closing(); }
     if (!back2 && cur && cur !== s) { hist.push(cur); if (hist.length > 50) hist.shift(); } cur = s;
     clearTimeout(over); over = 0; hideFind(); num("");
     if (s.tj) return openTJ(s);
@@ -236,7 +237,7 @@
     now = { s, lines: [], notes: [], ni: 0, si: -1, sung: [], late: start.late ?? 0.09, mr: false, ready: false }; bar(); back(s); if (mic) mic.hist = [];
     card(`<small>${s.no}</small><h2>${esc(s.name)}</h2><p>${s.by ? "노래 " + esc(s.by) : ""}</p>`);
     const n = now, [lines, m] = await Promise.all([lyricsOf(s), melodyOf(s)]); if (me !== token) return;
-    n.mr = !!m; n.h = m && m.h; n.notes = m ? m.n : []; n.lines = time(lines, n.notes, m && m.w);
+    n.mr = !!m; n.g = beatsOf(m && m.g); n.h = m && m.h; n.notes = m ? m.n : []; n.lines = time(lines, n.notes, m && m.w);
     const mid = n.notes.map((q) => q[2]).sort((a, b) => a - b)[n.notes.length >> 1]; n.up = mid < 60;
     n.ready = true; load(0);
     const c = store.get("fav", {}); c[s.id] = (c[s.id] || 0) + 1; store.set("fav", c);
@@ -450,21 +451,23 @@
       case "new": return openFind("신곡안내", songs.slice().sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 10));
       case "book": return openBook();
       case "full": if (!big.matches) return goWide(); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen().catch(() => {}) : osd("휴대폰을 옆으로 눕히면 크게 보여요", 3000);
-      case "shake": return shake();
+      case "shake": case "shakep": return shake(k);
+      case "svc": return service();
+      case "more": return room && addTime(30, "30분 연장했어요");
       case "del": if (find) { find.keys.pop(); search(); } else num(digits.slice(0, -1)); return;
       case "space": if (find && find.keys.length) { find.keys.push(" "); search(); } return;
       case "enter": return find && find.mode === "tj" && !find.list.length ? (find.off ? goTJ(compose(find.keys)) : searchTJ()) : press("start");
       case "lang": eng = !eng; return pad();
     }
   }
-  function sync() { const s = { roll: showRoll, score: scoring, ear, guide, shake: shaking, ["psy-" + psy]: true }; document.querySelectorAll(".k[data-t]").forEach((b) => b.setAttribute("aria-pressed", String(!!s[b.dataset.k]))); }
+  function sync() { const s = { roll: showRoll, score: scoring, ear, guide, shake: shakeT, shakep: shakeP, svc: asking }; lit.forEach((i) => { s["psy-" + i] = true; }); document.querySelectorAll(".k[data-t]").forEach((b) => b.setAttribute("aria-pressed", String(!!s[b.dataset.k]))); }
   const B = (k, t, span, cls = "", tog) => `<button class="k ${cls}" data-k="${k}"${tog ? ' data-t aria-pressed="false"' : ""} style="grid-column:span ${span}">${t}</button>`;
   const sets = ["key", "tempo", "mel", "music", "mic", "echo", "rev"];
   $("p1").innerHTML = ["+", "-"].map((d) => sets.map((k) => B(k + d, (d === "+" ? "▲" : "▼") + "\n" + NAME[k], 4, "s o1")).join("")).join("")
     + [["mf", "남/여음정"], ["reset", "원래음정"], ["guide", "원곡듣기", 1], ["roll", "악보표출", 1], ["score", "정밀채점", 1], ["ear", "이어폰", 1], ["medley", "메들리"], ["fav", "애창곡"], ["new", "신곡안내"], ["book", "노래책"], ["i-4", "박수"], ["full", "전체화면"]].map(([k, t, g]) => B(k, t, 7, "y o2", g)).join("")
     + B("rew", "◀◀", 6) + B("fwd", "▶▶", 7) + [1, 2, 3].map((n) => B(n, n, 5, "n")).join("") + B("jump", "간주점프", 13, "big") + [4, 5, 6].map((n) => B(n, n, 5, "n")).join("") + B("up", "▲", 6) + B("down", "▼", 7) + [7, 8, 9].map((n) => B(n, n, 5, "n")).join("") + B("ok", "선택 / 멈춤", 13, "big") + B("cancel", "취소", 5, "u big") + B(0, 0, 5, "n") + B("start", "시작", 5, "u big")
     + B("list", "예약확인", 7) + B("unres", "예약취소", 7) + B("first", "우선예약", 7) + B("res", "예약", 7, "y big") + B("prev", "◀ 이전곡", 14) + B("nexts", "다음곡 ▶", 14);
-  $("p2").innerHTML = `<h4>악기 · 누르고 있으면 계속 나요</h4>` + PLAY.map((p, i) => B("i-" + i, `${ICON[p.id]}${p.name}`, 1)).join("") + `<h4>싸이키 조명</h4>` + ["끄기", "번쩍번쩍", "미러볼", "레이저"].map((t, i) => B("psy-" + i, t, 1, i ? "y" : "", 1)).join("") + B("shake", "흔들어\n탬버린", 1, "", 1);
+  $("p2").innerHTML = `<h4>악기 · 누르고 있으면 계속 나요</h4>` + PLAY.map((p, i) => B("i-" + i, `${ICON[p.id]}${p.name}`, 1)).join("") + `<h4>싸이키 조명 · 여러 개를 함께 켤 수 있어요</h4>` + [[4, "회전\n조명"], [2, "미러볼"], [3, "레이저"], [5, "무대\n조명"], [1, "번쩍\n번쩍"], [6, "야광"]].map(([i, t]) => B("psy-" + i, t, 1, "y", 1)).join("") + B("psy-9", "모두\n켜기", 1) + B("psy-0", "모두\n끄기", 1) + B("shakep", "흔들어\n싸이키", 1, "u", 1) + B("shake", "흔들어\n탬버린", 1, "u", 1);
   let eng = false;
   function pad() {
     const rows = eng ? ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] : ["ㅃㅉㄸㄲㅆㅖㅒ", "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"], r = (s) => [...s].map((c) => B("c-" + c, eng ? c.toUpperCase() : c, 4)).join("");
@@ -492,6 +495,7 @@
     if (e.target.closest("#yt")) return;
     const r = e.target.closest("#find button"); if (r) { if (r.dataset.yt != null) return goTJ(compose(find.keys)); const i = +r.dataset.i; if (i === find.at) press("start"); else { find.at = i; drawFind(); osd("한 번 더 누르면 시작", 1600); } return; }
     if (e.target.closest("[data-go]")) return press("start");
+    const z = e.target.closest("[data-room]"); if (z) { if (!ac) sound(); return z.dataset.room === "svc" ? service() : addTime(+z.dataset.room, `${spoken(+z.dataset.room)} 연장했어요`); }
     if (land()) { peek(); return; } if (!find) pause();
   });
   // TV(와 그 아래 반주기)를 옆으로 밀면 왼쪽 = 다음 예약곡, 오른쪽 = 이전 곡
@@ -582,33 +586,91 @@
   $("bookQ").addEventListener("input", () => (tab === "our" ? ourBook() : tjBook(false))); $("bookF").addEventListener("submit", (e) => { e.preventDefault(); $("bookQ").blur(); tab === "our" ? ourBook() : tjBook(true); });
   $("bookL").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b || b.dataset.scan != null) return; const s = items[b.dataset.s ?? b.dataset.r]; if (b.dataset.s != null) { closeBook(); if (!ac) sound(); start(s); } else { reserve(s); b.textContent = "예약됨"; } });
 
+  // ── 박자 ──
+  // 우리 노래는 만들 때 재 둔 박(mr 의 g: [첫 마디 박 번호, 첫 박 ms, 다음 박까지 ms, ...])을 따른다. TJ 영상은 소리를 들을 수 없어 보통 빠르기로 돈다
+  const beatsOf = (g) => { if (!g) return null; let t = g[1] / 1000; const l = [t]; for (let i = 2; i < g.length; i++) l.push(t += g[i] / 1000); l.push(t + g[g.length - 1] / 1000); return { l, b0: g[0] }; };
+  const beatAt = (g, ct) => { let a = 0, b = g.l.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (g.l[m] <= ct) a = m; else b = m - 1; } return Math.min(a, g.l.length - 2); };
+  function pulse() { const g = now && now.ready && now.g; if (!g) { const x = performance.now() / 520; return { n: Math.floor(x), p: x % 1, on: false }; } const ct = audio.currentTime, i = beatAt(g, ct), len = g.l[i + 1] - g.l[i]; return { n: i - g.b0 + 4000, p: clamp((ct - g.l[i]) / len, 0, 0.999), on: !audio.paused, len }; }
+
   // ── 조명 ──
-  let psy = 0, hit = 0, shaking = false, energy = 0, avg = 0, flash = 0;
-  function setPsy(i) { psy = i; sync(); osd(["조명 끔", "번쩍번쩍", "미러볼", "레이저"][i]); }
-  async function shake() {
-    if (shaking) { shaking = false; removeEventListener("devicemotion", onShake); sync(); return osd("흔들기 끔"); }
-    try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission && (await DeviceMotionEvent.requestPermission()) !== "granted") throw 0; if (!window.DeviceMotionEvent) throw 0; } catch (_) { return osd("흔들기를 쓸 수 없어요"); }
-    shaking = true; addEventListener("devicemotion", onShake); sync(); osd("휴대폰을 흔들면 탬버린 소리가 나요", 2600);
+  let hit = 0, energy = 0, avg = 0, flash = 0;
+  const LIGHT = ["번쩍번쩍", "미러볼", "레이저", "회전 조명", "무대 조명", "야광"], lit = new Set(store.get("lights", []).filter((i) => i > 0 && i <= LIGHT.length)), SLOT = [3, 1, 2, 0]; // 단추 번호 1~6
+  const light = krkLights($("laser")), calmEye = matchMedia("(prefers-reduced-motion: reduce)");
+  function setPsy(i) { // 0: 모두 끄기, 9: 모두 켜기, 나머지는 하나씩 켜고 끈다
+    if (!i) lit.clear(); else if (i === 9) LIGHT.forEach((_, k) => lit.add(k + 1)); else lit.has(i) ? lit.delete(i) : lit.add(i);
+    store.set("lights", [...lit]); sync(); osd(!i ? "조명 모두 끔" : i === 9 ? "조명 모두 켬" : `${LIGHT[i - 1]} ${lit.has(i) ? "켬" : "끔"}${lit.size > 1 ? ` · ${lit.size}개 켜짐` : ""}`);
   }
-  let shookAt = 0, shookV = 0;
-  function onShake(e) { const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null; if (!a) return; const v = Math.hypot(a.x, a.y, a.z), t = performance.now(); if (v > 11 && shookV <= 11 && t - shookAt > 90) { shookAt = t; strike(0, clamp(v / 22, 0.45, 1.2)); } shookV = v; }
-  const COL = ["#ff2fb0", "#2f6bff", "#22e0ff", "#a33bff", "#ffd23b", "#3bff8f"];
+
+  // ── 흔들기 ──
+  // 흔드는 동안 탬버린이 노래 박자에 맞춰 난다. 흔들어 싸이키는 조명까지 함께 몰아친다
+  let shakeT = false, shakeP = false, wild = 0, wildAt = 0, jolt = 0, shookAt = 0, shookV = 0, sensed = false, auto = false, tick = null;
+  const shaking = () => (shakeT || shakeP) && (auto ? !!pulse().on : performance.now() - shookAt < 520);
+  async function shake(k) {
+    const was = shakeT || shakeP; if (k === "shake") shakeT = !shakeT; else shakeP = !shakeP; const on = k === "shake" ? shakeT : shakeP, name = k === "shake" ? "흔들어 탬버린" : "흔들어 싸이키";
+    if (!shakeT && !shakeP) { removeEventListener("devicemotion", onShake); auto = false; sync(); return osd(name + " 끔"); }
+    sync(); if (!on) return osd(name + " 끔"); if (was) return osd(name + " 켬");
+    let ok = !!window.DeviceMotionEvent; if (ok && DeviceMotionEvent.requestPermission) try { ok = (await DeviceMotionEvent.requestPermission()) === "granted"; } catch (_) { ok = false; }
+    if (!shakeT && !shakeP) return;
+    sensed = auto = false; tick = null; if (ok) addEventListener("devicemotion", onShake); osd(k === "shake" ? "흔들면 박자에 맞춰 탬버린을 쳐요" : "흔들면 조명과 탬버린이 몰아쳐요", 2600);
+    setTimeout(() => { if ((shakeT || shakeP) && !sensed) { auto = true; osd("흔들림을 알 수 없는 기기라 노래에 맞춰 저절로 쳐요", 3200); } }, ok ? 1500 : 0);
+  }
+  function onShake(e) {
+    const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null, b = e.accelerationIncludingGravity; if (!a && (!b || b.x == null)) return; sensed = true; if (auto) auto = false;
+    const v = a ? Math.hypot(a.x, a.y, a.z) : Math.abs(Math.hypot(b.x, b.y, b.z) - 9.8), t = performance.now();
+    if (v > 9 && shookV <= 9 && t - shookAt > 90) { shookAt = t; jolt = clamp(v / 20, 0.5, 1.15); if (!pulse().on) strike(0, jolt); } shookV = v; // 박자를 모르는 곡(TJ)이나 노래가 멈춰 있을 때는 흔드는 대로
+  }
+  function rattle() { // 한 박을 넷으로 나눠 "찰 찰찰 찰": 둘째·넷째 박을 세게
+    const g = now && now.ready && now.g; if (!ac || ac.state !== "running" || !g || audio.paused || !shaking()) { tick = null; return; }
+    const ct = audio.currentTime, rate = audio.playbackRate, i0 = beatAt(g, ct) * 4; if (tick == null || tick < i0 - 1 || tick > i0 + 9) { tick = i0; while (when(g, tick) < ct) tick++; }
+    for (; when(g, tick) < ct + 0.15 * rate; tick++) {
+      const T = when(g, tick), at = T - ct; if (at < -0.02) continue; const s = tick & 3, b = ((tick >> 2) - g.b0 + 4000) & 3, v = s === 0 ? (b % 2 ? 1 : 0.62) : s === 2 ? 0.5 : 0.28; if (s % 2 && !(jolt > 0.75 || auto && b === 3)) continue;
+      PLAY[0].hit(ac.currentTime + Math.max(0, at / rate), v * (auto ? 0.8 : jolt)); rattle.log?.push([T, v]); if (s === 0) setTimeout(() => { hit = Math.min(1, hit + 0.5); }, Math.max(0, at / rate * 1000));
+    }
+  }
+  const when = (g, k) => { const i = Math.min(k >> 2, g.l.length - 2), a = g.l[i]; return k >> 2 > i ? 1e9 : a + (g.l[i + 1] - a) * (k & 3) / 4; };
   function drawLights(t) {
-    const c = $("laser"), g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
-    if (psy === 2) for (let i = 0; i < 110; i++) { // 미러볼: 천장에서 흩어져 도는 빛 조각
-      const u = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, v = Math.abs(Math.sin(i * 311.7) * 24634.6) % 1, a = u * 6.283 + t * (0.22 + 0.1 * (1 - v)), r = Math.sqrt(v) * 1.05 + 0.1, x = W / 2 + Math.cos(a) * r * W * 0.62, y = H * 0.36 + Math.sin(a) * r * H * 0.62, s = W * (0.006 + 0.012 * r); g.globalAlpha = 0.3 + 0.45 * Math.abs(Math.sin(t * 1.3 + i)) + hit * 0.25; g.fillStyle = COL[i % 6]; g.save(); g.translate(x, y); g.rotate(a + 1.57); g.beginPath(); g.ellipse(0, 0, s * 1.7, s, 0, 0, 7); g.fill(); g.restore();
-    }
-    if (psy === 3) for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) { // 레이저: 양쪽 위에서 부채꼴로
-      const x = k ? W * 0.97 : W * 0.03, a = (k ? Math.PI : 0) + (k ? -1 : 1) * (0.55 + 0.42 * Math.sin(t * 0.9 + k) + (i - 2.5) * (0.1 + 0.05 * Math.sin(t * 1.7)) + hit * 0.07), q = COL[(i + k * 3 + Math.floor(t / 4)) % 6]; g.globalAlpha = 0.35 + hit * 0.55; g.strokeStyle = q; g.lineWidth = W * 0.007; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + Math.cos(a) * W * 1.7, Math.sin(a) * W * 1.7); g.stroke(); g.globalAlpha = 0.8; g.strokeStyle = "#fff"; g.lineWidth = W * 0.0016; g.stroke();
-    }
-    g.globalAlpha = 1; if (psy > 1) { g.save(); g.globalCompositeOperation = "destination-out"; g.globalAlpha = 0.86; g.fillRect(box.x * W, box.y * H, box.w * W, box.h * H); g.restore(); }
-    // 번쩍번쩍: 빛에 예민한 사람에게 위험하지 않게 1초에 세 번 이하로만 번쩍인다
-    if (psy === 1 && t - flash > (energy > avg * 1.12 ? 0.36 : 0.62)) flash = t;
-    const f = psy === 1 ? Math.max(0, 1 - (t - flash) / 0.16) : 0; $("strobe").style.opacity = f * 0.55; $("strobe").style.background = COL[Math.floor(flash * 7) % 6] + "";
+    const b = pulse(), go = shakeP && shaking(); wild += ((go ? 1 : 0) - wild) * (1 - Math.exp(-Math.min(0.5, t - wildAt) * (go ? 9 : 2.4))); wildAt = t; if (wild < 0.01) wild = 0;
+    const on = [0, 0, 0, 0, 0, 0]; lit.forEach((i) => { on[i === 1 ? 4 : i === 6 ? 5 : i === 5 ? 3 : i === 4 ? 0 : i - 1] = 1; }); if (wild) { on[0] = Math.max(on[0], wild); on[3] = Math.max(on[3], wild); }
+    // 번쩍번쩍: 빛에 예민한 사람에게 위험하지 않게 1초에 세 번 이하로만 번쩍인다 (다른 조명과 함께 켜도 번쩍이는 것은 이것 하나)
+    if ((on[4] || wild > 0.4) && t - flash > 0.36 && (b.on ? b.p < 0.16 && (b.len > 0.42 || b.n % 2 === 0) : t - flash > 0.62)) flash = t;
+    const f = (on[4] || wild > 0.4) && !calmEye.matches ? Math.max(0, 1 - (t - flash) / 0.17) : 0; $("strobe").style.opacity = f * 0.36;
+    on[4] = 0; light.draw(t, on, b, wild, hit, f, ytv ? 0 : land() ? 0.46 : 0.36, calmEye.matches); spill(t, on, b, f);
   }
+  // 리모컨에도 조명이 스친다: 아주 작은 그림을 늘려서 곱한다
+  function spill(t, on, b, f) {
+    const c = $("spill"), n = on.reduce((x, y) => x + y, 0), show = (n > 0 || f > 0) && !land(); if (c.hidden === show) c.hidden = !show; if (!show || t - spill.at < 0.045) return; spill.at = t;
+    const g = c.getContext("2d"), W = 40, H = 72, kick = Math.exp(-b.p * 4), base = on[5] ? "#aa9ae8" : "#c2b8e2"; g.globalCompositeOperation = "source-over"; g.fillStyle = base; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+    const C = ["255,60,90", "70,110,255", "60,255,120", "255,70,220", "255,180,60", "60,220,255"], blob = (x, y, r, q, a) => { const z = g.createRadialGradient(x, y, 0, x, y, r); z.addColorStop(0, `rgba(${q},${a})`); z.addColorStop(1, `rgba(${q},0)`); g.fillStyle = z; g.fillRect(0, 0, W, H); };
+    const m = 3 + Math.min(4, n); for (let i = 0; i < m; i++) { const s = t * (0.5 + wild * 1.8) * (i % 2 ? 1 : -0.8) + i * 2.1; blob(W * (0.5 + 0.55 * Math.sin(s)), H * (0.5 + 0.5 * Math.cos(s * 0.7 + i)), 13 + 4 * kick, C[(i + Math.floor(b.n / 4)) % 6], 0.55 + 0.25 * kick); } if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.4})`; g.fillRect(0, 0, W, H); }
+  }
+  spill.at = 0;
+
+  // ── 방 시간 ──
+  // 들어올 때 고른 시간만큼 실제 시계로 흐른다. 새로고침하거나 나갔다 와도 이어진다. 다 되면 부르던 곡까지만 부른다
+  let room = ONLY ? null : store.get("room", null), warned = 99, asking = false; if (room && !(room.end > Date.now())) room = null;
+  const left = () => (room ? room.end - Date.now() : Infinity), overtime = () => inRoom && left() <= 0, clockText = () => { const s = Math.max(0, Math.ceil(left() / 1000)), h = Math.floor(s / 3600), m = String(Math.floor(s / 60) % 60).padStart(2, "0"), q = String(s % 60).padStart(2, "0"); return h ? `${h}:${m}:${q}` : `${m}:${q}`; };
+  let inRoom = false; const spoken = (m) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
+  function bell(up) { if (!ac) return; const t = ac.currentTime + 0.02; (up ? [784, 988, 1175] : [988, 784]).forEach((f, i) => { tone("sine", f, t + i * 0.2, 0.7, 0.24); tone("sine", f * 2, t + i * 0.2, 0.4, 0.07); }); }
+  function addTime(min, text) { if (!room) return; const was = overtime() && !now && !ytv && !over; room.end = Math.max(Date.now(), room.end) + min * 60e3; store.set("room", room); warned = Math.min(99, Math.ceil(left() / 60e3)); clock(); if (was) { queue.length ? next() : idle(); } osd(text, 3600); bell(true); }
+  function service() { // 카운터 호출: 실제 노래방처럼 시간이 얼마 안 남았을 때 넣어 준다
+    if (!room) return osd("시간제한 없이 부르고 있어요"); if (asking) return osd("카운터에서 확인하고 있어요"); asking = true; sync(); bell(); osd("카운터에 서비스 시간을 부탁했어요…", 2600); const me = room;
+    setTimeout(() => {
+      asking = false; sync(); if (room !== me) return; const m = left() / 60e3; if (m > 30) { bell(); return osd(`아직 ${spoken(Math.floor(m))} 남았어요. 30분 아래로 남으면 불러 주세요`, 4200); }
+      if (room.svc >= 3) { bell(); return osd("서비스는 다 드렸어요. 연장을 눌러 주세요", 4000); } const add = [20, 15, 10][room.svc] + (Math.random() < 0.3 ? 10 : 0); room.svc++; addTime(add, `서비스 ${add}분 넣어 드렸어요! 재밌게 노세요`);
+    }, 2600 + Math.random() * 1600);
+  }
+  function closing() { ytStop(); clearLyr(); now = null; bar(); back(); card(`<h2>시간이 다 됐어요</h2><p>${queue.length ? `예약한 ${queue.length}곡이 남아 있어요` : "더 부르시겠어요?"}</p><p class="more">${room.svc < 3 ? '<button data-room="svc">서비스 요청</button>' : ""}<button data-room="30">30분 연장</button><button data-room="60">1시간 연장</button></p>`); }
+  function clock() {
+    const on = inRoom && !!room, m = left() / 60e3; $("clock").hidden = !on; $("deskT").hidden = !on; tv.classList.toggle("timed", on); $("remote").querySelectorAll('[data-k="svc"],[data-k="more"]').forEach((b) => { b.hidden = !on; }); $("deskN").hidden = on; if (!on) return;
+    const s = clockText(); if (clock.s !== s) { clock.s = s; $("clock").lastChild.textContent = s; $("deskT").lastChild.textContent = s; } $("clock").classList.toggle("low", m <= 10); $("deskT").classList.toggle("low", m <= 10);
+    for (const k of [1, 5, 10]) if (m <= k && m > 0 && warned > k) { warned = k; bell(); osd(`${k}분 남았어요${k === 10 ? " · 서비스 시간을 부탁해 보세요" : ""}`, 3600); break; }
+    if (m <= 0 && warned > 0) { warned = 0; bell(); if (now || ytv || pend || over) osd("시간이 다 됐어요. 이 곡까지 부르세요", 4000); else closing(); }
+  }
+  setInterval(clock, 500);
   function drawLed(t) {
     const c = $("led"), g = c.getContext("2d"); g.fillStyle = "#050507"; g.fillRect(0, 0, 380, 216);
     if (digits) { g.fillStyle = "#ff3030"; g.font = "bold 104px Jua, monospace"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "#f00"; g.shadowBlur = 22; g.fillText(digits.padStart(5, "-"), 190, 112); g.shadowBlur = 0; return; }
+    if (inRoom && room && !now && !ytv) { g.fillStyle = left() < 6e5 && t % 1 > 0.6 ? "#5a0c0c" : "#ff3030"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "#f00"; g.shadowBlur = 20; g.font = "34px Jua, sans-serif"; g.fillText("남은 시간", 190, 50); g.font = `bold ${left() >= 36e5 ? 78 : 104}px Jua, monospace`; g.fillText(clockText(), 190, 130); g.shadowBlur = 0; return; }
     for (let x = 0; x < 19; x++) { const d = Math.abs(x - 9), v = ana && now ? freq[2 + d * d * 1.6 | 0] / 255 : 0.35 + 0.3 * Math.sin(t * 2 - d * 0.6); for (let y = 0; y < 10; y++) { const o = Math.abs(y - 4.5) + 0.5, lit = o <= v * 5.4; g.fillStyle = lit ? (d < 2 ? "#2a2aff" : d < 6 ? (o > 3.4 ? "#ff5a2a" : "#ff1212") : "#8a1296") : "#160709"; g.fillRect(x * 20 + 1.5, y * 21.6 + 1.5, 17, 18.6); } }
   }
 
@@ -645,7 +707,7 @@
     pos(tv, G.tv); pos($("led"), G.led); box = { x: G.tv[0] / G.w, y: G.tv[1] / G.h, w: G.tv[2] / G.w, h: G.tv[3] / G.h };
     [...$("mach").children].forEach((b, i) => { const r = G.m(KEYS[i][2], KEYS[i][3], 44, 26); pos(b, r); b.style.fontSize = r[3] * k * (/^\d$/.test(KEYS[i][0]) ? 0.52 : KEYS[i][1].length > 3 ? 0.36 : 0.44) + "px"; });
     st.classList.toggle("small", 44 * k * (G === L ? 0.63 : 1) < 30);
-    const c = $("laser"), q = Math.min(1, 900 / W); c.width = Math.round(W * q); c.height = Math.round(H * q); shown = [-1, -1]; done = [-1, -1];
+    light.layout(W, H, G === L, box, pic); shown = [-1, -1]; done = [-1, -1];
   }
   addEventListener("resize", layout); layout();
   let peekT; function peek() { $("quick").classList.add("on"); clearTimeout(peekT); peekT = setTimeout(() => $("quick").classList.remove("on"), 3500); }
@@ -669,13 +731,16 @@
     if (showRoll) drawRoll(ct);
   }
   requestAnimationFrame(frame);
-  setInterval(() => { if (running() && !audio.paused && !guide && ac && ac.state === "running") melody(audio.currentTime); }, 60);
+  setInterval(() => { if (running() && !audio.paused && !guide && ac && ac.state === "running") melody(audio.currentTime); rattle(); }, 60);
 
   // ── 들어가기 ──
+  if (ONLY) $("hours").hidden = true;
+  else { if (room) { const b = document.createElement("label"); b.className = "keep"; b.innerHTML = `<input type="radio" name="h" value="keep" checked><span>이어서 부르기 · ${spoken(Math.max(1, Math.ceil(left() / 60e3)))} 남음</span>`; $("hours").querySelector("div").prepend(b); } else { const h = $("hours").querySelector(`[value="${+store.get("hours", 60)}"]`); if (h) h.checked = true; } }
   $("enter").addEventListener("click", async () => {
-    sound().catch(() => {}); await loaded; idle(); layout(); $("door").classList.add("gone"); setTimeout(() => $("door").remove(), 750); if (ac) { fanfare(); } if (land()) { peek(); osd("화면을 누르면 리모컨 버튼이 나와요", 3000); }
+    sound().catch(() => {}); const h = ONLY ? "0" : (document.querySelector('[name="h"]:checked') || {}).value || "60"; if (h !== "keep") { room = +h ? { end: Date.now() + h * 60e3, svc: 0 } : null; store.set("room", room); if (!ONLY) store.set("hours", +h); }
+    warned = room ? Math.ceil(left() / 60e3) : 99; await loaded; inRoom = true; clock(); idle(); layout(); $("door").classList.add("gone"); setTimeout(() => $("door").remove(), 750); if (ac) { fanfare(); } if (land()) { peek(); osd("화면을 누르면 리모컨 버튼이 나와요", 3000); }
     const s = new URLSearchParams(location.search).get("no"); if (s && byNo(s)) { num(s); }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && ac) ac.resume(); });
-  sync(); window.karaoke = { get scan() { return scan; }, get now() { return now; }, get queue() { return queue; }, get songs() { return songs; }, get ac() { return ac; }, set, compose, grade, press, start };
+  sync(); window.karaoke = { get scan() { return scan; }, get now() { return now; }, get queue() { return queue; }, get songs() { return songs; }, get ac() { return ac; }, set, compose, grade, press, start, light, pulse, get lit() { return [...lit]; }, get room() { return room; }, set room(v) { room = v; }, get rattle() { return rattle; }, get power() { return wild; } };
 })();
