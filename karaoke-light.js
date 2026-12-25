@@ -104,7 +104,9 @@ void main(){
     return o.map((x, k) => x + d[k] * Math.max(s, 0.05));
   }
   function beam(i, o, d, c, a, w) {
-    const n = Math.hypot(...d); d = d.map((x) => x / n); seg.set([...seen(o), ...seen(hit3(o, d))], i * 4); col.set([...c, a], i * 4); org.set(o, i * 3); dir.set(d, i * 3); wide[i] = w;
+    const n = Math.hypot(...d); d = d.map((x) => x / n); const a0 = seen(o); let b0 = seen(hit3(o, d));
+    if (!w) { const X = (b0[0] - a0[0]) * asp, Y = b0[1] - a0[1], l = Math.hypot(X, Y) || 1; b0 = [a0[0] + X / l * 4 / asp, a0[1] + Y / l * 4]; } // 레이저는 화면 밖(리모컨)까지 곧게 이어진다
+    seg.set([...a0, ...b0], i * 4); col.set([...c, a], i * 4); org.set(o, i * 3); dir.set(d, i * 3); wide[i] = w;
   }
   // on: [회전, 미러볼, 레이저, 무대, 번쩍, 야광] 0~1, beat: { n: 몇 번째 박, p: 박 안의 자리 0~1 }, power: 흔드는 세기 0~1, flash: 0~1
   function draw(t, on, beat, power, hit, flash, tvk, calm) {
@@ -124,11 +126,35 @@ void main(){
     if (now[2] > 0.003) for (let i = 0; i < 10; i++) { // 레이저: 양쪽 위에서 다섯 가닥씩 부채처럼 펴졌다 모인다
       const s = i % 2 ? 1 : -1, k = (i >> 1) - 2, open = 0.1 + 0.16 * (0.5 + 0.5 * Math.sin(t * go * 0.9)) + kick * 0.04, a = 0.75 + 0.42 * Math.sin(t * go * 0.55 + (s > 0 ? 1.4 : 0)) + k * open; beam(6 + i, [s * X * 0.93, Yc - 0.05, D * 0.95], [-s * Math.cos(a), -Math.sin(a), -0.28 + 0.2 * Math.sin(t * 0.4 + s)], bar % 4 === 3 ? [1, 0.06, 0.1] : bar % 4 === 1 && s > 0 ? [0.15, 0.4, 1] : [0.08, 1, 0.2], now[2] * (0.75 + 0.5 * kick) * many, 0);
     }
-    const c = PAL[(bar >> 1) % 7], flashC = beat.n % 4 === 2 ? [0.75, 0.8, 1] : [1, 0.93, 0.98], mirC = [0.55 + c[0] * 0.55, 0.55 + c[1] * 0.55, 0.6 + c[2] * 0.55]; if (g2) { flatDraw(t, beat, flash, flashC, mirC, tvk); return true; }
+    const c = PAL[(bar >> 1) % 7], flashC = beat.n % 4 === 2 ? [0.75, 0.8, 1] : [1, 0.93, 0.98], mirC = mir = [0.55 + c[0] * 0.55, 0.55 + c[1] * 0.55, 0.6 + c[2] * 0.55]; if (g2) { flatDraw(t, beat, flash, flashC, mirC, tvk); return true; }
     gl.uniform4fv(U.geo, geo); gl.uniform4f(U.tv, box.x, box.y, box.w, box.h); gl.uniform1f(U.asp, asp); gl.uniform1f(U.D, D); gl.uniform1f(U.tvk, tvk); gl.uniform1f(U.tick, beat.n % 3); gl.uniform1f(U.spin, spin % 6283.185); gl.uniform1f(U.spin2, spin2 % 6.283185); gl.uniform1f(U.twinkle, t % 1000);
     gl.uniform1f(U.flash, flash); gl.uniform3f(U.flashC, ...flashC); gl.uniform3f(U.mirC, ...mirC); gl.uniform1fv(U.L, lv);
     gl.uniform4fv(U.seg, seg); gl.uniform4fv(U.col, col); gl.uniform3fv(U.org, org); gl.uniform3fv(U.dir, dir); gl.uniform1fv(U.wide, wide); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   }
-  const api = { auto: true, draw, layout, get dead() { return dead; }, get level() { return now; } };
+  // ── 화면 밖으로 이어지는 빛 ── 방 화면과 같은 방, 같은 순간의 레이저와 미러볼을 리모컨 쪽에 이어 그린다.
+  // at(x, y): 방 화면을 0~1 로 본 자리를 그림판의 자리로 바꾼다. side: 리모컨이 옆에 있는지 (PC)
+  const fr = (x) => x - Math.floor(x), h1 = (x, y) => { x = fr(x * 123.34); y = fr(y * 456.21); const d = x * (x + 45.32) + y * (y + 45.32); return fr((x + d) * (y + d)); };
+  let mir = [1, 1, 1]; const P = [0, 0];
+  function out(oy, oz, th, ph) { // 미러볼에서 나간 빛이 벽·바닥에 닿아 보이는 자리. 바닥과 옆벽은 화면 밖까지 이어져 있다고 본다
+    const st = Math.sin(th), dx = st * Math.cos(ph), dy = Math.cos(th), dz = st * Math.sin(ph), [, X, Yc, Yt] = geo; let q = dz > 1e-3 ? (D - oz) / dz : 99; if (Math.abs(dx) > 1e-3) q = Math.min(q, X / Math.abs(dx)); if (Math.abs(dy) > 1e-3) q = Math.min(q, ((dy > 0 ? Yc : -Yt) - oy) / dy);
+    const z = oz + dz * q; if (z < 0.35) return false; P[0] = 0.5 + dx * q / z / asp; P[1] = geo[0] - (oy + dy * q) / z; return true;
+  }
+  function spread(g, w, h, t, at, side) {
+    if (!geo || clear) return; g.globalCompositeOperation = "lighter"; g.lineCap = "butt";
+    if (lv[1] > 0.003) {
+      const oy = geo[2] - 0.2, oz = D * 0.56, S = g2 ? 0.105 : 0.082, N = g2 ? 0.115 : 0.09, col1 = RGB(mir), m = w * 0.05; g.fillStyle = `rgb(${col1})`;
+      for (let k = 0; k * S < 3.1; k++) { const n = Math.max(3, Math.floor(6.2832 * Math.sin((k + 0.5) * S) / N)); for (let c = 0; c < n; c++) {
+        const e = h1(c * 0.137 + 0.31, k * 0.137 + 0.31); if (e < 0.42) continue; const th = (k + 0.5 - (h1(k + 7.7, c + 7.7) - 0.5) * 0.3) * S, ph = ((c + 0.5 - (h1(c + 3.1, k + 3.1) - 0.5) * 0.3) / n) * 6.2832 - spin2;
+        if (!out(oy, oz, th, ph)) continue; const [x, y] = at(P[0], P[1]); if (x < -m || y < -m || x > w + m || y > h + m) continue;
+        const a = 0.27 * S, b = 0.27 * 6.2832 / n, q = []; for (const [u, v] of [[-a, -b], [-a, b], [a, b], [a, -b]]) { if (!out(oy, oz, th + u, ph + v)) break; q.push(at(P[0], P[1])); } if (q.length < 4) continue; const f = Math.min(1, w * 0.085 / Math.max(Math.hypot(q[0][0] - q[2][0], q[0][1] - q[2][1]), Math.hypot(q[1][0] - q[3][0], q[1][1] - q[3][1]), 1)); if (f < 1) for (const z of q) { z[0] = x + (z[0] - x) * f; z[1] = y + (z[1] - y) * f; } // 가까운 곳의 조각이 단추를 가리지 않게
+        g.globalAlpha = Math.min(0.75, lv[1] * (0.26 + 0.7 * e * e) * (0.75 + 0.25 * Math.sin(t * 3 + e * 40))); g.beginPath(); q.forEach((z, i) => (i ? g.lineTo(...z) : g.moveTo(...z))); g.fill();
+      } }
+      g.globalAlpha = 1;
+    }
+    for (let i = 6; i < BEAMS; i++) { const a = col[i * 4 + 3]; if (a < 0.003) continue; const c = RGB([...col.subarray(i * 4, i * 4 + 3)]), k = i * 4, go = (f) => { const [x, y] = at(f(seg[k]), seg[k + 1]), [X, Y] = at(f(seg[k + 2]), seg[k + 3]), u = Math.abs(at(0, 1)[1] - at(0, 0)[1]);
+      for (const [q, o] of [[0.024, 0.16], [0.0062, 0.85]]) { g.strokeStyle = `rgba(${c},${Math.min(1, a * o)})`; g.lineWidth = Math.max(1, u * q); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); } };
+      go((x) => x); if (side && i % 2) go((x) => 2 - x); } // 옆 리모컨에는 오른쪽 레이저의 짝을 거울처럼 하나 더 둔다
+  }
+  const api = { auto: true, draw, layout, spread, get dead() { return dead; }, get level() { return now; } };
   return api;
 };

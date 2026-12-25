@@ -734,16 +734,15 @@
   function rays(g, W, H, t, on, b) {
     const kick = Math.exp(-b.p * 4), bar4 = Math.floor(b.n / 4), go = 1 + wild * 2.4; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
     if (on[3]) for (let i = 0; i < 4; i++) { const [x, y] = stageAt(i, t), q = DOT[(i * 2 + bar4) % 6], ox = W * (i % 2 ? 1.04 : -0.04), oy = -H * 0.05, X = W * x, Y = H * y, l = Math.hypot(X - ox, Y - oy), nx = -(Y - oy) / l * W * 0.13, ny = (X - ox) / l * W * 0.13, z = g.createLinearGradient(ox, oy, X, Y); z.addColorStop(0, `rgba(${q},${0.42 + 0.2 * kick})`); z.addColorStop(1, `rgba(${q},.1)`); g.fillStyle = z; g.beginPath(); g.moveTo(ox, oy); g.lineTo(X + nx, Y + ny); g.lineTo(X - nx, Y - ny); g.fill(); }
-    if (on[2]) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, k = (i >> 1) - 2, a = 0.95 + 0.4 * Math.sin(t * go * 0.55 + (s > 0 ? 1.4 : 0)) + k * (0.09 + 0.1 * (0.5 + 0.5 * Math.sin(t * go * 0.9)) + kick * 0.03), q = bar4 % 4 === 3 ? "255,30,50" : bar4 % 4 === 1 && s > 0 ? "60,120,255" : "40,255,70", x = s > 0 ? W + 2 : -2, l = H * 1.3; for (const [w, o] of [[7, 0.16], [1.6, 0.85]]) { g.strokeStyle = `rgba(${q},${o * (0.75 + 0.25 * kick)})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, -4); g.lineTo(x - s * Math.cos(a) * l, Math.sin(a) * l); g.stroke(); } }
-    if (on[1]) for (let i = 0; i < 64; i++) { const u = ((i * 0.618 + t * 0.03 * go * (1 + i % 3 * 0.25)) % 1), v = (i * 0.7548) % 1, x = W * (u * 1.2 - 0.1), y = H * (v + 0.03 * Math.sin(u * 5 + i)), r = W * (0.016 + 0.014 * ((i * 0.37) % 1)), a = 0.34 + 0.32 * Math.sin(t * 2.6 + i * 5); if (a < 0.08) continue; g.setTransform(1, 0.25 * (u - 0.5), -0.5 * (u - 0.5), 1, x, y); g.fillStyle = `rgba(${["255,250,235", "215,235,255", "255,225,245"][i % 3]},${a * 0.22})`; g.fillRect(-r * 1.9, -r * 1.7, r * 3.8, r * 3.4); g.fillStyle = `rgba(255,253,245,${a})`; g.fillRect(-r, -r * 0.85, r * 2, r * 1.7); }
-    if (on[5]) for (let i = 0; i < 34; i++) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(${["255,90,230", "77,255,191", "140,191,255"][i % 3]},${0.35 + 0.35 * Math.sin(t * 1.7 + i * 9)})`; g.beginPath(); g.arc((i * 0.618 % 1) * W, (i * 0.7548 % 1) * H, 0.9 + i % 3 * 0.4, 0, 7); g.fill(); }
+    if (on[1] || on[2]) { const v = $("rays").getBoundingClientRect(), q = tvRoom.getBoundingClientRect(), k = W / v.width; light.spread(g, W, H, t, (x, y) => [(q.left + x * q.width - v.left) * k, (q.top + y * q.height - v.top) * k], v.left > 40); }
+    if (on[5]) for (let i = 0; i < 34; i++) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(${["255,90,230", "77,255,191", "140,191,255"][i % 3]},${0.35 + 0.35 * Math.sin(t * 1.7 + i * 9)})`; g.beginPath(); g.arc((i * 0.618 % 1) * W, (i * 0.7548 % 1) * H, 1.3 + i % 3 * 0.6, 0, 7); g.fill(); }
   }
-  let uvWas = null;
+  let uvWas = null; const tvRoom = $("room");
   function spill(t, on, b, f) {
     const uv = !!on[5]; if (uv !== uvWas) $("remote").classList.toggle("uv", uvWas = uv); // 야광: 리모컨 단추가 빛난다
     const c = $("spill"), r = $("rays"), any = on[0] || on[3] || f > 0 || on[1] || on[2] || uv, show = !!any && !land(), ray = show && !!(on[1] || on[2] || on[3] || uv); if (c.hidden === show) c.hidden = !show; if (r.hidden === ray) r.hidden = !ray; if (t - spill.at < 0.03) return; spill.at = t;
-    if (show) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-over"; g.fillStyle = uv ? "#f6f4ff" : on[1] || on[2] ? "#8179a4" : "#9d94bb"; g.fillRect(0, 0, c.width, c.height); dots(g, c.width, c.height, t, on, b, f); }
-    if (ray) { const k = r.clientHeight / Math.max(1, r.clientWidth), hh = Math.round(200 * Math.min(3, k || 2)); if (r.height !== hh) r.height = hh; rays(r.getContext("2d"), r.width, r.height, t, on, b); }
+    if (show) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-over"; g.fillStyle = uv ? "#f6f4ff" : on[1] || on[2] ? "#7a73a0" : "#9d94bb"; g.fillRect(0, 0, c.width, c.height); dots(g, c.width, c.height, t, on, b, f); }
+    if (ray) { const k = r.clientHeight / Math.max(1, r.clientWidth), hh = Math.round(300 * Math.min(3, k || 2)); if (r.height !== hh) { r.width = 300; r.height = hh; } rays(r.getContext("2d"), r.width, r.height, t, on, b); }
   }
   spill.at = 0;
 
