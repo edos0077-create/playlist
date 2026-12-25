@@ -13,10 +13,13 @@
 </head>
 <body>
 <canvas id="cv" role="application" aria-label="디제이 장비. 스페이스바: 재생과 멈춤, 왼쪽·오른쪽 화살표: 곡 섞기 막대, M: 자동 믹스, 1에서 8: 효과음 버튼"></canvas>
+<div id="ui">
 <a id="back" href="./" aria-label="플레이어로 돌아가기">←</a>
 <button id="help" aria-label="사용 방법">?</button>
+<button id="turn" aria-label="가로보기">가로</button>
 <div id="say" role="status"></div>
-<section id="door"><div><h1>BUNNY DJ</h1><p>두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.</p><button id="go">디제이 시작</button><a href="./">플레이어로 돌아가기</a><small id="msg"></small></div></section>
+<section id="door"><div><h1>BUNNY DJ</h1><p>두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.</p><button id="go">디제이 시작</button><button id="turn2">가로보기</button><a href="./">플레이어로 돌아가기</a><small id="msg"></small></div></section>
+</div>
 <dialog id="list"><header><b>곡 고르기</b><span id="sides"><button data-d="0">왼쪽 A</button><button data-d="1">오른쪽 B</button></span><button class="x" aria-label="닫기">✕</button></header><div id="rows"></div></dialog>
 <dialog id="how"><header><b>사용 방법</b><button class="x" aria-label="닫기">✕</button></header><div>
 <p><b>원판</b> 손으로 돌리면 스크래치. 테두리 홈을 돌리면 앞뒤로 빨리 이동해요.</p>
@@ -29,7 +32,7 @@
 <p><b>3번 막대</b> 가수 목소리 · <b>4번 막대</b> 효과음 크기</p>
 <p><b>맨 아래 가로 막대</b> 왼쪽 곡과 오른쪽 곡을 섞어요.</p>
 <p><b>분홍 단추</b> 켜 두면 곡이 끝날 때 박자를 맞춰 다음 곡으로 이어 줘요. 바로 섞고 싶으면 <b>MIX</b> 를 누르세요.</p>
-<p>휴대폰을 눕히면 플레이어 두 대가 모두 보여요.</p></div></dialog>
+<p><b>가로보기</b> 휴대폰을 눕히거나 오른쪽 위 <b>가로</b> 단추를 누르면 플레이어 두 대가 모두 보여요. 화면 회전이 잠겨 있어도 돼요. 돌아올 때는 <b>세로</b>를 누르세요.</p></div></dialog>
 <dialog id="take"><header><b>믹스 녹음</b><button class="x" aria-label="닫기">✕</button></header><div><p id="takeT"></p><audio id="takeA" controls></audio><p class="btns"><button id="takeD">저장하기</button><button id="takeS">공유하기</button></p><p>창을 닫거나 새로 녹음하기 전에 저장해 주세요.</p></div></dialog>
 <script src="dj.js"></script>
 <script src="dj-view.js"></script>

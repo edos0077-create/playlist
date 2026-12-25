@@ -19,3 +19,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb36b; outline-offs
 @media (max-height: 480px) { #back, #help { width: 32px; height: 32px; font-size: 14px; } }
 #take audio { width: 100%; margin: 10px 0 14px; } #take .btns { display: flex; gap: 8px; margin-bottom: 10px; } #take .btns button { flex: 1; min-height: 48px; border: 0; border-radius: 24px; background: #ff8a1f; color: #140a00; font: 800 15px inherit; font-family: inherit; } #takeS { background: #2d2b38 !important; color: #fff !important; } #take [hidden] { display: none; }
 @media (orientation: portrait) { #back, #help { width: 34px; height: 34px; font-size: 14px; } }
+#ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; } #ui > * { pointer-events: auto; } #ui > #say { pointer-events: none; }
+#turn { position: fixed; z-index: 2; right: calc(6px + env(safe-area-inset-right)); top: calc(46px + env(safe-area-inset-top)); width: 34px; height: 34px; padding: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: #ff8a1f; color: #140a00; font: 800 12px/1 inherit; font-family: inherit; }
+#turn2 { display: block; min-width: 200px; min-height: 48px; margin: 12px auto 0; border: 1px solid #6d6a7c; border-radius: 24px; background: none; color: #fff; font: 700 15px inherit; font-family: inherit; }
+#turn[hidden], #turn2[hidden] { display: none; }
+/* 화면이 세로인 채로 옆으로 돌려 보여 준다 */
+.rot #ui { inset: 0 auto auto 0; width: var(--w); height: var(--h); transform-origin: 0 0; transform: translateX(var(--h)) rotate(90deg); }
+.rot #back, .rot #help, .rot #turn { width: 32px; height: 32px; top: calc(6px + env(safe-area-inset-right)); } .rot #back { left: calc(6px + env(safe-area-inset-top)); } .rot #help { right: calc(6px + env(safe-area-inset-bottom)); } .rot #turn { right: calc(6px + env(safe-area-inset-bottom)); top: 44px; font-size: 11px; }
+.rot dialog { inset: 50% auto auto 50%; margin: 0; width: min(460px, calc(var(--w) * .94)); max-height: calc(var(--h) * .9); transform: translate(-50%, -50%) rotate(90deg); }

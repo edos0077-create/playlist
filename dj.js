@@ -65,6 +65,8 @@ function djEngine() {
   chain(bus, lim, master, ac.destination); master.connect(ana);
   const echoIn = gain(0), delay = ac.createDelay(2), fb = gain(0.55), wet = gain(0.6); delay.delayTime.value = 0.36; chain(echoIn, delay, filt("highpass", 260), fb, delay); delay.connect(wet).connect(bus);
   const pads = gain(0.8); pads.connect(bus); pads.connect(echoIn);
+  // 효과음이 울리는 동안 노래를 살짝 낮춘다
+  const songs = gain(1); songs.connect(bus); const duck = (sec) => { const t = ac.currentTime, g = songs.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.015); g.setTargetAtTime(1, t + sec, 0.12); };
   const noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   // 녹음: 전체 음량 다이얼 앞에서 따로 받아 적는다
   const tape = ac.createMediaStreamDestination ? ac.createMediaStreamDestination() : null; if (tape) lim.connect(tape);
@@ -73,7 +75,7 @@ function djEngine() {
   function deck() {
     const n = new AudioWorkletNode(ac, "deck", { numberOfInputs: 0, outputChannelCount: [2] });
     const trim = gain(), lo = filt("lowshelf", 220), mid = filt("peaking", 1100, 0.6), hi = filt("highshelf", 3600), lp = filt("lowpass", 20000), hp = filt("highpass", 10), vol = gain(1), an = ac.createAnalyser(), xf = gain(1);
-    an.fftSize = 512; chain(n, trim, lo, mid, hi, lp, hp, vol, an, xf, bus); xf.connect(echoIn);
+    an.fftSize = 512; chain(n, trim, lo, mid, hi, lp, hp, vol, an, xf, songs); xf.connect(echoIn);
     const D = { song: null, dur: 0, p: 0, v: 0, t: 0, on: false, rate: 1, bpm: 0, b0: 0, tok: 0, loop: null, mr: false, wave: null, ov: null, onend: null, held: false,
       send: (m, tr) => n.port.postMessage(m, tr || []),
       now: () => (ac.state === "running" ? Math.max(0, Math.min(D.dur, D.p + D.v * Math.min(0.1, Math.max(0, ac.currentTime - D.t)))) : D.p),
@@ -134,10 +136,10 @@ function djEngine() {
   const osc = (type, f, t, len, out) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.connect(out); o.start(t); o.stop(t + len + 0.05); return o; };
   const puff = (f, q, t, len, v, type = "bandpass") => { const n = ac.createBufferSource(), b = filt(type, f, q), g = gain(0); n.buffer = noise; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); chain(n, b, g, pads); n.start(t, Math.random(), len + 0.05); };
   const hit = {
-    horn(t = ac.currentTime + 0.005) { [[0, 0.13], [0.17, 0.1], [0.3, 0.75]].forEach(([d, l]) => { const g = env(t + d, 0.012, l, 0.2), b = filt("lowpass", 3400, 1.5); b.connect(g); [349, 440, 466, 587].forEach((f, i) => { const o = osc("sawtooth", f * 0.97, t + d, l, b); o.frequency.linearRampToValueAtTime(f, t + d + 0.05); if (l > 0.5) o.frequency.linearRampToValueAtTime(f * 0.93, t + d + l); o.detune.value = i * 5 - 7; }); }); },
-    siren(t = ac.currentTime + 0.005) { const g = env(t, 0.03, 1.7, 0.2), o = osc("square", 620, t, 1.7, g); for (let i = 0; i < 4; i++) { o.frequency.linearRampToValueAtTime(1450, t + i * 0.42 + 0.21); o.frequency.linearRampToValueAtTime(620, t + i * 0.42 + 0.42); } },
-    clap(t = ac.currentTime + 0.005) { [0, 0.011, 0.024].forEach((d) => puff(1300, 1.1, t + d, 0.03, 1.1)); puff(1500, 0.8, t + 0.034, 0.22, 0.9); },
-    drum(t = ac.currentTime + 0.005) { const g = gain(1.1); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38); g.connect(pads); const o = osc("sine", 165, t, 0.38, g); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); puff(3500, 0.7, t, 0.012, 0.5); },
+    horn(t = ac.currentTime + 0.005) { duck(1); [[0, 0.13], [0.17, 0.1], [0.3, 0.75]].forEach(([d, l]) => { const g = env(t + d, 0.012, l, 0.38), b = filt("lowpass", 3400, 1.5); b.connect(g); [349, 440, 466, 587].forEach((f, i) => { const o = osc("sawtooth", f * 0.97, t + d, l, b); o.frequency.linearRampToValueAtTime(f, t + d + 0.05); if (l > 0.5) o.frequency.linearRampToValueAtTime(f * 0.93, t + d + l); o.detune.value = i * 5 - 7; }); }); },
+    siren(t = ac.currentTime + 0.005) { duck(1.65); const g = env(t, 0.03, 1.7, 0.5), o = osc("square", 620, t, 1.7, g); for (let i = 0; i < 4; i++) { o.frequency.linearRampToValueAtTime(1450, t + i * 0.42 + 0.21); o.frequency.linearRampToValueAtTime(620, t + i * 0.42 + 0.42); } },
+    clap(t = ac.currentTime + 0.005) { duck(0.16); [0, 0.011, 0.024].forEach((d) => puff(1300, 1.1, t + d, 0.03, 2.8)); puff(1500, 0.8, t + 0.034, 0.24, 2.6); },
+    drum(t = ac.currentTime + 0.005) { duck(0.14); const g = gain(1.1); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38); g.connect(pads); const o = osc("sine", 165, t, 0.38, g); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); puff(3500, 0.7, t, 0.012, 0.5); },
   };
   return { ac, tape, module, deck, hit, ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }

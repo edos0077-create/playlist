@@ -137,7 +137,7 @@
       txt(time(t), 2.5 * z, 96 * z, 5.4 * z, "#dfe5f0", "left"); txt("-" + time((d.dur - t) / d.rate), w - 2.5 * z, 96 * z, 5.4 * z, "#98a1b3", "right");
       if (g.decks.length < 2) { const o = D[other(i)], ow = o?.want; if (ow) fitTxt(`${o.on ? "함께 나오는 곡" : "다음 곡"}  ${ow.name}`, w / 2, 96 * z, 5 * z, COL[other(i)], w - 50 * z, "center"); }
     } else txt("곡을 불러오는 중…", w / 2, wy + wh / 2, 8 * z, "#c9d0de");
-    c.fillStyle = "#0f1219"; c.fillRect(0, 63.5 * z, w, 14 * z); const ln = lineAt(i, t); if (ln) fitTxt(ln, w / 2, 70.7 * z, 8.6 * z, "#ffe27a", w - 6 * z, "center", 700);
+    c.fillStyle = "#0f1219"; c.fillRect(0, 63.5 * z, w, 14 * z); const ln = d.loading ? "" : lineAt(i, t); if (ln) fitTxt(ln, w / 2, 70.7 * z, 8.6 * z, "#ffe27a", w - 6 * z, "center", 700);
     c.restore();
   }
   function jog(q, i, t) {
@@ -182,14 +182,23 @@
     for (let j = 0; j < 8; j++) if (!(held.has(j))) S.lit[j] = Math.max(0, S.lit[j] - dt * 3.2);
   }
   // ── 크기 ──
+  let turn = false, rot = false; try { turn = localStorage.getItem("dj-turn") === "1"; } catch (_) {}
+  const safe = document.createElement("i"); safe.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"; document.body.append(safe);
   async function fit() {
-    const v = innerWidth > innerHeight ? "l" : "p"; W = innerWidth; H = innerHeight; const dpr = Math.min(devicePixelRatio || 1, 2.5); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const n = G[v], [x, y, w, h] = n.box; k = Math.min(cv.width / w, cv.height / h); ox = cv.width / 2 - (x + w / 2) * k; oy = cv.height / 2 - (y + h / 2) * k;
+    const iw = innerWidth, ih = innerHeight, tall = iw < ih; rot = turn && tall; W = rot ? ih : iw; H = rot ? iw : ih; const v = W > H ? "l" : "p", dpr = Math.min(devicePixelRatio || 1, 2.5), R = document.documentElement;
+    R.classList.toggle("rot", rot); R.style.setProperty("--w", W + "px"); R.style.setProperty("--h", H + "px"); cv.style.cssText = rot ? `inset:0 auto auto 0;width:${W}px;height:${H}px;transform-origin:0 0;transform:translateX(${H}px) rotate(90deg)` : "";
+    $("turn").hidden = $("turn2").hidden = !tall; $("turn").textContent = rot ? "세로" : "가로"; $("turn").setAttribute("aria-label", rot ? "세로보기" : "가로보기"); $("turn2").textContent = rot ? "세로보기" : "가로보기";
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    // 카메라 구멍과 상태 표시줄을 피한다
+    const cs = getComputedStyle(safe), px = (q) => (parseFloat(cs["padding" + q]) || 0) * dpr, [sl, st, sr] = rot ? [px("Top"), px("Right"), px("Bottom")] : [px("Left"), px("Top"), px("Right")];
+    const n = G[v], [x, y, w, h] = n.box, aw = cv.width - sl - sr, ah = cv.height - st; k = Math.min(aw / w, ah / h); ox = sl + aw / 2 - (x + w / 2) * k; oy = st + ah / 2 - (y + h / 2) * k;
     if (view !== v) { view = v; pic = null; try { const p = await getImg(v); if (view === v) { pic = p; g = n; } } catch (_) { delete img[v]; } } 
   }
+  const flip = () => { for (const id of [...ptr.keys()]) up({ pointerId: id }, false); turn = !turn; try { localStorage.setItem("dj-turn", turn ? "1" : "0"); } catch (_) {} fit(); };
+  $("turn").addEventListener("click", flip); $("turn2").addEventListener("click", flip);
   addEventListener("resize", fit); fit(); frame = requestAnimationFrame(draw);
   // ── 손 ──
-  const held = new Set(), ptr = new Map(), at = (e) => { const d = cv.width / W; return [(e.clientX * d - ox) / k, (e.clientY * d - oy) / k]; };
+  const held = new Set(), ptr = new Map(), at = (e) => { const d = cv.width / W, x = rot ? e.clientY : e.clientX, y = rot ? H - e.clientX : e.clientY; return [(x * d - ox) / k, (y * d - oy) / k]; };
   function hit(x, y) {
     let best = null, m = 1; const slop = 24 * (cv.width / W) / k, near = (d, o) => { if (d < m) { m = d; best = o; } }, box = ([a, b, w, h], o, px = slop * 0.5, py = slop * 0.8) => near(Math.max(Math.abs(x - a - w / 2) / (w / 2 + px), Math.abs(y - b - h / 2) / (h / 2 + py)), o);
     for (const q of g.decks) {
@@ -201,7 +210,7 @@
       near(Math.hypot(x - q.play[0], y - q.play[1]) / (q.play[2] * 1.25), { k: "play", i }); near(Math.hypot(x - q.cue[0], y - q.cue[1]) / (q.cue[2] * 1.25), { k: "cue", i }); const t = q.tempo; box([t[4], t[1], t[6], t[2] - t[1]], { k: "tempo", i, q }, slop * 0.5, 6);
     }
     const kx = (g.kx[1] - g.kx[0]) / 2, ky = (g.ky[1] - g.ky[0]) / 2; for (let n = 0; n < 2; n++) g.ky.forEach((yy, j) => near(Math.max(Math.abs(x - g.kx[n]) / kx, Math.abs(y - yy) / ky), { k: "knob", i: n, j }));
-    near(Math.hypot(x - g.mk[0], y - g.mk[1]) / (g.kr * 1.9), { k: "master" }); g.fx.forEach((xx, n) => box([xx - g.fader[3], g.fader[0] - 10, g.fader[3] * 2, g.fader[1] - g.fader[0] + 24], { k: "fade", i: n }, kx - g.fader[3], 6)); g.btn.forEach((b, n) => n < 2 && box(b, { k: "ch", i: n }));
+    near(Math.hypot(x - g.mk[0], y - g.mk[1]) / (g.kr * 1.9), { k: "master" }); g.fx.forEach((xx, n) => box([xx - g.fader[3], g.fader[0] - 10, g.fader[3] * 2, g.fader[1] - g.fader[0] + 24], { k: "fade", i: n }, kx - g.fader[3], 6)); g.btn.forEach((b, n) => box(b, n < 2 ? { k: "ch", i: n } : { k: "tag", j: n }));
     const X = g.xf; box([X[0] - 20, X[5], X[1] - X[0] + 40, X[7]], { k: "xf" }, slop, 14); near(Math.hypot(x - g.auto[0], y - g.auto[1]) / Math.max(g.auto[2] * 1.5, slop), { k: "auto" }); box(g.mix, { k: "mix" }); box(g.rec, { k: "rec" });
     return best;
   }
@@ -214,6 +223,8 @@
     Object.assign(h, { x, y, sx: x, sy: y, mv: 0 }); ptr.set(e.pointerId, h); const d = D[h.i];
     if ("jog rim".includes(h.k) && d.song) { h.a = jang(h, x, y); h.g = d.now(); if (h.k === "jog") d.hold(h.g); }
     if (h.k === "pad") { held.add(h.j); h.m = S.mode[h.i]; h.t = performance.now(); h.had = pad(h.i, h.j, true); } if (h.k === "mode") { S.mode[h.i] = h.j; say(["효과음", "핫큐: 빈 단추를 누르면 저장, 길게 누르면 지워요", "반복할 길이를 고르세요", "박자 단위로 건너뛰기"][h.j], h.j === 1 ? 2000 : 900); } if (h.k === "sync") syncOn(h.i); if (h.k === "key") { S.key[h.i] = !S.key[h.i]; d.send({ lock: S.key[h.i] }); say(S.key[h.i] ? "음정 유지 켜짐" : "음정 유지 꺼짐"); } if (h.k === "play") toggle(h.i); if (h.k === "cue") { d.seek(0); } if (h.k === "auto") { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.k === "mix") mix(true);
+    if (h.k === "tag" && h.j === 2) { const on = S.fade[2] < 0.5; setFade(2, on ? 1 : 0); say(on ? "가수 목소리 켜짐" : "가수 목소리 꺼짐"); }
+    if (h.k === "tag" && h.j === 3) { S.mode = [0, 0]; if (S.fade[3] < 0.2) setFade(3, 0.85); S.lit[0] = 1; E.hit.horn(); say("화면 아래 색깔 단추가 효과음이에요", 1800); }
     if (h.k === "ch") { S.cue[h.i] = !S.cue[h.i]; setFade(h.i, S.fade[h.i]); } if (h.k === "xf" && mixing) { mixing.stop = true; endMix(); }
     if (h.k === "side" && d.song) { if (h.j === 2) d.seek(Math.max(0, d.now() - 10)); }
     if (h.k === "knob" || h.k === "master") { const t = performance.now(), id = h.k + h.i + h.j; if (tap.id === id && t - tap.t < 330) { h.k === "knob" ? (setKnob(h.i, h.j, 0), say(`${KT[h.j]} 가운데`)) : 0; } tap = { id, t }; }
@@ -257,5 +268,5 @@
     } catch (e) { console.warn(e); $("go").disabled = false; $("go").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && E) E.ac.resume(); });
-  window.__dj = { S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, mix, gap, loops, get rec() { return rec; }, get take() { return take; }, G, map: (x, y) => { const d = cv.width / W; return [(x * k + ox) / d, (y * k + oy) / d]; } };
+  window.__dj = { S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, mix, gap, loops, get rec() { return rec; }, get take() { return take; }, G, map: (x, y) => { const d = cv.width / W, a = (x * k + ox) / d, b = (y * k + oy) / d; return rot ? [H - b, a] : [a, b]; } };
 })();
