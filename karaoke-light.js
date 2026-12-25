@@ -5,32 +5,34 @@ window.krkLights = (canvas) => {
   const BEAMS = 16, VS = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
   const FS = `precision highp float; varying vec2 v; uniform sampler2D img; uniform vec4 geo, tv; uniform float asp, D, tvk, tick, spin, spin2, twinkle, flash; uniform vec3 flashC, mirC; uniform float L[6];
 uniform vec4 seg[${BEAMS}]; uniform vec4 col[${BEAMS}]; uniform vec3 org[${BEAMS}], dir[${BEAMS}]; uniform float wide[${BEAMS}];
+float down(float a,float b,float x){ return 1.-smoothstep(b,a,x); }
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
-vec3 pal(float k){ k=mod(k,6.); return k<1.?vec3(1.,.06,.12):k<2.?vec3(.06,1.,.2):k<3.?vec3(.1,.24,1.):k<4.?vec3(1.,.1,.85):k<5.?vec3(1.,.62,.05):vec3(.05,.85,1.); }
+vec3 pal(float k){ k=mod(k,6.); return k<1.?vec3(1.,.02,.05):k<2.?vec3(.02,1.,.12):k<3.?vec3(.04,.16,1.):k<4.?vec3(1.,.03,.8):k<5.?vec3(1.,.5,.0):vec3(.0,.8,1.); }
 // 렌즈 공: 구멍마다 색이 다른 빛이 원뿔로 퍼져 나간다
 vec3 ball(vec3 d){ float th=acos(clamp(-d.y,-1.,1.)), k=floor(th/.3), n=max(3.,floor(6.2832*sin((k+.5)*.3)/.36)), a=fract((atan(d.z,d.x)+spin*(mod(k,2.)<1.?1.:-.8))/6.2832)*n, c=floor(a);
-  vec2 q=vec2((fract(a)-.5)*1.1,fract(th/.3)-.5); float r=length(q), bank=mod(c+k+tick,3.)<.5?.12:1.; return pal(c+k*2.)*bank*(smoothstep(.36,.24,r)*.8+smoothstep(.2,.0,r)*.7+smoothstep(.62,.2,r)*.12); }
+  vec2 q=vec2((fract(a)-.5)*1.1,fract(th/.3)-.5); float r=length(q), bank=mod(c+k+tick,3.)<.5?.12:1.; return pal(c+k*2.)*bank*(down(.36,.24,r)*.8+down(.2,.0,r)*.7+down(.62,.2,r)*.12); }
 // 거울 공: 작은 거울 조각마다 네모난 빛
 float mirror(vec3 d){ float th=acos(clamp(d.y,-1.,1.)), k=floor(th/.082), n=max(3.,floor(6.2832*sin((k+.5)*.082)/.09)), a=fract((atan(d.z,d.x)+spin2)/6.2832)*n, c=floor(a), r=h1(vec2(c,k)*.137+.31);
   if(r<.42) return 0.; vec2 q=abs(vec2(fract(a)-.5,fract(th/.082)-.5)+(vec2(h1(vec2(c,k)+3.1),h1(vec2(k,c)+7.7))-.5)*.3); float e=max(q.x,q.y*1.15);
-  return smoothstep(.34,.2,e)*(.35+1.1*r*r)*(.75+.25*sin(twinkle*3.+r*40.)); }
+  return down(.34,.2,e)*(.35+1.1*r*r)*(.75+.25*sin(twinkle*3.+r*40.)); }
 void main(){
   vec3 r=vec3((v.x-.5)*asp,geo.x-v.y,1.); float s=D, side=0.; float sx=geo.y/max(abs(r.x),1e-4), sy=(r.y>0.?geo.z:geo.w)/max(abs(r.y),1e-4);
   vec3 N=vec3(0,0,-1); if(sx<s){s=sx;N=vec3(-sign(r.x),0,0);} if(sy<s){s=sy;N=vec3(0,-sign(r.y),0);} vec3 P=r*s;
   vec3 im=texture2D(img,v).rgb; float m=max(im.r,max(im.g,im.b)), alb=.13+1.25*pow(m,.85); vec3 tint=mix(vec3(1.),im/(m+.05),.22);
-  vec2 t0=(v-tv.xy)/tv.zw, te=smoothstep(vec2(0.),vec2(.012),t0)*smoothstep(vec2(1.),vec2(.988),t0); float inTV=te.x*te.y, surf=mix(1.,tvk*.62,inTV), air=mix(1.,tvk,inTV);
-  float fog=.55+.9*ns(v*vec2(asp,1.)*5.+vec2(twinkle*.11,-twinkle*.07))*ns(v*vec2(asp,1.)*11.-vec2(twinkle*.17,0.)); vec3 lit=vec3(0.), haze=vec3(0.);
-  if(L[0]>.003){ vec3 o=vec3(0.,geo.z-.06,D*.5), q=P-o; float l=length(q); vec3 d=q/l; lit+=ball(d)*L[0]*4.*(.35+.65*max(0.,dot(-d,N)))/(.5+.42*l*l); haze+=ball(normalize(vec3(r.x*D*.8,-abs(P.y-o.y)-.3,.6)))*L[0]*.035*fog; }
+  vec2 t0=(v-tv.xy)/tv.zw, te=smoothstep(vec2(0.),vec2(.012),t0)*(1.-smoothstep(vec2(.988),vec2(1.),t0)); float inTV=te.x*te.y, surf=mix(1.,tvk*.62,inTV), air=mix(1.,tvk,inTV);
+  float fog=.55+.9*ns(v*vec2(asp,1.)*5.+vec2(twinkle*.11,-twinkle*.07))*ns(v*vec2(asp,1.)*11.-vec2(twinkle*.17,0.)); vec3 lit=vec3(0.), haze=vec3(0.), spot=vec3(0.);
+  if(L[0]>.003){ vec3 o=vec3(0.,geo.z-.06,D*.5), q=P-o; float l=length(q); vec3 d=q/l; spot+=ball(d)*L[0]*13.*(.35+.65*max(0.,dot(-d,N)))/(.5+.42*l*l); haze+=ball(normalize(vec3(r.x*D*.8,-abs(P.y-o.y)-.3,.6)))*L[0]*.035*fog; }
   if(L[1]>.003){ vec3 o=vec3(0.,geo.z-.2,D*.56), q=P-o; float l=length(q); vec3 d=q/l; lit+=mirC*mirror(d)*L[1]*3.4*(.4+.6*max(0.,dot(-d,N)))/(.6+.3*l*l); }
-  if(L[2]>.003){ vec3 q=P-vec3(0.,geo.z,D*.35), d=normalize(q); vec2 g=d.xy/(.35+abs(d.z))*13.+vec2(spin*.9,sin(spin*.7)*1.5), c=floor(g); float e=h1(c*.173+.7); vec2 f=fract(g)-.5-(vec2(h1(c+1.3),h1(c+5.1))-.5)*.6; float dt=smoothstep(.1,.02,length(f))*step(.45,e); lit+=(e>.72?vec3(1.,.05,.08):vec3(.08,1.,.15))*dt*L[2]*2.4*(.6+.4*sin(twinkle*4.+e*30.)); }
+  if(L[2]>.003){ vec3 q=P-vec3(0.,geo.z,D*.35), d=normalize(q); vec2 g=d.xy/(.35+abs(d.z))*13.+vec2(spin*.9,sin(spin*.7)*1.5), c=floor(g); float e=h1(c*.173+.7); vec2 f=fract(g)-.5-(vec2(h1(c+1.3),h1(c+5.1))-.5)*.6; float dt=down(.1,.02,length(f))*step(.45,e); lit+=(e>.72?vec3(1.,.05,.08):vec3(.08,1.,.15))*dt*L[2]*2.4*(.6+.4*sin(twinkle*4.+e*30.)); }
   for(int i=0;i<${BEAMS};i++){ vec4 c=col[i]; if(c.a<.003) continue; vec2 a=seg[i].xy*vec2(asp,1.), b=seg[i].zw*vec2(asp,1.), x=v*vec2(asp,1.)-a, ab=b-a; float h=clamp(dot(x,ab)/dot(ab,ab),0.,1.), dist=length(x-ab*h), w=wide[i];
     if(w>.0){ float ww=mix(.006,.012+w*.62,h); haze+=c.rgb*c.a*exp(-dist*dist/(ww*ww))*(1.-.6*h)*.95*fog; float g=dot(normalize(P-org[i]),dir[i]), ed=cos(w); lit+=c.rgb*c.a*(smoothstep(ed-.012,ed+.006,g)*2.1+smoothstep(ed-.16,ed,g)*.16); }
     else { haze+=c.rgb*c.a*(exp(-dist*dist/(.0000052))*1.15+exp(-dist*dist/(.00012))*.2)*(.5+.75*fog)*(1.-.3*h); }
     haze+=(c.rgb*.6+.4)*c.a*(w>0.?.0011:.0005)/(dot(x,x)+.0007)*.7; }
-  if(L[5]>.003){ float w=pow(m,1.5); lit+=(vec3(.28,.04,1.)*.62+vec3(.3,.75,1.)*w*.8)*L[5]; vec2 g=(N.z<0.?P.xy:N.x!=0.?P.zy:P.xz)*7., c=floor(g), f=fract(g)-.5-(vec2(h1(c+2.),h1(c+9.))-.5)*.7; float e=h1(c*.31+4.); if(P.y>-geo.w*.55) haze+=(e>.8?vec3(1.,.35,.9):e>.6?vec3(.3,1.,.75):vec3(.55,.75,1.))*step(.5,e)*smoothstep(.13*e,.0,length(f))*L[5]*surf*(.6+.4*sin(twinkle*1.7+e*50.)); }
+  if(L[5]>.003){ float w=pow(m,1.5); lit+=(vec3(.28,.04,1.)*.62+vec3(.3,.75,1.)*w*.8)*L[5]; vec2 g=(N.z<0.?P.xy:N.x!=0.?P.zy:P.xz)*7., c=floor(g), f=fract(g)-.5-(vec2(h1(c+2.),h1(c+9.))-.5)*.7; float e=h1(c*.31+4.); if(P.y>-geo.w*.55) haze+=(e>.8?vec3(1.,.35,.9):e>.6?vec3(.3,1.,.75):vec3(.55,.75,1.))*step(.5,e)*down(.13*e+.001,.0,length(f))*L[5]*surf*(.6+.4*sin(twinkle*1.7+e*50.)); }
   if(flash>.003){ vec3 q=P-vec3(0.,geo.z,D*.45); lit+=flashC*flash*3.4*(.4+.6*max(0.,dot(normalize(-q),N)))/(.6+.35*dot(q,q)); }
-  vec3 o=lit*alb*tint*surf+haze*air; o=1.-exp(-o*1.25); gl_FragColor=vec4(o+(h1(v*917.+twinkle)-.5)*.012,1.);
+  vec3 o=(lit*surf+spot*mix(1.,min(1.,tvk*1.7),inTV))*alb*tint+haze*air; float mx=max(o.r,max(o.g,o.b)); o*=(1.-exp(-mx*1.25))/max(mx,1e-3); // 가장 센 색을 기준으로 눌러서, 빛이 세도 하얗게 뜨지 않고 제 색이 남는다
+  gl_FragColor=vec4(o+(h1(v*917.+twinkle)-.5)*.012,1.);
 }`;
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" }) || null; let U = null, tex = null, src = "", geo = null, box = null, dead = !gl, asp = 1, D = 3, W = 0, H = 0, scale = 1;
   function build() {
@@ -43,7 +45,7 @@ void main(){
     if (src) photo(src);
   }
   function photo(s) { const im = new Image(); im.onload = () => { if (src !== s || dead || gl.isContextLost()) return; const c = document.createElement("canvas"); c.height = 768; c.width = Math.round(768 * im.width / im.height); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); }; im.src = s; }
-  if (gl) { try { build(); } catch (e) { console.warn("조명:", e.message); dead = true; } canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); U = null; }); canvas.addEventListener("webglcontextrestored", () => { try { build(); size(); } catch (_) { dead = true; } }); }
+  if (gl) { try { build(); } catch (e) { console.warn("조명:", e.message); dead = true; } canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); U = null; canvas.style.visibility = "hidden"; clear = true; }); canvas.addEventListener("webglcontextrestored", () => { try { build(); size(); } catch (_) { dead = true; } }); }
   function size() { const k = Math.min(devicePixelRatio || 1, 1.5, 820 / Math.max(W, H * 0.8)) * scale; canvas.width = Math.max(2, Math.round(W * k)); canvas.height = Math.max(2, Math.round(H * k)); if (gl) gl.viewport(0, 0, canvas.width, canvas.height); }
   // 방의 크기: 그림에서 뒷벽이 차지하는 자리로 정한다 [눈높이, 옆벽까지, 천장까지, 테이블까지]
   function layout(w, h, wideRoom, tvBox, pic) {

@@ -672,12 +672,21 @@
     const f = (on[4] || wild > 0.4) && !calmEye.matches ? Math.max(0, 1 - (t - flash) / 0.17) : 0; $("strobe").style.opacity = f * 0.36;
     on[4] = 0; light.draw(t, on, b, wild, hit, f, ytv ? 0 : land() ? 0.46 : 0.36, calmEye.matches); spill(t, on, b, f);
   }
-  // 리모컨에도 조명이 스친다: 아주 작은 그림을 늘려서 곱한다
+  // 리모컨에도 조명이 스친다: 작은 그림을 늘려서 곱한다. 그래픽 기능을 못 쓰는 기기에서는 같은 그림을 방에도 비춘다
+  const DOT = ["255,20,40", "20,235,60", "40,80,255", "255,30,210", "255,150,0", "0,200,255"];
+  function dots(g, W, H, t, on, b, f) {
+    const kick = Math.exp(-b.p * 4), bar4 = Math.floor(b.n / 4), blob = (x, y, r, q, a, hard) => { const z = g.createRadialGradient(x, y, 0, x, y, r); z.addColorStop(0, `rgba(${q},${a})`); z.addColorStop(hard, `rgba(${q},${a * 0.85})`); z.addColorStop(1, `rgba(${q},0)`); g.fillStyle = z; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    g.globalCompositeOperation = "lighter";
+    if (on[0]) for (let k = 0; k < 3; k++) for (let i = 0; i < 5; i++) { const a = t * (0.5 + wild * 1.6) * (k % 2 ? -1 : 1) + i * 1.257 + k, x = W * (0.5 + (0.3 + k * 0.2) * Math.sin(a)), y = H * (0.18 + k * 0.32 + 0.09 * Math.cos(a)); if ((i + k + b.n) % 3) blob(x, y, W * 0.15 * (0.92 + 0.16 * kick), DOT[(i + k * 2) % 6], 0.95 * on[0], 0.62); } // 회전 조명: 또렷한 색 점
+    if (on[1]) for (let i = 0; i < 26; i++) { const a = t * 0.2 + i * 2.4, y = H * ((i * 0.618) % 1); g.fillStyle = `rgba(255,250,235,${0.5 + 0.4 * Math.sin(t * 3 + i * 5)})`; g.fillRect(W * (0.5 + 0.62 * Math.sin(a)), y, W * 0.045, W * 0.035); }
+    const n = (on[2] ? 1 : 0) + (on[3] ? 2 : 0) + (on[5] ? 1 : 0); for (let i = 0; i < n; i++) { const s = t * (0.5 + wild * 1.8) * (i % 2 ? 1 : -0.8) + i * 2.1; blob(W * (0.5 + 0.5 * Math.sin(s)), H * (0.5 + 0.45 * Math.cos(s * 0.7 + i)), W * 0.38 * (1 + 0.2 * kick), DOT[on[2] && !on[3] ? 1 : (i + bar4) % 6], 0.6, 0.2); }
+    if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.4})`; g.fillRect(0, 0, W, H); }
+  }
+  let plain = null;
   function spill(t, on, b, f) {
-    const c = $("spill"), n = on.reduce((x, y) => x + y, 0), show = (n > 0 || f > 0) && !land(); if (c.hidden === show) c.hidden = !show; if (!show || t - spill.at < 0.045) return; spill.at = t;
-    const g = c.getContext("2d"), W = 40, H = 72, kick = Math.exp(-b.p * 4), base = on[5] ? "#aa9ae8" : "#c2b8e2"; g.globalCompositeOperation = "source-over"; g.fillStyle = base; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
-    const C = ["255,60,90", "70,110,255", "60,255,120", "255,70,220", "255,180,60", "60,220,255"], blob = (x, y, r, q, a) => { const z = g.createRadialGradient(x, y, 0, x, y, r); z.addColorStop(0, `rgba(${q},${a})`); z.addColorStop(1, `rgba(${q},0)`); g.fillStyle = z; g.fillRect(0, 0, W, H); };
-    const m = 3 + Math.min(4, n); for (let i = 0; i < m; i++) { const s = t * (0.5 + wild * 1.8) * (i % 2 ? 1 : -0.8) + i * 2.1; blob(W * (0.5 + 0.55 * Math.sin(s)), H * (0.5 + 0.5 * Math.cos(s * 0.7 + i)), 13 + 4 * kick, C[(i + Math.floor(b.n / 4)) % 6], 0.55 + 0.25 * kick); } if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.4})`; g.fillRect(0, 0, W, H); }
+    const c = $("spill"), n = on.reduce((x, y) => x + y, 0), any = n > 0 || f > 0, show = any && !land(); if (c.hidden === show) c.hidden = !show; if (t - spill.at < 0.03) return; spill.at = t;
+    if (show) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-over"; g.fillStyle = on[5] ? "#9a8ad8" : "#9d94bb"; g.fillRect(0, 0, c.width, c.height); dots(g, c.width, c.height, t, on, b, f); }
+    if (light.dead) { if (!plain) { const o = $("laser"); plain = o.cloneNode(); plain.width = 120; plain.height = 180; o.replaceWith(plain); } const g = plain.getContext("2d"); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, 120, 180); if (any && !ytv) { dots(g, 120, 118, t, on, b, f); g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(box.x * 120, box.y * 180, box.w * 120, box.h * 180); } }
   }
   spill.at = 0;
 
