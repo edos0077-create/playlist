@@ -92,10 +92,10 @@ function djEngine() {
     hall(on) { to(hallIn.gain, on ? 0.8 : 0, 0.02); to(dry.gain, on ? 0.75 : 1, 0.02); },
     deep(on) { for (const n of [deep, deep2]) { to(n.frequency, on ? 420 : 20000, on ? 0.09 : 0.05); to(n.Q, on ? 2 : 0.7, 0.05); } },
   };
-  // 사이렌 세 가지(경찰차·구급차·공습경보): 확성기의 거친 울림과 거리의 메아리까지 한 번 만들어 두고 꺼내 쓴다
+  // 사이렌(한국·미국 경찰차와 구급차, 공습경보): 확성기의 거친 울림과 거리의 메아리까지 한 번 만들어 두고 꺼내 쓴다
   // steps: [시작 초, 음, 끝 초, 음], len: 소리 길이, two: 함께 우는 두 번째 음의 비율, dark: 먼 곳에서 울리는 낮은 음색
   const wails = {}; let crying = null;
-  const bake = async (name, steps, len, { two = 0, dark = false, curve = (u, up) => (up ? 1 - (1 - u) ** 2.1 : u ** 0.75), fade = 0.55 } = {}) => {
+  const bake = async (name, steps, len, { two = 0, dark = false, blare = 0, curve = (u, up) => (up ? 1 - (1 - u) ** 2.1 : u ** 0.75), fade = 0.55 } = {}) => {
     const o = new OfflineAudioContext(2, Math.round((len + 1.5) * ac.sampleRate), ac.sampleRate), g = (v) => { const n = o.createGain(); n.gain.value = v; return n; };
     const f = (type, hz, q = 0.7, db = 0) => { const n = o.createBiquadFilter(); n.type = type; n.frequency.value = hz; n.Q.value = q; n.gain.value = db; return n; };
     const pitch = []; steps.forEach(([a, x, b, y]) => { const m = Math.round((b - a) * 200); for (let q = 0; q < m; q++) { const u = q / m; pitch.push(x + (y - x) * curve(u, y > x)); } });
@@ -106,11 +106,15 @@ function djEngine() {
     const N = Math.floor(1.5 * o.sampleRate), street = o.createBuffer(2, N, o.sampleRate); for (let c = 0; c < 2; c++) { const d = street.getChannelData(c); let l = 0; for (let q = 0; q < N; q++) { const u = q / N; l += (Math.random() * 2 - 1 - l) * 0.55 * (1 - u * 0.7); d[q] = l * (1 - u) ** 3.2; } [[31 + c * 7, 0.5], [74 + c * 11, 0.38], [139 + c * 9, 0.26]].forEach(([ms, v]) => { const p = Math.floor(ms * o.sampleRate / 1000); for (let q = 0; q < 40; q++) d[p + q] += v * (1 - q / 40) * (Math.random() * 0.6 + 0.7); }); }
     const room = o.createConvolver(); room.buffer = street;
     const horn = chain(mix, f("highpass", dark ? 220 : 480, 0.8), rough, f("peaking", dark ? 620 : 1150, 1.6, dark ? 6 : 9), f("peaking", 2500, 2, dark ? 0 : 6), f("lowpass", dark ? 2300 : 4300), e); chain(horn, g(0.36), o.destination); chain(horn, room, f("highpass", 300), g(dark ? 0.42 : 0.2), o.destination);
+    if (blare) { const h = g(0); [185, 233, 277].forEach((q) => { const n = o.createOscillator(); n.type = "sawtooth"; n.frequency.value = q; chain(n, g(0.22), h); n.start(blare); n.stop(len); }); h.gain.setValueAtTime(0, blare); h.gain.linearRampToValueAtTime(1, blare + 0.02); h.gain.setValueAtTime(1, len - 0.12); h.gain.linearRampToValueAtTime(0, len - 0.02); const hs = o.createWaveShaper(); hs.curve = Float32Array.from({ length: 513 }, (_, q) => Math.tanh(3 * (q / 256 - 1))); const hh = chain(h, hs, f("peaking", 700, 1, 6), f("lowpass", 3200)); chain(hh, g(0.3), o.destination); chain(hh, room, g(0.2), o.destination); }
     const b = await o.startRendering(); let m = 0; for (const v of b.getChannelData(0)) m = Math.max(m, Math.abs(v)); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let q = 0; q < d.length; q++) d[q] *= 0.8 / m; } wails[name] = b;
   };
   (async () => {
-    await bake("police", [[0, 560, 0.85, 1420], [0.85, 1420, 0.95, 1420], [0.95, 1420, 1.75, 640], [1.75, 640, 2.45, 1420], [2.45, 1420, 3.3, 600]], 3.32);
-    const hi = 960, lo = 770; await bake("rescue", [0, 1, 2, 3, 4, 5].map((n) => [n * 0.5, n % 2 ? lo : hi, n * 0.5 + 0.5, n % 2 ? lo : hi]), 3.02, { fade: 0.12 });
+    const yelp = (t, n, w, lo, hi) => Array.from({ length: n }, (_, i) => [[t + i * w, lo, t + (i + 0.42) * w, hi], [t + (i + 0.42) * w, hi, t + (i + 1) * w, lo]]).flat();
+    await bake("copKR", yelp(0, 6, 0.55, 640, 1480).map(([a, x, b, y], i) => (i % 2 ? [a - 0.11, x, b, y] : [a, x, b - 0.11, y])), 3.32, { fade: 0.2 }); // 삐용삐용
+    await bake("copUS", [[0, 520, 0.9, 1450], [0.9, 1450, 1.05, 1450], [1.05, 1450, 1.85, 640], ...yelp(1.85, 5, 0.3, 640, 1450)], 3.37, { fade: 0.2 }); // 길게 울다가 빠르게 욥욥욥
+    const hi = 960, lo = 770; await bake("medKR", [0, 1, 2, 3, 4, 5].map((n) => [n * 0.5, n % 2 ? lo : hi, n * 0.5 + 0.5, n % 2 ? lo : hi]), 3.02, { fade: 0.12 }); // 삐뽀삐뽀
+    await bake("medUS", [...yelp(0, 8, 0.24, 720, 1620), [1.92, 720, 2.7, 1500], [2.7, 1500, 3.4, 760]], 3.42, { blare: 2.35, fade: 0.3 }); // 빠르게 울다가 대형 경적
     await bake("raid", [[0, 150, 1.7, 470], [1.7, 470, 2.6, 470], [2.6, 470, 4.2, 170]], 4.22, { two: 1.2, dark: true, curve: (u, up) => (up ? 1 - (1 - u) ** 1.7 : u ** 1.2), fade: 0.9 });
   })().catch((e) => console.warn(e));
   // 녹음: 전체 음량 다이얼 앞에서 따로 받아 적는다
@@ -217,7 +221,7 @@ function djEngine() {
   const box = {}, voice = {};
   const get = (n) => box[n] ??= fetch(`skins/dj/fx/${n}.mp3`).then((q) => { if (!q.ok) throw Error(n); return q.arrayBuffer(); }).then((q) => ac.decodeAudioData(q)).then((b) => { const d = b.getChannelData(0); let m = 0, i = 0; for (const v of d) m = Math.max(m, Math.abs(v)); while (i < d.length && Math.abs(d[i]) < m * 0.08) i++; box[n].ok = { b, at: Math.max(0, i / b.sampleRate - 0.002) }; }).catch((e) => { delete box[n]; console.warn(e); });
   const DRUM = [["d_kick1", "d_kick2"], ["d_snare1", "d_snare2"], ["d_hat1", "d_hat2"], ["d_open"], ["d_tom1"], ["d_tom2"], ["d_crash"], ["boom"]], VOL = [1.5, 1.75, 2.1, 1.9, 1.4, 1.4, 1.3, 1.5], turn = DRUM.map(() => 0);
-  ["horn", "horn_long", "gong", ...DRUM.flat()].forEach(get);
+  ["horn", "horn_long", ...DRUM.flat()].forEach(get);
   // group: 같은 묶음의 앞 소리를 끊고 새로 낸다 (닫힌 하이햇을 치면 열린 하이햇이 멎는다)
   function shot(n, v, group = n) {
     const f = box[n]?.ok; if (!f) { get(n); return false; }
@@ -234,7 +238,38 @@ function djEngine() {
     ringing[tag] = list.map((m) => { const w = m + shift; let i = 0; keys.forEach((k, j) => { if (Math.abs(k - w) < Math.abs(keys[i] - w)) i = j; }); const n = ac.createBufferSource(), g = gain(v), rate = 2 ** ((w - keys[i]) / 12); n.buffer = f.b; n.playbackRate.value = rate; chain(n, g, pads); n.start(t, i * slot + 0.026 + late, slot - 0.04); n.onended = () => { ringing[tag] = ringing[tag].filter((o) => o.n !== n); }; return { n, g }; }); duck(kind === "long" ? 0.9 : 0.3, 0.75); return true; // 악기가 울리는 동안 노래를 살짝 낮춘다
   }
   const clampLate = (s) => Math.max(0, Math.min(0.06, s)); // 어떤 기기는 파일 앞에 짧은 빈틈을 붙여 읽는다
+  // ── EDM: 톱니파 일곱 겹의 넓은 신스와, 곡 박자에 맞춰 치솟고 떨어지는 소리. 녹음 없이 그 자리에서 만든다 ──
+  const saws = {}; let hiss = null;
+  const edm = async () => { if (hiss) return; const sr = ac.sampleRate; hiss = ac.createBuffer(2, sr * 2, sr); for (let c = 0; c < 2; c++) { const d = hiss.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    for (const [m, hz] of [[45, 110], [57, 220], [69, 440]]) { const o = new OfflineAudioContext(2, sr * 3, sr); [-7, -4, -2, 0, 2, 4.5, 7].forEach((q, i) => { const n = o.createOscillator(), g = o.createGain(), p = o.createStereoPanner ? o.createStereoPanner() : o.createGain(); n.type = "sawtooth"; n.frequency.value = hz + Math.round(q * hz / 220) / 2; g.gain.value = q ? 0.12 : 0.17; if (p.pan) p.pan.value = i % 2 ? 0.75 : -0.75; if (!q && p.pan) p.pan.value = 0; n.connect(g).connect(p).connect(o.destination); n.start(0.013 * i * (1 + i * 0.37)); }); const b = await o.startRendering(), l = ac.createBuffer(2, sr * 2, sr); for (let c = 0; c < 2; c++) l.copyToChannel(b.getChannelData(c).subarray(sr, sr * 3), c); saws[m] = l; } };
+  const noise = (t, len) => { const n = ac.createBufferSource(); n.buffer = hiss; n.loop = true; n.start(t, Math.random()); n.stop(t + len); return n; };
+  const env = (g, pts) => { pts.forEach(([t, v], i) => (i ? g.gain.linearRampToValueAtTime(v, t) : g.gain.setValueAtTime(v, t))); return g; };
+  let held = null, lift = null;
+  const hush2 = (o, t) => { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, 0.03); o.n.forEach((n) => { try { n.stop(t + 0.25); } catch (_) {} }); };
   const hit = {
+    // 신스 화음: 누르는 동안 울리고, 노래가 나오면 킥에 맞춰 숨 쉬듯 눌린다
+    synth(j, key, shift, beat, phase) {
+      if (!saws[69]) { edm(); return false; } const t = ac.currentTime + 0.003, [d, third] = STEP[[0, 4, 5, 3][j]], p = key + d, tri = [p, p + third, p + 7].map((x) => up(x, 57)).sort((a, b) => a - b); hit.synthOff();
+      const f = filt("lowpass", 700, 1.1), g = gain(0), pump = gain(1); f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(8000, t + 0.05); f.frequency.setTargetAtTime(4200, t + 0.05, 0.25); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.85, t + 0.012); g.gain.setTargetAtTime(0.7, t + 0.05, 0.3);
+      const n = [up(p, 33), up(p, 45), ...tri, tri[0] + 12].map((m, i) => { const w = m + shift, base = w < 51 ? 45 : w < 63 ? 57 : 69, s = ac.createBufferSource(), v = gain(i ? 0.55 : 0.7); s.buffer = saws[base]; s.loop = true; s.playbackRate.value = 2 ** ((w - base) / 12); chain(s, v, f); s.start(t, Math.random()); s.stop(t + 12); return s; });
+      if (beat) for (let q = t - phase + beat; q < t + 12; q += beat) { pump.gain.setTargetAtTime(0.25, q - 0.01, 0.008); pump.gain.setTargetAtTime(1, q + 0.05, beat * 0.22); }
+      chain(f, filt("highpass", 90), pump, g, pads); songs.gain.cancelScheduledValues(t); songs.gain.setTargetAtTime(0.7, t, 0.02); held = { g, n, t, j }; n[0].onended = () => { g.disconnect(); }; return true;
+    },
+    synthOff(j) { if (!held || (j != null && held.j !== j)) return; const o = held, t = Math.max(ac.currentTime, o.t + 0.16); held = null; hush2(o, t); songs.gain.setTargetAtTime(1, t, 0.12); },
+    // 라이저: 다음 마디 첫 박에 딱 맞춰 끝나도록 치솟는다
+    rise(key, len) {
+      if (!hiss) { edm(); return false; } const t = ac.currentTime + 0.003, e = t + len, g = gain(0), f = filt("bandpass", 400, 1.4), root = 440 * 2 ** ((up(key, 57) - 69) / 12); if (lift) hush2(lift, t);
+      f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(9000, e); env(g, [[t, 0], [t + len * 0.5, 0.3], [e - 0.015, 1], [e, 0]]); const a = noise(t, len + 0.05), n = [a]; chain(a, f, gain(0.85), g);
+      const s = filt("lowpass", 900); s.frequency.setValueAtTime(700, t); s.frequency.exponentialRampToValueAtTime(7000, e); [-9, 9].forEach((c) => { const o = ac.createOscillator(); o.type = "sawtooth"; o.detune.value = c; o.frequency.setValueAtTime(root, t); o.frequency.exponentialRampToValueAtTime(root * 4, e); chain(o, gain(0.13), s); o.start(t); o.stop(e + 0.05); n.push(o); }); chain(s, g, pads); lift = { g, n }; return true;
+    },
+    // 드롭: 배를 울리는 낮은 음과 터지는 소리
+    drop(key, shift) {
+      if (!hiss) { edm(); return false; } const t = ac.currentTime + 0.003, root = 440 * 2 ** ((up(key, 28) + shift - 69) / 12), o = ac.createOscillator(), g = gain(0); if (lift) { hush2(lift, t); lift = null; }
+      o.frequency.setValueAtTime(root * 4, t); o.frequency.exponentialRampToValueAtTime(root, t + 0.16); env(g, [[t, 0], [t + 0.004, 0.6], [t + 0.5, 0.5], [t + 1.7, 0]]); const sh = ac.createWaveShaper(); sh.curve = Float32Array.from({ length: 513 }, (_, i) => Math.tanh(1.8 * (i / 256 - 1))); chain(o, sh, g, pads); o.start(t); o.stop(t + 1.75);
+      const f = filt("lowpass", 9000), v = gain(0); f.frequency.setValueAtTime(9000, t); f.frequency.exponentialRampToValueAtTime(300, t + 1.5); env(v, [[t, 0], [t + 0.003, 0.4], [t + 0.12, 0.22], [t + 1.6, 0]]); chain(noise(t, 1.65), f, v, pads); shot("d_kick1", 0.55, "drop"); shot("d_crash", 0.6, "dropc"); duck(0.7, 0.3); return true;
+    },
+    // 레이저: 위에서 아래로 쏘는 소리 세 번
+    laser() { const t0 = ac.currentTime + 0.003; [0, 0.13, 0.26].forEach((d, i) => { const t = t0 + d, o = ac.createOscillator(), g = gain(0), L = i === 2 ? 0.42 : 0.12; o.type = "sawtooth"; o.frequency.setValueAtTime(3400, t); o.frequency.exponentialRampToValueAtTime(i === 2 ? 110 : 420, t + L); env(g, [[t, 0], [t + 0.003, 0.6], [t + L * 0.6, 0.42], [t + L, 0]]); chain(o, filt("lowpass", 5200, 3), g, pads); o.start(t); o.stop(t + L + 0.02); }); duck(0.6, 0.65); return true; },
     // j: 0~3 피아노(1·5·6·4도), 4 브라스, 5 긴 브라스, 6·7 베이스 — 브라스와 베이스는 지금 울리는 화음을 따라간다
     inst(j, key, chord, shift) {
       const [d, third] = STEP[j < 4 ? [0, 4, 5, 3][j] : chord], p = key + d; if (j > 5) return notes("bass", [up(p, 28) + (j === 7 ? 7 : 0)], 0.78, shift);
@@ -243,12 +278,11 @@ function djEngine() {
     horn() { if (!shot("horn", 1.45)) return false; duck(1.45, 0.45); return true; },
     boom() { if (!shot("boom", 1.5)) return false; duck(0.7); return true; },
     hornLong() { if (!shot("horn_long", 1.45, "horn")) return false; duck(2.1, 0.45); return true; },
-    gong() { if (!shot("gong", 1.3)) return false; duck(1.6, 0.6); return true; },
     drum(j) { const k = DRUM[j]; if (j === 7) return hit.boom(); return shot(k[turn[j]++ % k.length], VOL[j], j === 2 || j === 3 ? "hat" : "drum" + j); }, // 같은 북을 이어 쳐도 두 녹음을 번갈아 써서 기계 같지 않다
-    siren(k = "police") { const t = ac.currentTime + 0.005; if (!wails[k]) return false; duck(k === "raid" ? 3.8 : 2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wails[k]; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
+    siren(k) { const t = ac.currentTime + 0.005; if (!wails[k]) return false; duck(k === "raid" ? 3.8 : 2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wails[k]; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
   };
   // 내 목소리: 앞의 빈 곳을 자르고 크기를 고르게 맞춘 뒤 단추에 넣는다
   let mineNow = null; async function clip(bytes) { const b = await ac.decodeAudioData(bytes), d = b.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m < 0.012) return null; let a = 0, e = d.length - 1; while (a < e && Math.abs(d[a]) < m * 0.09) a++; while (e > a && Math.abs(d[e]) < m * 0.05) e--; return { b, at: Math.max(0, a / b.sampleRate - 0.02), len: (e - a) / b.sampleRate + 0.15, v: 0.95 / m }; }
   function say(q) { const t = ac.currentTime + 0.005; if (mineNow) { mineNow.g.gain.setTargetAtTime(0, t, 0.01); mineNow.n.stop(t + 0.08); } const n = ac.createBufferSource(), g = gain(q.v); n.buffer = q.b; chain(n, g, pads); n.start(t, q.at, q.len); g.gain.setValueAtTime(q.v, t + Math.max(0, q.len - 0.06)); g.gain.linearRampToValueAtTime(0, t + q.len); mineNow = { n, g }; n.onended = () => { if (mineNow?.n === n) mineNow = null; }; duck(q.len, 0.45); }
-  return { ac, knob: all.knob, tape, module, deck, hit, tune, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  return { ac, knob: all.knob, tape, module, deck, hit, tune, edm, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }
