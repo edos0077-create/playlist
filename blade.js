@@ -99,7 +99,6 @@
     el.addEventListener("click", (e) => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
     // ── 지금 화면을 그대로 떠서 두 조각으로 ──
-    const live = (q) => [...el.children].filter((x) => x.matches(q)).pop(); // 그래픽 기능이 멈추면 원래 캔버스 뒤에 대신 그리는 것이 붙는다
     const copy = (src) => { const c = document.createElement("canvas"); c.className = src.className; c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); return c; };
     function half(line, side, glow) {
       const w = el.clientWidth, h = el.clientHeight, R = (w + h) * 2, a = line[0], b = line[line.length - 1], nx = line.n[0] * side, ny = line.n[1] * side;
@@ -109,7 +108,7 @@
       const door = $(".cst-door").cloneNode(true), im = $(".cst-in img"), from = el.querySelectorAll(".cst-in i"), to = door.querySelectorAll("i"); to.forEach((x, i) => { x.style.transition = "none"; x.style.transform = getComputedStyle(from[i]).transform; });
       if (im.naturalWidth) { const c = document.createElement("canvas"), s = Math.min(im.naturalWidth, im.naturalHeight, 640), r = im.clientWidth / Math.max(1, im.clientHeight); c.width = Math.round(s * r); c.height = s; const z = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight); c.getContext("2d").drawImage(im, (c.width - im.naturalWidth * z) / 2, (c.height - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z); door.querySelector("img").replaceWith(c); }
       const txt = [$(".cst-name"), $(".cst-line")].map((n) => { const t = n.cloneNode(true); t.style.cssText += ";animation:none;opacity:" + getComputedStyle(n).opacity; return t; });
-      inn.append(copy(live(".cst-room")), door, $(".cst-aura").cloneNode(), copy(live(".cst-fig")), ...txt); return box;
+      inn.append(copy($(".cst-room")), door, $(".cst-aura").cloneNode(), copy($(".cst-fig")), ...txt); return box;
     }
     function slash(p, q) {
       const w = el.clientWidth, h = el.clientHeight, K = KINDS[kind], k = K.like, own = kind, L = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, n = [-dy, dx], R = Math.hypot(w, h), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, seed = Math.random() * 99;
