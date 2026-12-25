@@ -202,11 +202,13 @@
   // 함께 연주: 노래 멜로디의 음 하나를 "챙" 으로 뜯는다. 소리 셋(라·미·시)을 만들어 두고 빠르기를 바꿔 모든 음을 낸다
   const KEYS = [57, 64, 71], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const warmTune = (c) => KEYS.forEach((k, i) => setTimeout(() => { if (c.state !== "closed") twang(c, hz(k), true); }, 60 + i * 180)); // 화면이 멈칫하지 않게 하나씩
-  function pluckNote(c, at, midi, dur, vol) {
+  function pluckNote(c, at, midi, dur, vol, hard = 0.8, slide = 0) { // hard: 세기, slide: 한 음 아래에서 밀어 올린다
     if (vol <= 0 || !twangs.has(hz(KEYS[2]) + ":" + c.sampleRate + "t")) return; // 아직 소리를 만드는 중
-    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), a = vol * 0.42 * (0.7 + Math.min(0.3, dur * 0.6)), end = t + Math.max(0.28, dur + 0.2);
-    s.buffer = twang(c, hz(k), true); s.playbackRate.value = Math.pow(2, (midi - k) / 12); g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.07); wet.gain.value = 0.22;
-    s.connect(g).connect(c.destination); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.5); s.onended = () => { g.disconnect(); wet.disconnect(); };
+    const k = KEYS.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a)), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), soft = c.createBiquadFilter(), a = vol * 0.5 * Math.pow(hard, 1.35), end = t + Math.max(0.28, dur + 0.2);
+    s.buffer = twang(c, hz(k), true); const speed = Math.pow(2, (midi - k) / 12); s.playbackRate.value = speed; if (slide) { s.playbackRate.setValueAtTime(speed * 0.905, t); s.playbackRate.setValueAtTime(speed * 0.905, t + 0.035); s.playbackRate.linearRampToValueAtTime(speed, t + 0.1); }
+    soft.type = "lowpass"; soft.frequency.value = 900 + 9000 * hard * hard; // 살살 뜯으면 부드럽게, 세게 뜯으면 날카롭게
+    g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.07); wet.gain.value = 0.22;
+    s.connect(soft).connect(g).connect(c.destination); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.5); s.onended = () => { g.disconnect(); wet.disconnect(); };
   }
   function strum(c, vol, twice, o = {}) {
     if (!c || c.state === "closed" || vol <= 0) return;
@@ -446,9 +448,9 @@
       fetch(host.lvUrl(t)).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) { lv = new Uint8Array(b); bpm = tempo(lv); } }).catch(() => {});
       tune = null; seekAt = -1; // 멜로디(노래방용으로 뽑아 둔 [시작, 길이, 음 높이])
       fetch(host.lvUrl(t).replace("lv/", "mr/").replace(".bin", ".json")).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null)).then((d) => {
-        if (lvOf !== t) return; const n = d?.b?.length ? d.b.map(([a, l, k]) => [a, l, k + (d.bt || 0)]) : (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), // b: 비파용으로 다듬은 악보 (scripts/biwa.py). 아직 없으면 노래방용 멜로디
+        if (lvOf !== t) return; const own = d?.b?.[0]?.length > 3, n = d?.b?.length ? d.b.map(([a, l, k, v, s]) => [a, l, k + (d.bt || 0), v, s]) : (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), // b: 비파용으로 다듬은 악보 (scripts/biwa.py). 아직 없으면 노래방용 멜로디
           m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
-        tune = n; tuneUp = m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
+        tune = n; tuneUp = own ? 0 : m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
       }).catch(() => {});
       wake();
     }
@@ -459,10 +461,10 @@
       seekAt = t; if (c && warm !== c) { warm = c; warmTune(c); }
       if (c && c.state === "running") {
         const late = Math.min(0.25, c.outputLatency || 0);
-        for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m] = tune[ni]; if (at > t - 0.04) pluckNote(c, c.currentTime + (at - t) / rate - late, m + tuneUp, d / rate, host.vol()); }
+        for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m, hard, slide] = tune[ni]; if (at > t - 0.04) pluckNote(c, c.currentTime + (at - t) / rate - late, m + tuneUp, d / rate, host.vol(), hard, slide); }
       } else ni = find(t);
       for (; vi < tune.length && tune[vi][0] < t + 0.1 * rate; vi++) {
-        const [, d, m] = tune[vi]; if (T - tapAt > 0.12) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.55 + d * 0.7); tapped = false; }
+        const [, d, m, hard = 0.7] = tune[vi]; if (T - tapAt > 0.1) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.35 + hard * 0.75); tapped = false; }
         fin[((Math.round(m) % 3) + 3) % 3] = 1; pitchTo = Math.max(-1, Math.min(1, (m + tuneUp - 64) / 9));
       }
       return vi < tune.length && tune[vi][0] < t + 1.2 || (vi > 0 && t < tune[vi - 1][0] + tune[vi - 1][1] + 0.5);
