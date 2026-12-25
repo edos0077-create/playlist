@@ -35,6 +35,7 @@
   const parse = (x) => x.split(/\r?\n/).flatMap((l) => { const w = l.replace(/\[[^\]]*\]/g, "").trim(); return [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map((m) => ({ t: +m[1] * 60 + +m[2], w })); }).sort((a, b) => a.t - b.t);
   const lineAt = (i, t) => { let w = ""; for (const l of lyr[i]) { if (l.t > t) break; w = l.w; } return w; };
 
+  let bpms = {}; try { bpms = JSON.parse(localStorage.getItem("dj-bpm")) || {}; } catch (_) {} // 한 번 튼 곡의 빠르기를 기억해 어울리는 다음 곡을 고른다
   async function put(i, s, play) {
     if (duel) duelEnd(false);
     const d = D[i]; d.play(false); kept[i] = false; covers[i] = null; lyr[i] = []; tiles[i] = null; d.want = s; S.tempo[i] = 0; loops[i] = 0; S.sync[i] = false;
@@ -42,7 +43,7 @@
     if (s.lrc) fetch(SRC + url(s.lrc, s.v)).then((r) => (r.ok && !html(r) ? r.text() : "")).then((x) => { if (d.want === s) lyr[i] = parse(x); }).catch(() => {});
     const h = await fetch(`${SRC}mr/${s.id}.json?v=${s.v}`).then((r) => (r.ok && !html(r) ? r.json() : null)).then((j) => j?.h).catch(() => null);
     let ok = false; try { ok = d.want === s && await d.load(s, BASE + url(s.src, s.v), h && `${BASE}mr/${s.id}.m4a?v=${h}`); } catch (e) { console.warn(e); if (d.want === s) say("곡을 불러오지 못했어요. 다른 곡을 골라 주세요", 2200); }
-    if (!ok) return false; tiles[i] = paintWave(d, i); E.ready4(d.bpm); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play) d.play(true); return true;
+    if (!ok) return false; bpms[s.id] = Math.round(d.bpm * 10) / 10; try { localStorage.setItem("dj-bpm", JSON.stringify(bpms)); } catch (_) {} tiles[i] = paintWave(d, i); E.ready4(d.bpm); d.seek(d.b0 > 6 ? 0 : d.b0); d.voc(S.fade[2]); if (play) d.play(true); return true;
   }
   const other = (i) => 1 - i, main = () => (S.xf > 0.5 ? 1 : 0);
   let qi = 0; const nextSong = () => { const on = D.map((d) => d.want); let s; do s = order[qi++ % order.length]; while (order.length > 2 && on.includes(s)); return s; };
@@ -50,6 +51,7 @@
   const kept = [false, false]; function leave(i) { const d = D[i]; d.play(false); if (d.dur - d.now() < 30) put(i, nextSong()); else kept[i] = true; }
   // ── 자동 믹스: 박자를 맞춰 8초쯤 겹쳐서 넘긴다 ──
   function mix(quick) {
+    if (med) { if (!duel && !med.now) { med.now = true; med.cur = null; } return; }
     rest = null;
     if (duel) duelEnd(false);
     const a = main(), b = other(a), A = D[a], B = D[b]; if (mixing || !B.song || B.loading) { if (!mixing) say("다음 곡을 준비하고 있어요"); return; }
@@ -60,7 +62,7 @@
     B.play(true); S.sync[b] = sync; mixing = { a, b, t: performance.now(), from: S.xf, dur: quick ? 5000 : 8000, low: [S.knob[0][3], S.knob[1][3]] }; say(sync ? "박자를 맞춰 섞는 중" : "다음 곡으로 넘어가는 중", 1600);
   }
   function mixStep(now) {
-    if (!mixing) { const a = main(), A = D[a], left = (A.dur - A.now()) / (A.rate || 1); if (auto && !duel && A.on && !A.held && left < 9.5 && left > 0.5 && !loops[a]) mix(); return; }
+    if (!mixing) { const a = main(), A = D[a], left = (A.dur - A.now()) / (A.rate || 1); if (auto && !duel && !med && A.on && !A.held && left < 9.5 && left > 0.5 && !loops[a]) mix(); return; }
     const { a, b, t, from, dur, low } = mixing, x = clamp((now - t) / dur, 0, 1), to = b; setXf(from + (to - from) * (x * x * (3 - 2 * x)));
     if (x < 1) { D[b].knob("low", Math.min(low[b], x < 0.5 ? -0.8 : low[b])); D[a].knob("low", x < 0.5 ? low[a] : -0.8); return; } // 저음은 한쪽만 나오게
     D[a].knob("low", low[a]); D[b].knob("low", low[b]); mixing = null; S.sync[b] = false; focus = b; ease = b; leave(a);
@@ -77,9 +79,10 @@
   const beatOf = (d) => (d.now() - d.b0) * d.bpm / 60;
   function peak(d) { const w = d.wave, f = d.fps, n = 60 / d.bpm, last = d.dur * 0.7; let best = -1, at = d.b0; for (let t = d.b0 + Math.ceil(d.dur * 0.15 / (4 * n)) * 4 * n; t < last; t += 4 * n) { let m = 0; for (let j = Math.floor((t + 6 * n) * f); j < (t + 28 * n) * f; j += 3) m += w[j * 3] || 0; if (m > best) { best = m; at = t; } } return at; } // 섞이면서 처음 들리게 될 스물두 박이 가장 풍성한 자리
   function duelEnd(done) {
-    if (!duel) return; const { a, b } = duel; duel = null; S.sync = [false, false]; [a, b].forEach((i) => { D[i].knob("low", S.knob[i][3]); D[i].voc(S.fade[2]); }); if (!done) return; setXf(b); focus = b; ease = b; leave(a);
+    if (!duel) return; const { a, b } = duel; duel = null; S.sync = [false, false]; [a, b].forEach((i) => { D[i].knob("low", S.knob[i][3]); D[i].voc(S.fade[2]); }); if (!done) return; setXf(b); focus = b; ease = b; if (med) { med.cur = null; med.tries = 0; put(a, fitSong(b)); } else leave(a);
   }
   function duelGo() {
+    if (med) return medGo();
     if (duel) { duelEnd(false); rest = { from: S.xf, to: main(), t: performance.now() }; focus = main(); return say("A↔B 자동 멈춤"); } rest = null; if (mixing) endMix();
     const a = main(), b = other(a), A = D[a], B = D[b]; if (!A.song || !B.song || A.loading || B.loading) return say("다음 곡을 준비하고 있어요");
     const r = ratio(b); if (r < 0.78 || r > 1.28) return say("두 곡의 빠르기 차이가 너무 커요. 다른 곡을 골라 주세요", 2200);
@@ -88,15 +91,40 @@
     duel = { a, b, from: Math.ceil((beatOf(A) + 0.3) / 4) * 4, to: a }; say("A↔B 자동 시작", 1200);
   }
   function duelStep() {
-    if (!duel) return; const { a, b } = duel, A = D[a], B = D[b]; if (!A.on || !B.on) return duelEnd(false); if (A.held || B.held) return;
-    const k = beatOf(A) - duel.from; if (k >= BLEND[BLEND.length - 1][1]) return duelEnd(true);
-    let x = 0; for (const [p, q, to] of BLEND) if (k >= p) { const u = soft((k - p) / (q - p)); x = to ? u : 1 - u; duel.to = to ? b : a; }
+    if (!duel) return; const { a, b } = duel, A = D[a], B = D[b]; if (!A.on || !B.on) { if (!med) return duelEnd(false); if (B.on) return duelEnd(true); duelEnd(false); return setXf(a); } if (A.held || B.held) return;
+    const plan = duel.plan || BLEND, k = beatOf(A) - duel.from; if (k >= plan[plan.length - 1][1]) return duelEnd(true);
+    let x = 0; for (const [p, q, to] of plan) if (k >= p) { const u = soft((k - p) / (q - p)); x = to ? u : 1 - u; duel.to = to ? b : a; }
     setXf(b ? x : 1 - x); focus = x > 0.5 ? b : a;
     // 저음과 목소리는 가운데에서 부드럽게 넘겨주어 둘이 부딪치지 않게 한다
     const lo = soft((x - 0.3) / 0.4), ga = 1 - soft((x - 0.3) / 0.35), gb = soft((x - 0.35) / 0.35);
     [[a, lo, ga], [b, 1 - lo, gb]].forEach(([i, cut, g]) => { const c = S.knob[i][3]; D[i].knob("low", c + (Math.min(c, -0.8) - c) * cut); D[i].voc(S.fade[2] * g); });
   }
-  function follow() { duelStep(); if (rest) { const x = soft((performance.now() - rest.t) / 1500); setXf(rest.from + (rest.to - rest.from) * x); if (x === 1) rest = null; } for (const i of [0, 1]) { if (!S.sync[i]) continue; const d = D[i], o = D[other(i)], r = ratio(i); if (!r || d.held) continue; const e = d.on && o.on && !o.held && d.v > 0.5 && o.v > 0.5 ? gap(i) : 0; const v = r * (1 - clamp(e * 0.7, -0.025, 0.025)); if (Math.abs(v - d.rate) > 0.00005) d.setRate(v); } }
+  // ── 하이라이트 자동 믹스: 곡마다 가장 신나는 대목만 이어서 튼다. 빠르기와 마디를 맞춰 열여섯 박에 걸쳐 넘긴다 ──
+  let med = null; const span = (d) => 16 * Math.max(2, Math.round(28 * d.bpm / 60 / 16)), bars = (x) => Math.ceil(x / 4) * 4, fits = (r) => r > 0.85 && r < 1.18;
+  function fitSong(i) { const o = D[i]; for (let n = 0; n < order.length; n++) { const s = nextSong(), b = bpms[s.id]; if (!b) return s; let r = o.bpm / b; while (r > 1.42) r /= 2; while (r < 0.7) r *= 2; if (fits(r)) return s; } return nextSong(); }
+  function best(i) { // 후렴 찾기: 소리가 꽉 차고, 막 커졌고, 되풀이되는 가사가 있는 대목의 첫 박
+    const d = D[i], n = 60 / d.bpm, bar = 4 * n, w = d.wave, f = d.fps, N = Math.floor((d.dur - d.b0) / bar), e = [], len = span(d) / 4, cnt = {}, key = (l) => l.w.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase(); lyr[i].forEach((l) => { const q = key(l); if (q.length > 3) cnt[q] = (cnt[q] || 0) + 1; });
+    for (let b = 0; b < N; b++) { let m = 0, z = 0; for (let j = Math.floor((d.b0 + b * bar) * f); j < (d.b0 + (b + 1) * bar) * f; j += 2, z++) m += (w[j * 3] || 0) + (w[j * 3 + 1] || 0) + (w[j * 3 + 2] || 0); e.push(m / Math.max(1, z)); }
+    const top = Math.max(...e, 1e-6), avg = (a, b) => { let m = 0; for (let j = a; j < b; j++) m += e[j] || 0; return m / (b - a) / top; }; let hi = -1, at = 4;
+    for (let b = 4; b + len < N - Math.ceil(18 / bar) || b === 4; b++) { const t = d.b0 + b * bar, ls = lyr[i].filter((l) => l.t >= t - n && l.t < t + len * bar && l.w), rep = ls.length ? ls.filter((l) => cnt[key(l)] > 1).length / ls.length : 0, v = avg(b, b + len) + 0.5 * Math.max(0, avg(b, b + 2) - avg(b - 2, b)) + 0.3 * rep; if (v > hi) { hi = v; at = b; } }
+    return at * 4;
+  }
+  function medGo() {
+    if (med) { med = null; if (duel) { duelEnd(false); rest = { from: S.xf, to: main(), t: performance.now() }; focus = main(); } return say("하이라이트 믹스 멈춤"); }
+    const a = main(), A = D[a]; if (!A.song || A.loading) return say("곡을 준비하고 있어요"); if (duel) duelEnd(false); if (mixing) endMix(); rest = null; setXf(a);
+    med = { cur: null, out: 0, tries: 0, now: A.on }; if (!A.on) { A.seek(A.b0 + best(a) * 60 / A.bpm); A.play(true); } say("하이라이트 자동 믹스 시작", 1400);
+  }
+  function medStep() {
+    if (!med || duel || mixing) return; const a = main(), b = other(a), A = D[a], B = D[b]; if (!A.song || A.loading || A.held || !A.on) return; const at = beatOf(A);
+    if (med.cur !== A.song) { med.cur = A.song; med.out = med.now ? bars(at + 1) : bars(at + span(A) - 2); med.now = false; }
+    med.out = Math.min(med.out, Math.floor(((A.dur - A.b0) * A.bpm / 60 - 18) / 4) * 4); const k = at - med.out; if (loops[a]) return;
+    if (!B.song || B.loading) { if (k >= 0) med.out = bars(at + 1); return; }
+    const r = ratio(b), ok = fits(r); if (!ok && med.tries < 4) { med.tries++; if (k > -8) med.out = bars(at + 8); put(b, fitSong(a)); return; } // 빠르기가 안 맞으면 미리 다른 곡으로 바꿔 둔다
+    if (k < 0) return; const p = Math.max(0, best(b) - (ok ? 16 : 8)), v = ok ? r : 1, e = k * 60 / (A.bpm * A.rate);
+    [a, b].forEach((i) => { if (S.knob[i][3] < -0.5) setKnob(i, 3, 0); }); if (loops[b]) { loops[b] = 0; B.setLoop(null); } ease = -1; S.sync = [false, false]; kept[b] = false; B.setRate(v); B.seek(B.b0 + p * 60 / B.bpm + e * v); B.play(true); S.sync[b] = ok;
+    duel = { a, b, from: med.out, to: a, plan: [[0, ok ? 16 : 8, 1]] }; say(`다음: ${B.song.name}`, 1800);
+  }
+  function follow() { duelStep(); medStep(); if (rest) { const x = soft((performance.now() - rest.t) / 1500); setXf(rest.from + (rest.to - rest.from) * x); if (x === 1) rest = null; } for (const i of [0, 1]) { if (!S.sync[i]) continue; const d = D[i], o = D[other(i)], r = ratio(i); if (!r || d.held) continue; const e = d.on && o.on && !o.held && d.v > 0.5 && o.v > 0.5 ? gap(i) : 0; const v = r * (1 - clamp(e * 0.7, -0.025, 0.025)); if (Math.abs(v - d.rate) > 0.00005) d.setRate(v); } }
   function syncOn(i) {
     if (S.sync[i]) { S.sync[i] = false; S.tempo[i] = clamp((D[i].rate - 1) / 0.08, -1, 1); say("SYNC 꺼짐"); return; }
     const r = ratio(i); if (!r) return say("두 곡이 모두 준비되면 맞출 수 있어요"); if (r < 0.78 || r > 1.28) return say("두 곡의 빠르기 차이가 너무 커요", 1500);
@@ -295,7 +323,7 @@
       if (n < 2) { const e = E && D[n] ? level(D[n].an, n) : 0; light(g.leds[n], cc[n], Math.min(1, e * 1.2)); } });
     { const X = g.xf, x = X[0] + (X[1] - X[0]) * S.xf, dx = x - X[2]; c.drawImage(pic, X[8], X[5], X[6], X[7], X[4], X[5], X[6], X[7]); c.drawImage(pic, X[4], X[5], X[6], X[7], X[4] + dx, X[5], X[6], X[7]); const f = g.fs > 12 ? 30 : 20; txt("A", X[0] - f * 1.6, X[3], f, COL[0], "center", 800); txt("B", X[1] + f * 1.6, X[3], f, COL[1], "center", 800); }
     { const [a, b, y0, y1] = g.met, e = E ? level(E.ana, 2) : 0, N = 18; for (let j = 0; j < N; j++) { const on = j / N < e * 1.05, col = j > 15 ? "#ff3030" : j > 11 ? "#ffb02e" : "#3dff6e", y = y1 - (j + 0.8) * (y1 - y0) / N; c.fillStyle = on ? col : "rgba(255,255,255,.07)"; for (const [x, w] of [a, b]) c.fillRect(x, y, w, (y1 - y0) / N * 0.6); } }
-    { const [x, y, w, h] = g.lcd, z = w / 72; c.fillStyle = "#04060a"; c.fillRect(x, y, w, h); txt("AUTO MIX", x + w / 2, y + 12 * z, 10 * z, "#8f98ab"); txt(auto ? "켜짐" : "꺼짐", x + w / 2, y + 32 * z, 18 * z, auto ? "#ff7be2" : "#6b7080", "center", 800); const n = main(), l = D[n]?.song ? (D[n].dur - T[n]) / D[n].rate : 0; txt(duel ? "A↔B 자동" : mixing ? "섞는 중" : "남은 시간", x + w / 2, y + h * 0.5, 9.5 * z, "#8f98ab"); txt(mixing ? `${Math.round((1 - Math.abs(mixing.b - S.xf)) * 100)}%` : time(l), x + w / 2, y + h * 0.64, 19 * z, COL[mixing ? mixing.b : n], "center", 800); const v = D[n]; txt(v?.mr ? "목소리 조절 O" : v?.song ? "목소리 준비 중" : "", x + w / 2, y + h * 0.86, 8.6 * z, v?.mr ? "#ffe27a" : "#6b7080"); }
+    { const [x, y, w, h] = g.lcd, z = w / 72; c.fillStyle = "#04060a"; c.fillRect(x, y, w, h); txt("AUTO MIX", x + w / 2, y + 12 * z, 10 * z, "#8f98ab"); txt(auto ? "켜짐" : "꺼짐", x + w / 2, y + 32 * z, 18 * z, auto ? "#ff7be2" : "#6b7080", "center", 800); const n = main(), l = D[n]?.song ? (D[n].dur - T[n]) / D[n].rate : 0; txt(med ? (duel ? "넘기는 중" : "하이라이트") : duel ? "A↔B 자동" : mixing ? "섞는 중" : "남은 시간", x + w / 2, y + h * 0.5, 9.5 * z, "#8f98ab"); txt(mixing ? `${Math.round((1 - Math.abs(mixing.b - S.xf)) * 100)}%` : time(l), x + w / 2, y + h * 0.64, 19 * z, COL[mixing ? mixing.b : n], "center", 800); const v = D[n]; { const p = [x + 4 * z, y + h * 0.775, w - 8 * z, h * 0.17]; c.beginPath(); c.roundRect(...p, 3 * z); c.globalAlpha = med ? 0.75 + 0.25 * Math.sin(now / 160) : 1; c.fillStyle = med ? "#ff4b6e" : "#2a1720"; c.fill(); c.globalAlpha = 1; c.lineWidth = 0.8 * z; c.strokeStyle = "#ff6d8a"; c.stroke(); fitTxt("하이라이트", x + w / 2, p[1] + p[3] / 2 + 0.5 * z, 11 * z, "#fff", w - 13 * z); } }
     { const p = g.rec; light(p, "#ff3030", rec ? 0.7 + 0.3 * Math.sin(now / 180) : 0.3); fitTxt(rec ? time((now - rec.t) / 1000) : "녹음", p[0] + p[2] / 2, p[1] + p[3] / 2 + 0.5, g.fs, "#fff", p[2] - 3, "center", 800); }
     ring(...g.auto, "#ff4bd8", auto ? 0.95 : 0.25); txt("자동", g.auto[0], g.auto[1], g.auto[2] * 0.62, "#fff"); light(g.mix, "#35d7ff", mixing ? 0.6 + 0.4 * Math.sin(now / 90) : 0.5); txt("MIX", g.mix[0] + g.mix[2] / 2, g.mix[1] + g.mix[3] / 2 + 0.5, g.fs, "#fff", "center", 800);
     knob(g.mk[0], g.mk[1], g.kr * 0.85, S.master * 2 - 1); txt("전체 음량", g.mk[0], g.fs > 12 ? g.mk[1] - g.kr * 1.5 : g.mk[1] + 29, g.fs * 0.8, "#aeb0ba");
@@ -331,7 +359,7 @@
     }
     const kx = (g.kx[1] - g.kx[0]) / 2, ky = (g.ky[1] - g.ky[0]) / 2; for (let n = 0; n < 2; n++) g.ky.forEach((yy, j) => near(Math.max(Math.abs(x - g.kx[n]) / kx, Math.abs(y - yy) / ky), { k: "knob", i: n, j }));
     near(Math.hypot(x - g.mk[0], y - g.mk[1]) / (g.kr * 1.9), { k: "master" }); g.fx.forEach((xx, n) => box([xx - g.fader[3], g.fader[0] - 10, g.fader[3] * 2, g.fader[1] - g.fader[0] + 24], { k: "fade", i: n }, kx - g.fader[3], 6)); g.btn.forEach((b, n) => box(b, n < 2 ? { k: "ch", i: n } : { k: "tag", j: n }));
-    const X = g.xf; box([X[0] - 20, X[5], X[1] - X[0] + 40, X[7]], { k: "xf" }, slop, 14); near(Math.hypot(x - g.auto[0], y - g.auto[1]) / Math.max(g.auto[2] * 1.5, slop), { k: "auto" }); box(g.mix, { k: "mix" }); box(g.rec, { k: "rec" });
+    const X = g.xf; box([X[0] - 20, X[5], X[1] - X[0] + 40, X[7]], { k: "xf" }, slop, 14); near(Math.hypot(x - g.auto[0], y - g.auto[1]) / Math.max(g.auto[2] * 1.5, slop), { k: "auto" }); box(g.mix, { k: "mix" }); box([g.lcd[0], g.lcd[1] + g.lcd[3] * 0.74, g.lcd[2], g.lcd[3] * 0.26], { k: "med" }); box(g.rec, { k: "rec" });
     return best;
   }
   const jang = (h, x, y) => { const j = h.q.jog; return Math.atan2((y - j[1]) / j[3], (x - j[0]) / j[2]); };
@@ -342,10 +370,10 @@
     if (!g || !E || (e.button && e.pointerType === "mouse")) return; e.preventDefault(); E.ac.resume(); const [x, y] = at(e), h = hit(x, y) || { k: "none", t0: performance.now() }; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     Object.assign(h, { x, y, sx: x, sy: y, mv: 0 }); ptr.set(e.pointerId, h); const d = D[h.i];
     if ("jog rim".includes(h.k) && d.song) { h.a = jang(h, x, y); h.g = d.now(); if (h.k === "jog") d.hold(h.g); }
-    if (h.k === "pad") { held.add(h.j); h.m = S.mode[h.i]; h.t = performance.now(); h.had = pad(h.i, h.j, true); } if (h.k === "mode") { S.mode[h.i] = h.j; say(["효과음: 누르면 소리가 나요", "효과: 누르고 있는 동안 노래가 바뀌어요", "핫큐: 빈 단추를 누르면 저장, 길게 누르면 지워요", "반복할 길이를 고르세요", "박자 단위로 건너뛰기"][h.j], h.j < 3 ? 1800 : 900); } if (h.k === "sync") syncOn(h.i); if (h.k === "key") { S.key[h.i] = !S.key[h.i]; d.send({ lock: S.key[h.i] }); say(S.key[h.i] ? "음정 유지 켜짐" : "음정 유지 꺼짐"); } if (h.k === "play") toggle(h.i); if (h.k === "cue") { d.seek(0); } if (h.k === "auto") { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.k === "mix") mix(true);
+    if (h.k === "pad") { held.add(h.j); h.m = S.mode[h.i]; h.t = performance.now(); h.had = pad(h.i, h.j, true); } if (h.k === "mode") { S.mode[h.i] = h.j; say(["효과음: 누르면 소리가 나요", "효과: 누르고 있는 동안 노래가 바뀌어요", "핫큐: 빈 단추를 누르면 저장, 길게 누르면 지워요", "반복할 길이를 고르세요", "박자 단위로 건너뛰기"][h.j], h.j < 3 ? 1800 : 900); } if (h.k === "sync") syncOn(h.i); if (h.k === "key") { S.key[h.i] = !S.key[h.i]; d.send({ lock: S.key[h.i] }); say(S.key[h.i] ? "음정 유지 켜짐" : "음정 유지 꺼짐"); } if (h.k === "play") toggle(h.i); if (h.k === "cue") { d.seek(0); } if (h.k === "auto") { auto = !auto; say(auto ? "자동 믹스 켜짐" : "자동 믹스 꺼짐"); } if (h.k === "mix") mix(true); if (h.k === "med") medGo();
     if (h.k === "tag" && h.j === 2) { const on = S.fade[2] < 0.5; setFade(2, on ? 1 : 0); say(on ? "가수 목소리 켜짐" : "가수 목소리 꺼짐"); }
     if (h.k === "tag" && h.j === 3) { S.mode = [0, 0]; if (S.fade[3] < 0.2) setFade(3, 0.85); S.lit[0] = 1; E.hit.horn(); say("화면 아래 색깔 단추가 효과음이에요", 1800); }
-    if (h.k === "ch") { S.cue[h.i] = !S.cue[h.i]; setFade(h.i, S.fade[h.i]); } if (h.k === "xf") { duelEnd(false); rest = null; } if (h.k === "xf" && mixing) { mixing.stop = true; endMix(); }
+    if (h.k === "ch") { S.cue[h.i] = !S.cue[h.i]; setFade(h.i, S.fade[h.i]); } if (h.k === "xf") { if (med) { med = null; say("하이라이트 믹스 멈춤"); } duelEnd(false); rest = null; } if (h.k === "xf" && mixing) { mixing.stop = true; endMix(); }
     if (h.k === "side" && d.song) { if (h.j === 2) d.seek(Math.max(0, d.now() - 10)); }
     if (h.k === "knob" || h.k === "master") { const t = performance.now(), id = h.k + h.i + h.j; if (tap.id === id && t - tap.t < 330) { h.k === "knob" ? (setKnob(h.i, h.j, 0), say(`${KT[h.j]} 가운데`)) : 0; } tap = { id, t }; }
     if (h.k === "fade") h.v = S.fade[h.i]; if (h.k === "xf") h.v = S.xf; if (h.k === "tempo") h.v = clamp((d.rate - 1) / 0.08, -1, 1); if (h.k === "knob") h.v = S.knob[h.i][h.j]; if (h.k === "master") h.v = S.master;
@@ -394,10 +422,10 @@
     try {
       E = E || djEngine(); loadMine(); const woke = E.ac.resume(); await loaded; if (!songs.length) throw 0; await E.module(); await woke; if (!D.length) D = [E.deck(), E.deck()];
       E.pads(S.fade[3]); E.master(1); setXf(0); const want = (new URLSearchParams(location.search).get("song") || "").toLowerCase(); order = songs.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } const f = order.findIndex((s) => s.id === want); if (f > 0) order.unshift(order.splice(f, 1)[0]);
-      D.forEach((d, i) => { d.onend = () => { if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"); b.dataset.n = n; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); b.append(m, t); $("rows").append(b); });
+      D.forEach((d, i) => { d.onend = () => { if (med && main() === i && !duel) { const o = other(i), n = D[o]; if (n.song && !n.loading) { n.setRate(1); n.seek(n.b0 + best(o) * 60 / n.bpm); n.play(true); setXf(o); focus = o; put(i, fitSong(o)); } return; } if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"); b.dataset.n = n; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); b.append(m, t); $("rows").append(b); });
       $("door").hidden = true; await put(0, nextSong(), true); put(1, nextSong());
     } catch (e) { console.warn(e); $("go").disabled = false; $("go").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && E) E.ac.resume(); });
-  window.__dj = { S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, get duel() { return duel; }, mine, mix, gap, loops, get rec() { return rec; }, get take() { return take; }, G, map: (x, y) => { const d = cv.width / W, a = (x * k + ox) / d, b = (y * k + oy) / d; return rot ? [H - b, a] : [a, b]; } };
+  window.__dj = { S, get D() { return D; }, get E() { return E; }, get mixing() { return mixing; }, get duel() { return duel; }, get med() { return med; }, best, medGo, mine, mix, gap, loops, get rec() { return rec; }, get take() { return take; }, G, map: (x, y) => { const d = cv.width / W, a = (x * k + ox) / d, b = (y * k + oy) / d; return rot ? [H - b, a] : [a, b]; } };
 })();
