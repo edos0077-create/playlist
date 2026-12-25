@@ -67,7 +67,16 @@ function djEngine() {
   const chain = (...n) => n.reduce((a, b) => (a.connect(b), b));
   const bus = gain(0.92), lim = ac.createDynamicsCompressor(), master = gain(1), ana = ac.createAnalyser(); ana.fftSize = 512;
   lim.threshold.value = -4; lim.ratio.value = 16; lim.attack.value = 0.002; lim.release.value = 0.15;
-  chain(bus, lim, master, ac.destination); master.connect(ana);
+  // 다이얼 다섯 개(음량·고음·중음·저음·필터). 플레이어마다 하나씩, 전체 소리에도 하나
+  const dials = () => {
+    const trim = gain(), lo = filt("lowshelf", 220), mid = filt("peaking", 1100, 0.6), hi = filt("highshelf", 3600), lp = filt("lowpass", 20000), hp = filt("highpass", 10);
+    return { nodes: [trim, lo, mid, hi, lp, hp], knob(k, v) { // -1~1
+      const db = v < 0 ? v * 28 : v * 7;
+      if (k === "trim") to(trim.gain, v < 0 ? 1 + v * 0.95 : 1 + v * 0.7); if (k === "hi") to(hi.gain, db); if (k === "mid") to(mid.gain, db); if (k === "low") to(lo.gain, db);
+      if (k === "filter") { to(lp.frequency, v < -0.04 ? 20000 * 0.012 ** -v : 20000); to(hp.frequency, v > 0.04 ? 10 * 420 ** v : 10); const q = Math.abs(v) > 0.04 ? 4 : 0.7; to(lp.Q, v < 0 ? q : 0.7); to(hp.Q, v > 0 ? q : 0.7); }
+    } };
+  };
+  const all = dials(); chain(bus, ...all.nodes, lim, master, ac.destination); master.connect(ana);
   const echoIn = gain(0), delay = ac.createDelay(2), fb = gain(0.55), wet = gain(0.6); delay.delayTime.value = 0.36; chain(echoIn, delay, filt("highpass", 260), fb, delay); delay.connect(wet).connect(bus);
   const pads = gain(0.8); pads.connect(bus); pads.connect(echoIn);
   // 효과음이 울리는 동안 노래를 살짝 낮춘다
@@ -104,8 +113,8 @@ function djEngine() {
   const module = () => ready ??= (async () => { const u = URL.createObjectURL(new Blob([DECK], { type: "text/javascript" })); await ac.audioWorklet.addModule(u); URL.revokeObjectURL(u); })();
   function deck() {
     const n = new AudioWorkletNode(ac, "deck", { numberOfInputs: 0, outputChannelCount: [2] });
-    const trim = gain(), lo = filt("lowshelf", 220), mid = filt("peaking", 1100, 0.6), hi = filt("highshelf", 3600), lp = filt("lowpass", 20000), hp = filt("highpass", 10), vol = gain(1), an = ac.createAnalyser(), xf = gain(1);
-    an.fftSize = 512; chain(n, trim, lo, mid, hi, lp, hp, vol, an, xf, songs); xf.connect(echoIn);
+    const eq = dials(), vol = gain(1), an = ac.createAnalyser(), xf = gain(1);
+    an.fftSize = 512; chain(n, ...eq.nodes, vol, an, xf, songs); xf.connect(echoIn);
     const D = { song: null, dur: 0, p: 0, v: 0, t: 0, on: false, rate: 1, bpm: 0, b0: 0, tok: 0, loop: null, mr: false, wave: null, ov: null, onend: null, held: false,
       send: (m, tr) => n.port.postMessage(m, tr || []),
       now: () => (ac.state === "running" ? Math.max(0, Math.min(D.dur, D.p + D.v * Math.min(0.1, Math.max(0, ac.currentTime - D.t)))) : D.p),
@@ -114,24 +123,20 @@ function djEngine() {
       setRate(r) { D.rate = r; D.send({ rate: r }); },
       hold(s) { D.held = s != null; D.send({ goal: s == null ? null : s * ac.sampleRate, slow: 0 }); },
       setLoop(l) { D.loop = l; D.send({ loop: l && l.map((s) => s * ac.sampleRate) }); },
-      knob(k, v) { // -1~1
-        const db = v < 0 ? v * 28 : v * 7;
-        if (k === "trim") to(trim.gain, v < 0 ? 1 + v * 0.95 : 1 + v * 0.7); if (k === "hi") to(hi.gain, db); if (k === "mid") to(mid.gain, db); if (k === "low") to(lo.gain, db);
-        if (k === "filter") { to(lp.frequency, v < -0.04 ? 20000 * 0.012 ** -v : 20000); to(hp.frequency, v > 0.04 ? 10 * 420 ** v : 10); const q = Math.abs(v) > 0.04 ? 4 : 0.7; to(lp.Q, v < 0 ? q : 0.7); to(hp.Q, v > 0 ? q : 0.7); }
-      },
+      knob: eq.knob,
       vol: (v) => to(vol.gain, v * v), xf: (v) => to(xf.gain, v, 0.01), voc: (v) => D.send({ voc: v }), an,
       async load(song, url, mrUrl) {
         const tok = ++D.tok; D.loading = true; D.onloading?.();
         try {
           const buf = await ac.decodeAudioData(await (await fetch(url)).arrayBuffer()); if (tok !== D.tok) return false;
-          const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, a = analyse(L, R, ac.sampleRate);
+          const L = await pull(buf, 0), R = buf.numberOfChannels > 1 ? await pull(buf, 1) : L.slice(), { s, a, ref } = await work("song", [L, R, ac.sampleRate], [L.buffer, R.buffer]); if (tok !== D.tok) return false;
           Object.assign(D, { song, dur: buf.duration, p: 0, v: 0, t: ac.currentTime, on: false, rate: 1, loop: null, mr: false, ...a });
-          const s = [i16(L), i16(R)], ref = mrUrl && L.slice(...refAt(ac.sampleRate, L.length)); D.send({ s, rate: 1 }, s.map((x) => x.buffer));
+          D.send({ s, rate: 1 }, s.map((x) => x.buffer));
           if (mrUrl) (async () => { // 반주 파일: 원곡과 시작 자리를 맞춘 다음 목소리만 줄일 수 있게 한다
             const r = await fetch(mrUrl); if (!r.ok || /text\/html/.test(r.headers.get("content-type") || "")) return;
             const b = await ac.decodeAudioData(await r.arrayBuffer()); if (tok !== D.tok) return;
-            const l = b.getChannelData(0), q = b.numberOfChannels > 1 ? b.getChannelData(1) : l, fit = align(ref, l, refAt(ac.sampleRate, L.length)[0]);
-            D.fit = fit; if (!fit.ok) return; const m = [i16(l), i16(q)]; D.send({ m, off: fit.off }, m.map((x) => x.buffer)); D.mr = true;
+            const l = await pull(b, 0), q = b.numberOfChannels > 1 ? await pull(b, 1) : l.slice(), { m, fit } = await work("mr", [l, q, ref.x, ref.at, ac.sampleRate], [l.buffer, q.buffer]); if (tok !== D.tok) return;
+            D.fit = fit; if (!fit.ok) return; D.send({ m, off: fit.off }, m.map((x) => x.buffer)); D.mr = true;
           })().catch(() => {});
           return true;
         } finally { if (tok === D.tok) D.loading = false; }
@@ -141,8 +146,8 @@ function djEngine() {
   }
   const i16 = (x) => { const y = new Int16Array(x.length); for (let i = 0; i < x.length; i++) { const v = x[i] * 32767; y[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v; } return y; };
   const refAt = (sr, n) => { const a = Math.floor(n * 0.45); return [a, a + Math.floor(sr * 1.5)]; };
-  function align(ref, mr, at) { // 두 파일의 앞머리 길이 차이 (±60ms)
-    const S = Math.round(ac.sampleRate * 0.06), score = (o, step) => { let s = 0, e = 0, r = 0; for (let i = 0; i < ref.length; i += step) { const a = ref[i], b = mr[at + i + o] || 0; s += a * b; e += b * b; r += a * a; } return s / Math.sqrt(e * r + 1e-9); };
+  function align(ref, mr, at, sr) { // 두 파일의 앞머리 길이 차이 (±60ms)
+    const S = Math.round(sr * 0.06), score = (o, step) => { let s = 0, e = 0, r = 0; for (let i = 0; i < ref.length; i += step) { const a = ref[i], b = mr[at + i + o] || 0; s += a * b; e += b * b; r += a * a; } return s / Math.sqrt(e * r + 1e-9); };
     let best = -2, off = 0; for (let o = -S; o <= S; o += 2) { const v = score(o, 11); if (v > best) { best = v; off = o; } }
     let c = off; best = -2; for (let o = c - 6; o <= c + 6; o++) { const v = score(o, 1); if (v > best) { best = v; off = o; } }
     return { off, ok: best > 0.25, c: best };
@@ -161,7 +166,16 @@ function djEngine() {
     let first = 0; while (first < n && raw[first * 3] + raw[first * 3 + 1] < 0.02) first++; const b0 = (ph + Math.ceil(Math.max(0, first - ph - 2) / beat) * beat) / fps;
     return { wave: w, bpm, b0, fps };
   }
-  // 효과음: 녹음 파일 없이 그 자리에서 만든다
+  // 곡 분석은 화면과 다른 일꾼에게 맡긴다. 노래가 나오는 동안 다음 곡을 준비해도 원판이 멈칫하지 않는다
+  const jobs = { song: (L, R, sr) => { const [f, t] = refAt(sr, L.length), a = analyse(L, R, sr), ref = { x: L.slice(f, t), at: f }, s = [i16(L), i16(R)]; return { s, a, ref }; }, mr: (l, q, ref, at, sr) => { const fit = align(ref, l, at, sr); return { fit, m: fit.ok ? [i16(l), i16(q)] : [] }; } };
+  let man = null, jobN = 0; const wait = new Map();
+  try {
+    const src = `const i16 = ${i16}, refAt = ${refAt}; ${align} ${analyse} const jobs = { song: ${jobs.song}, mr: ${jobs.mr} }; onmessage = ({ data: { n, k, v } }) => { try { const o = jobs[k](...v); postMessage({ n, o }, (o.s || o.m).map((x) => x.buffer)); } catch (e) { postMessage({ n, e: String(e) }); } };`;
+    man = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); man.onmessage = ({ data: { n, o, e } }) => { const w = wait.get(n); wait.delete(n); if (w) o ? w.ok(o) : w.no(Error(e)); };
+    man.onerror = (e) => { console.warn(e.message); man = null; for (const w of wait.values()) w.no(Error("worker")); wait.clear(); };
+  } catch (_) { man = null; }
+  const work = (k, v, tr) => (man ? new Promise((ok, no) => { const n = ++jobN; wait.set(n, { ok, no }); man.postMessage({ n, k, v }, tr); }) : Promise.resolve().then(() => jobs[k](...v)));
+  const pull = async (b, ch) => { const x = b.getChannelData(ch), y = new Float32Array(x.length), N = 1 << 19; for (let p = 0; p < x.length; p += N) { y.set(x.subarray(p, p + N), p); await new Promise((ok) => setTimeout(ok)); } return y; }; // 큰 덩어리를 조금씩 나누어 옮긴다
   // 효과음: 진짜 악기 녹음으로 만든 소리들 (재료: Virtuosity Drums, VCSL, VSCO 2 CE — 모두 CC0 공개 녹음)
   // 드럼필과 빌드업은 빠르기마다 따로 연주한 판이 있어, 곡과 가장 가까운 판을 살짝만 늘이거나 줄여 쓴다
   const TEMPO = [80, 87, 94, 102, 110, 119, 129, 139, 150, 162], box = {}, voice = {};
@@ -187,5 +201,5 @@ function djEngine() {
   // 내 목소리: 앞의 빈 곳을 자르고 크기를 고르게 맞춘 뒤 단추에 넣는다
   let mineNow = null; async function clip(bytes) { const b = await ac.decodeAudioData(bytes), d = b.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m < 0.012) return null; let a = 0, e = d.length - 1; while (a < e && Math.abs(d[a]) < m * 0.09) a++; while (e > a && Math.abs(d[e]) < m * 0.05) e--; return { b, at: Math.max(0, a / b.sampleRate - 0.02), len: (e - a) / b.sampleRate + 0.15, v: 0.95 / m }; }
   function say(q) { const t = ac.currentTime + 0.005; if (mineNow) { mineNow.g.gain.setTargetAtTime(0, t, 0.01); mineNow.n.stop(t + 0.08); } const n = ac.createBufferSource(), g = gain(q.v); n.buffer = q.b; chain(n, g, pads); n.start(t, q.at, q.len); g.gain.setValueAtTime(q.v, t + Math.max(0, q.len - 0.06)); g.gain.linearRampToValueAtTime(0, t + q.len); mineNow = { n, g }; n.onended = () => { if (mineNow?.n === n) mineNow = null; }; duck(q.len, 0.45); }
-  return { ac, tape, module, deck, ready4, hit, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  return { ac, knob: all.knob, tape, module, deck, ready4, hit, fx, clip, say, quiet: (v) => to(hush.gain, v ? 0 : 1, 0.03), ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }

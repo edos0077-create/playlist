@@ -22,6 +22,7 @@
 <dialog id="list"><header><b>곡 고르기</b><span id="sides"><button data-d="0">왼쪽 A</button><button data-d="1">오른쪽 B</button></span><button class="x" aria-label="닫기">✕</button></header><div id="rows"></div></dialog>
 <dialog id="how"><header><span id="films"><button data-f="mix">믹스 방법</button><button data-f="play">가지고 놀기</button></span><button class="x" aria-label="닫기">✕</button></header><video id="film" controls playsinline preload="none"></video><p id="filmMsg" hidden>영상을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p></dialog>
 <dialog id="take"><header><b>믹스 녹음</b><button class="x" aria-label="닫기">✕</button></header><div><p id="takeT"></p><audio id="takeA" controls></audio><p class="btns"><button id="takeD">저장하기</button><button id="takeS">공유하기</button></p><p>창을 닫거나 새로 녹음하기 전에 저장해 주세요.</p></div></dialog>
+<dialog id="rgb"><header><b>원판 조명</b><button class="x" aria-label="닫기">✕</button></header><div><p>색</p><div id="hues"></div><p>움직임</p><div id="moves"></div><label>밝기<input id="bright" type="range" min="15" max="100"></label></div></dialog>
 <script src="dj.js"></script>
 <script src="dj-view.js"></script>
 </body>
