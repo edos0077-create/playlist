@@ -50,7 +50,7 @@
       <li>아래 글자판으로 제목·가수·가사를 찾으면 TV에 목록이 나와요. 목록은 위아래로 밀어서 넘겨요. TJ곡은 TV에서 틀 수 있으면 TV로, 막힌 곡은 다른 버전을 찾아보고 그래도 안 되면 유튜브로 열려요.</li>
       <li>TV 화면을 <b>왼쪽으로 밀면 다음 예약곡</b>, <b>오른쪽으로 밀면 이전 곡</b>이에요. 유튜브 영상이 나올 때는 반주기 쪽을 밀거나 이전곡·다음곡 버튼을 쓰세요.</li>
       <li>위쪽의 <b>가로 화면</b>을 누르면 TV가 화면에 꽉 차요. 화면을 누르면 리모컨 버튼이 나와요.</li>
-      <li><b>정밀채점</b>을 켜면 마이크로 음정을 듣고 점수를 내요. 목소리는 저장하거나 보내지 않아요.</li>
+      <li><b>정밀채점</b>을 켜고 끝까지 부르면 점수가 나오고, 이름을 적어 <b>이달의 순위</b>와 <b>역대 순위</b>에 올릴 수 있어요. 원곡듣기를 켠 노래는 올릴 수 없어요. 목소리는 저장하거나 보내지 않아요.</li>
       <li>들어올 때 고른 시간이 실제로 흘러요. 30분 아래로 남으면 <b>서비스 요청</b>을 눌러 보세요. 시간이 다 되면 부르던 곡까지 부르고, <b>30분 연장</b>으로 이어 부를 수 있어요.</li>
       <li><b>흔들어 탬버린</b>은 휴대폰을 흔드는 동안 노래 박자에 맞춰 탬버린을 쳐요. <b>흔들어 싸이키</b>는 조명까지 몰아쳐요. TJ 영상은 박자를 알 수 없어 흔드는 대로 소리가 나요.</li>
       <li><b>이어폰</b>을 켜면 내 목소리가 에코와 함께 들려요. 스피커로 들을 때 켜면 "삐" 소리가 날 수 있어요.</li>
@@ -65,6 +65,14 @@
     <div id="charts" hidden><button data-chart="tv">TV 되는 곡</button><button data-chart="hot">요즘 인기</button><button data-chart="best">애창곡</button><button data-chart="new">최신곡</button><button data-chart="xmas">크리스마스</button><button data-chart="medley">메들리</button><button data-chart="ost">드라마 OST</button><button data-chart="ball">야구 응원가</button></div>
     <div id="scan" hidden><div id="scanTV"></div><p><span id="scanT" role="status"></span><button type="button" id="scanX">그만 찾기</button></p></div>
     <div id="bookL"></div>
+  </div>
+</div>
+<div id="rank" hidden role="dialog" aria-modal="true" aria-label="노래방 순위">
+  <div class="sheet">
+    <header><div class="tabs"><button data-rank="month" class="on">이달의 순위</button><button data-rank="all">역대 순위</button></div><button id="rankX" aria-label="순위 닫기">✕</button></header>
+    <form id="rankF" hidden><h3>순위에 등록할까요?</h3><p id="rankS"></p><label for="rankN">순위표에 적을 이름</label><div><input id="rankN" maxlength="10" autocomplete="nickname" placeholder="별명 (10자까지)" enterkeyhint="done"><button>등록</button></div><small id="rankE" role="alert">모두에게 보이니 본명 말고 별명을 적어 주세요.</small><button type="button" id="rankNo">등록 안 할래요</button></form>
+    <p id="rankM" class="tip" role="status"></p>
+    <ol id="rankL"></ol>
   </div>
 </div>
 <div id="door">

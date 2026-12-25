@@ -270,6 +270,51 @@ async function pushNotify(req, env) {
   return json({ ok: true, more: true, sent: job.sent });
 }
 
+// ── 노래방 순위 ──
+// 등록 하나가 KV 열쇠 하나다: "rk:a:"(역대) 와 "rk:m:2026-12:"(그달). 점수가 높은 순, 같으면 먼저 부른 순으로 늘어서게 이름을 짓는다.
+// 여럿이 한꺼번에 올려도 잃지 않도록 열쇠를 먼저 쓰고, 보여 줄 표 "rk:doc" 는 열쇠를 다시 훑어서 만든다.
+// 점수는 부른 기기에서 내므로 완전히 믿을 수는 없다. 노래를 시작할 때 받은 표(ticket)가 있어야 하고, 너무 빨리 끝난 것과 한 표를 두 번 쓰는 것은 막는다.
+const RANK_ROWS = 100, RANK_MIN = 45, BAD = /씨발|시발|씨빨|ㅅㅂ|병신|ㅂㅅ|개새|지랄|좆|존나|보지|자지|섹스|창녀|걸레|느금|니애미|니미|엠창|한남충|김치녀|장애인|fuck|shit|bitch|sex|porn|nigg|http|www\.|\.com|\.kr|카톡|텔레/i;
+const rankMonth = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 7); // 한국 시각의 달
+const rankSign = async (env, s) => hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode("rank:" + s))).slice(0, 32);
+function rankName(x) {
+  const n = String(x ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, "").replace(/\s+/g, " ").trim();
+  if (!n || [...n].length > 10 || n.length > 30 || !/[\p{L}\p{N}]/u.test(n)) throw new Fail(400, "이름은 1~10자로 적어 주세요.");
+  if (BAD.test(n.replace(/[\s\d_.\-~!*]/g, "")) || BAD.test(n)) throw new Fail(400, "그 이름은 쓸 수 없어요. 다른 이름으로 적어 주세요.");
+  return n;
+}
+async function rankBuild(kv, add, skip) {
+  const m = rankMonth(), read = async (prefix, yes) => {
+    const l = (await kv.list({ prefix, limit: 400 })).keys.filter((k) => k.metadata).map((k) => ({ ...k.metadata })); if (add && yes && !l.some((r) => r.i === add.i)) l.push(add);
+    const seen = new Set(); return l.filter((r) => r.i !== skip).sort((a, b) => b.p - a.p || a.t - b.t).filter((r) => { const k = [r.n, r.s, r.d].join("|"); return !seen.has(k) && seen.add(k); }).slice(0, RANK_ROWS); // 한 사람의 같은 곡은 가장 높은 점수만
+  };
+  const [month, all] = await Promise.all([read(`rk:m:${m}:`, add && rankMonth(add.t) === m), read("rk:a:", true)]), doc = { m, month, all };
+  await kv.put("rk:doc", JSON.stringify(doc)); return doc;
+}
+const rankView = (doc) => { const f = (l) => l.map(({ i, n, s, p, t }) => ({ i, n, s, p, t })), m = rankMonth(); return { m, month: doc && doc.m === m ? f(doc.month) : [], all: doc ? f(doc.all) : [] }; };
+async function rank(req, env, path) {
+  const kv = env.BUNNY_KV, w = `${req.method} ${path[1] || ""}`;
+  if (w === "GET ") return json(rankView(await kv.get("rk:doc", "json")));
+  const b = await req.json().catch(() => ({}));
+  if (w === "POST start") { const s = String(b.song || ""); if (!/^[0-9a-f]{1,8}$/.test(s)) throw new Fail(400, "잘못된 요청이에요."); const t = `${s}.${Date.now().toString(36)}.${rand(8, "abcdefghjkmnpqrstuvwxyz23456789")}`; return json({ ticket: `${t}.${await rankSign(env, t)}` }); }
+  if (w === "POST del") {
+    if ((await whoami(req, env))?.role !== "owner") throw new Fail(403, "운영자만 할 수 있어요.");
+    const id = String(b.id || ""), doc = (await kv.get("rk:doc", "json")) || { month: [], all: [] }, r = [...doc.month, ...doc.all].find((x) => x.i === id); if (!r) throw new Fail(404, "이미 지운 기록이에요.");
+    const tail = `${999 - r.p}:${r.t.toString(36).padStart(9, "0")}:${r.i}`; await Promise.all([kv.delete("rk:a:" + tail), kv.delete(`rk:m:${rankMonth(r.t)}:${tail}`)]); return json({ ok: true, ...rankView(await rankBuild(kv, null, id)) });
+  }
+  if (w === "POST ") {
+    const m = /^([0-9a-f]{1,8})\.([0-9a-z]{7,10})\.([a-z0-9]{8})\.([0-9a-f]{32})$/.exec(String(b.ticket || "")), p = b.score;
+    if (!m || !(await same(m[4], await rankSign(env, `${m[1]}.${m[2]}.${m[3]}`)))) throw new Fail(400, "이 노래는 등록할 수 없어요. 다시 불러 주세요.");
+    const at = parseInt(m[2], 36), age = (Date.now() - at) / 1000; if (!Number.isInteger(p) || p < 1 || p > 100 || age < RANK_MIN) throw new Fail(400, "노래를 끝까지 불러야 등록할 수 있어요."); if (age > 3 * 3600) throw new Fail(410, "부른 지 오래돼서 등록할 수 없어요.");
+    const n = rankName(b.name), ip = "rkip:" + (await sha("rk" + (req.headers.get("cf-connecting-ip") || "?"))).slice(0, 24), c = +(await kv.get(ip)) || 0; if (c >= 15) throw new Fail(429, "잠깐 사이에 너무 많이 등록했어요. 한 시간 뒤에 다시 해 주세요.");
+    const doc = await kv.get("rk:doc", "json"); if (doc && [...doc.month, ...doc.all].some((x) => x.i === m[3])) throw new Fail(409, "이미 등록했어요.");
+    const r = { i: m[3], n, s: m[1], p, t: at, d: (await sha("rkd" + String(b.device || "").slice(0, 60))).slice(0, 8) }, tail = `${999 - p}:${m[2].padStart(9, "0")}:${r.i}`;
+    await Promise.all([kv.put("rk:a:" + tail, "", { metadata: r }), kv.put(`rk:m:${rankMonth(at)}:${tail}`, "", { metadata: r, expirationTtl: 70 * DAY }), kv.put(ip, String(c + 1), { expirationTtl: 3600 })]);
+    return json({ ok: true, id: r.i, ...rankView(await rankBuild(kv, r)) });
+  }
+  throw new Fail(404, "없는 주소예요.");
+}
+
 // ── 주소별 처리 ──
 async function handle(req, env, path) {
   const kv = env.BUNNY_KV, way = `${req.method} ${path[0] || ""}`;
@@ -292,6 +337,8 @@ async function handle(req, env, path) {
     if (w === "POST notify") return pushNotify(req, env);
     throw new Fail(404, "없는 주소예요.");
   }
+
+  if (path[0] === "rank") return rank(req, env, path);
 
   if (path[0] === "castle") {
     const w = `${req.method} ${path[1] || ""}`, c = (await kv.get("castle", "json")) || {}, ready = !!(c.hash && c.at);

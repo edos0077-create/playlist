@@ -97,7 +97,7 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 @media (max-width: 899px) { .o1, .o2 { order: 1; } } /* 휴대폰: 번호판과 시작을 맨 위에 */
 
 /* 노래책 */
-#book { position: fixed; inset: 0; z-index: 30; background: rgba(4,2,12,.66); display: flex; align-items: flex-end; justify-content: center; }
+#book, #rank { position: fixed; inset: 0; z-index: 30; background: rgba(4,2,12,.66); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 640px; height: min(86dvh, 800px); display: flex; flex-direction: column; background: #17112b; border-radius: 20px 20px 0 0; padding: 14px 14px 0; }
 .sheet header { display: flex; justify-content: space-between; gap: 10px; } .tabs { display: flex; gap: 6px; } .sheet header button { min-height: 42px; padding: 0 16px; border-radius: 99px; background: #2a2144; font-weight: 800; font-size: 14px; } .tabs .on { background: #ff2d5e !important; }
 #bookF { display: flex; gap: 8px; margin: 12px 0; } #bookQ { flex: 1; min-width: 0; height: 46px; border-radius: 12px; border: 1px solid #43376a; background: #0e0a1c; padding: 0 14px; font-size: 16px; } #bookF button { padding: 0 18px; border-radius: 12px; background: #5a45e0; font-weight: 800; }
@@ -112,6 +112,12 @@ button.go { margin: 6px 6px 10px 0; } button.re { background: #2c2350; } .it sma
 .it button, .go { min-height: 42px; padding: 0 13px; border-radius: 10px; background: #2c2350; font-weight: 800; font-size: 13.5px; } .it .p { background: #22a94c; color: #fff; }
 .note { padding: 26px 8px; text-align: center; color: #bdb5d6; line-height: 1.6; font-size: 14.5px; word-break: keep-all; } .go { display: inline-flex; align-items: center; margin-top: 14px; background: #ff1f3d; color: #fff; text-decoration: none; padding: 0 20px; }
 
+/* 순위표 */
+#rankF { margin-top: 14px; padding: 16px 14px 8px; border-radius: 16px; background: #241a45; text-align: center; } #rankF h3 { font-size: 19px; } #rankS { margin: 6px 0 14px; font-size: 14.5px; color: #cfc8e2; } #rankS b { display: block; font: 400 46px/1.1 Jua, sans-serif; color: #ffe23d; } #rankF label { display: block; text-align: left; font-size: 13px; font-weight: 700; margin: 0 2px 6px; }
+#rankF div { display: flex; gap: 8px; } #rankN { flex: 1; min-width: 0; height: 48px; border-radius: 12px; border: 1px solid #5b4b8f; background: #0e0a1c; padding: 0 14px; font-size: 17px; } #rankF div button { padding: 0 22px; border-radius: 12px; background: #ff2d5e; font-weight: 800; font-size: 16px; } #rankF button:disabled { opacity: .5; } #rankF small { display: block; text-align: left; margin: 8px 2px 0; font-size: 12.5px; color: #a79fc4; } #rankF small.bad { color: #ff9db2; } #rankNo { min-height: 42px; margin-top: 4px; padding: 0 14px; background: none; color: #cfc8e2; font-size: 14px; text-decoration: underline; }
+#rankM { padding-top: 12px; } #rankM b { color: #ffe466; }
+#rankL { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 4px 0 calc(20px + env(safe-area-inset-bottom)); } #rankL li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 11px 6px; border-bottom: 1px solid #2a2144; border-radius: 10px; } #rankL li.me { background: #3b2a78; } #rankL i { font: 400 20px/1 Jua, sans-serif; text-align: center; color: #a79fc4; } #rankL li:nth-child(-n+3) i { font-size: 27px; } #rankL b, #rankL small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #rankL b { font-size: 16px; } #rankL small { font-size: 12.5px; color: #a79fc4; margin-top: 3px; } #rankL em { font: 400 23px/1 Jua, sans-serif; color: #ffe23d; white-space: nowrap; } #rankL em span { font-size: 14px; } #rankL li button { grid-column: 2 / -1; justify-self: end; min-height: 36px; padding: 0 12px; border-radius: 9px; background: #4a2036; font-size: 13px; font-weight: 700; }
+
 #door { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; text-align: center; background: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-p.webp) center/cover #0b0716; transition: opacity .7s; } #door.gone { opacity: 0; pointer-events: none; }
 #door h1 { font-family: Jua, sans-serif; font-weight: 400; font-size: 46px; color: #fff; text-shadow: 0 0 8px #ff4fb4, 0 0 26px #ff1fa8, 0 0 60px #ff1fa8; } #door h1 span { display: block; font-size: 74px; line-height: 1.1; text-shadow: 0 0 8px #58a6ff, 0 0 26px #2a5bff, 0 0 60px #2a5bff; }
 #hours { border: 0; padding: 0; margin: 26px auto 0; } #hours legend { margin: 0 auto 10px; padding: 0; font-size: 15px; font-weight: 700; } #hours div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: min(330px, 88vw); margin: 0 auto; } #hours label { position: relative; grid-column: span 2; } #hours label:nth-last-child(-n+2) { grid-column: span 3; } #hours .keep { grid-column: 1 / -1 !important; }
@@ -121,7 +127,7 @@ button.go { margin: 6px 6px 10px 0; } button.re { background: #2c2350; } .it sma
 @media (min-width: 900px) and (min-height: 520px) {
   #app { display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100dvh; } #stage { position: relative; height: 100dvh; } #remote { overflow-y: auto; height: 100dvh; }
   #door { background-image: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-l.webp); }
-  .sheet { border-radius: 20px; margin: auto; } #book { align-items: center; }
+  .sheet { border-radius: 20px; margin: auto; } #book, #rank { align-items: center; }
 }
 /* 가로 화면: karaoke.js 의 layout() 이 html 에 .land 를 붙인다. .turn 은 화면을 통째로 눕혀 그릴 때 */
 .land body { overflow: hidden; }
