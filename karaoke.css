@@ -69,6 +69,7 @@ button { cursor: pointer; border: 0; touch-action: manipulation; user-select: no
 #lights i:nth-child(1) { left: -14%; top: 8%; background: #ff1fa8; } #lights i:nth-child(2) { right: -14%; top: 14%; background: #2a5bff; } #lights i:nth-child(3) { left: 26%; bottom: -8%; background: #8a2bff; }
 #strobe { background: radial-gradient(90% 70% at 50% 0, #fff, rgba(190,190,255,.5) 45%, rgba(120,110,255,.12)); opacity: 0; mix-blend-mode: screen; }
 #spill { position: fixed; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: multiply; }
+#rays { position: fixed; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #quick { position: absolute; z-index: 6; left: 0; right: 0; top: 0; display: flex; gap: 8px; padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); pointer-events: none; }
 #quick > * { pointer-events: auto; min-height: 36px; padding: 0 13px; border-radius: 99px; background: rgba(12,8,28,.66); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; } #quick a { margin-right: auto; }
 #ytOpen { background: #d3122e !important; }
@@ -112,6 +113,16 @@ button.go { margin: 6px 6px 10px 0; } button.re { background: #2c2350; } .it sma
 .it button, .go { min-height: 42px; padding: 0 13px; border-radius: 10px; background: #2c2350; font-weight: 800; font-size: 13.5px; } .it .p { background: #22a94c; color: #fff; }
 .note { padding: 26px 8px; text-align: center; color: #bdb5d6; line-height: 1.6; font-size: 14.5px; word-break: keep-all; } .go { display: inline-flex; align-items: center; margin-top: 14px; background: #ff1f3d; color: #fff; text-decoration: none; padding: 0 20px; }
 
+/* 야광: 단추 하나하나가 어둠 속에서 빛난다 */
+.uv .body { background: linear-gradient(100deg, #1b1040, #2a1a5e 12% 88%, #170d38); box-shadow: 0 18px 40px rgba(0,0,0,.6), 0 0 26px rgba(110,70,255,.55), inset 0 0 0 1.5px #7a52ff; } .uv .panel { background: #07040f; border-color: #2a1766; box-shadow: inset 0 0 22px rgba(90,50,255,.35); } .uv .logo { background: #07040f; }
+.uv .k { --n: 120,240,255; background: linear-gradient(rgba(var(--n),.2), rgba(var(--n),.08)), #0a0616; color: rgb(var(--n)); text-shadow: 0 0 7px rgba(var(--n),.9); box-shadow: inset 0 0 0 1.5px rgb(var(--n)), inset 0 0 9px rgba(var(--n),.4), 0 0 9px rgba(var(--n),.6); }
+.uv .k.n { --n: 90,255,150; } .uv .k.y { --n: 235,255,60; } .uv .k.u { --n: 255,95,225; } .uv .k:active, .uv .k.dn { background: rgba(var(--n),.5); color: #fff; } .uv .k[aria-pressed="true"] { --n: 255,150,40; background: rgb(var(--n)); color: #1a0a00; text-shadow: none; box-shadow: 0 0 16px rgba(var(--n),.95), inset 0 0 6px #fff; } .uv .panel h4 { color: #b9a6ff; text-shadow: 0 0 6px rgba(140,100,255,.8); }
+
+/* 녹음 */
+#recOn { position: absolute; z-index: 2; left: 2.4%; bottom: 4%; display: flex; align-items: center; gap: 1.6cqh; font-size: 5cqh; padding: 1cqh 2.6cqh; border-radius: 99px; background: rgba(0,0,0,.66); pointer-events: none; font-variant-numeric: tabular-nums; } #recOn i { width: 3cqh; height: 3cqh; border-radius: 50%; background: #ff2d3f; animation: recb 1.2s steps(2) infinite; } @keyframes recb { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { #recOn i { animation: none; } }
+#take { position: fixed; inset: 0; z-index: 31; background: rgba(4,2,12,.66); display: grid; place-items: center; padding: 16px; } #take .sheet { height: auto; max-height: 100%; overflow-y: auto; max-width: 420px; border-radius: 20px; padding: 20px 18px 14px; text-align: center; } #take h3 { font-size: 19px; } #takeT { margin: 10px 0 14px; color: #cfc8e2; font-size: 14.5px; } #takeT b { display: block; font-size: 17px; color: #fff; word-break: keep-all; } #takeA { width: 100%; flex: none; }
+#take .sheet div { display: flex; gap: 8px; margin-top: 14px; } #take .sheet div button { flex: 1; min-height: 50px; border-radius: 12px; background: #ff2d5e; font-weight: 800; font-size: 16px; } #takeH { background: #5a45e0 !important; } #takeX { min-height: 44px; margin-top: 4px; background: none; border: 0; color: #cfc8e2; font-size: 14.5px; }
+
 /* 순위표 */
 #rankF { margin-top: 14px; padding: 16px 14px 8px; border-radius: 16px; background: #241a45; text-align: center; } #rankF h3 { font-size: 19px; } #rankS { margin: 6px 0 14px; font-size: 14.5px; color: #cfc8e2; } #rankS b { display: block; font: 400 46px/1.1 Jua, sans-serif; color: #ffe23d; } #rankF label { display: block; text-align: left; font-size: 13px; font-weight: 700; margin: 0 2px 6px; }
 #rankF div { display: flex; gap: 8px; } #rankN { flex: 1; min-width: 0; height: 48px; border-radius: 12px; border: 1px solid #5b4b8f; background: #0e0a1c; padding: 0 14px; font-size: 17px; } #rankF div button { padding: 0 22px; border-radius: 12px; background: #ff2d5e; font-weight: 800; font-size: 16px; } #rankF button:disabled { opacity: .5; } #rankF small { display: block; text-align: left; margin: 8px 2px 0; font-size: 12.5px; color: #a79fc4; } #rankF small.bad { color: #ff9db2; } #rankNo { min-height: 42px; margin-top: 4px; padding: 0 14px; background: none; color: #cfc8e2; font-size: 14px; text-decoration: underline; }
@@ -125,7 +136,7 @@ button.go { margin: 6px 6px 10px 0; } button.re { background: #2c2350; } .it sma
 #enter { margin: 30px 0 14px; min-height: 58px; padding: 0 44px; border-radius: 99px; font-size: 20px; font-weight: 800; background: #ff2d5e; box-shadow: 0 0 30px rgba(255,45,94,.7); } #door p { font-size: 14px; } #door a { display: inline-block; margin-top: 18px; padding: 10px; color: #d9d2ee; font-size: 14px; }
 
 @media (min-width: 900px) and (min-height: 520px) {
-  #app { display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100dvh; } #spill { left: auto; right: 0; width: 410px; } #stage { position: relative; height: 100dvh; } #remote { overflow-y: auto; height: 100dvh; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100dvh; } #spill, #rays { left: auto; right: 0; width: 410px; } #stage { position: relative; height: 100dvh; } #remote { overflow-y: auto; height: 100dvh; }
   #door { background-image: linear-gradient(rgba(8,3,22,.35), rgba(8,3,22,.72)), url(skins/karaoke/room-l.webp); }
   .sheet { border-radius: 20px; margin: auto; } #book, #rank { align-items: center; }
 }
