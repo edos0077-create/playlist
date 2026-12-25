@@ -531,7 +531,11 @@
     if (view !== v) { view = v; pic = null; try { const [p, wh, pad, round, led, cap] = await Promise.all([v, "wheel", "pad", "round", "led", "cap"].map(getImg)); wheel = wh; caps = cap; lampPic = { pad, round, led }; if (view === v) { pic = p; g = n; } } catch (_) { for (const n in img) delete img[n]; } } 
   }
   const flip = () => { for (const id of [...ptr.keys()]) up({ pointerId: id }, false); turn = !turn; try { localStorage.setItem("dj-turn", turn ? "1" : "0"); } catch (_) {} fit(); };
-  $("turn2").addEventListener("click", flip); $("goT").addEventListener("click", () => $("go").click());
+  $("turn2").addEventListener("click", flip);
+  { // 카카오톡 같은 앱 안에서 열었을 때 알려 준다
+    const ua = navigator.userAgent, kko = /KAKAOTALK/i.test(ua), box = $("inapp"), b = box.querySelector("button");
+    if (kko || /Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|everytimeApp|DaumApps/i.test(ua)) { box.hidden = false; b.hidden = !kko; box.querySelector("p").textContent = kko ? "카카오톡 안에서는 화면을 끄거나 나가면 음악이 멈춰요. 브라우저로 열면 계속 들을 수 있어요." : "앱 안에서는 화면을 끄면 음악이 멈출 수 있어요. 메뉴(⋯)에서 ‘다른 브라우저로 열기’를 눌러 주세요."; b.addEventListener("click", () => { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href); }); }
+  }
   addEventListener("resize", fit); fit(); frame = requestAnimationFrame(draw);
   // ── 손 ──
   const held = new Set(), ptr = new Map(), at = (e) => { const d = cv.width / W, x = rot ? e.clientY : e.clientX, y = rot ? H - e.clientX : e.clientY; return [(x * d - ox) / k, (y * d - oy) / k]; };
@@ -613,13 +617,13 @@
   film.addEventListener("error", () => { if (film.getAttribute("src")) $("filmMsg").hidden = false; });
   $("how").addEventListener("close", () => { film.pause(); film.removeAttribute("src"); film.load(); was.forEach((i) => D[i].play(true)); was = []; });
   $("go").addEventListener("click", async () => {
-    $("go").disabled = $("goT").disabled = true; $("goT").textContent = "준비하는 중…"; $("msg").textContent = "";
+    $("go").disabled = true; $("goT").textContent = "준비하는 중…"; $("msg").textContent = "";
     try {
       E = E || djEngine(); loadMine(); const woke = E.ac.resume(); E.awake(); await loaded; await sheetOk; if (!songs.length) throw 0; await E.module(); await woke; if (!D.length) D = [E.deck(), E.deck()];
       E.pads(S.fade[3]); E.master(1); setXf(0); const want = (new URLSearchParams(location.search).get("song") || "").toLowerCase(); order = songs.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } const f = order.findIndex((s) => s.id === want); if (f > 0) order.unshift(order.splice(f, 1)[0]);
       D.forEach((d) => (d.ontick = back)); D.forEach((d, i) => { d.onend = () => { if ((med || bot) && main() === i && !duel) { const o = other(i), n = D[o]; if (n.song && !n.loading) { n.setRate(1); n.seek(n.time(best(o))); n.play(true); setXf(o); focus = o; put(i, fitSong(o)); } return; } if (auto && !mixing && main() === i) mix(true); }; }); $("rows").innerHTML = ""; songs.forEach((s, n) => { const b = document.createElement("button"), m = new Image(), t = document.createElement("span"), a = document.createElement("b"), p = document.createElement("span"), q = document.createElement("i"), w = document.createElement("i"), u = document.createElement("em"); b.dataset.n = n; q.className = "on"; u.className = "info"; m.loading = "lazy"; m.alt = ""; m.src = s.cover ? SRC + url(s.cover, s.v) : "cover.jpg"; a.textContent = s.name; p.textContent = s.producer || ""; t.append(a, p); w.className = "disc"; w.append(m); b.append(q, w, t, u); $("rows").append(b); });
       await Promise.race([E.BOOT, new Promise((ok) => setTimeout(ok, 900))]); $("door").hidden = true; party(g.decks[0].pow); await put(0, nextSong(), true); put(1, nextSong());
-    } catch (e) { console.warn(e); $("go").disabled = $("goT").disabled = false; $("goT").textContent = "디제이 시작"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
+    } catch (e) { console.warn(e); $("go").disabled = false; $("goT").textContent = "토끼를 눌러 시작하세요"; $("msg").textContent = "시작하지 못했어요. 새로고침한 뒤 다시 눌러 주세요."; $("door").hidden = false; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && E) E.awake(); });
   // ── 조명 설정 창 ──
