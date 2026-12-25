@@ -276,17 +276,18 @@
     if (shake && dur > 0.8) { const o = c.createOscillator(), w = c.createGain(); o.frequency.value = 4.6; w.gain.setValueAtTime(0, t + 0.35); w.gain.linearRampToValueAtTime(speed * 0.018, t + 0.8); o.connect(w).connect(s.playbackRate); o.start(t); o.stop(end + 0.5); } // 농현: 뒤에서 천천히 흔든다
     s.connect(g).connect(outOf(c)); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.5); s.onended = () => { g.disconnect(); wet.disconnect(); };
   }
-  const DEEP = 0.65;
+  const DEEP = 0.65, WITH = 0.55;
   let warmed = false;
   function warmTune(wait) { // 성 화면이 열리면 미리 만들어 둔다. 화면이 멈칫하지 않게 한 번에 6ms 씩만
     if (warmed || !window.AudioBuffer) return; warmed = true; let n = 0, g = null;
     const go = () => { const t = performance.now(); while (performance.now() - t < 6) { g ||= n < KEYS.length ? pluckOf(null, hz(KEYS[n]), true) : deepOf(LOW[n - KEYS.length]); if (g.next().done) { g = null; if (++n >= KEYS.length + LOW.length) return; } } setTimeout(go, 12); }; setTimeout(go, wait);
   }
-  function pluckNote(c, at, midi, dur, vol, hard = 0.8, slide = 0) { // hard: 세기, slide: 한 음 아래에서 밀어 올린다
+  function pluckNote(c, at, midi, dur, vol, hard = 0.8, slide = 0) { // hard: 세기, slide: 1 이면 한 음 아래에서 밀어 올리고, 2 이면 뒤를 떤다
     if (vol <= 0 || !twangs.has(setOf(c, hz(KEYS[2]), true))) return; // 아직 소리를 만드는 중
     // 사람이 치면 같은 음도 뜯는 자리·세기·음 높이가 조금씩 다르다. 바탕 소리도 가까운 둘 가운데서 번갈아 고른다
     const v = () => Math.random() * 2 - 1, near = [...KEYS].sort((a, b) => Math.abs(a - midi) - Math.abs(b - midi)), k = Math.abs(near[1] - midi) < 6 && Math.random() < 0.4 ? near[1] : near[0], spot = c.createBiquadFilter(), s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), t = Math.max(at, c.currentTime + 0.004), soft = c.createBiquadFilter(), a = vol * 0.5 * 0.9 * Math.pow(hard, 1.35) * (1 + v() * 0.09), end = t + Math.max(0.26, dur + 0.1);
-    s.buffer = twang(c, hz(k), true); const speed = Math.pow(2, (midi - k + v() * 0.045) / 12); s.playbackRate.value = speed; if (slide) { s.playbackRate.setValueAtTime(speed * 0.905, t); s.playbackRate.setValueAtTime(speed * 0.905, t + 0.035); s.playbackRate.linearRampToValueAtTime(speed, t + 0.1); }
+    s.buffer = twang(c, hz(k), true); const speed = Math.pow(2, (midi - k + v() * 0.045) / 12); s.playbackRate.value = speed; if (slide & 1) { s.playbackRate.setValueAtTime(speed * 0.905, t); s.playbackRate.setValueAtTime(speed * 0.905, t + 0.035); s.playbackRate.linearRampToValueAtTime(speed, t + 0.1); }
+    if (slide & 2 && dur > 0.5) { const o = c.createOscillator(), w = c.createGain(); o.frequency.value = 5.3 + v() * 0.4; w.gain.setValueAtTime(0, t + 0.22); w.gain.linearRampToValueAtTime(speed * 0.0125, t + 0.6); o.connect(w).connect(s.playbackRate); o.start(t); o.stop(end + 0.9); } // 농현: 길게 울리는 음은 노래하듯 떤다
     soft.type = "lowpass"; soft.frequency.value = (900 + 9000 * hard * hard) * (1 + v() * 0.22); spot.type = "peaking"; spot.frequency.value = 1500 * Math.pow(2, v() * 0.9); spot.Q.value = 0.9; spot.gain.value = v() * 4.5; // 살살 뜯으면 부드럽게, 세게 뜯으면 날카롭게
     g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, end, 0.2); wet.gain.value = 0.27;
     s.connect(soft).connect(spot).connect(g).connect(outOf(c)); g.connect(wet).connect(hallOf(c)); s.start(t); s.stop(end + 0.9); s.onended = () => { g.disconnect(); wet.disconnect(); };
@@ -372,7 +373,7 @@
     const HUES = { gold: [[0.86, 0.56, 0.1], [0.95, 0.68, 0.16], [1, 0.79, 0.28], [1, 0.89, 0.5], [1, 0.97, 0.82]], bar: [[0.05, 0.72, 0.36], [0.72, 0.92, 0.1], [1, 0.74, 0.05], [0.98, 0.26, 0.1], [0.82, 0.1, 0.5]] }; let albumHue = null, sparks = [], sparkOn = false; const paint = (HUES[laser] || HUES.gold).map((c) => [...c]), fired = [0, 0, 0, 0];
     if (laser === "line") bar = 0;
     let bpm = 110; // 곡의 평균 빠르기: 성으로 들어가는 속도를 정한다
-    let duet = 0, quiet = false, level = 1, lute = 1, quietT = 0, lag = 0, lagN = 0, lagR = 1, tune = null, tuneUp = 0, ni = 0, vi = 0, li = 0, bass = [], seekAt = -1; try { duet = localStorage.getItem("cstDuet") ? 1 : 0; } catch (_) {}
+    let duet = 0, quiet = false, level = 1, lute = 1, quietT = 0, lag = 0, lagN = 0, lagR = 1, tune = null, tuneUp = 0, ni = 0, vi = 0, li = 0, bass = [], solo = null, duo = null, size = 1, seekAt = -1; try { duet = localStorage.getItem("cstDuet") ? 1 : 0; } catch (_) {}
     let fingers = false, grip = false, gs = 0, sway = 0, flux = 0.3, loud = 0.5, tapAt = -9, tapDir = 1, tapAmp = 0, tapped = true, was2 = 0; const fin = [0, 0, 0, 0], avg = [0.4, 0.4, 0.4, 0.4];
     let track = null, lv = null, lvOf = null, line = "", openTimer = 0, swapTimer = 0;
     const $ = (s) => el.querySelector(s);
@@ -423,7 +424,7 @@
       if (!paintFig) $(".cst-fig").style.background = `url(${pics.fig.src}) center / contain no-repeat`;
       const db = $(".cst-duet"), show = () => { const s = duet === 2 ? "단독 연주" : "함께 연주"; db.classList.toggle("on", !!duet); db.classList.toggle("solo", duet === 2); db.setAttribute("aria-pressed", !!duet); db.setAttribute("aria-label", s); db.title = s; }; show();
       db.onclick = () => {
-        duet = (duet + 1) % 3; show(); try { localStorage.setItem("cstDuet", duet ? 1 : ""); } catch (_) {}
+        duet = (duet + 1) % 3; show(); part(); try { localStorage.setItem("cstDuet", duet ? 1 : ""); } catch (_) {}
         seekAt = -1; hushSong(); wake();
         host.toast(!duet ? "비파 연주를 껐어요" : tune && !tune.length ? "이 곡은 아직 비파 악보가 없어요" : duet === 1 ? "함께 연주 · 한 번 더 누르면 비파만 나와요" : "단독 연주 · 비파만 나와요. 한 번 더 누르면 꺼져요");
       };
@@ -528,18 +529,19 @@
       if (calm.matches) turn = turnTo;
       lvOf = t; lv = null;
       fetch(host.lvUrl(t)).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) { lv = new Uint8Array(b); bpm = tempo(lv); } }).catch(() => {});
-      tune = null; bass = []; seekAt = -1; // 멜로디(노래방용으로 뽑아 둔 [시작, 길이, 음 높이])
+      tune = solo = duo = null; bass = []; seekAt = -1; // 멜로디(노래방용으로 뽑아 둔 [시작, 길이, 음 높이])
       fetch(host.lvUrl(t).replace("lv/", "mr/").replace(".bin", ".json")).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null)).then((d) => {
         if (lvOf !== t) return; const own = d?.b?.[0]?.length > 3, n = d?.b?.length ? d.b.map(([a, l, k, v, s]) => [a, l, k + (d.bt || 0), v, s]) : (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), // b: 비파용으로 다듬은 악보 (scripts/biwa.py). 아직 없으면 노래방용 멜로디
           m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
-        tune = n; bass = d?.bl ? d.bl.map(([a, l, k, v, s]) => [a, l, k + (d.bt || 0), v, s]) : []; tuneUp = own ? 0 : m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
-      }).catch(() => { if (lvOf === t) tune = []; });
+        solo = n; duo = d?.bd?.length ? d.bd.map(([a, l, k, v, s]) => [a, l, k + (d.bt || 0), v, s]) : n; size = d?.bv || 1; part(); bass = d?.bl ? d.bl.map(([a, l, k, v, s]) => [a, l, k + (d.bt || 0), v, s]) : []; tuneUp = own ? 0 : m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
+      }).catch(() => { if (lvOf === t) tune = solo = duo = []; });
       wake();
     }
     // 단독 연주: 비파가 실제로 울릴 수 있을 때만 노래 소리를 끈다. 화면이 꺼지거나 다른 화면으로 가서 비파가 멈추면 노래가 다시 들린다
+    function part() { tune = duet === 2 ? solo : duo; seekAt = -1; } // 단독 연주는 비파가 가락을 이끌고, 함께 연주는 가락을 가수에게 맡기고 받쳐 준다
     function hushSong() {
-      const can = !!duet && !!el && host.isOn() && !document.hidden && seen && !host.rec() && host.fx()?.state === "running" && !(tune && !tune.length), to = !can ? 1 : duet === 2 ? 0 : 0.71;
-      quiet = can && duet === 2; if (to !== level) { const done = host.duck(level = to); lute = quiet ? 1.35 : !can ? 1 : done ? 0.89 : 1.26; } // 함께 연주는 노래를 조금 낮추고 비파를 앞에 세운다. 소리 크기를 못 바꾸는 아이폰에서는 비파를 키운다
+      const can = !!duet && !!el && host.isOn() && !document.hidden && seen && !host.rec() && host.fx()?.state === "running" && !(tune && !tune.length), to = !can ? 1 : duet === 2 ? 0 : 1;
+      quiet = can && duet === 2; if (to !== level) host.duck(level = to); lute = quiet ? 1.25 : WITH * size; // 함께 연주는 노래를 그대로 두고 비파가 그 뒤에 선다
       clearTimeout(quietT); if (duet && el && host.isOn()) quietT = setTimeout(hushSong, 250);
     }
     function playAlong(t) { // 곧 나올 음을 미리 걸어 둔다. 손도 그 음에 맞춰 뜯는다
@@ -550,7 +552,7 @@
       if (c && c.state === "running") {
         const late = Math.min(0.25, c.outputLatency || 0), raw = c.currentTime - t / rate; if (rate !== lagR || Math.abs(raw - lag) > 0.12) { lagN = 0; lagR = rate; } lag = lagN ? lag + (raw - lag) * Math.max(0.05, 1 / (lagN + 1)) : raw; lagN++; // 휴대폰은 노래 시계가 껑충껑충 간다. 고르게 펴서 박자가 흔들리지 않게 한다
         for (; ni < tune.length && tune[ni][0] < t + (0.16 + late) * rate; ni++) { const [at, d, m, hard, slide] = tune[ni]; if (at > t - 0.04) pluckNote(c, lag + at / rate - late, m + tuneUp, d / rate, host.vol() * lute, hard, slide); }
-        for (; li < bass.length && bass[li][0] < t + (0.16 + late) * rate; li++) { const [at, d, m, v, shake] = bass[li]; if (at > t - 0.04) deepNote(c, lag + at / rate - late, m, d / rate, host.vol() * lute * v * (quiet ? 1 : 0.62), shake); }
+        for (; li < bass.length && bass[li][0] < t + (0.16 + late) * rate; li++) { const [at, d, m, v, shake] = bass[li]; if (at > t - 0.04) deepNote(c, lag + at / rate - late, m, d / rate, host.vol() * lute * v * (quiet ? 0.9 : 0.8), shake); }
       } else { ni = find(t); li = find(t, bass); }
       for (; vi < tune.length && tune[vi][0] < t + 0.1 * rate; vi++) {
         const [, d, m, hard = 0.7] = tune[vi]; if (T - tapAt > 0.1) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.35 + hard * 0.75); tapped = false; }

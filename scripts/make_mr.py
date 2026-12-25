@@ -7,7 +7,7 @@
 이미 있고 음악 파일이 그대로면 건너뛰고, 목록에 없는 곡의 파일은 지운다. 새로 만든 곡이 있으면 마지막 줄에 new=개수 를 찍는다.
 music/곡이름.mr.m4a 처럼 진짜 반주 파일을 넣어 두면 그것을 쓴다 (멜로디는 원곡 - 반주에서 뽑는다).
 --words 폴더 를 주면 노래를 듣고 가사의 글자마다 부르는 시각을 찾아 같은 json 에 "w" 로 넣는다 (word_times.py. "wh": 가사 해시).
-무한성 스킨의 비파가 칠 음은 "b", 아래를 받치는 거문고의 음은 "bl" (조율 어긋남 "bt", 판 "bh") 에 넣는다 (biwa.py).
+무한성 스킨의 비파가 혼자 칠 음은 "b", 노래와 함께 칠 음은 "bd", 아래를 받치는 거문고의 음은 "bl" (조율 어긋남 "bt", 판 "bh") 에 넣는다 (biwa.py).
 박자는 "g" [첫 마디 박 번호, 첫 박(ms), 다음 박까지(ms), ...] (판 "gh") 에 넣는다. 노래방 탬버린과 조명이 쓴다.
 모델: UVR-MDX-NET-Inst_HQ_4 (k2-fsa/sherpa-onnx 배포본)
 """
@@ -213,13 +213,14 @@ def main():
         if a.check:
             new += 1
             continue
-        s, tune, b = time.time(), 0, []
+        s, tune, b, duo, low, size = time.time(), 0, [], [], [], 1
         try:
             v, m = (x[:len(x) // 4 * 4].reshape(-1, 4).mean(1) for x in parts(ROOT / t["src"], j.with_suffix(".m4a"), biwa.SR * 4))
-            tune, b, low = biwa.score(v, m, d.get("w"), (ROOT / t["lrc"]).read_text(encoding="utf-8-sig") if t.get("lrc") and (ROOT / t["lrc"]).exists() else "")
+            tune, b, duo, low = biwa.score(v, m, d.get("w"), (ROOT / t["lrc"]).read_text(encoding="utf-8-sig") if t.get("lrc") and (ROOT / t["lrc"]).exists() else "")
+            size = biwa.level(v + m)
         except Exception as e:
             print(f"비파 악보 실패: {t['title']}: {e}", flush=True)
-        j.write_text(json.dumps({**d, "bh": ver, "bt": tune, "b": b, "bl": low}, separators=(",", ":")), encoding="utf-8")
+        j.write_text(json.dumps({**d, "bh": ver, "bt": tune, "b": b, "bd": duo, "bl": low, "bv": size}, separators=(",", ":")), encoding="utf-8")
         new += 1
         print(f"{t['title']}: 비파 {len(b)}음, {time.time() - s:.0f}초", flush=True)
     for t in json.loads((ROOT / "playlist.json").read_text(encoding="utf-8"))["tracks"]:  # 박자 "g" (판 "gh")

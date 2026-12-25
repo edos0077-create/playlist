@@ -3,14 +3,15 @@
 노래방 채점용 멜로디(n)는 목소리를 있는 그대로 적은 것이라 꾸밈음·미끄러짐·말하듯 부른 곳까지 들어 있어, 악기로 치면 틀린 음처럼 들린다.
 여기서는 곡의 조율과 조, 그 순간의 반주 화음을 함께 보고 목소리가 "부르려던 음" 을 고른다 (비터비).
 가락만 한 음씩 치면 연습하는 것처럼 들리므로, 화음을 잡고 기타 치듯 편곡한다 (guitar). 박자를 찾지 못한 곡만 예전 방식(perform)으로 한다.
-결과: (조율 어긋남(반음 단위), [[시작, 길이, MIDI, 세기 0~1, 미끄러져 들어가면 1], ...])
+결과: (조율 어긋남(반음 단위), 단독 연주, 함께 연주, 거문고). 연주는 [[시작, 길이, MIDI, 세기 0~1, 1: 미끄러져 들어감 + 2: 떨림], ...]
+단독 연주는 비파가 노래하듯 가락을 이끌고, 함께 연주는 가락을 가수에게 맡기고 노래가 쉴 때만 나선다.
 """
 import collections
 import re
 
 import numpy as np
 
-BVER = "5"  # 만드는 방법을 바꾸면 올린다
+BVER = "6"  # 만드는 방법을 바꾸면 올린다
 SR, HOP, N = 11025, 256, 1024
 STEP = HOP / SR
 LO, HI = 45, 84  # 다루는 음
@@ -125,7 +126,7 @@ def score(voice, back, words=None, lyrics=""):
     p, clear, rms = track(voice)
     on = p > 0
     if on.sum() < 40:
-        return 0.0, [], []
+        return 0.0, [], [], []
     calm = on & (np.abs(np.gradient(p)) < 0.25)  # 미끄러지지 않는 곳만으로 조율을 잰다
     tune = float(np.angle((np.exp(2j * np.pi * p[calm]) * rms[calm]).sum()) / (2 * np.pi))
     ch = chroma(back, len(p), tune)
@@ -194,7 +195,7 @@ def score(voice, back, words=None, lyrics=""):
                 m = c
             keep.append([a, b, m])
     if not keep:
-        return round(tune, 3), [], []
+        return round(tune, 3), [], [], []
     keep = smooth_octaves(keep, float(np.median([x[2] for x in keep])))
     # 박자가 또렷한 곡은 뜯는 때를 16분음표 자리로 끌어당긴다
     sure, unit, first = beat_grid(back)
@@ -212,8 +213,10 @@ def score(voice, back, words=None, lyrics=""):
         out.append([a, max(b, a + 0.1), m])
     g = grid(back)
     if g:
-        return round(tune, 3), *guitar(out, ch, scale_at(ch, h), back, g, q, chorus(lyrics, len(back) / SR))
-    return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady, q, quick), []
+        inside, loud, extra = scale_at(ch, h), chorus(lyrics, len(back) / SR), interlude(back, ch, g, out, tune)
+        solo, low = guitar(out, ch, inside, back, g, q, loud, extra, rms)
+        return round(tune, 3), solo, guitar(out, ch, inside, back, g, q, loud, extra, rms, False)[0], low
+    return round(tune, 3), perform(out, ch, scale_at(ch, h), back, unit, first, div, steady, q, quick), [], []
 
 
 def downbeat(back, ch, unit, first, div):
@@ -504,9 +507,53 @@ def chorus(lyrics, end):
     return [x for x in out if x[1] - x[0] > 7]
 
 
-def guitar(mel, ch, inside, back, g, q, loudly):
+def interlude(back, ch, g, mel, tune):
+    """노래가 쉬는 곳(전주·간주)에서 반주의 앞선 가락을 8분음표 자리마다 고른다. [[시작, 끝, 음], ...]"""
+    beats, size, hop = np.cumsum(g[1:]) / 1000, 4096, HOP * 4
+    fr = np.lib.stride_tricks.sliding_window_view(np.pad(back, (size // 2, size)), size)[::hop]
+    f, notes = np.fft.rfftfreq(size * 2, 1 / SR), np.arange(62, 80)
+    mag = np.concatenate([np.log1p(np.abs(np.fft.rfft(fr[a:a + 256] * np.hanning(size), size * 2, axis=1))) for a in range(0, len(fr), 256)])
+    at = lambda m: mag[:, np.minimum(np.round(440 * 2 ** ((m + tune - 69) / 12) * size * 2 / SR).astype(int), len(f) - 1)]
+    sal = at(notes) + 0.5 * at(notes + 12) + 0.3 * at(notes + 19) - 0.35 * at(notes - 12)
+    bt = lambda x: float(np.interp(x, np.arange(len(beats)), beats))
+    out, free = [], []
+    edge = [0.0] + [x for a, b, _ in mel for x in (a, b)] + [min(len(back) / SR, bt(len(beats) - 1))]
+    for a, b in zip(edge[::2], edge[1::2]):
+        if b - a > 2.2:
+            free.append((a + (0.25 if a else 0), b - 0.35))
+    for a, b in free:
+        cells = [(bt(k / 2), bt(k / 2 + 0.5)) for k in range(int(g[0]) * 2, len(beats) * 2 - 2) if bt(k / 2) >= a and bt(k / 2 + 0.5) <= b]
+        cost = []
+        for x, y in cells:
+            z = sal[int(x * SR / hop) + 1:max(int(y * SR / hop) + 1, int(x * SR / hop) + 2)]
+            z = z.mean(0) if len(z) else np.zeros(len(notes))
+            c = ch[min(int(x / STEP), len(ch) - 1):int(y / STEP) + 1].mean(0)
+            rank = (c[None, :] > c[notes % 12][:, None]).sum(1)
+            cost.append(-(z - z.mean()) / (z.std() + 1e-6) + np.where(rank > 5, 4, 0.12 * rank))
+        if len(cells) < 3:
+            continue
+        gap = np.abs(notes[:, None] - notes)
+        move = np.where(gap == 0, 0, 0.35 + 0.09 * gap + np.where(gap > 7, 0.4 * (gap - 7), 0))
+        s, bk = cost[0], []
+        for c in cost[1:]:
+            z = s[:, None] + move
+            bk.append(z.argmin(0))
+            s = z.min(0) + c
+        k = [int(s.argmin())]
+        for p in bk[::-1]:
+            k.append(int(p[k[-1]]))
+        for n, ((x, y), i) in enumerate(zip(cells, k[::-1])):
+            if out and out[-1][2] == notes[i] and x - out[-1][1] < 0.02 and y - out[-1][0] < (y - x) * 4.2:
+                out[-1][1] = y
+            else:
+                out.append([x, y, int(notes[i])])
+    return out
+
+
+def guitar(mel, ch, inside, back, g, q, loudly, extra, loud, solo=True):
     """기타 치듯: 화음을 잡고 엄지는 낮은 줄, 손가락은 높은 줄을 뜯는다. 줄은 다시 뜯거나 화음이 바뀔 때까지 울려 서로 겹친다.
-    가락은 맨 위에서 노래를 따라가고, 후렴(loudly)은 여러 줄을 긁어 친다. g: grid 의 결과"""
+    후렴(loudly)은 여러 줄을 긁어 친다. g: grid 의 결과, extra: 노래가 쉬는 곳의 가락, loud: 목소리의 크기
+    solo: 가락을 맨 위에 또렷이 세운다. 아니면 가락을 가수에게 맡기고 성기게 받친다"""
     rnd = np.random.default_rng(len(mel) * 7 + 5)
     beats, b0, end = np.cumsum(g[1:]) / 1000, g[0], len(back) / SR
     bt = lambda x: float(np.interp(x, np.arange(len(beats)), beats))  # 박 번호를 시각으로
@@ -556,17 +603,35 @@ def guitar(mel, ch, inside, back, g, q, loudly):
                 p[1] = max(p[1], b)
                 continue
         line.append([a, b, m])
-    starts = np.array([x[0] for x in line])
+    shown = sorted(line + [[a, b, m] for a, b, m in extra])
+    starts = np.array([x[0] for x in shown])
 
     def sung(t):
         i = int(np.searchsorted(starts, t + 0.09)) - 1
-        return line[i] if i >= 0 and t < line[i][1] + 0.05 else None
+        return shown[i] if i >= 0 and t < shown[i][1] + 0.05 else None
 
+    def real(t, stop, m):  # 그 순간 반주에 없는 음이면 가까운 있는 음으로 바꾼다. 마땅한 것이 없으면 None
+        a = min(int(t / STEP), len(ch) - 1)
+        c = ch[a:max(a + 4, int(min(stop, t + 0.7) / STEP))].mean(0)
+        rank = lambda x: int((c > c[x % 12]).sum())
+        if rank(m) < 5:
+            return m
+        return next((m + d for d in (-1, 1, -2, 2, -3, 3) if rank(m + d) < 4), None)
+
+    hits, tick = onsets(back)
     clash = lambda m, y: y and (m > y[2] - 2 or (y[2] - m) % 12 in (1, 2, 10, 11))
     ev = []  # [시각, 줄, 음, 세기, 울림이 끝나는 때, 미끄러짐]
 
     def pluck(t, st, m, v, stop, slide=0, sd=0.005):
         if 0.05 < t < end - 0.2:
+            if st < 9:
+                m = real(t, stop, m)
+                y = q[int(t / STEP) + 2:int((t + 0.25) / STEP) + 2]
+                y = y[y > 0]
+                if m is None or (len(y) > 2 and 0.6 < abs((m - np.median(y) + 6) % 12 - 6) < 1.5):  # 가수의 음과 반음으로 부딪히면 쉰다
+                    return
+                k = int(t / tick)
+                v *= (0.8 if solo else 1) * (0.72 + 0.4 * min(1, hits[max(0, k - 3):k + 5].max(initial=0) / 1.6))  # 원곡이 치는 자리에서 더 세게
             ev.append([t + float(np.clip(rnd.normal(0, sd), -0.012, 0.012)), st, int(m), float(np.clip(v * (1 + rnd.normal(0, 0.07)), 0.1, 1)), stop, slide])
 
     for n in range(bars):
@@ -603,6 +668,15 @@ def guitar(mel, ch, inside, back, g, q, loudly):
                         continue
                     pluck(t + (i - (len(ss) - 1) * 0.4) * gap, st, sh[st], v * p * (1 - 0.06 * i) * (0.9 if st > 3 else 1), stop, 0, 0.0015)
 
+            if not solo:  # 함께 연주: 노래하는 동안은 성기게, 쉬는 동안은 조금 더 채운다
+                busy = any(sung(when(x)) for x in (0, 0.5, 1, 1.5))
+                if wide and (h == 0 or not same):
+                    sweep(0, True, 0.5, low, 4)
+                else:
+                    one(0, low + 1 if same else low, 0.46)
+                for x, st, v in ((1, 3, 0.34), (1.5, 4, 0.3)) if busy else ((0.5, 3, 0.32), (1, 4, 0.36), (1.5, 3, 0.32)):
+                    one(x, max(st, low + 1), v)
+                continue
             if wide:  # 후렴: 긁어 치기
                 if h == 0:
                     sweep(0, True, 0.62, low, 5)
@@ -639,11 +713,23 @@ def guitar(mel, ch, inside, back, g, q, loudly):
                 hi = next((m for m in range(sh[4] + 1, sh[4] + 4) if ok[m % 12]), sh[4])
                 for x, m, v in ((0, sh[4], 0.36), (0.085, hi, 0.24), (0.2, sh[4], 0.26)):
                     pluck(t + x, 4, m, v * p, stop)
-    for i, (a, b, m) in enumerate(line):
-        nxt = line[i + 1][0] if i + 1 < len(line) else b + 1
-        head = q[int(a / STEP):int(a / STEP) + 5]
+    size = np.array([loud[int(a / STEP):int(b / STEP) + 1].max() for a, b, _ in line])
+    size = np.clip(size / (np.percentile(size, 85) + 1e-9), 0.3, 1.1) ** 0.6
+    tune = [(a, b, m, float(v), True) for (a, b, m), v in zip(line, size)] if solo else []
+    tune = sorted(tune + [(a, b, m, 0.62 + 0.25 * push(a), False) for a, b, m in extra if a < line[-1][1] + 8 * pace])
+    for i, (a, b, m, v, voice) in enumerate(tune):  # 가락: 부른 세기를 따라 숨 쉬듯 커졌다 작아진다
+        nxt = tune[i + 1][0] if i + 1 < len(tune) else b + 1
+        head = q[int(a / STEP):int(a / STEP) + 5] if voice else np.zeros(0)
         head = (head[head > 0] + up - m + 6) % 12 - 6
-        pluck(a, 9, m, (0.6 + 0.1 * push(a)) * (1.08 if np.abs(beats - a).min() < 0.12 * pace else 0.95), max(nxt + 0.05, b + 0.5), 1 if b - a > 0.3 and len(head) > 1 and -2.2 < head[0] < -0.6 else 0, 0.004)
+        slide = 1 if b - a > 0.3 and len(head) > 1 and -2.2 < head[0] < -0.6 else 0
+        v *= (0.94 if solo else 0.72) * (1.05 if np.abs(beats - a).min() < 0.12 * pace else 0.96)
+        stop, long = max(nxt + 0.05, b + 0.5), min(b, nxt) - a
+        pluck(a, 9, m, v, stop, slide + (2 if long > 0.55 else 0), 0.004)
+        if solo and long > max(1.0, 1.6 * pace) and any(x - 0.4 <= a < y for x, y in loudly):  # 후렴의 긴 음은 잘게 굴려 끝까지 이어 간다
+            step, x = pace / (4 if fast else 8 if pace > 0.75 else 6), a + 0.75 * pace
+            n = int((a + long - 0.06 - x) / step)
+            for k in range(n):
+                pluck(x + k * step, 9, m, v * (0.3 + 0.28 * np.sin(np.pi * (k + 1) / (n + 1))), stop, 0, 0.004)
     ev.sort()
     done, next_at = [], {}
     for e in ev[::-1]:  # 같은 줄을 다시 뜯을 때까지 울린다
@@ -657,6 +743,12 @@ def guitar(mel, ch, inside, back, g, q, loudly):
             continue
         done.append([round(t, 3), round(l, 2), m, round(v, 2), slide])
     return done, deep([kinds[i] for i in path], bt, b0, bars, loudly, push, line[-1][1] + 8 * pace)
+
+
+def level(x):
+    """노래가 얼마나 큰 소리로 만들어졌는지. 함께 연주할 때 비파 크기를 여기에 맞춘다 (보통 1)"""
+    n = len(x) // SR
+    return round(float(np.clip(np.percentile(np.sqrt((x[:n * SR].reshape(n, -1) ** 2).mean(1)), 75) / 0.22, 0.6, 1.4)), 2)
 
 
 def deep(path, bt, b0, bars, loudly, push, last):
