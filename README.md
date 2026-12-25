@@ -42,7 +42,7 @@ https://playlist-6r3.pages.dev/admin 에서 곡 추가, 음원·가사·커버 �
 - 웹: 곡 선택 화면을 iframe 으로 넣고, 고른 곡을 받아 재생합니다.
 
 ```html
-<iframe src="https://playlist-6r3.pages.dev/picker.html" width="360" height="480"></iframe>
+<iframe src="https://playlist-6r3.pages.dev/picker.html" width="360" height="640" allow="autoplay; fullscreen; microphone; clipboard-write; web-share; screen-wake-lock"></iframe>
 <audio id="bgm" controls></audio>
 <script src="https://playlist-6r3.pages.dev/metaverse.js" data-audio="#bgm"></script>
 ```
@@ -55,4 +55,5 @@ https://playlist-6r3.pages.dev/admin 에서 곡 추가, 음원·가사·커버 �
   레트로 카세트의 `FM` 단추는 방송국이 공개한 실시간 주소를 튼다 (`index.html` 의 `STATIONS`). KBS·SBS 는 공식 플레이어를 라디오 아래에 넣고, MBC 는 넣는 것을 막아 두어 새 창으로 연다. `vendor/hls.light.min.js` 는 hls.js 1.7.5 (Apache-2.0).
   - 사용자가 스킨을 바꾸면 `{ type: "playlist:skin", skin }` 메시지가 옵니다. 같은 메시지를 iframe 에 보내면 스킨이 바뀝니다.
 
+- 플레이어로 전환: 곡 선택 화면의 단추를 누르면 그 자리에서 가사·노래방까지 되는 플레이어로 바뀐다. iframe 의 `allow` 가 있어야 노래방 마이크·전체 화면이 된다. 그때 `{ type: "playlist:player", open }` 메시지가 오고(`metaverse.js` 는 배경음악을 멈췄다가 돌아오면 이어 준다), 같은 메시지를 보내 여닫을 수도 있다.
 - Unity: `metaverse/PlaylistPicker.cs` 를 프로젝트에 넣고 파일 위쪽 설명대로 연결합니다.

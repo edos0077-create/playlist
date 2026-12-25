@@ -49,10 +49,16 @@
   window.PlaylistPlays = { track };
 
   const target = script.dataset.audio;
+  let paused = false; // 플레이어로 전환하느라 멈췄는지
   if (target) addEventListener("message", (e) => {
-    if (e.origin !== SITE || !e.data || e.data.type !== "playlist:select") return;
+    if (e.origin !== SITE || !e.data) return;
     const audio = document.querySelector(target), song = e.data.song;
     if (!audio) return;
+    if (e.data.type === "playlist:player") { // 플레이어를 여는 동안 배경음악을 멈추고, 목록으로 돌아오면 이어서
+      if (e.data.open) { paused = !audio.paused; audio.pause(); } else if (paused) { paused = false; audio.play().catch(() => {}); }
+      return;
+    }
+    if (e.data.type !== "playlist:select") return;
     audio.src = song.audio;
     track(audio, song);
     audio.play().catch(() => {}); // 자동재생이 막히면 재생 버튼을 누르면 된다

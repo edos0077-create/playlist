@@ -12,6 +12,7 @@
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
     if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-drive", "chart-castle"].includes(s)) document.documentElement.dataset.skin = s;
+    try { if (parent !== window) document.documentElement.classList.add("inframe"); } catch (_) {} // 메타버스의 곡 선택 화면 안에서 열림: 설치 안내와 새 곡 창을 띄우지 않는다
     if (new URLSearchParams(location.search).has("shot")) document.documentElement.classList.add("og-shot"); // 링크 미리보기 그림을 찍을 때 (scripts/og_shots.py)
   })();
 </script>
@@ -180,6 +181,7 @@
 
   .amp-only, .amp-ico, .wv-only, .wv-ico, .pod-only, .cas-only, .drv-only { display: none !important; }
   html:not([data-skin="chart-castle"]) .cst { display: none; }
+  html.inframe :is(#install, #installTop, #skinApp) { display: none !important; }
   #skinBtn.skin-txt { width: auto !important; min-width: 0; padding: 0 13px !important; border-radius: 999px !important; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: .1em; }
   /* 이퀄라이저: 플레이어 카드와 같은 크림색 + 남색 그림자, 켜짐·선택은 주황 */
   .eqp {
@@ -2844,7 +2846,7 @@
   new MutationObserver(placeNewsBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
   function showNews() {
     placeNewsBar();
-    if (single) return; // 공유 링크로 한 곡만 열었을 때는 안내하지 않는다
+    if (single || document.documentElement.classList.contains("inframe")) return; // 공유 링크로 한 곡만 열었을 때, 다른 화면 안에 들어 있을 때는 안내하지 않는다
     const ev = newsEvents();
     showNewsBar(ev);
     const sheet = $("skinSheet"); // 스킨을 고르는 동안에는 기다렸다가 띄운다

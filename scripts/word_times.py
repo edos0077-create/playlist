@@ -29,19 +29,24 @@ def words_hash(text):
     return hashlib.sha1((WVER + text).encode()).hexdigest()[:10]
 
 
-def voice_of(src, mr):
-    """원곡 - 반주 = 목소리 (16kHz). 압축하면서 생긴 두 파일의 시작 차이를 찾아 맞춘 뒤 뺀다."""
+def parts(src, mr, sr=48000):
+    """(원곡 - 반주 = 목소리, 반주). 압축하면서 생긴 두 파일의 시작 차이를 찾아 맞춘 뒤 뺀다."""
     def read(p):
-        return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-vn", "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], capture_output=True, check=True).stdout, "<f4")
+        return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout, "<f4")
     x, m = read(src), read(mr)
-    n = min(len(x), len(m), 48000 * 90)
+    n = min(len(x), len(m), sr * 90)
     size = 1 << int(np.ceil(np.log2(2 * n)))
     c = np.fft.irfft(np.fft.rfft(x[:n], size) * np.conj(np.fft.rfft(m[:n], size)))
     k = int(np.argmax(np.r_[c[-6000:], c[:6000]])) - 6000  # x[i + k] 와 m[i] 가 같은 순간
     m = np.r_[np.zeros(max(0, k), "f"), m[max(0, -k):]]
     m = np.pad(m, (0, max(0, len(x) - len(m))))[:len(x)]
     g = float(np.dot(x, m) / (np.dot(m, m) + 1e-9))
-    v = x - m * min(1.2, max(0.8, g))
+    return x - m * min(1.2, max(0.8, g)), m
+
+
+def voice_of(src, mr):
+    """16kHz 목소리"""
+    v = parts(src, mr)[0]
     v = v[:len(v) // 3 * 3].reshape(-1, 3).mean(1)
     return (v / max(1e-3, float(np.percentile(np.abs(v), 99.5))) * 0.5).clip(-1, 1).astype("f")
 

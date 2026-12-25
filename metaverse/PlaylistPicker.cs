@@ -19,6 +19,9 @@ public class PlaylistPicker : MonoBehaviour
     public Transform content;
     public Button buttonPrefab;
     public AudioSource speaker;
+    /// 선택 사항: 연결하면 "플레이어로 전환" 버튼이 된다. 가사·노래방까지 되는 플레이어를 웹브라우저로 연다
+    public Button playerButton;
+    public string playerUrl = "https://playlist-6r3.pages.dev/";
 
     /// 곡이 재생되기 시작할 때 불린다 (멀티플레이 동기화 등에 사용: song.id 를 공유)
     public event Action<Song> SongStarted;
@@ -31,8 +34,16 @@ public class PlaylistPicker : MonoBehaviour
     string lastJson;
     readonly List<Button> buttons = new List<Button>();
 
+    /// 듣던 곡을 멈추고 웹브라우저에서 플레이어를 연다
+    public void OpenPlayer()
+    {
+        speaker.Pause();
+        Application.OpenURL(current != null ? playerUrl + "?at=" + current.id : playerUrl);
+    }
+
     IEnumerator Start()
     {
+        if (playerButton != null) playerButton.onClick.AddListener(OpenPlayer);
         while (true) // 플레이리스트에 곡이 추가되면 자동으로 목록에 나타난다
         {
             yield return Refresh();

@@ -45,6 +45,12 @@
   #skinBtn { padding: 5px 10px; gap: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--field-text); min-width: 0; }
   #skinBtn img { width: 30px; height: 30px; border-radius: 50%; }
   #skinBtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #toPlayer { grid-column: 1 / -1; justify-content: center; flex-wrap: wrap; gap: 2px 8px; padding: 10px; border: 0; border-radius: 10px; background: var(--on); color: var(--on-text); font-weight: 700; }
+  #toPlayer span { font-size: 13px; font-weight: 500; }
+  #player { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; background: #111; }
+  #toList { flex: none; justify-content: center; padding: 11px; border: 0; border-radius: 0; background: #111; color: #fff; font-weight: 700; }
+  #toList:hover { background: #2a2a2a; }
+  #player iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
   #skins { position: fixed; inset: 0; z-index: 3; display: flex; padding: 12px; background: rgba(0,0,0,.6); overflow-y: auto; }
   #skins .card { width: min(100%, 520px); margin: auto; padding: 14px; border-radius: 16px; background: #16181d; color: #fff; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   #skins h2 { margin: 0 0 10px; font-size: 17px; text-align: center; }
@@ -64,6 +70,7 @@
 <body>
 <div class="top">
   <input id="q" type="search" placeholder="곡 검색" aria-label="곡 검색">
+  <button type="button" id="toPlayer">플레이어로 전환 <span>가사 · 노래방 · 모든 기능</span></button>
   <select id="who" aria-label="프로듀서"><option value="">전체 프로듀서</option></select>
   <button type="button" id="skinBtn" aria-haspopup="dialog"><img alt=""><span></span></button>
 </div>
@@ -71,6 +78,7 @@
   <div class="card"><h2 id="skinsT">스킨 고르기</h2><div class="grid" id="grid"></div><button type="button" id="skinsX">닫기</button></div>
 </div>
 <ul id="list"></ul>
+<div id="player" hidden><button type="button" id="toList">← 곡 목록으로</button></div>
 <p id="msg" role="status">불러오는 중…</p>
 <audio id="audio" controls hidden></audio>
 <script src="metaverse.js"></script>
@@ -131,6 +139,21 @@
     $("audio").play().catch(() => {});
   }
 
+  // 플레이어로 전환: 이 화면 안에 플레이어를 통째로 띄운다. 부모 창의 음악은 겹치지 않게 멈추라고 알린다 (metaverse.js 가 처리)
+  function player(on) {
+    $("player").querySelector("iframe")?.remove(); // 닫으면 소리도 함께 멈춘다
+    $("player").hidden = !on; document.documentElement.style.overflow = on ? "hidden" : "";
+    if (embedded) window.parent.postMessage({ type: "playlist:player", open: on }, "*");
+    if (!on) { $("toPlayer").focus(); return; }
+    $("audio").pause();
+    const f = document.createElement("iframe"), id = picked || songs[0]?.id || "";
+    f.title = "Bunny Player"; f.allow = "autoplay; fullscreen; microphone; clipboard-write; web-share; screen-wake-lock";
+    f.src = `./?skin=${document.documentElement.dataset.skin}${id ? "&at=" + encodeURIComponent(id) : ""}`;
+    $("player").append(f); $("toList").focus();
+  }
+  $("toPlayer").addEventListener("click", () => player(true));
+  $("toList").addEventListener("click", () => player(false));
+
   function render() {
     const q = $("q").value.trim().toLowerCase(), who = $("who").value;
     const shown = songs.filter((s) => (!who || s.producer === who) && (s.title + " " + s.producer).toLowerCase().includes(q));
@@ -156,6 +179,7 @@
     if (!embedded || e.source !== window.parent || !e.data) return;
     if (e.data.type === "playlist:playing") { picked = String(e.data.id); render(); }
     if (e.data.type === "playlist:skin") applySkin(e.data.skin);
+    if (e.data.type === "playlist:player" && !!e.data.open === $("player").hidden) player(!!e.data.open);
   });
   // 플레이리스트에 곡이 추가되면 새로고침 없이 목록에 나타나도록 1분마다 확인한다
   let lastText = "";

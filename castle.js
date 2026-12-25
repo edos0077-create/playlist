@@ -446,7 +446,8 @@
       fetch(host.lvUrl(t)).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) { lv = new Uint8Array(b); bpm = tempo(lv); } }).catch(() => {});
       tune = null; seekAt = -1; // 멜로디(노래방용으로 뽑아 둔 [시작, 길이, 음 높이])
       fetch(host.lvUrl(t).replace("lv/", "mr/").replace(".bin", ".json")).then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null)).then((d) => {
-        if (lvOf !== t) return; const n = (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
+        if (lvOf !== t) return; const n = d?.b?.length ? d.b.map(([a, l, k]) => [a, l, k + (d.bt || 0)]) : (d?.n || []).filter((q, i, a) => !i || q[0] - a[i - 1][0] >= 0.085), // b: 비파용으로 다듬은 악보 (scripts/biwa.py). 아직 없으면 노래방용 멜로디
+          m = n.map((q) => q[2]).sort((a, b) => a - b)[n.length >> 1] || 64;
         tune = n; tuneUp = m < 59 ? 12 : m > 72 ? -12 : 0; seekAt = -1;
       }).catch(() => {});
       wake();
@@ -462,7 +463,7 @@
       } else ni = find(t);
       for (; vi < tune.length && tune[vi][0] < t + 0.1 * rate; vi++) {
         const [, d, m] = tune[vi]; if (T - tapAt > 0.12) { tapAt = T; tapDir = -tapDir; tapAmp = Math.min(1, 0.55 + d * 0.7); tapped = false; }
-        fin[((m % 3) + 3) % 3] = 1; pitchTo = Math.max(-1, Math.min(1, (m + tuneUp - 64) / 9));
+        fin[((Math.round(m) % 3) + 3) % 3] = 1; pitchTo = Math.max(-1, Math.min(1, (m + tuneUp - 64) / 9));
       }
       return vi < tune.length && tune[vi][0] < t + 1.2 || (vi > 0 && t < tune[vi - 1][0] + tune[vi - 1][1] + 0.5);
     }
