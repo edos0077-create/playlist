@@ -1,33 +1,52 @@
 // 바니 DJ: 플레이어 두 대와 믹서. 곡을 통째로 풀어 손끝을 따라 앞뒤로 읽는다 (스크래치·거꾸로·멈춤이 모두 같은 원리)
 const DECK = `registerProcessor("deck", class extends AudioWorkletProcessor {
-  constructor() { super(); this.s = null; this.m = null; this.p = 0; this.v = 0; this.on = false; this.rate = 1; this.rev = 1; this.goal = null; this.loop = null; this.slow = 0; this.voc = 1; this.vg = 1; this.n = 0; this.g = 0;
+  constructor() { super(); this.s = null; this.m = null; this.p = 0; this.v = 0; this.on = false; this.rate = 1; this.rev = 1; this.goal = null; this.loop = null; this.slow = 0; this.voc = 1; this.vg = 1; this.n = 0; this.g = 0; this.lock = true; this.h = null; this.h2 = 0; this.fd = 0;
     this.port.onmessage = ({ data: d }) => {
       if (d.s) { this.s = d.s; this.m = null; this.len = d.s[0].length; this.p = 0; this.v = 0; this.on = false; this.loop = null; this.goal = null; this.rev = 1; }
       if (d.m) { this.m = d.m; this.off = d.off; }
-      for (const k of ["rate", "rev", "goal", "loop", "slow", "voc"]) if (k in d) this[k] = d[k];
-      if ("p" in d) { this.p = Math.max(0, Math.min(this.len || 0, d.p)); if (this.goal != null) this.goal = this.p; }
+      for (const k of ["rate", "rev", "goal", "loop", "slow", "voc", "lock"]) if (k in d) this[k] = d[k];
+      if ("p" in d) { this.p = Math.max(0, Math.min(this.len || 0, d.p)); if (this.goal != null) this.goal = this.p; this.h = null; this.fd = 0; }
       if ("on" in d) { this.on = d.on; if (d.on && !this.slow) this.v = this.rate * this.rev; }
       this.tell();
     }; }
   tell() { this.port.postMessage({ p: this.p, v: this.v, t: currentTime, end: !!this.end }); }
+  // 한 자리의 소리값 (목소리 막대까지 반영)
+  read(c, p) {
+    const x = this.s[c], q = Math.floor(p), f = p - q, y0 = x[q - 1] || 0, y1 = x[q] || 0, y2 = x[q + 1] || 0, y3 = x[q + 2] || 0;
+    const y = y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0))), m = this.m;
+    if (!m || this.vg > 0.999) return y;
+    const z = m[c], j = q + this.off, b = (z[j] || 0) * (1 - f) + (z[j + 1] || 0) * f; return b + (y - b) * this.vg;
+  }
+  // 음정 유지: 제 속도로 읽는 바늘(h)이 실제 자리(p)에서 벌어지면, 모양이 가장 닮은 곳으로 살짝 건너뛴다
+  hop(max) {
+    const x = this.s[0], h = Math.round(this.h), to = Math.round(this.p) + (this.v > 1 ? 380 : -380); let best = -1e18, at = to;
+    for (let d = -360; d <= 360; d += 4) { let a = 0, e = 1; for (let i = 0; i < 640; i += 8) { const u = x[to + d + i] || 0; a += u * (x[h + i] || 0); e += u * u; } a /= Math.sqrt(e); if (a > best) { best = a; at = to + d; } }
+    const c = at; for (let q = c - 3; q <= c + 3; q++) { let a = 0, e = 1; for (let i = 0; i < 640; i += 4) { const u = x[q + i] || 0; a += u * (x[h + i] || 0); e += u * u; } a /= Math.sqrt(e); if (a > best) { best = a; at = q; } }
+    this.h2 = this.h; this.h = Math.max(1, Math.min(max, at)); this.fd = 700;
+  }
   process(_, [o]) {
     const [L, R] = o, s = this.s, N = L.length; if (!s) return true;
-    const max = this.len - 3, m = this.m, hand = this.goal != null, k = hand ? 0.012 : this.slow ? 1 / (this.slow * sampleRate) : 0.004;
+    const max = this.len - 3, hand = this.goal != null, k = hand ? 0.012 : this.slow ? 1 / (this.slow * sampleRate) : 0.004;
     for (let i = 0; i < N; i++) {
       const want = hand ? (this.goal - this.p) / 900 : this.on ? this.rate * this.rev : 0;
       if (this.slow && !hand) this.v += Math.max(-k, Math.min(k, want - this.v)); else this.v += (Math.max(-9, Math.min(9, want)) - this.v) * k;
       const a = Math.abs(this.v), g = a < 0.02 ? 0 : Math.min(1, a * 3); this.g += (g - this.g) * 0.01; this.vg += (this.voc - this.vg) * 0.002;
       if (this.g > 0.0005) {
-        const q = Math.floor(this.p), f = this.p - q;
-        for (let c = 0; c < 2; c++) {
-          const x = s[c], y0 = x[q - 1] || 0, y1 = x[q] || 0, y2 = x[q + 1] || 0, y3 = x[q + 2] || 0;
-          let y = y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0)));
-          if (m && this.vg < 0.999) { const z = m[c], j = q + this.off, b = (z[j] || 0) * (1 - f) + (z[j + 1] || 0) * f; y = b + (y - b) * this.vg; }
-          (c ? R : L)[i] = y / 32768 * this.g;
+        if (this.lock && !hand && this.on && this.rev === 1 && Math.abs(this.v - this.rate) < 0.01 && Math.abs(this.rate - 1) > 0.0015) {
+          if (this.h == null) { this.h = this.p; this.fd = 0; }
+          if (!this.fd && Math.abs(this.h - this.p) > 620) this.hop(max);
+          const w = this.fd / 700, k = w * w * (3 - 2 * w);
+          for (let c = 0; c < 2; c++) (c ? R : L)[i] = (this.read(c, this.h) * (1 - k) + (this.fd ? this.read(c, this.h2) * k : 0)) / 32768 * this.g;
+          this.h++; this.h2++; if (this.fd) this.fd--;
+        } else {
+          if (this.h != null) { this.h2 = this.h; this.h = null; this.fd = 300; } // 바늘이 하나로 돌아올 때 딱 소리가 나지 않게
+          const k = Math.min(1, this.fd / 300);
+          for (let c = 0; c < 2; c++) (c ? R : L)[i] = (this.read(c, this.p) * (1 - k) + (this.fd ? this.read(c, this.h2) * k : 0)) / 32768 * this.g;
+          if (this.fd) { this.fd = Math.min(300, this.fd) - 1; this.h2++; }
         }
       }
       this.p += this.v;
-      if (this.loop && !hand && this.p >= this.loop[1] && this.v > 0) this.p -= this.loop[1] - this.loop[0];
+      if (this.loop && !hand && this.p >= this.loop[1] && this.v > 0) { const l = this.loop[1] - this.loop[0]; this.p -= l; if (this.h != null) { this.h -= l; this.h2 -= l; if (this.h < 1) this.h = null; } }
       if (this.p < 0) { this.p = 0; this.v = 0; } if (this.p > max) { this.p = max; this.v = 0; if (this.on && !hand) { this.on = false; this.end = true; this.tell(); this.end = false; } }
     }
     if (++this.n % 6 === 0) this.tell();
@@ -47,6 +66,8 @@ function djEngine() {
   const echoIn = gain(0), delay = ac.createDelay(2), fb = gain(0.55), wet = gain(0.6); delay.delayTime.value = 0.36; chain(echoIn, delay, filt("highpass", 260), fb, delay); delay.connect(wet).connect(bus);
   const pads = gain(0.8); pads.connect(bus); pads.connect(echoIn);
   const noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  // 녹음: 전체 음량 다이얼 앞에서 따로 받아 적는다
+  const tape = ac.createMediaStreamDestination ? ac.createMediaStreamDestination() : null; if (tape) lim.connect(tape);
   let ready = null;
   const module = () => ready ??= (async () => { const u = URL.createObjectURL(new Blob([DECK], { type: "text/javascript" })); await ac.audioWorklet.addModule(u); URL.revokeObjectURL(u); })();
   function deck() {
@@ -118,5 +139,5 @@ function djEngine() {
     clap(t = ac.currentTime + 0.005) { [0, 0.011, 0.024].forEach((d) => puff(1300, 1.1, t + d, 0.03, 1.1)); puff(1500, 0.8, t + 0.034, 0.22, 0.9); },
     drum(t = ac.currentTime + 0.005) { const g = gain(1.1); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38); g.connect(pads); const o = osc("sine", 165, t, 0.38, g); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); puff(3500, 0.7, t, 0.012, 0.5); },
   };
-  return { ac, module, deck, hit, ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
+  return { ac, tape, module, deck, hit, ana, to, pads: (v) => to(pads.gain, v * v), echo(on, sec) { if (sec) to(delay.delayTime, Math.min(1.8, sec), 0.05); to(echoIn.gain, on ? 0.75 : 0, 0.02); }, master: (v) => to(master.gain, v) };
 }
