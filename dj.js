@@ -68,6 +68,21 @@ function djEngine() {
   // 효과음이 울리는 동안 노래를 살짝 낮춘다
   const songs = gain(1); songs.connect(bus); const duck = (sec) => { const t = ac.currentTime, g = songs.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.015); g.setTargetAtTime(1, t + sec, 0.12); };
   const noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  // 경찰차 사이렌: 확성기의 거친 울림과 거리의 메아리까지 한 번 만들어 두고 꺼내 쓴다
+  let wail = null, crying = null;
+  (async () => {
+    const o = new OfflineAudioContext(2, Math.round(4.8 * ac.sampleRate), ac.sampleRate), g = (v) => { const n = o.createGain(); n.gain.value = v; return n; };
+    const f = (type, hz, q = 0.7, db = 0) => { const n = o.createBiquadFilter(); n.type = type; n.frequency.value = hz; n.Q.value = q; n.gain.value = db; return n; };
+    const pitch = []; [[0, 560, 0.85, 1420], [0.85, 1420, 0.95, 1420], [0.95, 1420, 1.75, 640], [1.75, 640, 2.45, 1420], [2.45, 1420, 3.3, 600]].forEach(([a, x, b, y]) => { const m = Math.round((b - a) * 200); for (let q = 0; q < m; q++) { const u = q / m; pitch.push(x + (y - x) * (y > x ? 1 - (1 - u) ** 2.1 : u ** 0.75)); } });
+    const mix = g(0.5), e = g(0), hz = new Float32Array(pitch); [["sawtooth", -4, 0.5], ["sawtooth", 5, 0.4], ["square", 0, 0.28]].forEach(([type, cents, v]) => { const n = o.createOscillator(); n.type = type; n.detune.value = cents; n.frequency.setValueCurveAtTime(hz, 0.02, hz.length / 200); chain(n, g(v), mix); n.start(0.02); n.stop(3.32); });
+    e.gain.setValueAtTime(0, 0.02); e.gain.linearRampToValueAtTime(1, 0.07); e.gain.setValueAtTime(1, 2.72); e.gain.linearRampToValueAtTime(0, 3.27);
+    const wob = o.createOscillator(); wob.frequency.value = 7.3; chain(wob, g(0.05)).connect(e.gain); wob.start(0.02); wob.stop(3.22);
+    const rough = o.createWaveShaper(); rough.curve = Float32Array.from({ length: 1025 }, (_, q) => Math.tanh(2.6 * (q / 512 - 0.88)) - Math.tanh(0.312)); rough.oversample = "2x";
+    const N = Math.floor(1.5 * o.sampleRate), street = o.createBuffer(2, N, o.sampleRate); for (let c = 0; c < 2; c++) { const d = street.getChannelData(c); let l = 0; for (let q = 0; q < N; q++) { const u = q / N; l += (Math.random() * 2 - 1 - l) * 0.55 * (1 - u * 0.7); d[q] = l * (1 - u) ** 3.2; } [[31 + c * 7, 0.5], [74 + c * 11, 0.38], [139 + c * 9, 0.26]].forEach(([ms, v]) => { const p = Math.floor(ms * o.sampleRate / 1000); for (let q = 0; q < 40; q++) d[p + q] += v * (1 - q / 40) * (Math.random() * 0.6 + 0.7); }); }
+    const room = o.createConvolver(); room.buffer = street;
+    const horn = chain(mix, f("highpass", 480, 0.8), rough, f("peaking", 1150, 1.6, 9), f("peaking", 2500, 2, 6), f("lowpass", 4300), e); chain(horn, g(0.36), o.destination); chain(horn, room, f("highpass", 300), g(0.2), o.destination);
+    const b = await o.startRendering(); let m = 0; for (const v of b.getChannelData(0)) m = Math.max(m, Math.abs(v)); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let q = 0; q < d.length; q++) d[q] *= 0.8 / m; } wail = b;
+  })().catch((e) => console.warn(e));
   // 녹음: 전체 음량 다이얼 앞에서 따로 받아 적는다
   const tape = ac.createMediaStreamDestination ? ac.createMediaStreamDestination() : null; if (tape) lim.connect(tape);
   let ready = null;
@@ -137,7 +152,7 @@ function djEngine() {
   const puff = (f, q, t, len, v, type = "bandpass") => { const n = ac.createBufferSource(), b = filt(type, f, q), g = gain(0); n.buffer = noise; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); chain(n, b, g, pads); n.start(t, Math.random(), len + 0.05); };
   const hit = {
     horn(t = ac.currentTime + 0.005) { duck(1); [[0, 0.13], [0.17, 0.1], [0.3, 0.75]].forEach(([d, l]) => { const g = env(t + d, 0.012, l, 0.38), b = filt("lowpass", 3400, 1.5); b.connect(g); [349, 440, 466, 587].forEach((f, i) => { const o = osc("sawtooth", f * 0.97, t + d, l, b); o.frequency.linearRampToValueAtTime(f, t + d + 0.05); if (l > 0.5) o.frequency.linearRampToValueAtTime(f * 0.93, t + d + l); o.detune.value = i * 5 - 7; }); }); },
-    siren(t = ac.currentTime + 0.005) { duck(1.65); const g = env(t, 0.03, 1.7, 0.5), o = osc("square", 620, t, 1.7, g); for (let i = 0; i < 4; i++) { o.frequency.linearRampToValueAtTime(1450, t + i * 0.42 + 0.21); o.frequency.linearRampToValueAtTime(620, t + i * 0.42 + 0.42); } },
+    siren(t = ac.currentTime + 0.005) { if (!wail) return; duck(2.9); if (crying) { crying.g.gain.setTargetAtTime(0, t, 0.02); crying.n.stop(t + 0.15); } const n = ac.createBufferSource(), g = gain(1.35); n.buffer = wail; chain(n, g, pads); n.start(t); crying = { n, g }; n.onended = () => { if (crying?.n === n) crying = null; }; },
     clap(t = ac.currentTime + 0.005) { duck(0.16); [0, 0.011, 0.024].forEach((d) => puff(1300, 1.1, t + d, 0.03, 2.8)); puff(1500, 0.8, t + 0.034, 0.24, 2.6); },
     drum(t = ac.currentTime + 0.005) { duck(0.14); const g = gain(1.1); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38); g.connect(pads); const o = osc("sine", 165, t, 0.38, g); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); puff(3500, 0.7, t, 0.012, 0.5); },
   };
