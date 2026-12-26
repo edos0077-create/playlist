@@ -779,7 +779,7 @@ html[data-skin="wave-silver"] button:focus-visible { outline: 2px solid #2a6fc0;
   font: inherit; text-align: center; text-decoration: none; cursor: pointer; word-break: keep-all; -webkit-tap-highlight-color: transparent;
 }
 .skin-opt img { display: block; width: var(--c); height: var(--c); border-radius: 50%; object-fit: cover; margin-bottom: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.28), 0 6px 16px rgba(0,0,0,.45); transition: transform .15s; }
-.skin-grid .krk-opt { grid-column: 1 / -1; display: flex; justify-content: center; } .krk-opt .skin-opt { width: calc((100% - 8px) / 3); margin-inline: 2.5%; } .skin-opt.wait img { opacity: .5; }
+.skin-grid .krk-opt { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; } .krk-opt .skin-opt { width: calc((100% - 8px) / 3); } .skin-opt.wait img { opacity: .5; }
 .skin-opt:active img { transform: scale(.94); }
 .skin-opt[aria-pressed="true"] img { box-shadow: 0 0 0 3px #14152a, 0 0 0 6px #ffd63e, 0 6px 16px rgba(0,0,0,.45); }
 .skin-opt[aria-pressed="true"] b { color: #ffd63e; }

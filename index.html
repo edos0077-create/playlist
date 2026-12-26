@@ -763,6 +763,7 @@
         <div class="krk-opt" id="doors">
         <a class="skin-opt" id="djDoor" href="dj.html"><img src="skins/round/dj.webp" width="264" height="264" alt=""><b>디제이 컨트롤러</b><small>곡 섞기 · 자동 MIX</small></a>
         <a class="skin-opt" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp?v=2" width="264" height="264" alt=""><b>노래방</b><small>직접 부르기 · 채점</small></a>
+        <a class="skin-opt" id="rbDoor" href="rhythm.html"><img src="skins/round/rhythm.webp?v=1" width="264" height="264" alt=""><b>🔒 바니 비트</b><small>오락실 리듬게임</small></a>
         </div>
       </div>
       <div class="skin-foot">
@@ -3407,7 +3408,7 @@
         }
         applySkin(sk.id); $("skinSheet").hidden = true; // 고르면 바로 닫는다
       });
-      grid.insertBefore(b, $("doors")); // 디제이와 노래방은 맨 끝
+      grid.insertBefore(b, $("doors")); // 디제이·노래방·리듬게임은 맨 끝
     });
     const sheet = $("skinSheet");
     $("skinBtn").addEventListener("click", () => { sheet.hidden = false; grid.querySelector('[aria-pressed="true"]')?.focus(); });
@@ -3420,7 +3421,7 @@
     try { localStorage.removeItem("skinPreview"); } catch (_) {}
     // 플레이어를 켜면 스킨부터 고른다. 공유 링크로 온 사람, 노래방에서 돌아왔을 때는 바로 플레이어로
     const nav = performance.getEntriesByType?.("navigation")[0]?.type;
-    if (!["song", "shot", "at"].some((k) => query.has(k)) && nav !== "back_forward" && !(nav !== "reload" && /\/(karaoke|dj)(\.html)?($|\?)/.test(document.referrer))) sheet.hidden = false;
+    if (!["song", "shot", "at"].some((k) => query.has(k)) && nav !== "back_forward" && !(nav !== "reload" && /\/(karaoke|dj|rhythm)(\.html)?($|\?)/.test(document.referrer))) sheet.hidden = false;
   })();
 
   // ── 앱 설치 (PWA) ──

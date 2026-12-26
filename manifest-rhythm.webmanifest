@@ -1,0 +1,33 @@
+{
+  "name": "바니 비트",
+  "short_name": "바니 비트",
+  "description": "바니 플레이어 노래로 하는 오락실 리듬게임",
+  "id": "/rhythm",
+  "start_url": "/rhythm",
+  "scope": "/rhythm",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07050c",
+  "theme_color": "#07050c",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/rhythm/icon-192.png?v=1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/rhythm/icon-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/rhythm/icon-maskable-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
