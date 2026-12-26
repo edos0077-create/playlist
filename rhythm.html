@@ -19,8 +19,8 @@
     <canvas id="cv" aria-label="노트를 아래 줄에 맞춰 누르고, 레이저는 노브로 따라가세요"></canvas>
     <form id="lock" class="v"><h1>BUNNY<br>BEAT</h1><p id="lockT">확인하는 중…</p><input type="password" autocomplete="off" autocapitalize="none" maxlength="64" aria-label="비밀번호" placeholder="비밀번호" hidden><button class="big" hidden>들어가기</button><a href="./">플레이어로 돌아가기</a></form>
     <div id="title" class="v" hidden><h1>BUNNY<br>BEAT</h1><p id="hint">PRESS START</p></div>
-    <div id="pick" class="v" hidden><div class="bar"><a href="./">← 나가기</a><b>곡 고르기</b><button id="set">설정·조작</button></div>
-      <div id="card"><img alt=""><b></b><i></i><p id="top"></p><div id="lvs"></div><button id="play">START</button><button id="rankB">순위표</button></div><div id="side"><div id="kinds"></div><div id="rows"></div></div></div>
+    <div id="pick" class="v" hidden><div class="bar"><a href="./">← 나가기</a><b>곡 고르기<small id="vf"></small></b><button id="set">설정·조작</button></div>
+      <div id="card"><div class="jk"><img alt=""><svg id="rad" viewBox="0 0 200 200" role="img" hidden></svg><button id="radB">레이더</button></div><b></b><i></i><p id="top"></p><div id="lvs"></div><button id="play">START</button><button id="rankB">순위표</button></div><div id="side"><div id="kinds"></div><div id="rows"></div></div></div>
     <div id="wait" class="v" hidden><div class="ts"><p>TRACK START</p><div class="hex"><img alt=""></div><h2></h2><i></i><em></em><tt></tt><u id="load"><s></s></u></div></div>
     <div id="stop" class="v" hidden><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기로</button></div>
     <div id="done" class="v" hidden></div>
@@ -29,7 +29,9 @@
       <div class="o"><b>노트 속도</b><span><button data-k="speed" data-d="-1">−</button><output id="speed"></output><button data-k="speed" data-d="1">+</button></span></div>
       <div class="o"><b>박자 맞추기</b><span><button data-k="lag" data-d="-10">−</button><output id="lag"></output><button data-k="lag" data-d="10">+</button></span></div>
       <p>노래가 노트보다 늦게 들리면 +, 먼저 들리면 − (블루투스 이어폰은 보통 +)</p>
-      <h3>조작 방법</h3><ul><li><b>흰 노트</b> 네 줄을 흰 버튼으로 (글쇠 D F J K)</li><li><b>주황 노트</b> 아래쪽 FX 버튼으로 (글쇠 C M). 길면 누르고 있기</li><li><b>파란 레이저</b> 왼쪽 노브를 레이저가 가는 쪽으로 밀기 (글쇠 W E)</li><li><b>분홍 레이저</b> 오른쪽 노브로 똑같이 (글쇠 O P)</li><li>휴대폰은 화면 왼쪽·오른쪽 절반을 문질러도 노브가 돌아가요</li><li>직각으로 꺾이면 그 순간 휙! 게이지 70%를 넘기면 성공</li></ul></div>
+      <div class="o"><b>게이지</b><span><button data-k="gauge" data-d="-1">−</button><output id="gauge"></output><button data-k="gauge" data-d="1">+</button></span></div><p id="gaugeT"></p>
+      <div class="o"><b>폭사 방지 (ARS)</b><span><button data-k="ars" data-d="-1">−</button><output id="ars"></output><button data-k="ars" data-d="1">+</button></span></div>
+      <h3>조작 방법</h3><ul><li><b>흰 노트</b> 네 줄을 흰 버튼으로 (글쇠 D F J K)</li><li><b>주황 노트</b> 아래쪽 FX 버튼으로 (글쇠 C M). 길면 누르고 있기</li><li><b>파란 레이저</b> 왼쪽 노브를 레이저가 가는 쪽으로 밀기 (글쇠 W E)</li><li><b>분홍 레이저</b> 오른쪽 노브로 똑같이 (글쇠 O P)</li><li>휴대폰은 화면 왼쪽·오른쪽 절반을 문질러도 노브가 돌아가요</li><li>직각으로 꺾이면 그 순간 휙! 노트가 겹치면 같이 누르기</li><li><b>곡 고를 때</b> 오른쪽 노브는 곡, 왼쪽 노브는 난이도, FX-L은 장르, FX-R은 차례</li><li><b>TRACK START</b> 화면에서 FX 두 개를 같이 누르면 바로 시작</li></ul></div>
     <button id="pause" aria-label="잠깐 멈춤" hidden>Ⅱ</button>
   </section>
   <section id="pad"><div class="half"><i class="vol" data-v="0"><s></s><b>VOL-L</b></i><i class="bt" data-l="0"><b>D</b></i><i class="bt" data-l="1"><b>F</b></i><i class="fx" data-l="4"><b>FX-L</b></i></div><button id="start" aria-label="START"></button><div class="half"><i class="vol" data-v="1"><s></s><b>VOL-R</b></i><i class="bt" data-l="2"><b>J</b></i><i class="bt" data-l="3"><b>K</b></i><i class="fx" data-l="5"><b>FX-R</b></i></div></section>
