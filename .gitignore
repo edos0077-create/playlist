@@ -8,3 +8,4 @@ __pycache__/
 mr
 mr/
 og-cache/
+node_modules/
