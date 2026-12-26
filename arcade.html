@@ -8,18 +8,19 @@
 <title>바니 오락실</title>
 <meta name="description" content="바니 플레이어 노래로 하는 응원·북 리듬게임">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="arcade.css?v=4">
+<link rel="stylesheet" href="arcade.css?v=5">
 </head>
 <body>
 <main id="home">
-  <header><a href="./" aria-label="플레이어로 돌아가기">←</a><h1>바니 오락실</h1></header>
+  <header><a href="./" aria-label="플레이어로 돌아가기">←</a><h1><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"></h1></header>
   <div id="games">
-    <button class="gm hero" data-g="tap"><i class="team"></i><b>바니 리듬 히어로</b><small>박자에 맞춰 톡! 곤란한 친구를 구해요</small><u data-n="tap"></u></button>
-    <button class="gm drum" data-g="drum"><i class="crowd"></i><i class="buk"></i><b>바니 둥둥</b><small>쿵 딱 쿵 딱! 달밤 축제의 북 치기</small><u data-n="drum"></u></button>
+    <button class="gm hero" data-g="tap"><i class="team"></i><b><img src="arcade/logo-tap.webp?v=1" alt="바니 리듬 히어로"></b><small>박자에 맞춰 톡! 곤란한 친구를 구해요</small><u data-n="tap"></u></button>
+    <button class="gm drum" data-g="drum"><i class="crowd"></i><i class="buk"></i><b><img src="arcade/logo-drum.webp?v=1" alt="바니 둥둥"></b><small>쿵 딱 쿵 딱! 달밤 축제의 북 치기</small><u data-n="drum"></u></button>
+    <a class="gm beat" href="rhythm"><b><img src="arcade/logo-beat.webp?v=1" alt="바니 비트"></b><small>손잡이 돌리고 버튼 치는 리듬게임</small><u>🔒 비밀번호</u></a>
   </div>
 </main>
 <main id="pick" hidden>
-  <header><button id="back" aria-label="게임 고르기로">←</button><h1 id="gname"></h1></header>
+  <header><button id="back" aria-label="게임 고르기로">←</button><h1><img id="gname" alt=""></h1></header>
   <section id="now"><div class="pc"><i id="picB"></i><img id="pic" alt=""></div><div class="tx"><h2></h2><p></p><div id="mine"></div><button id="top1"></button></div></section>
   <div id="rows" aria-label="곡 고르기"><p>곡을 불러오는 중이에요</p></div>
   <footer><div id="lvs" role="group" aria-label="난이도"></div><div class="go"><button id="demo">시범 보기</button><button id="rankB">순위표</button><button id="play">시작</button></div><p id="how"></p></footer>
@@ -30,6 +31,6 @@
   <div id="done" class="pop" hidden></div>
 </section>
 <section id="rank" class="pop" hidden><header><button id="rankX" aria-label="닫기">←</button><h2>순위표</h2></header><p id="rankT"></p><div id="rankL" role="group" aria-label="난이도"></div><ol id="list"></ol></section>
-<script src="arcade.js?v=5"></script>
+<script src="arcade.js?v=6"></script>
 </body>
 </html>
