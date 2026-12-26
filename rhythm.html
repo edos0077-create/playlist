@@ -11,15 +11,17 @@
 <link rel="stylesheet" href="rhythm.css">
 </head>
 <body>
+<div id="boot" hidden><div id="cabin"><i></i><div id="crt"><b></b><p>PRESS START</p><small>노래 33곡 · 난이도 4단계</small></div></div><a href="./">← 나가기</a></div>
+<div id="inapp" hidden><p></p><button hidden>브라우저로 열기</button></div>
 <main id="cab">
   <header id="sign"><b>BUNNY BEAT</b></header>
   <section id="tube">
     <canvas id="cv" aria-label="노트를 아래 줄에 맞춰 누르고, 레이저는 노브로 따라가세요"></canvas>
     <form id="lock" class="v"><h1>BUNNY<br>BEAT</h1><p id="lockT">확인하는 중…</p><input type="password" autocomplete="off" autocapitalize="none" maxlength="64" aria-label="비밀번호" placeholder="비밀번호" hidden><button class="big" hidden>들어가기</button><a href="./">플레이어로 돌아가기</a></form>
-    <div id="title" class="v" hidden><h1>BUNNY<br>BEAT</h1><p id="hint">PRESS START</p><div id="inapp" hidden><p></p><button hidden>브라우저로 열기</button></div></div>
+    <div id="title" class="v" hidden><h1>BUNNY<br>BEAT</h1><p id="hint">PRESS START</p></div>
     <div id="pick" class="v" hidden><div class="bar"><a href="./">← 나가기</a><b>곡 고르기</b><button id="set">설정·조작</button></div>
       <div id="card"><img alt=""><b></b><i></i><p id="top"></p><div id="lvs"></div><button id="play">START</button><button id="rankB">순위표</button></div><div id="side"><div id="kinds"></div><div id="rows"></div></div></div>
-    <div id="wait" class="v" hidden><p>TRACK START</p><div class="hex"><img alt=""></div><h2></h2><i></i><em></em><u id="load"><s></s></u></div>
+    <div id="wait" class="v" hidden><div class="ts"><p>TRACK START</p><div class="hex"><img alt=""></div><h2></h2><i></i><em></em><tt></tt><u id="load"><s></s></u></div></div>
     <div id="stop" class="v" hidden><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기로</button></div>
     <div id="done" class="v" hidden></div>
     <div id="rank" class="v" hidden><div class="bar"><button id="rankX">← 뒤로</button><b>순위표</b><span></span></div><p id="rankT"></p><div id="rankL"></div><ol id="list"></ol></div>
