@@ -32,13 +32,13 @@ async function cookieFor(env, who) {
 // 비밀번호가 걸린 스킨: 그림은 공개 저장소에 두지 않고 KV 에만 있다. 비밀번호가 맞으면 쿠키를 주고, 쿠키가 있어야 그림을 내려 준다
 // KV "castle" = { hash, salt, v(비밀번호를 바꾸면 새 값 → 예전 쿠키는 풀림), at(그림을 올린 때) }, "castle:pack" = 그림 꾸러미
 const CASTLE_MAX = 6_000_000;
-async function castleCookie(env, v) {
+async function castleCookie(env, v, k = "castle") { // k: "castle"(무한성 스킨) · "rhythm"(리듬게임). 잠그는 방식은 같고 그림·비밀번호·쿠키만 따로다
   const body = "c" + v;
-  return `castle=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode("castle:" + body)))}; Path=/api/castle; HttpOnly; Secure; SameSite=Strict; Max-Age=${390 * DAY}`;
+  return `${k}=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode(k + ":" + body)))}; Path=/api/${k}; HttpOnly; Secure; SameSite=Strict; Max-Age=${390 * DAY}`;
 }
-async function castleOk(req, env, c) {
-  const m = /(?:^|;\s*)castle=(c\d+)\.([0-9a-f]{64})/.exec(req.headers.get("cookie") || "");
-  return !!m && m[1] === "c" + c.v && crypto.subtle.verify("HMAC", await key(env, "verify"), Uint8Array.from(m[2].match(/../g), (x) => parseInt(x, 16)), enc.encode("castle:" + m[1]));
+async function castleOk(req, env, c, k = "castle") {
+  const m = new RegExp(`(?:^|;\\s*)${k}=(c\\d+)\\.([0-9a-f]{64})`).exec(req.headers.get("cookie") || "");
+  return !!m && m[1] === "c" + c.v && crypto.subtle.verify("HMAC", await key(env, "verify"), Uint8Array.from(m[2].match(/../g), (x) => parseInt(x, 16)), enc.encode(k + ":" + m[1]));
 }
 async function whoami(req, env) {
   const m = /(?:^|;\s*)bunny=([\w-]+)\.([0-9a-f]{64})/.exec(req.headers.get("cookie") || "");
@@ -340,24 +340,25 @@ async function handle(req, env, path) {
 
   if (path[0] === "rank") return rank(req, env, path);
 
-  if (path[0] === "castle") {
-    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get("castle", "json")) || {}, ready = !!(c.hash && c.at);
+  if (path[0] === "castle" || path[0] === "rhythm") {
+    const K = path[0];
+    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get(K, "json")) || {}, ready = !!(c.hash && (c.at || K === "rhythm"));
     const boss = async () => { if ((await whoami(req, env))?.role !== "owner") throw new Fail(403, "운영자만 할 수 있어요."); };
     if (w === "GET state") { await boss(); return json({ password: !!c.hash, at: c.at || 0, sound: c.snd || 0 }); }
     if (w === "POST password") {
       await boss();
       const pw = String((await req.json()).password || "").trim();
       if (pw.length < 4 || pw.length > 64) throw new Fail(400, "비밀번호는 4~64자로 정해 주세요.");
-      c.salt = rand(20, "abcdefghjkmnpqrstuvwxyz23456789"); c.hash = await sha(`castle:${c.salt}:${pw}`); c.v = Date.now();
-      await kv.put("castle", JSON.stringify(c));
+      c.salt = rand(20, "abcdefghjkmnpqrstuvwxyz23456789"); c.hash = await sha(`${K}:${c.salt}:${pw}`); c.v = Date.now();
+      await kv.put(K, JSON.stringify(c));
       return json({ ok: true });
     }
     if (w === "POST pack") {
       await boss();
       const b = new Uint8Array(await req.arrayBuffer());
-      if (b.length < 1000 || b.length > CASTLE_MAX || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "스킨 그림 파일(.bunny)이 아니에요.");
-      await kv.put("castle:pack", b); c.at = Date.now();
-      await kv.put("castle", JSON.stringify(c));
+      if (b.length < 1000 || b.length > CASTLE_MAX * (K === "rhythm" ? 3 : 1) || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "스킨 그림 파일(.bunny)이 아니에요.");
+      await kv.put(K + ":pack", b); c.at = Date.now();
+      await kv.put(K, JSON.stringify(c));
       return json({ ok: true });
     }
     if (w === "POST sound") { // 비파 소리 파일. 빈 내용을 보내면 지우고 기본 소리로
@@ -365,30 +366,31 @@ async function handle(req, env, path) {
       const b = new Uint8Array(await req.arrayBuffer()), type = req.headers.get("content-type") || "";
       if (b.length > 1_500_000) throw new Fail(413, "소리 파일은 1.5MB 까지 넣을 수 있어요. 짧게 잘라 주세요.");
       if (b.length && !/^audio\/[\w.+-]+$/.test(type)) throw new Fail(400, "소리 파일(mp3·m4a·wav)이 아니에요.");
-      if (b.length) { await kv.put("castle:sound", b, { metadata: { type } }); c.snd = Date.now(); } else { await kv.delete("castle:sound"); delete c.snd; }
-      await kv.put("castle", JSON.stringify(c));
+      if (b.length) { await kv.put(K + ":sound", b, { metadata: { type } }); c.snd = Date.now(); } else { await kv.delete(K + ":sound"); delete c.snd; }
+      await kv.put(K, JSON.stringify(c));
       return json({ ok: true });
     }
-    if (!ready) throw new Fail(404, "아직 준비 중인 스킨이에요.");
+    if (!ready) throw new Fail(404, K === "rhythm" ? "관리자 화면에서 비밀번호를 먼저 정해 주세요." : "아직 준비 중인 스킨이에요.");
     if (w === "POST open") {
-      const ip = "cfail:" + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
+      const ip = (K === "rhythm" ? "rfail:" : "cfail:") + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
       if (n >= 10) throw new Fail(429, "여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.");
       const pw = String((await req.json()).password || "").trim().slice(0, 64);
-      if (!(await same(await sha(`castle:${c.salt}:${pw}`), c.hash))) { await kv.put(ip, String(n + 1), { expirationTtl: 900 }); throw new Fail(401, "비밀번호가 맞지 않아요."); }
-      return json({ ok: true }, 200, { "set-cookie": await castleCookie(env, c.v) });
+      if (!(await same(await sha(`${K}:${c.salt}:${pw}`), c.hash))) { await kv.put(ip, String(n + 1), { expirationTtl: 900 }); throw new Fail(401, "비밀번호가 맞지 않아요."); }
+      return json({ ok: true }, 200, { "set-cookie": await castleCookie(env, c.v, K) });
     }
     if (w === "GET sound") {
-      if (!(await castleOk(req, env, c)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
       if (!c.snd) return json({ none: true });
-      const { value, metadata } = await kv.getWithMetadata("castle:sound", { type: "stream" });
+      const { value, metadata } = await kv.getWithMetadata(K + ":sound", { type: "stream" });
       if (!value) return json({ none: true });
       return new Response(value, { headers: { "content-type": metadata?.type || "audio/mpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
     }
     if (w === "GET ") {
-      if (!(await castleOk(req, env, c)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!c.at) return json({ none: true }); // 리듬게임: 그림을 아직 안 넣었으면 임시 모양으로
       const h = { "content-type": "application/octet-stream", "cache-control": "private, no-cache", etag: `"${c.at}"`, "x-content-type-options": "nosniff" };
       if ((req.headers.get("if-none-match") || "").includes(String(c.at))) return new Response(null, { status: 304, headers: h });
-      const pack = await kv.get("castle:pack", { type: "stream" });
+      const pack = await kv.get(K + ":pack", { type: "stream" });
       if (!pack) throw new Fail(404, "아직 준비 중인 스킨이에요.");
       return new Response(pack, { headers: h });
     }
