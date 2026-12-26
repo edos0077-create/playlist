@@ -1,3 +1,7 @@
+Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name Pretendard. (txt.woff2, txtb.woff2: subset)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
 Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
