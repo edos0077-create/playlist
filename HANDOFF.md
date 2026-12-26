@@ -37,7 +37,7 @@
 | `rhythm/<곡 id>.json`, `rhythm/list.json` | 곡마다 박자. 새 곡은 배포 때 `scripts/charts.mjs` 가 만든다 |
 | `rhythm.*` | 바니 비트 |
 | `scripts/story_cut.py` | 이야기 그림 두 장을 장면 12개로 자르기 |
-| `scripts/arcade-test/` | 시험 서버와 검사 6종 |
+| `scripts/arcade-test/` | 시험 서버와 검사 7종 |
 
 ## 실행 방법
 필요한 것: Git, Node 22 이상, Python 3.12 이상. 명령은 저장소 맨 위에서 실행한다.
@@ -63,6 +63,7 @@ node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/sticks.mjs          # 통과 12
 node scripts/arcade-test/rank.mjs            # 통과 46 (서버를 새로 켠 뒤)
+node scripts/arcade-test/install.mjs         # 통과 55
 node scripts/arcade-test/story.mjs           # 통과 6
 node scripts/arcade-test/story.mjs a44789ed  # 통과 6
 ```

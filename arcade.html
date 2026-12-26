@@ -15,8 +15,14 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="arcade.css?v=7">
+<link rel="icon" href="icons/arcade/icon-192.png?v=1">
+<link rel="manifest" href="manifest-arcade.webmanifest">
+<link rel="apple-touch-icon" href="icons/arcade/apple-touch-icon.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="바니 오락실">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="arcade.css?v=8">
 </head>
 <body>
 <main id="home">
@@ -26,6 +32,7 @@
     <button class="gm drum" data-g="drum"><i class="crowd"></i><i class="buk"></i><b><img src="arcade/logo-drum.webp?v=1" alt="바니 둥둥"></b><small>쿵 딱 쿵 딱! 달밤 축제의 북 치기</small><u data-n="drum"></u></button>
     <a class="gm beat" href="rhythm"><b><img src="arcade/logo-beat.webp?v=1" alt="바니 비트"></b><small>손잡이 돌리고 버튼 치는 리듬게임</small><u>🔒 비밀번호</u></a>
   </div>
+  <div id="get" hidden><p hidden></p><button>앱 설치하기</button></div>
 </main>
 <main id="pick" hidden>
   <header><button id="back" aria-label="게임 고르기로">←</button><h1><img id="gname" alt=""></h1></header>
@@ -39,6 +46,7 @@
   <div id="done" class="pop" hidden></div>
 </section>
 <section id="rank" class="pop" hidden><header><button id="rankX" aria-label="닫기">←</button><h2>순위표</h2></header><p id="rankT"></p><div id="rankL" role="group" aria-label="난이도"></div><ol id="list"></ol></section>
-<script src="arcade.js?v=10"></script>
+<section id="inapp" class="pop" hidden><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"><h2>웹에서 열어 주세요</h2><p></p><button id="web" class="big">웹에서 하기</button><button id="stay">그냥 여기서 하기</button></section>
+<script src="arcade.js?v=11"></script>
 </body>
 </html>
