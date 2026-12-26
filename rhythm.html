@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07050c">
+<title>바니 비트</title>
+<meta name="description" content="바니 플레이어 노래로 하는 오락실 리듬게임">
+<link rel="stylesheet" href="rhythm.css">
+</head>
+<body>
+<main id="cab">
+  <header id="sign"><b>BUNNY BEAT</b></header>
+  <section id="tube">
+    <canvas id="cv" aria-label="떨어지는 노트를 아래 줄에 맞춰 누르세요. 글쇠: D F J K"></canvas>
+    <div id="title" class="v"><h1>BUNNY<br>BEAT</h1><p id="hint">화면을 누르면 시작해요</p><div id="inapp" hidden><p></p><button hidden>브라우저로 열기</button></div></div>
+    <div id="pick" class="v" hidden><div class="bar"><a href="./">← 플레이어</a><b>곡 고르기</b><button id="set">설정</button></div><div id="kinds"></div><div id="rows"></div>
+      <div id="card" hidden><div class="who"><img alt=""><span><b></b><i></i></span><button id="rankB">순위표</button></div><div id="lvs"></div><button id="play">시작</button></div></div>
+    <div id="wait" class="v" hidden><p>곡을 불러오는 중…</p><i id="load"><u></u></i></div>
+    <div id="stop" class="v" hidden><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기로</button></div>
+    <div id="done" class="v" hidden></div>
+    <div id="rank" class="v" hidden><div class="bar"><button id="rankX">← 뒤로</button><b>순위표</b><span></span></div><p id="rankT"></p><div id="rankL"></div><ol id="list"></ol></div>
+    <div id="opt" class="v" hidden><div class="bar"><button id="optX">← 뒤로</button><b>설정</b><span></span></div>
+      <div class="o"><b>노트가 내려오는 속도</b><span><button data-k="speed" data-d="-1">−</button><output id="speed"></output><button data-k="speed" data-d="1">+</button></span></div>
+      <div class="o"><b>박자 맞추기</b><span><button data-k="lag" data-d="-10">−</button><output id="lag"></output><button data-k="lag" data-d="10">+</button></span></div>
+      <p>노래가 노트보다 <b>늦게</b> 들리면 +, <b>먼저</b> 들리면 − 를 누르세요. 블루투스 이어폰은 소리가 늦어서 보통 + 쪽이에요. 한 판 하고 나면 알맞은 값을 알려 드려요.</p></div>
+    <button id="pause" aria-label="잠깐 멈춤" hidden>Ⅱ</button>
+  </section>
+  <section id="pad" aria-hidden="true"><i data-l="0"><b>D</b></i><i data-l="1"><b>F</b></i><i data-l="2"><b>J</b></i><i data-l="3"><b>K</b></i></section>
+</main>
+<script src="rhythm.js"></script>
+</body>
+</html>

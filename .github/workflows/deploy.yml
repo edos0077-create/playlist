@@ -121,6 +121,11 @@ jobs:
         run: |
           command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           node scripts/genres.mjs
+      # 새 곡의 리듬게임 노트 (바니 비트). 반주가 아직 없는 곡은 반주가 만들어진 다음 배포 때 만든다. 실패해도 배포는 계속한다.
+      - name: Make rhythm game notes for new songs (리듬게임 노트)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/charts.mjs
       # 완성본(playlist.json 포함)을 site 브랜치에 올린다.
       # Cloudflare Pages 가 이 브랜치를 그대로 배포해서 계정 이름 없는 주소(*.pages.dev)로도 열린다.
       - name: Publish built site to the site branch
@@ -132,6 +137,7 @@ jobs:
         run: |
           git add -f playlist.json songs.json genres.json s og
           [ -d lv ] && git add -f lv
+          [ -d rhythm ] && git add -f rhythm
           [ -n "$(ls mr 2>/dev/null)" ] && git add -f mr
           commit=$(git commit-tree "$(git write-tree)" -m "site: ${GITHUB_SHA::7}")
           git push -f origin "$commit:refs/heads/site"
