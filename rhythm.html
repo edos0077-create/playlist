@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko" class="hold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07050c">
+<title>바니 비트</title>
+<meta name="description" content="바니 플레이어 노래로 하는 오락실 리듬게임">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BUNNY BEAT · 바니 비트">
+<meta property="og:description" content="바니 플레이어 노래로 하는 오락실 리듬게임">
+<meta property="og:url" content="https://playlist-6r3.pages.dev/rhythm">
+<meta property="og:image" content="https://playlist-6r3.pages.dev/icons/rhythm/og.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icons/rhythm/icon-192.png?v=1">
+<link rel="preload" as="image" href="icons/rhythm/logo.webp?v=1">
+<link rel="manifest" href="manifest-rhythm.webmanifest">
+<link rel="apple-touch-icon" href="icons/rhythm/apple-touch-icon.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="바니 비트">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="rhythm.css">
+</head>
+<body>
+<div id="boot" hidden><div id="cabin"><i></i><div id="crt"><b></b><p>PRESS START</p><small>노래 33곡 · 난이도 4단계</small></div></div><a href="./">← 나가기</a></div>
+<div id="inapp" hidden><p></p><button hidden>브라우저로 열기</button></div>
+<div id="get" hidden><p hidden></p><button></button></div>
+<div id="veil" hidden><i class="lg"></i><u class="nl"><s></s></u><p>NOW LOADING</p></div>
+<main id="cab">
+  <header id="sign"><b>BUNNY BEAT</b></header>
+  <section id="tube">
+    <canvas id="cv" aria-label="노트를 아래 줄에 맞춰 누르고, 레이저는 노브로 따라가세요"></canvas>
+    <form id="lock" class="v busy"><h1>BUNNY<br>BEAT</h1><u class="nl"><s></s></u><p id="lockT">NOW LOADING</p><input type="password" autocomplete="off" autocapitalize="none" maxlength="64" aria-label="비밀번호" placeholder="비밀번호" hidden><button class="big" hidden>들어가기</button><a href="./">플레이어로 돌아가기</a></form>
+    <div id="title" class="v" hidden><h1>BUNNY<br>BEAT</h1><p id="hint">PRESS START</p></div>
+    <div id="pick" class="v" hidden><div class="bar"><a href="./" class="bk"><s>← </s>나가기</a><b>곡 고르기<small id="vf"></small></b><button id="set">설정·조작</button></div>
+      <div id="card"><div class="jk"><img alt=""><svg id="rad" viewBox="0 0 200 200" role="img" hidden></svg><button id="radB">레이더</button></div><b></b><i></i><p id="top"></p><div id="lvs"></div><button id="play">START</button><div id="two"><button id="demo">시범 보기</button><button id="rankB">순위표</button></div></div><div id="side"><div id="kinds"></div><div id="rows"></div></div></div>
+    <div id="wait" class="v" hidden><div class="ts"><p>TRACK START</p><div class="hex"><img alt=""></div><h2></h2><i></i><em></em><tt></tt><u id="load"><s></s></u></div></div>
+    <div id="stop" class="v" hidden><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기로</button></div>
+    <div id="done" class="v" hidden></div>
+    <div id="rank" class="v" hidden><div class="bar"><button id="rankX" class="bk"><s>← </s>뒤로</button><b>순위표</b><span></span></div><p id="rankT"></p><div id="rankL"></div><ol id="list"></ol></div>
+    <div id="opt" class="v" hidden><div class="bar"><button id="optX" class="bk"><s>← </s>뒤로</button><b>설정·조작</b><span></span></div>
+      <div class="o"><b>노트 속도</b><span><button data-k="speed" data-d="-1">−</button><output id="speed"></output><button data-k="speed" data-d="1">+</button></span></div>
+      <div class="o"><b>박자 맞추기</b><span><button data-k="lag" data-d="-10">−</button><output id="lag"></output><button data-k="lag" data-d="10">+</button></span></div>
+      <p>노래가 노트보다 늦게 들리면 +, 먼저 들리면 − (블루투스 이어폰은 보통 +)</p>
+      <div class="o"><b>게이지</b><span><button data-k="gauge" data-d="-1">−</button><output id="gauge"></output><button data-k="gauge" data-d="1">+</button></span></div><p id="gaugeT"></p>
+      <div class="o"><b>폭사 방지 (ARS)</b><span><button data-k="ars" data-d="-1">−</button><output id="ars"></output><button data-k="ars" data-d="1">+</button></span></div>
+      <div class="o"><b>메뉴 효과음</b><span><button data-k="sfx" data-d="-1">−</button><output id="sfx"></output><button data-k="sfx" data-d="1">+</button></span></div>
+      <div class="o"><b>FX 끊기</b><span><button data-k="cut" data-d="-1">−</button><output id="cut"></output><button data-k="cut" data-d="1">+</button></span></div><p>켜면 FX를 길게 누르는 동안 노래가 박자에 맞춰 잘게 끊기거나 반복돼요 (오락실 방식)</p>
+      <div class="o" id="hapO"><b>진동</b><span><button data-k="hap" data-d="-1">−</button><output id="hap"></output><button data-k="hap" data-d="1">+</button></span></div>
+      <h3>조작 방법</h3><ul><li><b>흰 노트</b><span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd></span> 네 줄을 흰 버튼으로</li><li><b>주황 노트</b><span><kbd>C</kbd><kbd>M</kbd></span> 아래쪽 FX 버튼으로. 길면 누르고 있기</li><li><b>파란 레이저</b><span><kbd>W</kbd><kbd>E</kbd></span> 왼쪽 노브를 레이저가 가는 쪽으로 밀기</li><li><b>분홍 레이저</b><span><kbd>O</kbd><kbd>P</kbd></span> 오른쪽 노브로 똑같이</li><li>휴대폰은 화면 왼쪽·오른쪽 절반을 문질러도 노브가 돌아가요</li><li>직각으로 꺾이면 그 순간 휙! 노트가 겹치면 같이 누르기</li><li><b>곡 고를 때</b> 오른쪽 노브는 곡, 왼쪽 노브는 난이도, FX-L은 장르, FX-R은 차례</li><li><b>TRACK START</b> 화면에서 FX 두 개를 같이 누르면 바로 시작</li></ul></div>
+    <button id="pause" aria-label="잠깐 멈춤" hidden>Ⅱ</button>
+  </section>
+  <section id="pad"><div class="half"><i class="vol" data-v="0"><s></s><b>VOL-L</b><kbd>W</kbd><kbd>E</kbd></i><i class="bt" data-l="0"><b>D</b></i><i class="bt" data-l="1"><b>F</b></i><i class="fx" data-l="4"><b>FX-L</b></i></div><button id="start" aria-label="START"></button><div class="half"><i class="vol" data-v="1"><s></s><b>VOL-R</b><kbd>O</kbd><kbd>P</kbd></i><i class="bt" data-l="2"><b>J</b></i><i class="bt" data-l="3"><b>K</b></i><i class="fx" data-l="5"><b>FX-R</b></i></div></section>
+</main>
+<script src="rhythm.js"></script>
+</body>
+</html>

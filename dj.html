@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050407">
+<title>바니 DJ</title>
+<meta name="description" content="두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.">
+<meta property="og:title" content="바니 DJ">
+<meta property="og:description" content="두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.">
+<meta property="og:image" content="https://playlist-6r3.pages.dev/skins/dj/share.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="skins/dj/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="skins/dj/icon-192.png">
+<link rel="apple-touch-icon" href="skins/dj/app-180.png">
+<link rel="stylesheet" href="dj.css">
+</head>
+<body>
+<canvas id="cv" role="application" aria-label="디제이 장비. 스페이스바: 재생과 멈춤, 왼쪽·오른쪽 화살표: 곡 섞기 막대, M: 자동 믹스, 1에서 8: 효과음 버튼"></canvas>
+<div id="ui">
+<a id="back" href="./" aria-label="플레이어로 돌아가기">←</a>
+<button id="help" aria-label="사용 방법 영상">?</button>
+<div id="say" role="status"></div>
+<section id="door"><div><div id="inapp" hidden><p></p><button hidden>브라우저로 열기</button></div><h1>BUNNY DJ</h1><p>두 곡을 섞고, 원판을 긁고, 효과음을 울려 보세요.</p><button id="go" aria-label="디제이 시작"><i></i></button><b id="goT">토끼를 눌러 시작하세요</b><button id="watch">🎬 사용 방법 영상 먼저 보기</button><small id="msg"></small><p class="etc"><a href="./">플레이어로 돌아가기</a><button id="turn2">화면 가로로 돌리기</button></p></div></section>
+</div>
+<dialog id="list" class="rack"><header><b>곡 목록</b><span id="sides"><button data-d="0" aria-label="왼쪽 플레이어 A">A</button><button data-d="1" aria-label="오른쪽 플레이어 B">B</button></span><button class="x" aria-label="닫기">✕</button></header><div class="lcd"><div id="kinds" role="group" aria-label="장르"></div><div id="rows"></div></div></dialog>
+<dialog id="auto" class="rack"><header><b>자동 MIX</b><button class="x" aria-label="닫기">✕</button></header><div><p>지금 곡부터 <span id="nowSong"></span></p><div id="nowMix"></div><p>다른 셋팅 믹스</p><div id="flows"></div></div></dialog>
+<dialog id="how"><header><b>사용 방법</b><button class="x" aria-label="닫기">✕</button></header><video id="film" controls playsinline preload="none"></video><p id="filmMsg" hidden>영상을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><small class="by">사이렌 녹음: 구급차 <a href="https://seoulsounds.wordpress.com/2010/09/16/135-%EC%9D%91%EA%B8%89%EC%B0%A8-%EC%82%AC%EC%9D%B4%EB%A0%8C-ambulance-siren/" target="_blank" rel="noopener">Steven Morphy, Seoul Sounds</a> (<a href="https://creativecommons.org/licenses/by/3.0/us/" target="_blank" rel="noopener">CC BY 3.0 US</a>, 잘라서 다듬음) · 경찰차 sazman, MultiMax2121 · 구급차(미국) stereobrother · 소방차 mrrap4food (CC0, Freesound)</small></dialog>
+<dialog id="take"><header><b>믹스 녹음</b><button class="x" aria-label="닫기">✕</button></header><div><p id="takeT"></p><audio id="takeA" controls></audio><p class="btns"><button id="takeD">저장하기</button><button id="takeS">공유하기</button></p><p>창을 닫거나 새로 녹음하기 전에 저장해 주세요.</p></div></dialog>
+<dialog id="rgb" class="rack"><header><b>원판 조명</b><button class="x" aria-label="닫기">✕</button></header><div><p>색</p><div id="hues"></div><p>움직임</p><div id="moves"></div><label for="bright">밝기</label><input id="bright" type="range" min="15" max="100"></div></dialog>
+<script src="dj.js"></script>
+<script src="dj-view.js"></script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+// 곡 공유용 인스타 스토리 이미지 (1080×1920). 스킨마다 그 스킨의 플레이어 모양으로 그린다.
+// 위 250px · 아래 340px 은 인스타 화면의 글자·버튼에 가려지므로 비워 둔다.
+(() => {
+  const W = 1080, H = 1920;
+  const PRE = '"Pretendard", "Noto Sans KR", system-ui, sans-serif', GM = '"GmarketSans", ' + PRE, HEL = '"Helvetica Neue", Arial, ' + PRE;
+  const SITE = "playlist-6r3.pages.dev";
+
+  const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  const grad = (c, x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([p, v]) => g.addColorStop(p, v)); return g; };
+  const box = (c, x, y, w, h, r, fill, stroke, lw = 2) => { rr(c, x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } };
+  const shadow = (c, color, blur, y, fn) => { c.save(); c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetY = y; fn(); c.restore(); };
+  function pic(c, img, x, y, s, r) { // 정사각형으로 가운데를 잘라 넣는다
+    const m = Math.min(img.naturalWidth, img.naturalHeight);
+    c.save(); rr(c, x, y, s, s, r); c.clip();
+    c.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, x, y, s, s);
+    c.restore();
+  }
+  function cut(c, s, w) { if (c.measureText(s).width <= w) return s; let a = [...s]; while (a.length && c.measureText(a.join("") + "…").width > w) a.pop(); return a.join("").trimEnd() + "…"; }
+  function wrap(c, s, w) { // 낱말 단위로 나누고, 한 낱말이 너무 길면 글자 단위로
+    const out = []; let cur = "";
+    for (const word of s.split(/(?<=[\s_,])/)) {
+      if (c.measureText((cur + word).trimEnd()).width <= w) { cur += word; continue; }
+      if (cur) out.push(cur.trimEnd()); cur = "";
+      for (const ch of word) { if (cur && c.measureText(cur + ch).width > w) { out.push(cur); cur = ""; } cur += ch; }
+    }
+    if (cur.trim()) out.push(cur.trimEnd());
+    return out;
+  }
+  // 최대 lines 줄에 들어갈 때까지 글자를 줄인다. y 는 첫 줄의 위, 돌려주는 값은 마지막 줄의 아래
+  function text(c, s, x, y, w, { size, size2 = size, min = size * 0.62, weight = 700, font = PRE, color = "#000", lines = 1, align = "left", lh = 1.28 }) {
+    let px = size, ls;
+    for (; ; px -= 2) { c.font = `${weight} ${px}px ${font}`; ls = lines > 1 ? wrap(c, s, w) : [s]; if (ls.length > 1 && px > size2) continue; /* 여러 줄이면 size2 이하로 */ if ((ls.length <= lines && ls.every((l) => c.measureText(l).width <= w)) || px - 2 < min) break; }
+    if (ls.length > lines) ls = [...ls.slice(0, lines - 1), ls.slice(lines - 1).join(" ")];
+    c.fillStyle = color; c.textAlign = align; c.textBaseline = "middle";
+    ls.forEach((l, i) => c.fillText(cut(c, l, w), align === "center" ? x + w / 2 : align === "right" ? x + w : x, y + px * lh * (i + 0.5)));
+    c.textAlign = "left";
+    return y + px * lh * ls.length;
+  }
+  const at = (c, s, x, y, font, color, align = "left") => { c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = "middle"; c.fillText(s, x, y); c.textAlign = "left"; };
+  // 버튼 그림: 가운데 (x,y), 반지름 r
+  function icon(c, k, x, y, r, color) {
+    c.fillStyle = color; c.beginPath();
+    const tri = (dx, d) => { c.moveTo(x + dx - d * r * 0.5, y - r * 0.6); c.lineTo(x + dx + d * r * 0.5, y); c.lineTo(x + dx - d * r * 0.5, y + r * 0.6); c.closePath(); };
+    if (k === "play") { c.moveTo(x - r * 0.5, y - r * 0.7); c.lineTo(x + r * 0.75, y); c.lineTo(x - r * 0.5, y + r * 0.7); c.closePath(); }
+    if (k === "pause") { c.rect(x - r * 0.55, y - r * 0.65, r * 0.38, r * 1.3); c.rect(x + r * 0.17, y - r * 0.65, r * 0.38, r * 1.3); }
+    if (k === "stop") c.rect(x - r * 0.55, y - r * 0.55, r * 1.1, r * 1.1);
+    if (k === "next") { tri(-r * 0.45, 1); tri(r * 0.35, 1); c.rect(x + r * 0.85, y - r * 0.6, r * 0.18, r * 1.2); }
+    if (k === "prev") { tri(r * 0.45, -1); tri(-r * 0.35, -1); c.rect(x - r * 1.03, y - r * 0.6, r * 0.18, r * 1.2); }
+    if (k === "eject") { c.moveTo(x, y - r * 0.8); c.lineTo(x + r * 0.9, y + r * 0.2); c.lineTo(x - r * 0.9, y + r * 0.2); c.closePath(); c.rect(x - r * 0.9, y + r * 0.45, r * 1.8, r * 0.32); }
+    if (k === "pp") { c.moveTo(x - r, y - r * 0.6); c.lineTo(x, y); c.lineTo(x - r, y + r * 0.6); c.closePath(); c.rect(x + r * 0.2, y - r * 0.6, r * 0.25, r * 1.2); c.rect(x + r * 0.65, y - r * 0.6, r * 0.25, r * 1.2); }
+    c.fill();
+  }
+  function heart(c, x, y, s, color) {
+    c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = color;
+    c.fill(new Path2D("M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.1-8.5 11.1z")); c.restore();
+  }
+  let P = 0.38, V = null; // 진행 정도, 영상일 때의 상태 { t, lv: [0~1 × 14], line }. 이미지는 늘 38% 재생한 모습
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  function bar(c, d, x, y, w, h, back, on, color, font, r = h / 2) {
+    box(c, x, y, w, h, r, back); box(c, x, y, w * P, h, r, on);
+    if (d.dur) { at(c, clock(d.dur * P), x, y + h + 36, font, color); at(c, clock(d.dur), x + w, y + h + 36, font, color, "right"); }
+  }
+  // 아래 글: 이미지는 이름과 주소, 영상은 윗줄이 가사 (LIVE 에서 그린다)
+  const foot = (c, d, color, sub, font = PRE) => {
+    if (d.video) { at(c, "Bunny Player · " + SITE, W / 2, 1568, `600 28px ${font}`, sub, "center"); return; }
+    at(c, "Bunny Player", W / 2, 1514, `700 36px ${font}`, color, "center"); at(c, SITE, W / 2, 1562, `500 28px ${font}`, sub, "center");
+  };
+  const lyric = (c, color, font = PRE) => { if (V && V.line) text(c, V.line, 80, 1482, 920, { size: 44, min: 26, font, color, align: "center" }); };
+  const beat = (c, x, y, color) => { if (!V) return; c.fillStyle = color; for (let i = 0; i < 5; i++) { const h = 10 + V.lv[i * 2 + 1] * 50; c.fillRect(x + i * 17, y + 28 - h, 11, h); } }; // 소리에 맞춰 움직이는 막대
+
+  const DRAW = {
+    basic(c, d) {
+      c.fillStyle = "#1457D9"; c.fillRect(0, 0, W, H);
+      [[90, 180, 18, "#FFD63E"], [980, 330, 16, "#68D5B0"], [70, 900, 14, "#68D5B0"], [1010, 1120, 18, "#FFD63E"], [860, 1730, 22, "#F04B32"], [200, 1690, 16, "#FFD63E"], [900, 130, 12, "#F04B32"]].forEach(([x, y, r, k]) => { c.fillStyle = k; c.globalAlpha = 0.8; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }); c.globalAlpha = 1;
+      c.save(); c.translate(252, 298); c.rotate(-0.035); box(c, -132, -32, 264, 64, 32, "#FFD63E"); at(c, "MY PLAYLIST", 0, 2, `800 32px ${PRE}`, "#25243A", "center"); c.restore();
+      box(c, 134, 374, 840, 1076, 64, "#F04B32"); box(c, 120, 360, 840, 1076, 64, "#FFF3D8");
+      pic(c, d.img, 160, 400, 760, 40);
+      const y = text(c, d.title, 170, 1178, 740, { size: 60, size2: 50, font: GM, color: "#25243A", lines: 2, lh: 1.2 });
+      if (d.producer) text(c, "Producer. " + d.producer, 170, y + 4, 740, { size: 34, weight: 600, color: "#5b5a70" });
+      foot(c, d, "#FFD63E", "#FFF3D8", GM);
+    },
+    "tube-dark"(c, d) {
+      c.fillStyle = "#0f0f0f"; c.fillRect(0, 0, W, H);
+      c.save(); c.filter = "blur(90px)"; c.globalAlpha = 0.45; c.drawImage(d.img, -100, 120, W + 200, 1100); c.restore();
+      c.fillStyle = grad(c, 0, 200, 0, 1250, [[0, "rgba(15,15,15,.25)"], [1, "#0f0f0f"]]); c.fillRect(0, 0, W, 1260); c.fillStyle = "#0f0f0f"; c.fillRect(0, 1255, W, H);
+      box(c, 110, 262, 92, 64, 18, "#ff0033"); icon(c, "play", 154, 294, 20, "#fff"); at(c, "MY PLAYLIST", 224, 296, `700 40px "Roboto", ${PRE}`, "#f1f1f1");
+      shadow(c, "rgba(0,0,0,.6)", 60, 20, () => box(c, 130, 370, 820, 820, 28, "#181818")); pic(c, d.img, 130, 370, 820, 28);
+      const y = text(c, d.title, 130, 1212, 820, { size: 56, font: '"Roboto", ' + PRE, color: "#f1f1f1", lines: 2, lh: 1.2 });
+      if (d.producer) text(c, "Producer. " + d.producer, 130, y + 2, 820, { size: 34, weight: 500, color: "#aaa" });
+      foot(c, d, "#f1f1f1", "#aaa");
+    },
+    "chart-light"(c, d) {
+      c.fillStyle = "#f4f5f7"; c.fillRect(0, 0, W, H);
+      at(c, "MY PLAYLIST", 100, 296, `800 44px ${PRE}`, "#1d1d1f"); at(c, "지금 듣는 곡", 980, 298, `700 32px ${PRE}`, "#00b434", "right"); c.fillStyle = "#00cd3c"; c.fillRect(100, 336, 880, 7);
+      shadow(c, "rgba(20,30,40,.12)", 50, 14, () => box(c, 100, 384, 880, 1070, 36, "#fff"));
+      pic(c, d.img, 180, 424, 720, 18);
+      const y = text(c, d.title, 150, 1162, 780, { size: 54, color: "#1d1d1f", lines: 2, align: "center", lh: 1.2 });
+      if (d.producer) text(c, "Producer. " + d.producer, 150, y + 2, 780, { size: 32, weight: 500, color: "#8a8f98", align: "center" });
+      heart(c, 176, 1404, 48, "#00cd3c"); icon(c, "prev", 400, 1404, 24, "#1d1d1f"); c.fillStyle = "#00cd3c"; c.beginPath(); c.arc(540, 1404, 38, 0, 7); c.fill(); icon(c, "pause", 540, 1404, 22, "#fff"); icon(c, "next", 680, 1404, 24, "#1d1d1f");
+      if (d.dur) at(c, clock(d.dur), 930, 1404, `600 28px ${PRE}`, "#8a8f98", "right");
+      foot(c, d, "#1d1d1f", "#8a8f98");
+    },
+    "amp-classic"(c, d) {
+      c.fillStyle = "#1e1e2a"; c.fillRect(0, 0, W, H);
+      const win = (x, y, w, h, name) => {
+        c.fillStyle = "#000"; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = "#2c2c3c"; c.fillRect(x, y, w, h); c.fillStyle = "#4a4a62"; c.fillRect(x, y, w, 4); c.fillRect(x, y, 4, h); c.fillStyle = "#15151e"; c.fillRect(x, y + h - 4, w, 4); c.fillRect(x + w - 4, y, 4, h);
+        c.fillStyle = "#b8a04a"; for (let i = 0; i < 5; i++) c.fillRect(x + 18, y + 16 + i * 7, w - 36, 3);
+        c.font = "700 28px Arial, sans-serif"; const tw = c.measureText(name).width + 48; c.fillStyle = "#2c2c3c"; c.fillRect(x + (w - tw) / 2, y + 10, tw, 44); at(c, name, x + w / 2, y + 32, "700 28px Arial, sans-serif", "#b8a04a", "center");
+      };
+      const lcd = (x, y, w, h) => { c.fillStyle = "#4a4a62"; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = "#000"; c.fillRect(x, y, w, h); };
+      win(100, 270, 880, 800, "MY PLAYLIST"); lcd(190, 340, 700, 700); pic(c, d.img, 190, 340, 700, 0);
+      win(100, 1084, 880, 384, "PLAYER");
+      lcd(124, 1150, 300, 194); // 주파수 막대
+      lcd(440, 1150, 516, 194);
+      c.shadowColor = "rgba(0,224,0,.7)"; c.shadowBlur = 14; icon(c, "play", 474, 1186, 20, "#00e000"); c.shadowBlur = 0;
+      const y = text(c, d.title, 456, 1218, 484, { size: 40, min: 26, font: "Arial, " + PRE, color: "#00e000", lines: 2, lh: 1.15 });
+      if (d.producer) text(c, "Producer. " + d.producer, 456, Math.max(y, 1290), 484, { size: 26, weight: 400, font: "Arial, " + PRE, color: "#00b400" });
+      c.fillStyle = "#000"; c.fillRect(124, 1360, 832, 20);
+      ["prev", "play", "pause", "stop", "next"].forEach((k, i) => { btn(c, 124 + i * 88, 1398, 80, 52); icon(c, k, 164 + i * 88, 1424, 17, "#111"); });
+      btn(c, 726, 1398, 230, 52); at(c, "SHUFFLE", 841, 1425, "700 28px Arial, sans-serif", "#111", "center");
+      foot(c, d, "#00e000", "#c9c9d8", "Arial, " + PRE);
+    },
+    "wave-silver"(c, d) {
+      c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f4f6f9"], [1, "#cfd5de"]]); c.fillRect(0, 0, W, H);
+      const F = '"Pretendard", Gulim, sans-serif';
+      shadow(c, "rgba(0,0,0,.35)", 40, 14, () => box(c, 90, 262, 900, 1206, 44, grad(c, 0, 262, 0, 1468, [[0, "#fff"], [0.05, "#d9d8d8"], [0.5, "#bbbaba"], [0.92, "#9c9c9c"], [1, "#6f6f6f"]]), "#6f6f6f", 3));
+      box(c, 122, 290, 836, 32, 16, grad(c, 0, 290, 0, 322, [[0, "#ecfdfd"], [0.3, "#c7eded"], [0.6, "#46f4f4"], [1, "#66c9c9"]]), "#1c5e6a", 3);
+      box(c, 370, 270, 340, 74, 37, grad(c, 0, 270, 0, 344, [[0, "#9fd0ff"], [0.45, "#3a7fd0"], [0.5, "#1c55a8"], [1, "#4aa0ea"]]), "#0f2f5e", 4); at(c, "▶ 소리파도 ◀", 540, 308, `700 34px ${F}`, "#fff", "center");
+      c.save(); rr(c, 124, 366, 832, 926, 18); c.clip(); c.fillStyle = grad(c, 0, 366, 0, 1292, [[0, "#1f4264"], [1, "#0c2236"]]); c.fillRect(124, 366, 832, 926);
+      c.restore();
+      rr(c, 124, 366, 832, 926, 18); c.strokeStyle = "#0c2236"; c.lineWidth = 5; c.stroke();
+      shadow(c, "rgba(0,0,0,.5)", 30, 8, () => box(c, 214, 396, 652, 652, 12, "#fff")); pic(c, d.img, 222, 404, 636, 8);
+      ["prev", "stop", "pp", "next"].forEach((k, i) => { const x = 180 + i * 96; c.fillStyle = grad(c, 0, 1358, 0, 1438, [[0, "#56606c"], [0.5, "#14181e"], [1, "#39424d"]]); c.beginPath(); c.arc(x, 1398, 39, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); icon(c, k, x, 1398, 18, "#fff"); });
+      foot(c, d, "#1c2a44", "#546576", F);
+    },
+    "chart-pod"(c, d) {
+      c.fillStyle = grad(c, 0, 0, W, 0, [[0, "#d9dadd"], [0.5, "#fbfbfc"], [1, "#dcdde0"]]); c.fillRect(0, 0, W, H);
+      const x = 190, y = 256, w = 700, h = 1216; // 기기
+      shadow(c, "rgba(0,0,0,.35)", 60, 24, () => box(c, x, y, w, h, 74, "#8f9195"));
+      box(c, x + 5, y + 5, w - 10, h - 10, 70, "#fff"); c.save(); rr(c, x + 10, y + 10, w - 20, h - 20, 66); c.clip(); c.fillStyle = grad(c, 0, y, 0, y + h, [[0, "#e9eaec"], [1, "#c6c8cc"]]); c.fillRect(x, y, w, h); c.fillStyle = "rgba(0,0,0,.022)"; for (let i = x; i < x + w; i += 4) c.fillRect(i, y, 2, h); c.restore();
+      const lx = x + 46, ly = y + 46, lw = w - 92, lh = 500;
+      box(c, lx - 2, ly - 2, lw + 4, lh + 4, 18, "#6f7277"); box(c, lx, ly, lw, lh, 16, "#101010"); const ix = lx + 13, iy = ly + 13, iw = lw - 26, ih = lh - 26; box(c, ix, iy, iw, ih, 4, "#fff");
+      c.fillStyle = grad(c, 0, iy, 0, iy + 54, [[0, "#fdfdfe"], [1, "#cfd3da"]]); c.fillRect(ix, iy, iw, 54); c.fillStyle = "#9a9ea6"; c.fillRect(ix, iy + 54, iw, 2);
+      icon(c, "play", ix + 28, iy + 28, 14, "#1f6fd8"); at(c, "Now Playing", ix + iw / 2, iy + 29, `700 28px ${HEL}`, "#111", "center"); box(c, ix + iw - 62, iy + 17, 44, 22, 4, null, "#333", 3); c.fillStyle = grad(c, 0, iy + 20, 0, iy + 38, [[0, "#9be37a"], [1, "#3fae2a"]]); c.fillRect(ix + iw - 58, iy + 21, 28, 14); c.fillStyle = "#333"; c.fillRect(ix + iw - 17, iy + 24, 4, 8);
+      const cs = 246, cx = ix + 20, cy = iy + 80; pic(c, d.img, cx, cy, cs, 0);
+      c.save(); c.beginPath(); c.rect(cx, cy + cs, cs, 44); c.clip(); c.translate(0, 2 * (cy + cs) + 3); c.scale(1, -1); c.globalAlpha = 0.3; pic(c, d.img, cx, cy, cs, 0); c.restore(); c.fillStyle = grad(c, 0, cy + cs + 2, 0, cy + cs + 44, [[0, "rgba(255,255,255,.1)"], [1, "#fff"]]); c.fillRect(cx, cy + cs + 1, cs, 43); c.fillStyle = "#fff"; c.fillRect(ix, cy + cs + 44, iw, iy + ih - (cy + cs + 44));
+      const tx = cx + cs + 26, tw = ix + iw - tx - 18; at(c, "MY PLAYLIST", tx, cy + 18, `400 23px ${HEL}`, "#555"); heart(c, ix + iw - 36, cy + 18, 40, "#e8344e");
+      const ty = text(c, d.title, tx, cy + 48, tw, { size: 36, min: 25, font: HEL, color: "#111", lines: 3, lh: 1.22 });
+      if (d.producer) text(c, "Producer. " + d.producer, tx, ty + 6, tw, { size: 25, min: 19, weight: 400, font: HEL, color: "#222" });
+      const ox = x + w / 2, oy = y + 868, R = 262; // 휠
+      c.beginPath(); c.arc(ox, oy, R, 0, 7); c.fillStyle = grad(c, 0, oy - R, 0, oy + R, [[0, "#fff"], [1, "#eeeff1"]]); c.fill(); c.strokeStyle = "#b3b5b9"; c.lineWidth = 3; c.stroke();
+      c.beginPath(); c.arc(ox, oy, 96, 0, 7); c.fillStyle = grad(c, 0, oy - 96, 0, oy + 96, [[0, "#d3d5d8"], [1, "#e6e7e9"]]); c.fill(); c.strokeStyle = "#a5a7ab"; c.stroke();
+      at(c, "MENU", ox, oy - 186, `700 36px ${HEL}`, "#a3a5aa", "center"); icon(c, "prev", ox - 188, oy, 24, "#a3a5aa"); icon(c, "next", ox + 188, oy, 24, "#a3a5aa"); icon(c, "pp", ox, oy + 188, 26, "#a3a5aa");
+      foot(c, d, "#1d1d1f", "#777a80", HEL);
+    },
+  };
+
+  // 레트로 카세트: 본체 그림(360×292)을 가로 960 으로. U = 그 그림의 1
+  const U = 960 / 360, BX = 60, BY = 262;
+  // 테이프 9종: 커버 자리, 창(둥글기), 이름 자리 [x, 가운데 y, 너비]. skins.css 의 .tk0 ~ .tk8 과 같은 값
+  const CLR = { art: [4, 15, 92, 31.6], win: [3, 15, 94, 46, 0], name: [15.5, 9.9, 76], clear: 1 }, LBL = { art: [6, 15.6, 88, 25.4], win: [17, 23, 66, 18, 9], name: [15.5, 9.9, 76] };
+  const TK = [CLR, { ...CLR, hub: "#f3c62c", pack: "#1d1d21" }, { ...LBL, win: [17, 23, 66, 20, 3] }, { ...LBL, name: [15.5, 9.9, 69] }, { ...LBL, art: [7, 15.6, 86, 25.4] }, { ...CLR, art: [4, 4, 92, 38], win: [3, 3, 94, 58, 2], name: [14, 47.1, 69] },
+    { ...LBL, art: [14, 15.6, 80, 25.4], win: [19, 23, 64, 18, 9] }, { ...LBL, win: [17, 22.5, 66, 18, 3], pack: "#1d1d21" }, { ...CLR, pack: "#1d1d21" }];
+  const inTape = (c, f) => { const t = 1.24 * U; c.save(); c.translate(BX + 118 * U, BY + 145.5 * U); c.scale(t, t); f(); c.restore(); };
+  function tape(c, d) { // 데크에 꽂힌 테이프의 멈춘 부분: 케이스와 커버
+    if (!d.box) return;
+    inTape(c, () => {
+      const g = TK[d.box.kind], [x, y, w, h] = g.art, m = d.img, k = Math.max(w / m.naturalWidth, h / m.naturalHeight), a = m.naturalWidth * k, b = m.naturalHeight * k;
+      c.drawImage(d.box.tapeA, 0, 0, 100, 64); c.save(); rr(c, x, y, w, h, g.clear ? 1 : 0.1); c.clip(); if (g.clear) c.globalAlpha = 0.82; c.drawImage(m, x - (a - w) / 2, y - (b - h) * 0.36, a, b); c.restore();
+    });
+  }
+  function reels(c, d, dur) { // 감기는 테이프와 허브, 그 위의 인쇄와 이름
+    if (!d.box) return;
+    const g = TK[d.box.kind], q = window.tapeReel(P, dur), [x, y, w, h, r] = g.win;
+    inTape(c, () => {
+      c.save(); rr(c, x, y, w, h, r); c.clip(); if (!g.clear) { c.fillStyle = "rgba(24,22,22,.8)"; c.fillRect(x, y, w, h); }
+      [[29, q.l, q.al], [71, q.r, q.ar + 0.6]].forEach(([a, R, th]) => {
+        const disc = (rad, f) => { c.fillStyle = f; c.beginPath(); c.arc(a, 33, rad, 0, 7); c.fill(); };
+        disc(R + 0.4, "rgba(0,0,0,.5)"); disc(R, g.pack || "#33221a"); c.strokeStyle = "rgba(255,240,225,.07)"; c.lineWidth = 0.25; for (let i = 8; i < R; i += 0.8) { c.beginPath(); c.arc(a, 33, i, 0, 7); c.stroke(); }
+        [-1, 2.14].forEach((s) => { const f = c.createLinearGradient(a + Math.cos(s - 0.3) * R, 33 + Math.sin(s - 0.3) * R, a + Math.cos(s + 0.3) * R, 33 + Math.sin(s + 0.3) * R); f.addColorStop(0, "rgba(255,240,225,0)"); f.addColorStop(0.5, "rgba(255,240,225,.26)"); f.addColorStop(1, "rgba(255,240,225,0)"); c.fillStyle = f; c.beginPath(); c.moveTo(a, 33); c.arc(a, 33, R, s - 0.3, s + 0.3); c.fill(); });
+        disc(7.6, g.hub || "#e9e6de"); disc(4.25, "#101113"); c.strokeStyle = g.hub || "#efece4"; c.lineWidth = 1.3;
+        for (let i = 0; i < 6; i++) { const z = (i * Math.PI) / 3 + th; c.beginPath(); c.moveTo(a + Math.cos(z) * 4.5, 33 + Math.sin(z) * 4.5); c.lineTo(a + Math.cos(z) * 2.3, 33 + Math.sin(z) * 2.3); c.stroke(); }
+      });
+      c.restore(); c.drawImage(d.box.tapeB, 0, 0, 100, 64);
+      c.font = `700 6.9px ${PRE}`; at(c, cut(c, d.title, g.name[2]), g.name[0], g.name[1], c.font, "#1c1a19");
+    });
+  }
+  function boombox(c, d) {
+    c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f7f5f1"], [0.5, "#e6e1d8"], [1, "#d3ccbf"]]); c.fillRect(0, 0, W, H);
+    if (d.box) shadow(c, "rgba(40,30,20,.45)", 46, 26, () => c.drawImage(d.box.body, BX, BY, 960, 292 * U));
+    if (d.box) {
+      ["prev", "pause", "stop", "next", "eject"].forEach((k, i) => { const im = d.box.keys, w = (im.naturalWidth * 30) / 62.5, x = BX + (100 + i * 32.5) * U; c.drawImage(im, k === "pause" ? im.naturalWidth - w : 0, 0, w, im.naturalHeight, x, BY + 40 * U, 30 * U, 15 * U); icon(c, k, x + 15 * U, BY + 48.2 * U, 11, "#f6f4ee"); });
+      [[17, 12], [295, 4]].forEach(([x, k]) => { const im = d.box.knob, w = im.naturalWidth / 13; c.drawImage(im, w * k, 0, w, im.naturalHeight, BX + x * U, BY + 40 * U, 48 * U, 21 * U); });
+    }
+    tape(c, d);
+    // 케이스 속지
+    shadow(c, "rgba(40,30,20,.3)", 30, 12, () => box(c, 90, 1082, 900, 356, 14, "#fdfbf5")); c.save(); rr(c, 90, 1082, 900, 356, 14); c.clip(); c.fillStyle = "#c01a23"; c.fillRect(90, 1082, 26, 356); c.fillStyle = "rgba(31,95,174,.16)"; for (let y = 1142; y < 1438; y += 58) c.fillRect(116, y, 874, 2); c.restore();
+    pic(c, d.img, 146, 1112, 296, 8);
+    const y = text(c, d.title, 474, 1128, 480, { size: 56, size2: 50, min: 30, color: "#1c1a19", lines: 3, lh: 1.2 });
+    if (d.producer) text(c, "Producer. " + d.producer, 474, Math.min(y + 10, 1370), 480, { size: 32, weight: 600, color: "#c01a23" });
+  }
+  function boomboxLive(c, d) {
+    const ux = (v) => BX + v * U, uy = (v) => BY + v * U, T = V ? V.t : 0, lv = V ? V.lv : null;
+    if (d.box) [55, 305].forEach((x) => { const r = 43 * U * (lv ? 0.985 + Math.max(0, lv[1] - 0.35) * 0.17 : 1); c.drawImage(d.box.cone, ux(x) - r, uy(212) - r, r * 2, r * 2); c.drawImage(d.box.net, ux(x - 45), uy(167), 90 * U, 90 * U); });
+    if (d.box) c.drawImage(d.box.dial, ux(66.5), uy(70.5), 227 * U, 49.6 * U);
+    const vb = [0.75, 0.95, 0.85, 0.6, 0.8, 0.5, 0.65, 0.4, 0.55, 0.3, 0.42, 0.25]; // 아래 표시창의 음역 막대
+    for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(113.5 + b * 11.1 + 0.8), uy(274.6 - k * 2.05), 9.4 * U, 1.45 * U); } c.globalAlpha = 1;
+    text(c, (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), ux(72), uy(106.2), 216 * U, { size: 25, min: 16, color: "#fff", align: "center" });
+    reels(c, d, d.dur);
+    // 연기색 유리
+    c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = "rgba(9,9,12,.34)"; c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.2)"], [0.34, "rgba(255,255,255,.07)"], [0.345, "rgba(255,255,255,0)"], [0.43, "rgba(255,255,255,0)"], [0.435, "rgba(255,255,255,.08)"], [0.54, "rgba(255,255,255,.03)"], [0.545, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
+    if (d.dur) { const f = `700 ${5.2 * U}px Arial, sans-serif`; at(c, clock(d.dur * P), ux(115), uy(250.2), f, "#c9ced6"); at(c, clock(d.dur), ux(245), uy(250.2), f, "#c9ced6", "right"); }
+    const nx = ux(66.5 + 223 * P); shadow(c, "rgba(0,0,0,.6)", 8, 2, () => { c.fillStyle = grad(c, nx, 0, nx + 4 * U, 0, [[0, "#6d7075"], [0.3, "#fff"], [0.48, "#d9dadd"], [0.62, "#fff"], [1, "#75787d"]]); c.fillRect(nx, uy(70.5), 4 * U, 34.1 * U); });
+    // 주파수 창 유리
+    c.save(); rr(c, ux(66.5), uy(70.5), 227 * U, 49.6 * U, 2 * U); c.clip(); c.fillStyle = grad(c, 0, uy(70.5), 0, uy(84), [[0, "rgba(255,255,255,.17)"], [1, "rgba(255,255,255,.03)"]]); c.fillRect(ux(66.5), uy(70.5), 227 * U, 13.5 * U);
+    [[92, 34, 0.09], [142, 11, 0.05]].forEach(([x, w, a]) => { c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.moveTo(ux(x), uy(70.5)); c.lineTo(ux(x + w), uy(70.5)); c.lineTo(ux(x + w - 20), uy(120.1)); c.lineTo(ux(x - 20), uy(120.1)); c.fill(); }); c.restore();
+  }
+  DRAW["chart-tape"] = (c, d) => { boombox(c, d); foot(c, d, "#1c1a19", "#655f57"); };
+
+  // 심야 드라이브: 실내 그림(941×1672)이 세로 화면과 비율이 같아 그대로 꽉 채운다
+  DRAW["chart-drive"] = (c) => { c.fillStyle = "#050406"; c.fillRect(0, 0, W, H); };
+
+  DRAW["chart-castle"] = DRAW["chart-drive"];
+
+  const btn = (c, x, yy, w, h) => { c.fillStyle = "#000"; c.fillRect(x - 2, yy - 2, w + 4, h + 4); c.fillStyle = "#bdbdc8"; c.fillRect(x, yy, w, h); c.fillStyle = "#e6e6ee"; c.fillRect(x, yy, w, 4); c.fillRect(x, yy, 4, h); c.fillStyle = "#6c6c7c"; c.fillRect(x, yy + h - 4, w, 4); c.fillRect(x + w - 4, yy, 4, h); };
+  // 매 순간 바뀌는 부분: 재생바·시간·주파수·물결·가사
+  const LIVE = {
+    basic(c, d) {
+      bar(c, d, 170, 1364, 740, 14, "#e4d8bd", "#F04B32", "#5b5a70", `700 28px ${PRE}`);
+      beat(c, 872, 296, "#FFD63E"); lyric(c, "#FFD63E", GM);
+    },
+    "tube-dark"(c, d) {
+      box(c, 130, 1410, 820, 8, 4, "rgba(255,255,255,.22)"); box(c, 130, 1410, 820 * P, 8, 4, "#ff0033"); c.fillStyle = "#ff0033"; c.beginPath(); c.arc(130 + 820 * P, 1414, 15, 0, 7); c.fill();
+      if (d.dur) { at(c, clock(d.dur * P), 130, 1448, `500 26px ${PRE}`, "#aaa"); at(c, clock(d.dur), 950, 1448, `500 26px ${PRE}`, "#aaa", "right"); }
+      beat(c, 868, 296, "#ff0033"); lyric(c, "#f1f1f1");
+    },
+    "chart-light"(c, d) {
+      box(c, 150, 1346, 780, 8, 4, "#e1e4e8"); box(c, 150, 1346, 780 * P, 8, 4, "#00cd3c");
+      beat(c, 700, 296, "#00cd3c"); lyric(c, "#1d1d1f");
+    },
+    "amp-classic"(c, d) {
+      const lv = V ? V.lv.map((v) => Math.round(v * 14)) : [9, 12, 10, 14, 11, 8, 12, 7, 9, 6, 8, 5, 6, 4]; lv.forEach((n, i) => { for (let k = 0; k < n; k++) { c.fillStyle = k > 11 ? "#e83a1a" : k > 7 ? "#e0c020" : "#00c000"; c.fillRect(134 + i * 20.4, 1330 - k * 12, 16, 9); } });
+      c.shadowColor = "rgba(0,224,0,.7)"; c.shadowBlur = 14; if (d.dur) at(c, clock(d.dur * P), 936, 1186, '700 44px "DSEG7", "Courier New", monospace', "#00e000", "right"); c.shadowBlur = 0;
+      c.fillStyle = "#3a6a1a"; c.fillRect(126, 1362, 828 * P, 16); btn(c, 124 + 772 * P, 1354, 60, 32);
+      lyric(c, "#00e000", "Arial, " + PRE);
+    },
+    "wave-silver"(c, d) {
+      const F = '"Pretendard", Gulim, sans-serif', T = V ? V.t : 0, amp = V ? 0.5 + (V.lv[1] + V.lv[3]) * 0.9 : 1;
+      c.save(); rr(c, 127, 369, 826, 920, 16); c.clip();
+      [["#1b2bd0", 1130, 34, 0], ["#1257ff", 1176, 28, 1.7], ["#1fd2ff", 1228, 22, 3.1]].forEach(([k, y0, a, ph]) => { c.fillStyle = k; c.globalAlpha = 0.75; c.beginPath(); c.moveTo(124, 1292); for (let x = 124; x <= 956; x += 8) c.lineTo(x, y0 + Math.sin(x / 118 + ph + T * 1.6) * a * amp); c.lineTo(956, 1292); c.fill(); }); c.globalAlpha = 1; c.restore();
+      c.shadowColor = "rgba(0,10,30,.8)"; c.shadowBlur = 12;
+      const y = text(c, d.title, 160, 1066, 760, { size: 50, font: F, color: "#fff", lines: 2, align: "center", lh: 1.2 });
+      if (d.producer) text(c, "Producer. " + d.producer, 160, y + 4, 760, { size: 32, weight: 600, font: F, color: "#cfeaff", align: "center" }); c.shadowBlur = 0;
+      box(c, 140, 1316, 800, 14, 7, "#5f6670"); box(c, 140, 1316, 800 * P, 14, 7, "#1fd2ff"); box(c, 140 + 800 * P - 16, 1307, 32, 32, 16, grad(c, 0, 1307, 0, 1339, [[0, "#fff"], [1, "#4aa0ea"]]), "#1c55a8", 3);
+      if (d.dur) at(c, `${clock(d.dur * P)} / ${clock(d.dur)}`, 940, 1400, `700 36px ${F}`, "#1c2a44", "right");
+      lyric(c, "#1c2a44", F);
+    },
+    "chart-pod"(c, d) {
+      const ix = 249, iy = 315, iw = 582, ih = 474;
+      const by = iy + ih - 74; box(c, ix + 26, by, iw - 52, 20, 0, "#fff", "#555", 2); c.fillStyle = grad(c, 0, by, 0, by + 20, [[0, "#a9c9f0"], [0.5, "#3d7fd8"], [0.51, "#2a68c4"], [1, "#5b97e4"]]); c.fillRect(ix + 27, by + 1, (iw - 54) * P, 18);
+      if (d.dur) { at(c, clock(d.dur * P), ix + 26, by + 44, `700 25px ${HEL}`, "#111"); at(c, "-" + clock(d.dur - Math.floor(d.dur * P)), ix + iw - 26, by + 44, `700 25px ${HEL}`, "#111", "right"); }
+      if (V && V.line) text(c, V.line, ix + 24, iy + 340, iw - 48, { size: 30, min: 19, weight: 500, font: HEL, color: "#222", align: "center" });
+    },
+  };
+
+  LIVE["chart-tape"] = (c, d) => { boomboxLive(c, d); lyric(c, "#1c1a19"); };
+
+  LIVE["chart-drive"] = (c, d) => {
+    const s = d.drv; if (!s) return;
+    const m = s.move, t = V ? V.t : d.dur * P, now = performance.now(), b = V?.lv, lv = b ? [b[0], Math.min(1, b.reduce((x, y) => x + y, 0) / 8), ...b.slice(1, 13)] : [0.62, 0.8, 0.9, 0.8, 0.7, 0.6, 0.85, 0.75, 0.55, 0.65, 0.7, 0.45, 0.5, 0.3];
+    if (V) { m.step(Math.min(0.1, (now - (s.at || now)) / 1000), lv, { playing: true, wx: window.driveWx }); s.at = now; } else for (let i = 0; i < 90; i++) m.step(1 / 30, lv, { playing: true });
+    s.scene.draw({ d: m.d, tm: m.tm, shut: m.shut, n: m.n, sp: m.sp, kmh: m.kmh, lv: m.lv, t, dur: d.dur, title: d.title, producer: d.producer, cover: d.img, playing: true, speed: 1, vol: 0.8, line: (V && V.line) || (V ? "" : d.title), likes: null, liked: true }, { x: 0, y: 0, w: 941 });
+    c.drawImage(s.gl, 0, 0, W, H); c.drawImage(s.hud, 0, 0, W, H);
+    shadow(c, "rgba(0,0,0,.9)", 14, 2, () => { at(c, "Bunny Player", 330, 1514, `700 36px ${PRE}`, "#fff", "center"); at(c, SITE, 330, 1562, `500 28px ${PRE}`, "rgba(255,255,255,.78)", "center"); }); // 기어 옆 왼쪽에
+  };
+
+  LIVE["chart-castle"] = (c, d) => { // 그림은 castle.js 가 그린다 (비밀번호로 연 기기에만 있다)
+    if (!d.cas) return; d.cas.paint(c, V);
+    const g = c.createLinearGradient(0, 1430, 0, 1650); [[0, "rgba(8,4,3,0)"], [0.45, "rgba(8,4,3,.62)"], [1, "rgba(8,4,3,0)"]].forEach(([p, v]) => g.addColorStop(p, v)); c.fillStyle = g; c.fillRect(0, 1430, W, 220);
+    if (V) { box(c, 240, 1510, 600, 6, 3, "rgba(255,224,170,.25)"); box(c, 240, 1510, Math.max(6, 600 * P), 6, 3, "#ffce7a"); }
+    shadow(c, "rgba(0,0,0,.9)", 14, 2, () => { at(c, "Bunny Player", W / 2, 1542, `700 34px ${PRE}`, "#ffe3b0", "center"); at(c, SITE, W / 2, 1582, `500 26px ${PRE}`, "rgba(255,227,176,.8)", "center"); });
+  };
+
+  const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  async function prep(d, skin) {
+    const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
+    const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
+    const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
+    let drv = null, cas = null;
+    if (skin === "chart-castle" && d.castle?.ready) cas = await d.castle.stage({ ...d, img });
+    if (skin === "chart-drive") {
+      if (!window.driveScene) await new Promise((ok, no) => { const el = document.createElement("script"); el.src = "drive.js"; el.onload = ok; el.onerror = no; document.head.append(el); });
+      const gl = document.createElement("canvas"), hud = document.createElement("canvas"); gl.keep = true; for (const k of [gl, hud]) { k.width = d.still ? 1080 : 720; k.height = (k.width * H) / W; }
+      drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
+    }
+    return { ...d, img, drv, cas, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+  }
+  function canvas(w) {
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;
+    const c = cv.getContext("2d", { alpha: false }); c.imageSmoothingQuality = "high"; c.scale(w / W, w / W);
+    return [cv, c];
+  }
+  // { title, producer, dur, cover } + 스킨 → JPEG Blob
+  window.makeStory = async (skin, d) => {
+    d = await prep({ ...d, still: true }, skin);
+    const [cv, c] = canvas(W), k = DRAW[skin] && (d.cas || skin !== "chart-castle") ? skin : "basic";
+    P = 0.38; V = null; DRAW[k](c, d); LIVE[k](c, d); d.drv?.scene.free(); d.cas?.free();
+    return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("이미지를 만들지 못함"))), "image/jpeg", 0.93));
+  };
+  // 영상용: 안 바뀌는 그림은 한 번만 그려 두고, draw({ t, lv, line }) 마다 그 위에 바뀌는 부분만 그린다 (720×1280)
+  window.makeStage = async (skin, d) => {
+    d = { ...(await prep(d, skin)), video: true };
+    const k = DRAW[skin] && (d.cas || skin !== "chart-castle") ? skin : "basic", [back, bc] = canvas(720), [cv, c] = canvas(720);
+    P = 0; V = null; DRAW[k](bc, d);
+    return { canvas: cv, free() { d.drv?.scene.free(); d.cas?.free(); }, draw(v) { c.drawImage(back, 0, 0, W, H); P = d.dur ? Math.min(1, v.t / d.dur) : 0; V = v; LIVE[k](c, d); V = null; } };
+  };
+})();
+
+// 녹화 파일 다듬기: 브라우저가 만든 MP4 는 몇 초짜리 조각(moof)으로 나뉘어 있고 앞머리에는 첫 조각의 길이만 적혀 있어,
+// 갤러리·인스타가 3초짜리로 본다. 화질은 그대로 두고(다시 압축하지 않음) 조각을 합쳐 전체 길이가 적힌 보통 MP4 로 바꾼다.
+(() => {
+  const str = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+  const u32 = (...n) => { const b = new Uint8Array(n.length * 4), v = new DataView(b.buffer); n.forEach((x, i) => v.setUint32(i * 4, x)); return b; };
+  const join = (list) => { const b = new Uint8Array(list.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of list) { b.set(p, o); o += p.length; } return b; };
+  const box = (type, ...body) => { const b = join(body); return join([u32(b.length + 8), str(type), b]); };
+  const words = (arr) => { const b = new Uint8Array(arr.length * 4), v = new DataView(b.buffer); for (let i = 0; i < arr.length; i++) v.setUint32(i * 4, arr[i]); return b; };
+  // 잇달아 같은 값은 (개수, 값) 으로 묶는다
+  const runs = (arr) => { const out = []; for (const x of arr) { if (out.length && out[out.length - 1] === x) out[out.length - 2]++; else out.push(1, x); } return out; };
+
+  window.fixMp4 = async (blob) => {
+    const buf = await blob.arrayBuffer(), all = new Uint8Array(buf), dv = new DataView(buf);
+    const kids = (from, to) => {
+      const out = [];
+      for (let p = from; p + 8 <= to; ) {
+        let n = dv.getUint32(p), h = 8;
+        if (n === 1) { n = Number(dv.getBigUint64(p + 8)); h = 16; } else if (n === 0) n = to - p;
+        if (n < h || p + n > to) break; // 끝이 잘린 조각은 버린다
+        out.push({ type: String.fromCharCode(...all.subarray(p + 4, p + 8)), at: p, body: p + h, end: p + n });
+        p += n;
+      }
+      return out;
+    };
+    const sub = (b, ...path) => path.reduce((x, t) => x && kids(x.body, x.end).find((k) => k.type === t), b);
+    const raw = (b) => all.slice(b.at, b.end);
+    const top = kids(0, all.length), moov = top.find((b) => b.type === "moov"), moofs = top.filter((b) => b.type === "moof");
+    if (!moov || !moofs.length) return { blob, dur: null }; // 이미 보통 MP4
+
+    const tracks = kids(moov.body, moov.end).filter((b) => b.type === "trak").map((trak) => {
+      const tkhd = sub(trak, "tkhd"), mdhd = sub(trak, "mdia", "mdhd");
+      return { trak, tkhd, mdhd, id: dv.getUint32(tkhd.body + (all[tkhd.body] ? 20 : 12)), scale: dv.getUint32(mdhd.body + (all[mdhd.body] ? 20 : 12)),
+        kind: String.fromCharCode(...all.subarray(sub(trak, "mdia", "hdlr").body + 8, sub(trak, "mdia", "hdlr").body + 12)), size: [], dur: [], cto: [], sync: [], off: [], first: 0, next: 0, dd: 0, ds: 0, df: 0 };
+    });
+    const mvex = sub(moov, "mvex");
+    for (const x of mvex ? kids(mvex.body, mvex.end) : []) {
+      const t = x.type === "trex" && tracks.find((k) => k.id === dv.getUint32(x.body + 4));
+      if (t) { t.dd = dv.getUint32(x.body + 12); t.ds = dv.getUint32(x.body + 16); t.df = dv.getUint32(x.body + 20); }
+    }
+    for (const moof of moofs) {
+      let last = moof.at;
+      for (const traf of kids(moof.body, moof.end).filter((b) => b.type === "traf")) {
+        const parts = kids(traf.body, traf.end), h = parts.find((b) => b.type === "tfhd"), td = parts.find((b) => b.type === "tfdt");
+        const f = dv.getUint32(h.body) & 0xffffff, t = tracks.find((k) => k.id === dv.getUint32(h.body + 4));
+        if (!t) continue;
+        let p = h.body + 8, base = f & 0x20000 ? moof.at : last, dd = t.dd, ds = t.ds, df = t.df;
+        if (f & 1) { base = Number(dv.getBigUint64(p)); p += 8; }
+        if (f & 2) p += 4;
+        if (f & 8) { dd = dv.getUint32(p); p += 4; }
+        if (f & 16) { ds = dv.getUint32(p); p += 4; }
+        if (f & 32) { df = dv.getUint32(p); p += 4; }
+        if (td) { // 이 조각이 시작하는 시각. 앞 조각과 틈이 있으면 앞의 마지막 장면을 그만큼 늘린다
+          const at = all[td.body] ? Number(dv.getBigUint64(td.body + 4)) : dv.getUint32(td.body + 4);
+          if (!t.size.length) t.first = t.next = at;
+          else if (at !== t.next) { const d = Math.max(0, t.dur[t.dur.length - 1] + at - t.next); t.next += d - t.dur[t.dur.length - 1]; t.dur[t.dur.length - 1] = d; }
+        }
+        let pos = base;
+        for (const run of parts.filter((b) => b.type === "trun")) {
+          const v = all[run.body], rf = dv.getUint32(run.body) & 0xffffff, n = dv.getUint32(run.body + 4);
+          let q = run.body + 8, ff = null;
+          if (rf & 1) { pos = base + dv.getInt32(q); q += 4; }
+          if (rf & 4) { ff = dv.getUint32(q); q += 4; }
+          for (let i = 0; i < n; i++) {
+            let d = dd, s = ds, fl = i === 0 && ff != null ? ff : df, c = 0;
+            if (rf & 0x100) { d = dv.getUint32(q); q += 4; }
+            if (rf & 0x200) { s = dv.getUint32(q); q += 4; }
+            if (rf & 0x400) { fl = dv.getUint32(q); q += 4; }
+            if (rf & 0x800) { c = v ? dv.getInt32(q) : dv.getUint32(q); q += 4; }
+            if (pos + s > all.length) break; // 잘린 끝부분
+            t.off.push(pos); t.size.push(s); t.dur.push(d); t.cto.push(c); t.sync.push(!(fl & 0x10000)); t.next += d;
+            pos += s;
+          }
+        }
+        last = pos;
+      }
+    }
+    const used = tracks.filter((t) => t.size.length);
+    if (!used.length) throw new Error("빈 영상");
+
+    // 소리와 그림을 약 1초씩 번갈아 놓는다
+    const chunks = [];
+    for (const t of used) {
+      let at = t.first, c = null;
+      t.size.forEach((s, i) => { if (!c || at - c.at >= t.scale) chunks.push((c = { t, at, time: at / t.scale, from: i, n: 0, bytes: 0 })); c.n++; c.bytes += s; at += t.dur[i]; });
+    }
+    chunks.sort((a, b) => a.time - b.time);
+    const mvhd = sub(moov, "mvhd"), MS = dv.getUint32(mvhd.body + (all[mvhd.body] ? 20 : 12)), zero = Math.min(...used.map((t) => t.first / t.scale));
+    const setDur = (b, o0, o1, d) => { const x = raw(b), v = new DataView(x.buffer), h = b.body - b.at; if (x[h]) v.setBigUint64(h + o1, BigInt(d)); else v.setUint32(h + o0, d); return x; };
+    const total = (t) => t.next - t.first, delay = (t) => Math.round((t.first / t.scale - zero) * MS), ms = (t) => Math.round((total(t) / t.scale) * MS);
+    const head = (start) => { // start: 자료가 시작하는 위치
+      let o = start; for (const c of chunks) { c.pos = o; o += c.bytes; }
+      return box("moov", setDur(mvhd, 16, 24, Math.max(...used.map((t) => delay(t) + ms(t)))), ...used.map((t) => {
+        const mine = chunks.filter((c) => c.t === t), stsc = [];
+        mine.forEach((c, i) => { if (!i || c.n !== mine[i - 1].n) stsc.push(i + 1, c.n, 1); });
+        const stts = runs(t.dur), tables = [raw(sub(t.trak, "mdia", "minf", "stbl", "stsd")), box("stts", u32(0, stts.length / 2), words(stts))];
+        if (t.cto.some((x) => x)) { const c = runs(t.cto); tables.push(box("ctts", u32(0x01000000, c.length / 2), words(c))); }
+        if (t.sync.some((x) => !x)) { const k = []; t.sync.forEach((x, i) => { if (x) k.push(i + 1); }); tables.push(box("stss", u32(0, k.length), words(k))); }
+        tables.push(box("stsc", u32(0, stsc.length / 3), words(stsc)), box("stsz", u32(0, 0, t.size.length), words(t.size)), box("stco", u32(0, mine.length), words(mine.map((c) => c.pos))));
+        const mdia = sub(t.trak, "mdia"), minf = sub(mdia, "minf");
+        const edits = delay(t) ? [box("edts", box("elst", u32(0, 2, delay(t), 0xffffffff, 0x10000, ms(t), 0, 0x10000)))] : [];
+        return box("trak", setDur(t.tkhd, 20, 28, delay(t) + ms(t)), ...edits, box("mdia", setDur(t.mdhd, 16, 24, total(t)), raw(sub(mdia, "hdlr")),
+          box("minf", ...kids(minf.body, minf.end).filter((b) => b.type !== "stbl").map(raw), box("stbl", ...tables))));
+      }));
+    };
+    const ftyp = box("ftyp", str("isom"), u32(0x200), str("isomiso2mp41")), size = head(0).length, start = ftyp.length + size + 8;
+    const bytes = chunks.reduce((n, c) => n + c.bytes, 0), out = [ftyp, head(start), u32(bytes + 8), str("mdat")];
+    for (const c of chunks) for (let i = c.from; i < c.from + c.n; ) { // 이어진 조각은 한 번에
+      const a = c.t.off[i]; let e = a;
+      while (i < c.from + c.n && c.t.off[i] === e) e += c.t.size[i++];
+      out.push(all.subarray(a, e));
+    }
+    const sec = (k) => { const t = used.find((x) => x.kind === k); return t ? total(t) / t.scale : 0; };
+    return { blob: new Blob(out, { type: "video/mp4" }), dur: { video: sec("vide"), audio: sec("soun") } };
+  };
+})();

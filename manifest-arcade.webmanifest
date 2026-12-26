@@ -1,0 +1,33 @@
+{
+  "name": "바니 오락실",
+  "short_name": "바니 오락실",
+  "description": "바니 플레이어 노래로 하는 응원·북 리듬게임",
+  "id": "/arcade",
+  "start_url": "/arcade",
+  "scope": "/arcade",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b1936",
+  "theme_color": "#1b1936",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/arcade/icon-192.png?v=1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/arcade/icon-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/arcade/icon-maskable-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

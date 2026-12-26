@@ -1,0 +1,223 @@
+name: Deploy playlist
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # site 브랜치에 완성본을 올리기 위해
+  pages: write
+  id-token: write
+  actions: write # 새 반주를 만든 뒤 다시 배포하기 위해
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      mr: ${{ steps.mr.outputs.todo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 곡이 추가된 순서를 알기 위해 전체 기록이 필요
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # 시간이 없는 가사가 있으면 노래에 맞춰 시간을 넣는다. 실패해도 배포는 계속한다.
+      - id: lyrics
+        run: |
+          {
+            echo "todo<<EOF_LIST"
+            python scripts/sync_lyrics.py --list
+            echo "EOF_LIST"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.lyrics.outputs.todo != ''
+        continue-on-error: true
+        with:
+          path: ~/lyric-model
+          key: sense-voice-int8-2024-07-17
+      - name: Time plain lyrics (가사 시간 자동 맞추기)
+        if: steps.lyrics.outputs.todo != ''
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          M=~/lyric-model
+          if [ ! -f "$M/model.int8.onnx" ]; then
+            curl -fsSL --retry 3 -o /tmp/m.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+            echo "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e  /tmp/m.tar.bz2" | sha256sum -c -
+            mkdir -p "$M" && tar xjf /tmp/m.tar.bz2 -C "$M" --strip-components=1 --wildcards '*/model.int8.onnx' '*/tokens.txt'
+          fi
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          python -m pip install --quiet numpy==2.5.3 onnxruntime==1.29.0 kaldi-native-fbank==1.24.0
+          python scripts/sync_lyrics.py --model "$M"
+          git add music
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "가사 시간 자동 맞추기"
+          # 그새 다른 변경이 올라왔으면 밀어 넣지 않는다 (그 배포가 다시 맞춘다)
+          git push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::가사 시간을 저장소에 올리지 못했어요. 이번 배포에는 들어가요."
+      - name: Build playlist.json from music/
+        run: python scripts/build_playlist.py
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: .lv-cache
+          key: lv-${{ hashFiles('music/**', 'scripts/song_levels.py') }}
+          restore-keys: lv-
+      - name: Song levels (레트로 카세트의 스피커·파형 움직임용)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -m pip install --quiet numpy==2.5.3 imageio-ffmpeg==0.6.0
+          python scripts/song_levels.py
+      # 노래방 반주는 mr 브랜치에 모아 둔다. 빠진 곡은 아래 mr 작업이 만든다 (그동안 노래방은 원곡의 목소리를 줄여 튼다)
+      - id: mr
+        name: Karaoke tracks (노래방 반주 가져오기)
+        continue-on-error: true
+        run: |
+          mkdir -p mr
+          if git fetch -q --depth 1 origin mr; then git archive FETCH_HEAD | tar x -C mr; fi
+          python -m pip install --quiet numpy==2.5.3
+          python scripts/make_mr.py --check --out mr | tee /tmp/mr.txt
+          tail -1 /tmp/mr.txt >> "$GITHUB_OUTPUT"
+      # 링크 미리보기에 쓸 "스킨별 플레이어 화면" 그림. 찍어 둔 그림은 og-cache 브랜치에 모아 두고 새 곡·바뀐 곡만 찍는다.
+      # 실패해도 배포는 계속한다 (그때는 앨범 커버로 미리보기).
+      - name: Player preview images (스킨별 플레이어 미리보기 그림)
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          mkdir -p og-cache
+          old=""
+          if git fetch -q --depth 1 origin og-cache; then git archive FETCH_HEAD | tar x -C og-cache; old=$(git rev-parse FETCH_HEAD^{tree}); fi
+          python -m pip install --quiet pillow playwright==1.66.1
+          python -m playwright install --with-deps chromium > /dev/null
+          python scripts/og_shots.py
+          export GIT_INDEX_FILE=$RUNNER_TEMP/og-index
+          (cd og-cache && git --git-dir=../.git --work-tree=. add -A .)
+          tree=$(git write-tree)
+          if [ "$tree" != "$old" ]; then
+            git push -q -f origin "$(git commit-tree "$tree" -m "og-cache: ${GITHUB_SHA::7}"):refs/heads/og-cache"
+          fi
+      - name: Build share pages (카톡 미리보기용 곡별 페이지·이미지)
+        run: |
+          python -m pip install --quiet pillow
+          python scripts/build_share_pages.py
+          rm -rf og-cache
+      # 새 곡의 장르와 빠르기 (장르 칸·디제이 자동 MIX). 실패해도 배포는 계속한다.
+      - name: Sort new songs into genres (새 곡 장르 나누기)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          node scripts/genres.mjs
+      # 새 곡의 리듬게임 노트 (바니 비트). 반주가 아직 없는 곡은 반주가 만들어진 다음 배포 때 만든다. 실패해도 배포는 계속한다.
+      - name: Make rhythm game notes for new songs (리듬게임 노트)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/charts.mjs
+      # 완성본(playlist.json 포함)을 site 브랜치에 올린다.
+      # Cloudflare Pages 가 이 브랜치를 그대로 배포해서 계정 이름 없는 주소(*.pages.dev)로도 열린다.
+      - name: Publish built site to the site branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git add -f playlist.json songs.json genres.json s og
+          [ -d lv ] && git add -f lv
+          [ -d rhythm ] && git add -f rhythm
+          [ -n "$(ls mr 2>/dev/null)" ] && git add -f mr
+          commit=$(git commit-tree "$(git write-tree)" -m "site: ${GITHUB_SHA::7}")
+          git push -f origin "$commit:refs/heads/site"
+          git reset -q
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      # 새 곡 알림: Cloudflare 에 새 목록이 올라온 걸 확인한 뒤 서버에 "보낼 소식 있으면 보내" 라고 부른다.
+      # 무엇을 보낼지는 서버가 정한다 (이미 보낸 소식은 다시 안 보냄). 실패해도 배포는 성공으로 둔다.
+      - name: Send new-song notifications (새 곡 알림)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          SITE=https://playlist-6r3.pages.dev
+          want=$(sha1sum playlist.json | cut -d' ' -f1)
+          for i in $(seq 1 60); do
+            got=$(curl -fsS "$SITE/playlist.json?nc=$RANDOM$i" | sha1sum | cut -d' ' -f1) || true
+            [ "$got" = "$want" ] && break
+            sleep 10
+          done
+          [ "$got" = "$want" ] || { echo "새 목록이 아직 안 올라와서 알림을 건너뜀"; exit 0; }
+          for i in $(seq 1 100); do
+            r=$(curl -sS -X POST -H 'x-bunny: 1' -H 'content-type: application/json' "$SITE/api/push/notify" -d '{}')
+            echo "$r"
+            echo "$r" | grep -q '"more":true' || break
+          done
+
+  # 반주가 없는 곡(새 곡·바뀐 곡)의 목소리를 빼 반주를 만들고 다시 배포한다. 곡마다 1분쯤 걸린다
+  mr:
+    needs: deploy
+    if: needs.deploy.outputs.mr != '' && needs.deploy.outputs.mr != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/mr-model
+          key: uvr-mdx-inst-hq4
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/lyric-model
+          key: sense-voice-int8-2024-07-17
+      - name: Make karaoke tracks (노래방 반주 만들기)
+        run: |
+          M=~/mr-model/UVR-MDX-NET-Inst_HQ_4.onnx
+          mkdir -p ~/mr-model mr
+          [ -f "$M" ] || curl -fsSL --retry 3 -o "$M" https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/UVR-MDX-NET-Inst_HQ_4.onnx
+          echo "af6de857b80f3ea7c4fd7b0380e7138f5ecf91da3e5f140c463b5aa6d927636f  $M" | sha256sum -c - || { rm -f "$M"; exit 1; }
+          W=~/lyric-model # 가사의 글자마다 부르는 시각을 찾는 모델
+          if [ ! -f "$W/model.int8.onnx" ]; then
+            curl -fsSL --retry 3 -o /tmp/w.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+            echo "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e  /tmp/w.tar.bz2" | sha256sum -c -
+            mkdir -p "$W" && tar xjf /tmp/w.tar.bz2 -C "$W" --strip-components=1 --wildcards '*/model.int8.onnx' '*/tokens.txt'
+          fi
+          if git fetch -q --depth 1 origin mr; then git archive FETCH_HEAD | tar x -C mr; fi
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          python -m pip install --quiet numpy==2.5.3 onnxruntime==1.29.0 kaldi-native-fbank==1.24.0
+          python scripts/build_playlist.py > /dev/null
+          python scripts/make_mr.py --model "$M" --words "$W" --out mr --limit 4200 | tee /tmp/mr.txt
+      - name: Save to the mr branch and deploy again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          tail -1 /tmp/mr.txt | grep -qE '^new=[1-9]' || { echo "새로 만든 반주가 없어요"; exit 0; }
+          export GIT_INDEX_FILE=/tmp/mr-index # 이전 기록 없이 지금 있는 곡만 담는다 (내린 곡이 남지 않게)
+          git --work-tree=mr add -f -A .
+          git push -f origin "$(git commit-tree "$(git write-tree)" -m "노래방 반주"):refs/heads/mr"
+          gh workflow run deploy.yml --ref main

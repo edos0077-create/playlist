@@ -1,0 +1,317 @@
+{
+  "tracks": [
+    {
+      "title": "오늘 퇴근이야",
+      "src": "music/오늘 퇴근이야.mp3",
+      "added": 1797580616,
+      "producer": "납땜보이",
+      "lrc": "music/오늘 퇴근이야.lrc",
+      "cover": "music/오늘 퇴근이야.jpg",
+      "v": "b5a9863c"
+    },
+    {
+      "title": "가볍게,조금 더 HIP하게",
+      "src": "music/가볍게,조금 더 HIP하게.mp3",
+      "added": 1797583053,
+      "producer": "레드라인",
+      "lrc": "music/가볍게,조금 더 HIP하게.lrc",
+      "cover": "music/가볍게,조금 더 HIP하게.jpg",
+      "v": "863afcea"
+    },
+    {
+      "title": "결, 마지막 한 줄",
+      "src": "music/결, 마지막 한 줄.mp3",
+      "added": 1797583053,
+      "producer": "핑마",
+      "updated": 1798068000,
+      "lrc": "music/결, 마지막 한 줄.lrc",
+      "cover": "music/결, 마지막 한 줄.jpg",
+      "v": "72eff1f9"
+    },
+    {
+      "title": "불빛 아래 우리",
+      "src": "music/불빛 아래 우리.mp3",
+      "added": 1797585817,
+      "producer": "ZERO_KOLA",
+      "lrc": "music/불빛 아래 우리.lrc",
+      "cover": "music/불빛 아래 우리.webp",
+      "v": "f6aac268"
+    },
+    {
+      "title": "빛나는 밤의 히어로 (Ver.HIP)",
+      "src": "music/빛나는 밤의 히어로 (Ver.HIP).mp3",
+      "added": 1797672079,
+      "producer": "H",
+      "updated": 1797894925,
+      "lrc": "music/빛나는 밤의 히어로 (Ver.HIP).lrc",
+      "cover": "music/빛나는 밤의 히어로 (Ver.HIP).webp",
+      "v": "2ddf9dff"
+    },
+    {
+      "title": "빛나는 밤의 히어로 (Ver.CityPop)",
+      "src": "music/빛나는 밤의 히어로 (Ver.CityPop).mp3",
+      "added": 1797672079,
+      "producer": "H",
+      "updated": 1797894925,
+      "lrc": "music/빛나는 밤의 히어로 (Ver.CityPop).lrc",
+      "cover": "music/빛나는 밤의 히어로 (Ver.CityPop).webp",
+      "v": "8c15dbaf"
+    },
+    {
+      "title": "AI는 병들고 내 일감만 늘어",
+      "src": "music/AI는 병들고 내 일감만 늘어.mp3",
+      "added": 1797703174,
+      "producer": "H",
+      "updated": 1797894925,
+      "lrc": "music/AI는 병들고 내 일감만 늘어.lrc",
+      "cover": "music/AI는 병들고 내 일감만 늘어.jpg",
+      "v": "29028543"
+    },
+    {
+      "title": "지금 나와 바니 (편맥 to 뉴코)",
+      "src": "music/지금 나와 바니 (편맥 to 뉴코).mp3",
+      "added": 1797703570,
+      "producer": "H",
+      "updated": 1797894925,
+      "lrc": "music/지금 나와 바니 (편맥 to 뉴코).lrc",
+      "cover": "music/지금 나와 바니 (편맥 to 뉴코).jpg",
+      "v": "647c0ce4"
+    },
+    {
+      "title": "평온한 길 위로",
+      "src": "music/평온한 길 위로.mp3",
+      "added": 1797832620,
+      "producer": "핑마",
+      "lrc": "music/평온한 길 위로.lrc",
+      "cover": "music/평온한 길 위로.webp",
+      "v": "e64819ab"
+    },
+    {
+      "title": "납땜질로_갈아엎어",
+      "src": "music/납땜질로_갈아엎어.mp3",
+      "added": 1797835954,
+      "producer": "납땜보이",
+      "lrc": "music/납땜질로_갈아엎어.lrc",
+      "cover": "music/납땜질로_갈아엎어.jpg",
+      "v": "35feb437"
+    },
+    {
+      "title": "한여름의_물보라",
+      "src": "music/한여름의_물보라.mp3",
+      "added": 1797838786,
+      "producer": "납땜보이",
+      "lrc": "music/한여름의_물보라.lrc",
+      "cover": "music/한여름의_물보라.jpg",
+      "v": "cca7ccef"
+    },
+    {
+      "title": "아리랑 고개 넘어",
+      "src": "music/아리랑 고개 넘어.mp3",
+      "added": 1797840311,
+      "producer": "핑마",
+      "lrc": "music/아리랑 고개 넘어.lrc",
+      "cover": "music/아리랑 고개 넘어.jpg",
+      "v": "148978c0"
+    },
+    {
+      "title": "Fxxsh Oranxe",
+      "src": "music/Fxxsh Oranxe.mp3",
+      "added": 1797858565,
+      "producer": "ZERO_KOLA",
+      "cover": "music/Fxxsh Oranxe.webp",
+      "v": "36c23be0"
+    },
+    {
+      "title": "오늘밤 주인공 (겨울의 약속)",
+      "src": "music/오늘밤 주인공 (겨울의 약속).mp3",
+      "added": 1797865266,
+      "producer": "핑마",
+      "lrc": "music/오늘밤 주인공 (겨울의 약속).lrc",
+      "cover": "music/오늘밤 주인공 (겨울의 약속).jpg",
+      "v": "3382f63c"
+    },
+    {
+      "title": "웃는 모습이 참 예뻐 (So Beautiful)",
+      "src": "music/웃는 모습이 참 예뻐 (So Beautiful).mp3",
+      "added": 1797894805,
+      "producer": "H",
+      "lrc": "music/웃는 모습이 참 예뻐 (So Beautiful).lrc",
+      "cover": "music/웃는 모습이 참 예뻐 (So Beautiful).png",
+      "v": "766bb11b"
+    },
+    {
+      "title": "Bright Christmas",
+      "src": "music/Bright Christmas.mp3",
+      "added": 1797903339,
+      "producer": "ZERO_KOLA",
+      "lrc": "music/Bright Christmas.lrc",
+      "cover": "music/Bright Christmas.jpg",
+      "v": "93a8bd95"
+    },
+    {
+      "title": "Take a shower, Take a Rest",
+      "src": "music/Take a shower, Take a Rest.mp3",
+      "added": 1797918120,
+      "producer": "ZERO_KOLA",
+      "lrc": "music/Take a shower, Take a Rest.lrc",
+      "cover": "music/Take a shower, Take a Rest.jpg",
+      "v": "96b3c93f"
+    },
+    {
+      "title": "하얀_밤의_약속",
+      "src": "music/하얀_밤의_약속.mp3",
+      "added": 1797918120,
+      "producer": "납땜보이",
+      "lrc": "music/하얀_밤의_약속.lrc",
+      "cover": "music/하얀_밤의_약속.jpg",
+      "v": "d4daad88"
+    },
+    {
+      "title": "너라는 숨",
+      "src": "music/너라는 숨.mp3",
+      "added": 1797918121,
+      "producer": "레드라인",
+      "updated": 1797926013,
+      "lrc": "music/너라는 숨.lrc",
+      "cover": "music/너라는 숨.jpg",
+      "v": "4997eba2"
+    },
+    {
+      "title": "겨울은 봄",
+      "src": "music/겨울은 봄.mp3",
+      "added": 1797918122,
+      "producer": "핑마",
+      "lrc": "music/겨울은 봄.lrc",
+      "cover": "music/겨울은 봄.jpg",
+      "v": "e40c784d"
+    },
+    {
+      "title": "너 없는 밤",
+      "src": "music/너 없는 밤.mp3",
+      "added": 1797935739,
+      "producer": "납땜보이",
+      "lrc": "music/너 없는 밤.lrc",
+      "cover": "music/너 없는 밤.jpg",
+      "v": "90febb00"
+    },
+    {
+      "title": "어제는 됐는데",
+      "src": "music/어제는 됐는데.mp3",
+      "added": 1797986370,
+      "producer": "납땜보이",
+      "lrc": "music/어제는 됐는데.lrc",
+      "cover": "music/어제는 됐는데.jpg",
+      "v": "45eded26"
+    },
+    {
+      "title": "작은손을잡고",
+      "src": "music/작은손을잡고.mp3",
+      "added": 1797986555,
+      "producer": "납땜보이",
+      "lrc": "music/작은손을잡고.lrc",
+      "cover": "music/작은손을잡고.jpg",
+      "v": "bce3f6a1"
+    },
+    {
+      "title": "The Corner",
+      "src": "music/The Corner.mp3",
+      "added": 1798000139,
+      "producer": "ZERO_KOLA",
+      "updated": 1798001487,
+      "lrc": "music/The Corner.lrc",
+      "cover": "music/The Corner.jpg",
+      "v": "6cd64d8e"
+    },
+    {
+      "title": "다시 재생",
+      "src": "music/다시 재생.mp3",
+      "added": 1798001387,
+      "producer": "납땜보이",
+      "updated": 1798129021,
+      "lrc": "music/다시 재생.lrc",
+      "cover": "music/다시 재생.jpg",
+      "v": "3770ce5b"
+    },
+    {
+      "title": "아직 너를 구독 중",
+      "src": "music/아직 너를 구독 중.mp3",
+      "added": 1798003245,
+      "producer": "납땜보이",
+      "lrc": "music/아직 너를 구독 중.lrc",
+      "cover": "music/아직 너를 구독 중.jpg",
+      "v": "29b2be4c"
+    },
+    {
+      "title": "쿨거래",
+      "src": "music/쿨거래.mp3",
+      "added": 1798011664,
+      "producer": "납땜보이",
+      "lrc": "music/쿨거래.lrc",
+      "cover": "music/쿨거래.jpg",
+      "v": "94f411b7"
+    },
+    {
+      "title": "내일 쉰다",
+      "src": "music/내일 쉰다.mp3",
+      "added": 1798016713,
+      "producer": "납땜보이",
+      "lrc": "music/내일 쉰다.lrc",
+      "cover": "music/내일 쉰다.jpg",
+      "v": "9fba9265"
+    },
+    {
+      "title": "눈이 눈 위에 눕는 동안",
+      "src": "music/눈이 눈 위에 눕는 동안.mp3",
+      "added": 1798083309,
+      "producer": "핑마",
+      "lrc": "music/눈이 눈 위에 눕는 동안.lrc",
+      "cover": "music/눈이 눈 위에 눕는 동안.jpg",
+      "v": "5c8601cc"
+    },
+    {
+      "title": "기본 배송지",
+      "src": "music/기본 배송지.mp3",
+      "added": 1798095757,
+      "producer": "납땜보이",
+      "lrc": "music/기본 배송지.lrc",
+      "cover": "music/기본 배송지.jpg",
+      "v": "d4aff69a"
+    },
+    {
+      "title": "소리샘",
+      "src": "music/소리샘.mp3",
+      "added": 1798095761,
+      "producer": "납땜보이",
+      "lrc": "music/소리샘.lrc",
+      "cover": "music/소리샘.jpg",
+      "v": "6dd4e9ea"
+    },
+    {
+      "title": "네 생일을 눌러",
+      "src": "music/네 생일을 눌러.mp3",
+      "added": 1798104899,
+      "producer": "납땜보이",
+      "lrc": "music/네 생일을 눌러.lrc",
+      "cover": "music/네 생일을 눌러.jpg",
+      "v": "dc2733b9"
+    },
+    {
+      "title": "딱 한 잔만",
+      "src": "music/딱 한 잔만.mp3",
+      "added": 1798129026,
+      "producer": "납땜보이",
+      "lrc": "music/딱 한 잔만.lrc",
+      "cover": "music/딱 한 잔만.jpg",
+      "v": "952e5b87"
+    },
+    {
+      "title": "잘 가, 나의 아침",
+      "src": "music/잘 가, 나의 아침.mp3",
+      "added": 1798171258,
+      "producer": "핑마",
+      "lrc": "music/잘 가, 나의 아침.lrc",
+      "cover": "music/잘 가, 나의 아침.jpg",
+      "v": "2c5e1797"
+    }
+  ]
+}
