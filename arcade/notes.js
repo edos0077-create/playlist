@@ -1,5 +1,5 @@
 // 바니 오락실의 박자 규칙. 게임(arcade.js)과 순위표 서버(functions/rank.js)가 함께 쓴다. 노트가 달라지게 고치면 RULE 을 올린다 (순위표가 새로 시작한다)
-export const RULE = 1, TALE = ["bdfb35b1", "a44789ed", "5b7ca31d", "28c92050", "4942db97", "b2ace43d", "35e923b6", "71520fd8", "7aafded2", "6bf97902", "1f841961", "6e9cdc3c", "19c67191", "ec9d7049", "9e214c82", "5e7e4c8a", "f1beb9b5", "2585b7f2", "8bbda4f3", "de838207", "624bf64d", "93312e64"]; // TALE: 이야기가 있는 곡 (arcade.js 의 STORY 와 같게)
+export const RULE = 1, TALE = ["bdfb35b1", "a44789ed", "5b7ca31d", "28c92050", "4942db97", "b2ace43d", "35e923b6", "71520fd8", "7aafded2", "6bf97902", "1f841961", "6e9cdc3c", "19c67191", "ec9d7049", "9e214c82", "5e7e4c8a", "f1beb9b5", "2585b7f2", "8bbda4f3", "de838207", "624bf64d", "807d9e96", "93312e64", "922b7aa0", "64b23ffc", "969f35b5", "42028f66", "ad5d111", "4927d45", "efabe123", "ed54b260", "59c930e4", "50fa55ef", "48074457"]; // TALE: 이야기가 있는 곡 (arcade.js 의 STORY 와 같게)
 // 단추·FX·레이저를 시간 하나로 모은 뒤, 난이도에 맞게 솎는다
 export function make(c, lv, g, story) {
   const o = c.n[lv], beat = 60 / c.bpm, tap = g === "tap", m = new Map(), put = (t, l) => { const e = m.get(t) || { t: t / 1000, n: 0, l }; e.n++; m.set(t, e); }; o.b.forEach(([t, l]) => put(t, l)); o.f.forEach(([t, s]) => put(t, s ? 3 : 1));
