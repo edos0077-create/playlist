@@ -50,3 +50,7 @@ footer { display: grid; gap: 9px; } #how { font-size: 13.5px; text-align: center
 @media (max-height: 700px) and (orientation: portrait) { #done.st .sc { width: min(280px, 70vw, 34vh); } #done.st { gap: 6px; } }
 #done .g img { display: block; height: clamp(76px, 22vh, 150px); width: auto; } #done .s em { margin-left: 10px; font-style: normal; } #done .s em img { height: 1.3em; width: auto; margin: -0.3em 0 -0.2em; vertical-align: middle; } #list i img { display: block; height: 38px; width: auto; } #list em img { display: block; width: 28px; height: 28px; object-fit: contain; }
 @media (max-height: 520px) and (orientation: landscape) { #done .g img { height: 62px; } #done .s em img { height: 1em; margin: -0.2em 0 0; } }
+/* 앱 설치 단추(첫 화면)와 카카오톡 등 앱 안에서 열었을 때의 안내 */
+#get { display: grid; justify-items: center; gap: 8px; } #get button { background: var(--sun); font-weight: 700; padding: 0 26px; } #get p { max-width: 560px; padding: 8px 14px; border-radius: 12px; background: var(--panel); text-align: center; }
+#inapp { position: fixed; z-index: 9; background: #1b1936f7; } #inapp img { height: min(26vh, 190px); } #inapp p, #get p { text-wrap: balance; } #inapp p { max-width: 340px; margin-bottom: 6px; }
+@media (max-height: 520px) and (orientation: landscape) { #get { grid-auto-flow: column; justify-content: center; align-items: center; } #get button { min-height: 40px; } #get p { padding: 4px 12px; font-size: 13.5px; } #inapp img { height: 24vh; } }
