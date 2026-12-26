@@ -8,20 +8,21 @@
 <title>바니 오락실</title>
 <meta name="description" content="바니 플레이어 노래로 하는 응원·북 리듬게임">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="arcade.css?v=2">
+<link rel="stylesheet" href="arcade.css?v=3">
 </head>
 <body>
 <main id="pick">
   <header><a href="./" aria-label="플레이어로 돌아가기">←</a><h1>바니 오락실</h1></header>
-  <div id="games" role="group" aria-label="게임 고르기"><button data-g="tap"><b>바니 응원단</b><small>원을 톡톡 눌러 곤란한 친구 응원하기</small></button><button data-g="drum"><b>바니 둥둥</b><small>빨강은 쿵, 초록은 딱 북 치기</small></button></div>
+  <div id="games" role="group" aria-label="게임 고르기"><button data-g="tap"><b>바니 리듬 히어로</b><small>원을 톡톡 눌러 곤란한 친구 응원하기</small></button><button data-g="drum"><b>바니 둥둥</b><small>빨강은 쿵, 초록은 딱 북 치기</small></button></div>
   <div id="rows" aria-label="곡 고르기"><p>곡을 불러오는 중이에요</p></div>
-  <footer><p id="how"></p><div id="lvs" role="group" aria-label="난이도"></div><div class="go"><button id="demo">시범 보기</button><button id="play">시작</button></div></footer>
+  <footer><button id="top1"></button><p id="how"></p><div id="lvs" role="group" aria-label="난이도"></div><div class="go"><button id="demo">시범 보기</button><button id="rankB">순위표</button><button id="play">시작</button></div></footer>
 </main>
 <section id="game" hidden><canvas id="cv"></canvas><button id="pause" aria-label="잠깐 멈춤">Ⅱ</button>
   <div id="load" class="pop" hidden><img alt=""><h2></h2><p></p><u><s></s></u></div>
   <div id="stop" class="pop" hidden><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기</button><div class="lag"><b>박자 맞추기</b><button data-d="-10" aria-label="줄이기">−</button><output></output><button data-d="10" aria-label="늘리기">+</button></div><small>노래가 늦게 들리면 +, 먼저 들리면 −</small></div>
   <div id="done" class="pop" hidden></div>
 </section>
-<script src="arcade.js?v=3"></script>
+<section id="rank" class="pop" hidden><header><button id="rankX" aria-label="닫기">←</button><h2>순위표</h2></header><p id="rankT"></p><div id="rankL" role="group" aria-label="난이도"></div><ol id="list"></ol></section>
+<script src="arcade.js?v=4"></script>
 </body>
 </html>
