@@ -68,3 +68,9 @@ button, h1, h2, h3, .bar, #hint, #crt p, .ts, #card, #rows, #list, .o, #done { f
   .art #cab { grid-template-columns: minmax(0, 1fr) min(48vw, 480px) minmax(0, 1fr); } .art #cab::before, .art #cab::after { display: none; } .art #tube { margin: 4px 0; } .art .half { align-self: center; width: 100%; max-height: 100%; padding: 0; aspect-ratio: 3 / 4; background: var(--p-padl) 0 0 / 100% 100%; } .art .half:last-child { background-image: var(--p-padr); }
 }
 @media (prefers-reduced-motion: reduce) { #hint, .hex, #cabin > i, #crt p, .art .ts, .art .big, .art #play, .art2 #done .g, .art2 #done .mk { animation: none; } }
+/* 그림이 다 올 때까지: 임시 오락기 모양 대신 어두운 화면에 불빛 막대만 보인다 (비밀번호도 여기서 묻는다) */
+.hold body { background: radial-gradient(90% 60% at 50% 108%, #0a3f6b88, #0000 70%), radial-gradient(70% 45% at 50% -8%, #7a1a6a66, #0000 70%), #04040a; }
+.hold #cab { width: auto; max-width: none; background: none; box-shadow: none; padding: 0; display: block; } .hold #cab::before, .hold #cab::after, .hold #sign, .hold #pad, .hold #cv { display: none; }
+.hold #tube { position: absolute; inset: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; } .hold #tube::before, .hold #tube::after { display: none; } .hold #lock { background: none; }
+#nl { display: none; width: min(260px, 60vw); height: 6px; overflow: hidden; background: #ffffff14; transform: skewX(-24deg); } #nl s { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, #19c8ff, #ff2f9e); box-shadow: 0 0 14px #ff2f9e; animation: nl 1.1s ease-in-out infinite alternate; } @keyframes nl { from { transform: translateX(-60%); } to { transform: translateX(210%); } }
+#lock.busy #nl { display: block; } #lock.busy :is(h1, input, button, a) { display: none; } #lock.busy p { font: 700 italic 15px RbEn, system-ui, sans-serif; letter-spacing: .22em; color: #bfe9ff; }
