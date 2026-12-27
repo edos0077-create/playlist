@@ -19,3 +19,5 @@ freesound.org 의 CC0(누구나 자유롭게 쓸 수 있음) 소리를 겹쳐서
 - https://freesound.org/s/879272/
 - https://freesound.org/s/880788/
 - https://freesound.org/s/881018/
+
+`tak.wav`(흰 버튼)와 `tik.wav`(FX 버튼)는 녹음이 아니라 `scripts/beat_keys.py` 가 계산으로 만든 소리다.
