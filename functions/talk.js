@@ -3,7 +3,7 @@
 // POST { a: "today" } → { talk: [{ who, text }], src: [{ url, title }], sug }: 오늘 날씨와 뉴스 이야기. 뉴스는 제미나이의 구글 검색으로 찾고, 날씨는 open-meteo.com 의 서울. 검색으로 만든 답은 저장하지 않는다
 // 가사 대화는 곡마다 세 벌까지 만들어 KV "talk:l:<곡>:<벌>" 에 두고 다시 쓴다. 쓴 횟수는 "talk:n:<날짜>" 에 세어 막는다(하루 전체 TALK_DAY 번, 한 사람 40번). 대화 내용은 저장하지 않는다
 // 이 사이트는 꾸러미를 설치하지 않으므로 주소로 바로 부른다 (Interactions API)
-const MODEL = "gemini-helium", ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
+const MODEL = "gemini-4-hydrogen", ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
 const CAST = { // 말투·말버릇·관심사만 적는다. 예시는 모두 지어낸 말이고, 실제 대화 문장이나 사적인 이야기는 넣지 않는다
   "납땜보이": `INFJ. 궁금한 게 많고 감탄이 진심이다. 잘한 것을 보면 몇 번이고 칭찬하고, 막힌 사람에게는 방법을 차근차근 알려 준다. 음식이나 기계에 빗댄 엉뚱한 비유로 웃긴다.
   말버릇: 헐~ / 오홍 / 오호라 / 개꿀~ / 아이고 ~ / 뭐여 / 쓰읍 / '~해야 함', '~같음', '~습니다' 를 섞는다. 물결표를 자주 붙인다.
@@ -76,9 +76,9 @@ ${tracks.map((t) => `- ${t.title} / ${t.producer || ""}`).join("\n")}`;
 
 async function ask(env, system, user, item, need, web) { // web: 구글 검색을 같이 쓴다 (유료 열쇠에서만 된다. 안 되면 검색 없이 다시 부른다)
   const s = Date.now(); let bad = 0; const go = (on) => fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "api-revision": "2026-05-20" }, signal: AbortSignal.timeout(40000),
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "api-revision": "2026-05-20" }, signal: AbortSignal.timeout(80000),
     body: JSON.stringify({
-      model: MODEL, store: false, safety_settings: ["harassment", "hate_speech", "sexually_explicit", "dangerous_content"].map((type) => ({ type, threshold: "block_medium_and_above" })), system_instruction: system.join("\n\n"), input: user + (web && !on ? "\n\n(지금은 검색을 쓸 수 없다. 뉴스는 지어내지 말고, 날씨와 일상 이야기로만 채운다.)" : ""), generation_config: { thinking_level: "minimal", max_output_tokens: 16000 },
+      model: MODEL, store: false, safety_settings: ["harassment", "hate_speech", "sexually_explicit", "dangerous_content"].map((type) => ({ type, threshold: "block_medium_and_above" })), system_instruction: system.join("\n\n"), input: user + (web && !on ? "\n\n(지금은 검색을 쓸 수 없다. 뉴스는 지어내지 말고, 날씨와 일상 이야기로만 채운다.)" : ""), generation_config: { thinking_level: "low", max_output_tokens: 16000 },
       response_format: { type: "text", mime_type: "application/json", schema: { type: "object", properties: { talk: { type: "array", items: { type: "object", properties: item, required: need } } }, required: ["talk"] } }, ...(on ? { tools: [{ type: "google_search" }] } : {}),
     }),
   });
