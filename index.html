@@ -25,7 +25,7 @@
      삼성 인터넷은 "only light" 를 무시하므로, 다크모드를 직접 지원하는 사이트라고 알린다. 실제 색은 모두 스킨이 정한다 -->
 <meta name="color-scheme" content="light dark">
 <title>Bunny Player · 플레이리스트</title>
-<meta name="theme-color" content="#1457D9">
+<meta name="theme-color" content="#1D0750">
 <meta property="og:title" content="Bunny Player">
 <meta property="og:description" content="탭 한 번으로 바로 듣는 플레이리스트">
 <meta property="og:image" content="https://playlist-6r3.pages.dev/cover.jpg">
@@ -3815,7 +3815,7 @@
 
   // ── 플레이어 스킨 ──
   const SKINS = [
-    { id: "basic", name: "베이직", sub: "기본", theme: "#1457D9" },
+    { id: "basic", name: "베이직", sub: "기본", theme: "#1D0750" },
     { id: "tube-dark", name: "유튜브", sub: "영상처럼 보며 듣기", theme: "#0f0f0f" },
     { id: "chart-light", name: "멜론차트", sub: "차트로 골라 듣기", theme: "#f4f5f7" },
     { id: "amp-classic", name: "레트로 앰프", sub: "열세 가지를 골라 듣기", theme: "#14141c" },
@@ -3846,7 +3846,7 @@
       if (sk.in) return;
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
-      b.innerHTML = `<img src="skins/round/${sk.id}.webp?v=8" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
+      b.innerHTML = `<img src="skins/round/${sk.id}.webp?v=9" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
       b.querySelector("b").textContent = sk.name;
       b.querySelector("small").textContent = sk.sub;
       b.addEventListener("click", async () => {
