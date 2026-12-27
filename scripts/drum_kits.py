@@ -39,6 +39,10 @@ KIT=[ # 바니 · 우주 · 해적 · 풍물 · 겨울
  (don(175,64,7,extra=bell(.22,9,[3100,4170,5230,6480])),ting()),
 ]
 for i,(d,k) in enumerate(KIT): save(f"don{i}",*d);save(f"ka{i}",*k)
+# 쾅: 두 손으로 함께 칠 때. 그 북의 쿵을 낮추어 겹치고, 배 속까지 울리는 저음과 터지는 소리를 더한다
+for i in range(5):
+    w=wave.open(O+f"don{i}.wav");y=np.frombuffer(w.readframes(w.getnframes()),"<i2")/32768;t=T(1.0);n=len(t);low=np.interp(np.arange(n)*.72,np.arange(len(y)),y,right=0);hi=np.interp(np.arange(n)*1.02,np.arange(len(y)),y,right=0)
+    x=1.1*low+.6*hi+.9*sweep(t,150,42,14)*np.exp(-t*4.5)+.9*hit(t,250,2600,15)+.5*hit(t,1500,9000,42)+.35*hit(t,120,700,7);save(f"kwang{i}",room(x,.35,9,150,4000),3.2)
 # 챙: 드럼의 큰 심벌. 서로 어긋난 쇳소리 여럿 + 쏴 하고 퍼지는 소리. 노래의 네 마디 첫 박에 북과 함께 울린다
 t=T(1.5);fs=rng.uniform(420,9500,46);x=sum(np.sin(2*np.pi*f*t+p)*np.exp(-t*(2.2+f/2600))/(1+f/5000) for f,p in zip(fs,rng.uniform(0,6.28,46)))/9
 x=x+1.5*hit(t,3200,14000,3.6)+1.6*hit(t,1200,9000,16)+.8*hit(t,300,2500,60)
