@@ -116,3 +116,21 @@ button, h1, h2, h3, .bar, #hint, #crt p, .ts, #card, #rows, #list, .o, #done { f
 /* 로고 그림: 불러오는 화면·비밀번호·시작 화면·오락기 화면 */
 #veil .lg, #title h1, #lock h1, #crt b { background: url(icons/rhythm/logo.webp?v=1) center / contain no-repeat; aspect-ratio: 900 / 499; mix-blend-mode: normal; -webkit-mask: none; mask: none; } #veil .lg, #title h1, #lock h1 { width: min(300px, 72vw, 62vh); padding: 0; font-size: 0; } #crt b { width: 94%; }
 #lock.busy h1 { display: block; } @media (max-height: 520px) { #veil .lg, #title h1, #lock h1 { width: min(260px, 52vh); font-size: 0; } }
+/* 자동 버튼 셋(휠 · FX · 흰 버튼 4개): 두 FX 단추 사이. 켜면 불이 들어온다 */
+#autos { position: absolute; z-index: 3; left: 50%; bottom: 7%; width: 37%; height: 18%; min-height: 40px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } #autos button { display: grid; place-content: center; gap: 1px; min-width: 0; min-height: 0; padding: 0; border: 2px solid #57506a; border-radius: 8px; background: linear-gradient(#241f33, #120e1c); color: #b9b2cc; line-height: 1.05; touch-action: manipulation; } #autos b { font-size: 13px; white-space: nowrap; } #autos small { font-size: 11px; } #autos button { --a: #19c8ff; } #autos button:nth-child(2) { --a: #ff9d2e; } #autos button:nth-child(3) { --a: #f4f1ff; } #autos [aria-pressed=true] { border-color: #fff; background: var(--a); color: #120e1c; box-shadow: 0 0 12px var(--a); }
+#pad .half:first-child .fx { justify-self: start; } #pad .half:last-child .fx { justify-self: end; }
+.hold #autos { display: none; }
+@media (orientation: landscape) and (max-height: 520px) { #autos { position: static; grid-column: 2; grid-row: 1; align-self: end; justify-self: center; transform: none; width: 210px; height: 40px; margin-bottom: 10px; } #cab:not([data-now=game]):not([data-now=wait]) #autos { display: none; } }
+#list .au { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 6px; background: #19c8ff33; color: #8fe2ff; font-size: 12px; vertical-align: 1px; }
+#au { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 4px; align-items: center; font-size: 12.5px; font-weight: 700; } #au span { padding: 0 3px; text-shadow: 0 1px 3px #000; } #au button { min-width: 0; min-height: 36px; padding: 0; border: 1px solid #ffffff4a; border-radius: 8px; background: #070a14d9; color: #cfd6ea; font-size: 13px; font-weight: 700; white-space: nowrap; --a: #19c8ff; } #au button:nth-of-type(2) { --a: #ff9d2e; } #au button:nth-of-type(3) { --a: #f4f1ff; } #au [aria-pressed=true] { border-color: #fff; background: var(--a); color: #0a0612; } #auT { font-size: 11.5px; line-height: 1.25; text-align: center; color: #ffe48a; text-shadow: 0 1px 3px #000; } #auT:empty { display: none; }
+@media (max-height: 720px) { #au button { min-height: 32px; } #auT { font-size: 11px; } }
+@media (orientation: landscape) and (max-height: 520px) { #card .jk { width: 15vh; } #au button { min-height: 30px; } }
+#done form button small { display: block; font-size: 11px; line-height: 1.2; }
+@media (orientation: portrait), (min-height: 521px) { .art #autos { width: 100%; bottom: 8%; height: 15%; min-height: 34px; padding: 0 2%; gap: 0; grid-template-columns: 14% 12.4% 14%; justify-content: space-between; pointer-events: none; } .art #autos button { pointer-events: auto; } .art #autos b { font-size: 12.5px; } .art #autos small { font-size: 10.5px; } } /* 그림 스킨: 그려진 FX 단추의 왼쪽 · 사이 · 오른쪽 */
+@media (min-height: 781px) and (max-height: 920px) { .art .jk { width: min(100%, 12.5vh); } .art #card { gap: 4px; } .art #card > i { display: none; } }
+/* 자동 고르기 줄이 들어간 만큼 곡 그림을 줄인다 (그림 스킨은 난이도가 두 줄이라 더 좁다) */
+@media (min-height: 521px) and (max-height: 720px) { .art3 .jk { width: min(100%, 7vh); } .art3 #card > b { display: none; } }
+@media (min-height: 721px) and (max-height: 780px) { .art3 .jk { width: min(100%, 11vh); } }
+@media (min-height: 781px) and (max-height: 880px) { .art3 .jk { width: min(100%, 7vh); } }
+@media (min-height: 881px) { .art3 .jk { width: min(100%, 12.5vh); } }
+@media (orientation: landscape) and (max-height: 520px) { .art3 #card .jk { width: 12.5vh; } }

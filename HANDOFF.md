@@ -64,6 +64,7 @@ node scripts/arcade-test/menu.mjs            # 통과 60
 node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/sticks.mjs          # 통과 12
+node scripts/arcade-test/beat.mjs            # 통과 48 (바니 비트 자동 버튼. 순위 시험 전에 서버를 새로 켠다)
 node scripts/arcade-test/rank.mjs            # 통과 46 (서버를 새로 켠 뒤)
 node scripts/arcade-test/install.mjs         # 통과 55
 node scripts/arcade-test/story.mjs           # 통과 6
@@ -97,7 +98,7 @@ git push origin HEAD:main
 2. 이야기를 새로 켜면 그 곡의 리듬 히어로 노트가 바뀐다 (쉬는 마디가 들어감). 바니 둥둥 노트는 그대로다
 3. GPT 그림을 직접 만들게 연결할지(OpenAI API, 유료) 사용자가 아직 정하지 않았다. 키는 채팅에 붙이지 않게 한다
 4. 사용자 의견을 기다리는 것: 게이지가 줄어드는 빠르기, 응원단 앞의 원이 잘 보이는지, 북 치는 느낌과 소리 크기
-5. 바니 비트: 게임 그림 묶음 `rhythm.bunny` 를 관리자 페이지 → 리듬게임 → "2. 게임 그림 파일" 에 다시 올렸는지 확인되지 않음
+5. 바니 비트: 게임 그림 묶음 `rhythm.bunny` 를 관리자 페이지 → 리듬게임 → "2. 게임 그림 파일" 에 다시 올렸는지 확인되지 않음. 자동 버튼(휠 · FX · 4버튼)은 곡 고르는 화면과 조작판 아래 줄에 있고 곡 중간에도 켜고 끈다. 휠·FX 를 켠 기록은 순위표에 표시와 함께 따로 하나 남고, 4버튼을 한 번이라도 켠 판은 순위에 못 올린다(서버도 거절). 자동을 켠 판은 내 최고 기록에는 넣지 않는다. 그림 스킨을 입힌 모습은 시험 서버에서 볼 수 없어 확인하지 못했다
 6. 좋다고 하면 할 것: 플레이어 스킨 화면에 오락실 입구 넣기
 
 ### 전달한 GPT 요청글
