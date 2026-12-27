@@ -64,7 +64,7 @@ node scripts/arcade-test/menu.mjs            # 통과 60
 node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/sticks.mjs          # 통과 12
-node scripts/arcade-test/grade.mjs           # 통과 8 (둥둥 판정)
+node scripts/arcade-test/grade.mjs           # 통과 18 (둥둥 판정, 결과 숫자 줄)
 node scripts/arcade-test/beat.mjs            # 통과 48 (바니 비트 자동 버튼. 순위 시험 전에 서버를 새로 켠다)
 node scripts/arcade-test/rank.mjs            # 통과 49 (서버를 새로 켠 뒤)
 node scripts/arcade-test/install.mjs         # 통과 55
