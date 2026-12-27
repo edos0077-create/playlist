@@ -3,7 +3,8 @@
 // POST { a: "today" } → { talk: [{ who, text }], src: [{ url, title }], sug }: 오늘 날씨와 뉴스 이야기. 뉴스는 제미나이의 구글 검색으로 찾고, 날씨는 open-meteo.com 의 서울. 검색으로 만든 답은 저장하지 않는다
 // 가사 대화는 곡마다 세 벌까지 만들어 KV "talk:l:<곡>:<벌>" 에 두고 다시 쓴다. 쓴 횟수는 "talk:n:<날짜>" 에 세어 막는다(하루 전체 TALK_DAY 번, 한 사람 40번). 대화 내용은 저장하지 않는다
 // 이 사이트는 꾸러미를 설치하지 않으므로 주소로 바로 부른다 (Interactions API)
-const MODEL = "gemini-4-hydrogen", ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
+// 부르는 순서: [모델, 생각하는 정도, 기다리는 시간]. 앞이 막히거나 늦으면 다음이 답한다. 무료 열쇠의 하루 횟수는 모델마다 따로다(2026-12 에 Flash-Lite 500번, Hydrogen 20번)
+const MODELS = [["gemini-3.5-flash-lite", "low", 20000], ["gemini-3.1-flash-lite", "low", 20000], ["gemini-4-hydrogen", "low", 40000]], ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
 const CAST = { // 말투·말버릇·관심사만 적는다. 예시는 모두 지어낸 말이고, 실제 대화 문장이나 사적인 이야기는 넣지 않는다
   "납땜보이": `INFJ. 궁금한 게 많고 감탄이 진심이다. 잘한 것을 보면 몇 번이고 칭찬하고, 막힌 사람에게는 방법을 차근차근 알려 준다. 음식이나 기계에 빗댄 엉뚱한 비유로 웃긴다.
   말버릇: 헐~ / 오홍 / 오호라 / 개꿀~ / 아이고 ~ / 뭐여 / 쓰읍 / '~해야 함', '~같음', '~습니다' 를 섞는다. 물결표를 자주 붙인다.
@@ -75,19 +76,20 @@ ${names.map((n) => `- ${n}: ${cast(n)}\n  말하는 양: 보통 ${pace(n)[2]}자
 ${tracks.map((t) => `- ${t.title} / ${t.producer || ""}`).join("\n")}`;
 
 async function ask(env, system, user, item, need, web) { // web: 구글 검색을 같이 쓴다 (유료 열쇠에서만 된다. 안 되면 검색 없이 다시 부른다)
-  const s = Date.now(); let bad = 0; const go = (on) => fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "api-revision": "2026-05-20" }, signal: AbortSignal.timeout(80000),
+  const s = Date.now(); let bad = 0, used = ""; const go = ([model, think, wait], on) => fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "api-revision": "2026-05-20" }, signal: AbortSignal.timeout(wait),
     body: JSON.stringify({
-      model: MODEL, store: false, safety_settings: ["harassment", "hate_speech", "sexually_explicit", "dangerous_content"].map((type) => ({ type, threshold: "block_medium_and_above" })), system_instruction: system.join("\n\n"), input: user + (web && !on ? "\n\n(지금은 검색을 쓸 수 없다. 뉴스는 지어내지 말고, 날씨와 일상 이야기로만 채운다.)" : ""), generation_config: { thinking_level: "low", max_output_tokens: 16000 },
+      model, store: false, safety_settings: ["harassment", "hate_speech", "sexually_explicit", "dangerous_content"].map((type) => ({ type, threshold: "block_medium_and_above" })), system_instruction: system.join("\n\n"), input: user + (web && !on ? "\n\n(지금은 검색을 쓸 수 없다. 뉴스는 지어내지 말고, 날씨와 일상 이야기로만 채운다.)" : ""), generation_config: { thinking_level: think, max_output_tokens: 16000 },
       response_format: { type: "text", mime_type: "application/json", schema: { type: "object", properties: { talk: { type: "array", items: { type: "object", properties: item, required: need } } }, required: ["talk"] } }, ...(on ? { tools: [{ type: "google_search" }] } : {}),
     }),
   });
-  let r = await go(web); if (web && !r.ok) { bad = r.status; console.log("talk search", r.status, (await r.text()).slice(0, 300)); r = await go(false); }
-  if (!r.ok) { console.log("talk", r.status, (await r.text()).slice(0, 300)); throw new No("AI 가 잠깐 쉬고 있어요", r.status === 429 ? 429 : 502); }
-  const m = await r.json(), steps = Array.isArray(m.steps) ? m.steps : [], out = steps.filter((x) => x.type === "model_output").flatMap((x) => x.content || []).filter((c) => c.type === "text"); if (m.status && m.status !== "completed") throw new No("답장을 만들지 못했어요", 502);
+  let m, last = 0; const one = async (x, on) => { try { const r = await go(x, on); if (r.ok) { m = await r.json(); used = x[0]; return; } last = r.status; console.log("talk", x[0], on ? "검색" : "", r.status, (await r.text()).slice(0, 300)); } catch (e) { last = 504; console.log("talk", x[0], e.name); } };
+  if (web) { await one(MODELS[0], true); if (!m) bad = last; } for (const x of MODELS) { if (m) break; await one(x, false); }
+  if (!m) throw new No("AI 가 잠깐 쉬고 있어요", last === 429 ? 429 : 502);
+  const steps = Array.isArray(m.steps) ? m.steps : [], out = steps.filter((x) => x.type === "model_output").flatMap((x) => x.content || []).filter((c) => c.type === "text"); if (m.status && m.status !== "completed") throw new No("답장을 만들지 못했어요", 502);
   const src = [...new Map(out.flatMap((c) => c.annotations || []).filter((a) => a.type === "url_citation" && /^https:\/\/[^\s"<>]{4,900}$/.test(a.url)).map((a) => [a.url, { url: a.url, title: cut(a.title, 60) || "출처" }])).values()].slice(0, 8);
   const sug = steps.filter((x) => x.type === "google_search_result").flatMap((x) => x.result || []).map((x) => x.search_suggestions).filter((x) => typeof x === "string" && x.trim()).slice(0, 5); // 구글 약관: 검색으로 만든 답에는 이 검색어 줄을 같이 보여야 한다
-  try { const t = JSON.parse(out.map((c) => c.text).join("")); if (Array.isArray(t.talk)) return Object.assign(t.talk.map((x) => ({ ...x, text: String(x?.text ?? "").replace(/\(([가-힣]{2,4})$/, (a, f) => (FACE.split(" ").includes(f) ? a + ")" : a)) })), { src, sug, use: { ms: Date.now() - s, in: m.usage?.total_input_tokens, out: m.usage?.total_output_tokens, think: m.usage?.total_thought_tokens, ...(bad ? { noweb: bad } : {}) } }); } catch (_) {} throw new No("답장을 만들지 못했어요", 502);
+  try { const t = JSON.parse(out.map((c) => c.text).join("")); if (Array.isArray(t.talk)) return Object.assign(t.talk.map((x) => ({ ...x, text: String(x?.text ?? "").replace(/\(([가-힣]{2,4})$/, (a, f) => (FACE.split(" ").includes(f) ? a + ")" : a)) })), { src, sug, use: { by: used, ms: Date.now() - s, in: m.usage?.total_input_tokens, out: m.usage?.total_output_tokens, think: m.usage?.total_thought_tokens, ...(bad ? { noweb: bad } : {}) } }); } catch (_) {} throw new No("답장을 만들지 못했어요", 502);
 }
 const get = (env, url, p) => env.ASSETS.fetch(new URL("/" + p.split("/").map(encodeURIComponent).join("/"), url));
 async function lines(env, url, t) { // 가사 파일 → [{ t, text }]
