@@ -22,7 +22,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="바니 오락실">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="arcade.css?v=17">
+<link rel="stylesheet" href="arcade.css?v=18">
 </head>
 <body>
 <main id="home">
@@ -30,6 +30,9 @@
   <div id="games">
     <button class="gm hero" data-g="tap"><i class="team"></i><b><img src="arcade/logo-tap.webp?v=1" alt="바니 리듬 히어로"></b><small>박자에 맞춰 톡! 곤란한 친구를 구해요</small><u data-n="tap"></u></button>
     <button class="gm drum" data-g="drum"><i class="crowd"></i><i class="buk"></i><b><img src="arcade/logo-drum.webp?v=1" alt="바니 둥둥"></b><small>쿵 딱 쿵 딱! 달밤 축제의 북 치기</small><u data-n="drum"></u></button>
+    <button class="gm run" data-g="run"><b><img data-s="run" alt="바니 달리기"></b><small>뛰고 숙이고! 커다란 당근에게서 달아나요</small><u data-n="run"></u></button>
+    <button class="gm dance" data-g="dance"><b><img data-s="dance" alt="바니 댄스"></b><small>화살표 쪽으로 쓱! 친구들과 함께 춤춰요</small><u data-n="dance"></u></button>
+    <button class="gm copy" data-g="copy"><b><img data-s="copy" alt="바니 따라 하기"></b><small>잘 듣고 똑같이! 선생님 박자 따라 치기</small><u data-n="copy"></u></button>
     <a class="gm beat" href="rhythm"><b><img src="arcade/logo-beat.webp?v=1" alt="바니 비트"></b><small>손잡이 돌리고 버튼 치는 리듬게임</small><u>🔒 비밀번호</u></a>
   </div>
   <div id="get" hidden><p hidden></p><button>앱 설치하기</button></div>
@@ -48,6 +51,6 @@
 </section>
 <section id="rank" class="pop" hidden><header><button id="rankX" aria-label="닫기">←</button><h2>순위표</h2></header><p id="rankT"></p><div id="rankL" role="group" aria-label="난이도"></div><ol id="list"></ol></section>
 <section id="inapp" class="pop" hidden><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"><h2>웹에서 열어 주세요</h2><p></p><button id="web" class="big">웹에서 하기</button><button id="stay">그냥 여기서 하기</button></section>
-<script src="arcade.js?v=25"></script>
+<script src="arcade.js?v=26"></script>
 </body>
 </html>
