@@ -526,6 +526,7 @@
       <button class="icon-btn" id="bellBtn" aria-pressed="false" aria-label="새 곡 알림 받기" title="새 곡 알림 받기" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path class="bell-off" d="M4 4l16 16"/></svg>
       </button>
+      <button class="icon-btn yt" id="ytFind" aria-expanded="false" aria-label="곡 찾기" title="곡 찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></button>
       <button class="icon-btn" id="wakeBtn" aria-pressed="false" aria-label="재생 중 화면 켜두기" title="재생 중 화면 켜두기" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M12 8.2v3.6M10.2 10h3.6"/><path d="M3.5 9.5v5M20.5 9.5v5"/></svg>
       </button>
@@ -709,6 +710,7 @@
     <button id="paAll"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg><span class="y">모두 재생</span><span class="m">전체듣기</span></button>
     <button id="paMix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 19 20 4M20 16v4h-4M14.5 14.5 20 20M4 5l5 5"/></svg><span class="y">셔플</span><span class="m">셔플듣기</span></button>
   </div>
+  <div class="yt yt-q" id="ytQ" hidden><input type="search" id="ytIn" placeholder="제목이나 프로듀서로 찾기" aria-label="곡 찾기" autocomplete="off"></div>
   <div class="genre-bar" id="genreBar" role="group" aria-label="장르" hidden></div>
   <div class="sort-bar" role="group" aria-label="정렬">
     <button class="chip" data-sort="default" aria-pressed="true">기본순</button>
@@ -779,6 +781,7 @@
       <div class="btns" id="recEnd"><button type="button" class="cancel" id="recAgain" hidden>다시 녹화</button><button type="button" class="cancel" id="recClose">닫기</button></div>
     </div>
   </div>
+  <div class="yt yt-mini" id="ytMini" hidden><button class="ym-go" id="ymGo" aria-label="플레이어로 가기"><img id="ymImg" alt=""><span><b id="ymT"></b><small id="ymP"></small></span></button><button id="ymPlay" aria-label="재생 / 일시정지"><svg viewBox="0 0 24 24" fill="currentColor"><path class="a" d="M7 4.500v15L20 12z"/><path class="b" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><button id="ymNext" aria-label="다음 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.500 5H18v14h-2.500zM4 5.500v13L14.500 12z"/></svg></button></div>
   <nav class="btab" id="btab" aria-label="아래 메뉴">
     <button data-b="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.500 7M5.500 9.500V20h5v-6h3v6h5V9.500"/></svg><span>홈</span></button>
     <button data-b="hl" id="btabHl" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10.500 9 4 3-4 3z" fill="currentColor"/></svg><span class="y">Shorts</span><span class="m">하이라이트</span></button>
@@ -1016,7 +1019,7 @@
     if (talkApp) { talkApp.enter(); return; } if (!isTalk() || talkLib || !tracks.length) return;
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "talk.css?v=2"; document.head.append(css);
     const up = new Promise((r) => { css.onload = css.onerror = r; });
-    talkLib = document.createElement("script"); talkLib.src = "talk.js?v=2"; talkLib.onerror = () => { talkLib.remove(); css.remove(); talkLib = null; toast("인터넷 연결을 확인해 주세요."); };
+    talkLib = document.createElement("script"); talkLib.src = "talk.js?v=3"; talkLib.onerror = () => { talkLib.remove(); css.remove(); talkLib = null; toast("인터넷 연결을 확인해 주세요."); };
     talkLib.onload = () => up.then(() => { const at = (id) => $(id); talkApp = talkSkin({
       box: $("talk"), audio, isOn: isTalk, tracks: () => tracks, cur: () => (idle ? -1 : order[pos]), cover: (t) => fileUrl(coverOf(t), t), single: () => single, count: fmtCount, toast, toggle, next: () => next(false), prev: () => prev(), playAll, video: () => makeVideo(),
       lyr: () => lyr, liked: (t) => liked.has(likeKey(t)), like: doLike, share: openShare, genres: () => GENRES.filter((g) => genreIdx(g).length), genreIdx, press: (id) => at(id).click(), on: (id) => at(id).getAttribute("aria-pressed") === "true", has: (id) => !at(id).hidden, mode: (m) => window.talkSet(m),
@@ -1901,7 +1904,7 @@
       like.className = "like";
       like.dataset.i = i;
       like.addEventListener("click", () => doLike(i));
-      li.append(b, share, like);
+      li.append(b, share, like, ...ytRow(b, t, i));
       list.appendChild(li);
     });
     $("count").textContent = tracks.length + "곡"; drawn = rankKey();
@@ -1917,6 +1920,32 @@
     paintGenre();
   }
 
+  // ── 유튜브 스킨의 홈: 큰 썸네일 목록 (.yt-feed). 휴대폰은 늘, PC 는 아직 아무 곡도 안 틀었을 때. 모양은 skins.css 맨 아래 ──
+  // 썸네일은 앨범 그림을 16:9 로 자르고 가사 한 줄을 크게 얹는다. [세로 자리(%), 얹을 말] - 여기에 없는 새 곡은 아래쪽을 잘라 제목을 얹는다. 말이 "" 면 그림의 글자를 그대로 쓴다
+  const YT_CUT = { "오늘 퇴근이야": [66, "퇴근이다!!"], "가볍게,조금 더 HIP하게": [36, "모든 일상이 so new"], "결, 마지막 한 줄": [80, "왜 이제 와 아픈 걸까"], "불빛 아래 우리": [62, "이 밤의 공기가 달콤해"], "빛나는 밤의 히어로 (Ver.HIP)": [96, "무거운 짐 내려놓고"], "빛나는 밤의 히어로 (Ver.CityPop)": [100, "모든 알람을 꺼두고"], "AI는 병들고 내 일감만 늘어": [30, "딸깍, 에러"], "지금 나와 바니 (편맥 to 뉴코)": [50, "딱 한 캔만"], "평온한 길 위로": [96, "난 자유로워"], "납땜질로_갈아엎어": [100, "다 벗겨내고 리셋"], "한여름의_물보라": [100, "더 뜨겁게! 더 차갑게!"], "아리랑 고개 넘어": [100, "목숨 건 폭주"], "Fxxsh Oranxe": [100, ""], "오늘밤 주인공 (겨울의 약속)": [70, ""], "웃는 모습이 참 예뻐 (So Beautiful)": [50, "너—무 예뻐!"], "Bright Christmas": [45, ""], "Take a shower, Take a Rest": [45, ""], "하얀_밤의_약속": [10, "너를 사랑해"], "너라는 숨": [55, ""], "겨울은 봄": [100, "두근두근 설레는 맘"], "너 없는 밤": [66, "컵을 두 개 꺼냈다"], "어제는 됐는데": [70, "오늘은 왜 안 돼"], "작은손을잡고": [64, "잘 자, 좋은 꿈 꿔"], "The Corner": [8, ""], "다시 재생": [75, "겁도 없이 웃던 그 밤"], "아직 너를 구독 중": [84, "한 달만 더 볼게"], "쿨거래": [64, "환불도 안 되는 사랑"], "내일 쉰다": [66, "월요일은 몰라!"], "눈이 눈 위에 눕는 동안": [100, "아무도 오지 않는 산기슭"], "기본 배송지": [66, "배송지를 변경할까요?"], "소리샘": [70, "아버지, 나예요"], "네 생일을 눌러": [92, "오늘은 네 생일이야"], "딱 한 잔만": [68, "부장님 눈빛이…"], "잘 가, 나의 아침": [40, "부디 뒤돌아보지는 마"] };
+  const YT_FACE = ["H", "레드라인", "꽃개", "납땜보이", "ZERO_KOLA", "핑마"], isTube = () => document.documentElement.dataset.skin === "tube-dark"; let ytMore = false, ytQ = "";
+  const ago = (s) => { const d = Math.floor((Date.now() / 1000 - s) / 86400); return !(s > 0) || d < 0 ? "" : d < 1 ? "오늘" : d < 7 ? d + "일 전" : d < 30 ? Math.floor(d / 7) + "주 전" : d < 365 ? Math.floor(d / 30) + "개월 전" : Math.floor(d / 365) + "년 전"; };
+  function ytRow(b, t, i) {
+    const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }, [y, say] = YT_CUT[t.title] || [100, t.title.replace(/_/g, " ")], f = YT_FACE.indexOf(t.producer);
+    b.style.setProperty("--y", y + "%"); if (say) b.append(el("b", "yt yt-say c" + (i % 4), say)); b.querySelector(".prod").dataset.by = t.producer ? "@" + t.producer : ""; b.querySelector(".meta").append(el("span", "yt yt-ago", ago(t.updated || t.added)));
+    const av = el("span", "yt yt-av", f < 0 ? (t.producer || "♪")[0] : ""); if (f >= 0) { const m = el("img", ""); m.alt = ""; m.loading = "lazy"; m.src = `skins/talk/p${f + 1}.webp?v=2`; av.append(m); } b.append(av);
+    const act = (cls, name, d, fn) => { const x = el("button", "yt yt-act " + cls); x.setAttribute("aria-label", `${t.title} ${name}`); x.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`; x.addEventListener("click", fn); return x; };
+    return [act("ly-go", "가사 보기", "M4 4.500h16v12h-8.500L8 20v-3.500H4zM8 9h8M8 12.500h5", () => { if (!t.lrc) { toast("가사가 없는 곡이에요"); return; } if (idle || order[pos] !== i) b.click(); setTimeout(() => goTo($("lyrics")), 450); }), act("keep", "선택해서 듣기에 담기", "M6.500 4h11v16.500L12 16.200 6.500 20.500z", () => { if (!selecting) { startSelect(); picked.clear(); } togglePick(i); })];
+  }
+  function ytLook() {
+    const on = isTube() && !single && (innerWidth < 1000 || idle), was = app.classList.contains("yt-feed"); app.classList.toggle("yt-feed", on); app.classList.toggle("yt-more", on && ytMore);
+    const more = $("genreBar").querySelector(".yt-mb"); more?.setAttribute("aria-pressed", String(ytMore)); if (was !== on) $("ytQ").hidden = !on || !ytQ;
+    const t = idle ? null : current(), mini = $("ytMini"); mini.hidden = !on || !t || ytSeen || selecting; if (!mini.hidden && mini.dataset.i !== String(order[pos])) { mini.dataset.i = order[pos]; $("ymImg").src = fileUrl(coverOf(t), t); $("ymT").textContent = t.title; $("ymP").textContent = t.producer || ""; }
+    mini.classList.toggle("on", !audio.paused); const f = t ? YT_FACE.indexOf(t.producer) : -1; app.style.setProperty("--ytf", f < 0 ? "none" : `url("skins/talk/p${f + 1}.webp?v=2")`); app.style.setProperty("--ytc", f < 0 ? "#fff" : "transparent");
+  }
+  let ytSeen = true; new IntersectionObserver((l) => { ytSeen = l.at(-1).isIntersecting; ytLook(); }).observe(document.querySelector(".card"));
+  new MutationObserver(ytLook).observe(app, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(ytLook).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] }); addEventListener("resize", ytLook); ["play", "pause", "emptied"].forEach((n) => audio.addEventListener(n, () => ytLook()));
+  audio.addEventListener("timeupdate", () => { if (isTube()) app.style.setProperty("--ytp", (audio.duration ? (audio.currentTime / audio.duration) * 100 : 0) + "%"); });
+  $("ymGo").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" })); $("ymPlay").addEventListener("click", () => toggle()); $("ymNext").addEventListener("click", () => next(false));
+  list.addEventListener("click", (e) => { if (e.target.closest(".track") && app.classList.contains("yt-feed") && !selecting) scrollTo({ top: 0, behavior: "smooth" }); });
+  $("ytFind").addEventListener("click", () => { const q = $("ytQ"), open = q.hidden; q.hidden = !open; $("ytFind").setAttribute("aria-expanded", String(open)); if (open) { scrollTo({ top: 0 }); $("ytIn").focus(); } else { $("ytIn").value = ytQ = ""; paintGenre(); } });
+  $("ytIn").addEventListener("input", () => { ytQ = $("ytIn").value.trim().toLowerCase().replace(/\s+/g, ""); paintGenre(); });
+
   // ── 장르 칸: genres.json (소리로 재어 나눈 것). 고르면 목록에 그 장르만 보이고, ▶ 를 누르면 그 장르만 이어 듣는다 ──
   const GENRES = ["댄스", "힙합", "발라드", "팝"]; let genre = "", sheet = null;
   const genreOf = (t) => sheet?.[songId(t)]?.[0], genreIdx = (g) => tracks.map((_, i) => i).filter((i) => genreOf(tracks[i]) === g);
@@ -1927,10 +1956,11 @@
       bar.dataset.n = has.map((g) => g + genreIdx(g).length).join() + tracks.length; bar.innerHTML = "";
       ["", ...has].forEach((g) => { const b = document.createElement("button"), n = document.createElement("small"); b.className = "gen"; b.dataset.g = g; b.append(document.createElement("span"), n); b.firstChild.textContent = g || "전체"; n.textContent = g ? genreIdx(g).length : tracks.length; b.addEventListener("click", () => { genre = g; if (!g && pool && poolLabel?.[0] === "#") clearPool(); paintGenre(); }); bar.append(b); });
       const p = document.createElement("button"); p.className = "gen-play"; p.addEventListener("click", () => { pool = new Set(genreIdx(genre)); poolLabel = "#" + genre; selecting = false; idle = false; buildOrder(); skipToUnlocked(); paintPicks(); load(true); }); bar.append(p);
+      const m = document.createElement("button"); m.className = "gen yt yt-mb"; m.dataset.g = "-"; m.textContent = "더보기"; m.addEventListener("click", () => { ytMore = !ytMore; ytLook(); }); bar.append(m); ytLook();
     }
-    bar.querySelectorAll(".gen").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === genre)));
+    bar.querySelectorAll(".gen:not(.yt-mb)").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === genre)));
     const p = bar.querySelector(".gen-play"); p.hidden = !genre; p.textContent = "▶"; p.setAttribute("aria-label", `${genre} 곡만 이어 듣기`);
-    let n = 0; list.querySelectorAll(".row").forEach((row) => { row.hidden = !!genre && genreOf(tracks[+row.dataset.i]) !== genre; if (!row.hidden) row.querySelector(".n").textContent = String(++n).padStart(2, "0"); });
+    let n = 0; list.querySelectorAll(".row").forEach((row) => { const t = tracks[+row.dataset.i]; row.hidden = (!!genre && genreOf(t) !== genre) || (!!ytQ && isTube() && !(t.title + (t.producer || "")).toLowerCase().replace(/\s+/g, "").includes(ytQ)); if (!row.hidden) row.querySelector(".n").textContent = String(++n).padStart(2, "0"); });
   }
   fetch("genres.json").then((r) => r.json()).then((j) => { sheet = j; if (tracks.length) paintGenre(); }).catch(() => {});
 
@@ -2845,7 +2875,7 @@
   const goTo = (el) => el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   $("btab").addEventListener("click", (e) => {
     const b = e.target.closest("button")?.dataset.b; if (!b) return;
-    if (b === "home") $("skinBtn").click(); else if (b === "hl") $("hlBtn").click(); else if (b === "make") makeVideo(); else goTo(b === "alb" ? $("albums") : document.querySelector(".list-head"));
+    if (b === "home") $("skinBtn").click(); else if (b === "hl") $("hlBtn").click(); else if (b === "make") makeVideo(); else if (app.classList.contains("yt-feed") && !ytMore) { ytMore = true; ytLook(); goTo(b === "alb" ? $("albums") : document.querySelector(".list-head")); } else goTo(b === "alb" ? $("albums") : document.querySelector(".list-head"));
   });
   new MutationObserver(() => $("btabHl").setAttribute("aria-pressed", $("hlBtn").getAttribute("aria-pressed"))).observe($("hlBtn"), { attributes: true, attributeFilter: ["aria-pressed"] });
   setInterval(() => { if (hl) hlTick(); }, 50);

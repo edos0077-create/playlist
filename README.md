@@ -24,7 +24,7 @@ https://playlist-6r3.pages.dev/admin 에서 곡 추가, 음원·가사·커버 �
 - 서버는 `functions/api/[[path]].js` (Cloudflare Pages Functions) 입니다. Cloudflare 프로젝트 설정에 세 가지가 필요합니다. **값은 저장소에 적지 마세요.**
   - 비밀 값 `ADMIN_PASSWORD`: 운영자 비밀번호 (10자 이상)
   - 비밀 값 `GITHUB_TOKEN`: 이 저장소만, Contents 읽기·쓰기 권한만 준 fine-grained 토큰
-  - 비밀 값 `ANTHROPIC_API_KEY` (선택): 카카오톡 스킨의 AI 대화. 쓴 만큼 요금이 든다. 없으면 꾸민 말로 답한다. 하루 한도는 `TALK_DAY` (기본 100)
+  - 비밀 값 `GEMINI_API_KEY` (선택, 구글 제미나이): 카카오톡 스킨의 AI 대화. 쓴 만큼 요금이 든다. 없으면 꾸민 말로 답한다. 하루 한도는 `TALK_DAY` (기본 100)
   - KV 연결 `BUNNY_KV`: 신청 내용과 승인 전 파일을 보관하는 KV 네임스페이스
 
 ## 프로듀서 표시

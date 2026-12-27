@@ -64,7 +64,7 @@ window.talkSkin = (d) => {
     "레드라인": { mbti: "ENFP", tag: "상황극과 떼창 담당", s: ["머야 누가 그랫어 ㅠㅠ 이리 와바", "오늘은 무조건 맛잇는 거 먹어야댐 ~ 내가 정햇어"], g: ["헤헤헤 나도 좋아ㅋㅋㅋㅋ (신남)", "샤갈 이거지 ~~! 볼륨 올려요ㅋㅋㅋ"], h: ["왓다 왓다 ~~ 자리 비워놧어요 (방긋)"], a: ["ㅋㅋㅋㅋㅋ 잠깐만 나 지금 상상햇어", "근데 이거 나만 웃겨? (폭소)", "그걸로 노래 하나 뽑자ㅋㅋㅋ 제목 정햇다"], q: ["“$” ~~♪ 여기 따라 부르는 데임 (신남)", "“$” 아 나 이 장면 보여ㅋㅋㅋㅋ"], w: ["$도래 ~~ 나 오늘 못 나가아아아"] },
     "핑마": { mbti: "INTP", tag: "정중하게 장난치는 원리 탐구자", s: ["고생하셨습니다… 일단 눕는 게 제일 효율적입니다", "ㅠㅠ 원인부터 같이 찾아보시겠습니까"], g: ["ㅇㅈㅇㅈ ㅋㅋㅋㅋ 이건 인정입니다 (최고)", "ㄹㅇ 저도 방금 그 생각 했습니다"], h: ["오셨습니까 ㅋㅋㅋ (방긋)"], a: ["어? 그거 왜 그런지 설명 가능합니다. 길어질 뿐", "뭔가 이상한데 뭔가 맞는 말입니다 ㅋㅋㅋ", "ㄷㄷ 마자여 그 관점은 생각 못 했습니다"], q: ["“$” 이거 앞 줄이랑 짝이 맞습니다. 노린 겁니다", "“$” 여기서 구조가 바뀌는 거 들리십니까 ㄷㄷ"], w: ["$도면 이불 밖은 비효율입니다 ㅋㅋㅋ"] },
     "ZERO_KOLA": { mbti: "ENTP", tag: "일단 판부터 벌이는 사람", s: ["그런 날은 노래로 만들어 버리자. 제목은 정해 줄게", "아니 그 고민까지 할 필요가 있을까? 오늘은 쉬어"], g: ["오.. 이거 다음 곡 제목인데 (신남)", "좋다. 그럼 다음 것도 가자"], h: ["어서 오고. 마침 판 벌이려던 참 (으쓱)"], a: ["아니 근데 반대로 생각해 보자", "그거 재밌겠는데? 바로 하자", "그걸 왜 참아..? 지금 하면 되지"], q: ["“$” 이거 뒤집으면 완전 다른 노래 하나 더 나온다", "“$” 여기서 다음 곡 아이디어 나왔다 (윙크)"], w: ["$도에는 패딩 필수. 이건 토론 대상이 아님"] },
-    "H": { mbti: "ISTP", tag: "말보다 먼저 고쳐 놓는 사람", s: ["일단 자는 걸로 하겠음", "머이리 힘들게 사는 거야. 물 마시고 오셈"], g: ["인정 ㅋㅋㅋ", "좋군. 반영하겠음 (최고)"], h: ["왔군"], a: ["그건 너무 갔는데", "뭐여 그게 그렇게 되네 ㅋㅋㅋ", "일단 해보고 안 되면 고치면 됨"], q: ["“$” 뻘하게 웃김 ㅋㅋㅋ", "“$” 이거 벨소리로 쓰겠음"], w: ["$도임. 나가지 마셈"] },
+    "H": { mbti: "INTJ", tag: "다음 계획까지 이미 세워 둔 사람", s: ["일단 자는 걸로 하겠음", "머이리 힘들게 사는 거야. 물 마시고 오셈"], g: ["인정 ㅋㅋㅋ", "좋군. 반영하겠음 (최고)"], h: ["왔군"], a: ["그건 너무 갔는데", "뭐여 그게 그렇게 되네 ㅋㅋㅋ", "그건 이미 계획에 있었음"], q: ["“$” 뻘하게 웃김 ㅋㅋㅋ", "“$” 이거 벨소리로 쓰겠음"], w: ["$도임. 나가지 마셈"] },
     "화남": { mbti: "ESTP", tag: "이름만 화난 넉살꾼", s: ["이런 날은 국밥이제 ~ 든든하게 먹고 하시죠", "누가 그랬어. 형한테 말해 봐"], g: ["하이고 좋구만 ~", "이 맛에 사는 거 아니겠어 (폭소)"], h: ["오셨구만 ~ 앉으시죠"], a: ["보자보자… 듣고 보니 수상한데?", "솔직히 난 반대. 넝담~ (윙크)", "이야기가 산으로 가는구만. 나도 따라가야겄다"], q: ["“$” 이거 완전 내 이야기구만", "“$” 이 줄은 반칙이구만 ~"], w: ["$도면 붕어빵 날씨구만 ~"] },
     "꽃개": { mbti: "ESFJ", tag: "모두를 챙기는 웃음 부자", s: ["아이구 많이 피곤하셨나봐요 ㅠㅠ 오늘은 푹 쉬세요", "저녁은 드셨나요? 먹고 힘내야죠 ㅋㅋ"], g: ["ㅋㅋㅋㅋ 와우 너무 좋은데요?", "축하드려요 ㅋㅋㅋ (박수)"], h: ["오셨네요 ㅋㅋ 반갑습니다 (방긋)"], a: ["어?! 그거 저만 몰랐던 건가요ㅋㅋ", "오 그거 AI 로 만들어 보면 재밌지 않을까요 ㅋㅋ", "다들 어떻게 생각하세요? ㅋㅋ"], q: ["“$” 여기 다 같이 부르면 좋겠네요 ㅋㅋ", "“$” 이거 부른 사람 기분 좋았나봐요 ㅋㅋ"], w: ["$도라네요 ㅋㅋ 다들 따뜻하게 입으셨나요?"] },
     "졸라바쁜 어피치": { mbti: "ISTJ", tag: "한 줄로 정리하는 관찰자", s: ["그럴 땐 일찍 자는 게 이득일 듯", "고생함. 내일은 좀 나을 듯"], g: ["오호 좋군 ㅎ", "이건 저장각 (최고)"], h: ["엇 왔네"], a: ["아까 한 말이랑 다른 듯한데 ㅎ", "그건 기록에 없는 말인데 ㅎ", "조용히 듣고 있던 1인"], q: ["“$” 여기 단어 하나 바꾼 게 큰 듯", "“$” 앞에서도 비슷한 말 나왔음"], w: ["지금 $도. 어제보다 추울 듯"] },
@@ -220,17 +220,24 @@ window.talkSkin = (d) => {
     if (room !== name) return; const stick = near() || m.who === ME; put(m, true); while (msgsEl.children.length > 320) msgsEl.firstChild.remove(); if (stick) bottom(true); counts(); light();
   }
   const waiting = (name, who) => { if (room !== name || msgsEl.querySelector(".tk-wait")) return; const e = h("div", "tk-m tk-wait", h("span", "tk-avb", avatar(who)), h("div", "tk-col", h("span", "tk-nm", who), h("div", "tk-l", h("div", "tk-b", h("i", ""), h("i", ""), h("i", ""))))), s = near(); msgsEl.append(e); if (s) bottom(true); };
-  const NOTE = () => (ai ? "프로듀서들의 말은 AI가 성격에 맞춰 꾸민 글이에요. 내가 쓴 글은 답장을 만들 때 AI 회사(Anthropic)로 보내지니 이름·연락처 같은 개인 정보는 적지 마세요. 대화는 이 기기에만 저장돼요" : "프로듀서들의 대화는 재미로 꾸민 글이에요. 내가 쓴 글은 어디로도 보내지 않고 이 기기에만 저장돼요");
+  const NOTE = () => (ai ? "프로듀서들의 말은 AI가 성격에 맞춰 꾸민 글이에요. 내가 쓴 글은 답장을 만들 때 구글(제미나이)로 보내지니 이름·연락처 같은 개인 정보는 적지 마세요. 대화는 이 기기에만 저장돼요" : "프로듀서들의 대화는 재미로 꾸민 글이에요. 내가 쓴 글은 어디로도 보내지 않고 이 기기에만 저장돼요");
   function draw(r) {
     const top = h("div", "tk-sys", h("span", "", NOTE())); msgsEl.replaceChildren(top); prevM = dayOf = null; r.msgs.forEach((m) => put(m)); if (!r.msgs.length) msgsEl.append(h("div", "tk-none", pic(bun(0), ""), h("p", "", "대화가 비었어요. 먼저 말을 걸어 보세요")));
     if (ai && !localStorage.getItem("talkAi")) { if (r.msgs.length > 4) msgsEl.append(h("div", "tk-sys", h("span", "", NOTE()))); try { localStorage.setItem("talkAi", "1"); } catch (_) {} }
-    counts(); light();
+    if (more[r.name ?? room]) msgsEl.append(srcBox(more[r.name ?? room])); counts(); light();
   }
+  const srcBox = (m) => { // 구글 검색으로 만든 답 아래: 출처와 구글이 준 검색어 줄 (약관에 따라 고치지 않고 그대로)
+    const e = h("div", "tk-g", m.src?.length ? h("div", "tk-src", ...m.src.map((x) => { const a = h("a", "", x.title); a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; })) : null);
+    (m.sug || []).forEach((t) => { const f = h("iframe", ""); f.title = "구글 검색어"; f.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox"); f.srcdoc = `<base target="_blank"><style>body{margin:0}</style>${t}`; e.append(f); }); return e;
+  };
+  const showMore = (name, j) => { if (!j.src?.length && !j.sug?.length) return; more[name] = { src: j.src, sug: j.sug }; if (room === name) { const s = near(); msgsEl.append(srcBox(more[name])); if (s) bottom(true); } };
+  const aiAsk = () => sheet("AI 와 진짜로 대화할까요? 만 18세 이상만 켤 수 있어요. 내가 쓴 글은 답장을 만들 때 구글(제미나이)로 보내져요", [["friend", "만 18세 이상이에요, AI 켜기", () => aiSet(true)], ["x", "아니요, 꾸민 말로만 대화하기", () => aiSet(false)]]);
+  const aiSet = (v) => { try { localStorage.setItem("talkAge", v ? "1" : "0"); } catch (_) {} ai = v && aiCan; if (room) { draw(rooms.get(room)); bottom(); if (room === ALL && !d.single()) today(); } d.toast(v ? "AI 대화를 켰어요" : "꾸민 말로 대화해요. 방의 ☰ 에서 켤 수 있어요"); };
   function openRoom(name, quiet) {
     const r = rooms.get(name); if (!r) return; const was = room; room = name; seen[name] = Date.now(); try { localStorage.setItem("talkSeen", JSON.stringify(seen)); } catch (_) {}
     box.classList.add("in"); closeProf(true); if (!was && !wide() && !quiet && !d.single()) history.pushState({ talk: 1 }, "");
     rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) d.playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu")));
-    pickEnd(); draw(r); panelShow(""); lineOf = ""; bottom(); if (name === ALL && !d.single()) today(); requestAnimationFrame(() => bottom()); paintSoon();
+    pickEnd(); draw(r); panelShow(""); lineOf = ""; bottom(); if (aiCan && !d.single() && localStorage.getItem("talkAge") == null) setTimeout(() => { if (room === name && sheetEl.hidden) aiAsk(); }, 400); if (name === ALL && !d.single()) today(); requestAnimationFrame(() => bottom()); paintSoon();
   }
   function shut() { pickEnd(); room = null; box.classList.remove("in"); panelShow(""); paint(); }
   const leave = () => { if (history.state?.talk) history.back(); else shut(); };
@@ -255,7 +262,8 @@ window.talkSkin = (d) => {
   form.addEventListener("submit", (e) => { e.preventDefault(); const s = field.value.trim(); if (!s) return; field.value = ""; form.classList.remove("has"); mySay({ text: s }); });
   const pickR = (a) => a[Math.floor(Math.random() * a.length)];
   // 여러 말을 사람이 치는 것처럼 하나씩 내보낸다. 방마다 한 줄로 세워 뒤섞이지 않게
-  const lines = {}, nap = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (name) => !!lines[name]?.n; let ai = false, sun = null; const gen = {}; // gen: 대화를 비우면 올라가서 늦게 온 답을 버린다
+  const lines = {}, nap = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (name) => !!lines[name]?.n; let ai = false, aiCan = false, sun = null; const more = {}; // aiCan: 서버에 AI 가 있다, ai: 이 기기에서 켰다(만 18세 이상만), more: 검색으로 만든 답의 출처와 구글 검색어 줄(이번에만 보이고 저장하지 않는다)
+  const gen = {}; // gen: 대화를 비우면 올라가서 늦게 온 답을 버린다
   function flow(name, list) {
     const l = (lines[name] ||= { n: 0, p: Promise.resolve() }), g = gen[name]; l.n++;
     l.p = l.p.then(async () => { for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(2600, 900 + (m.text || "").length * 32)); if (g === gen[name]) say(name, { ...m }); } }).finally(() => { l.n--; }); return l.p;
@@ -268,7 +276,7 @@ window.talkSkin = (d) => {
     try {
       await nap(900); asking[name] = 1; const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && m.at0 == null), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
       const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-24).map((m) => ({ who: m.who, text: words(m) })) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error("");
-      await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; }));
+      await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) showMore(name, j);
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
   }
@@ -285,7 +293,7 @@ window.talkSkin = (d) => {
   const dayName = () => new Date(Date.now() - 216e5).toDateString(), talked = () => localStorage.getItem("talkDay") === dayName(); let todayOn = false;
   async function today(asked) {
     if (!ai || todayOn || talked()) return; todayOn = true; const g = gen[ALL];
-    try { const j = await post({ a: "today" }); if (g !== gen[ALL]) return; if (j.talk?.length) { try { localStorage.setItem("talkDay", dayName()); } catch (_) {} await flow(ALL, j.talk.map((m) => ({ who: m.who, text: m.text, ...(m.link ? { link: m.link } : {}) }))); } else if (asked) reply(ALL); } catch (_) { if (asked && g === gen[ALL]) reply(ALL); } finally { todayOn = false; }
+    try { const j = await post({ a: "today" }); if (g !== gen[ALL]) return; if (j.talk?.length) { try { localStorage.setItem("talkDay", dayName()); } catch (_) {} await flow(ALL, j.talk.map((m) => ({ who: m.who, text: m.text, ...(m.link ? { link: m.link } : {}) }))); if (g === gen[ALL]) showMore(ALL, j); } else if (asked) reply(ALL); } catch (_) { if (asked && g === gen[ALL]) reply(ALL); } finally { todayOn = false; }
   }
   // 가사 이야기: 단톡방에서 곡을 들을 때 그 줄이 지나가면 프로듀서들이 한마디씩
   const talks = new Map(); let tk = 0, tkAt = 0, tkSong = -1;
@@ -351,9 +359,9 @@ window.talkSkin = (d) => {
     if (sheetEl.hidden) return r(); sheetEl.hidden = true; if (!history.state?.talkS) return r(); const t = setTimeout(r, 400); addEventListener("popstate", () => { clearTimeout(t); r(); }, { once: true }); history.back();
   });
   sheetEl.addEventListener("click", (e) => { if (e.target === sheetEl) sheetOff(); }); addEventListener("keydown", (e) => { if (e.key === "Escape" && d.isOn() && !sheetEl.hidden) { e.stopPropagation(); sheetOff(); } }, true);
-  const drop = (name) => { gen[name] = (gen[name] || 0) + 1; }, after = (msg) => { if (room) { const y = msgsEl.scrollTop; draw(rooms.get(room)); msgsEl.scrollTop = y; } paint(); d.toast(msg); };
+  const drop = (name) => { delete more[name]; gen[name] = (gen[name] || 0) + 1; }, after = (msg) => { if (room) { const y = msgsEl.scrollTop; draw(rooms.get(room)); msgsEl.scrollTop = y; } paint(); d.toast(msg); };
   const wipeRoom = (name) => sheet(`‘${name}’ 의 대화를 모두 지울까요? 되돌릴 수 없어요`, [["trash", "대화 전체 삭제", () => { drop(name); wipe(name); after("대화를 모두 지웠어요"); }, "red"], ["x", "그만두기"]]);
-  const roomMenu = (name) => sheet(name, [["friend", name === ALL ? "내 프로필" : "프로필", () => openProf(name === ALL ? ME : name)], ["cam", "대화 캡처해서 카톡으로 공유", () => pickOn("shot")], ["x", "메시지 골라서 삭제", () => pickOn("del")], ["trash", "이 방 대화 전체 삭제", () => wipeRoom(name), "red"]]);
+  const roomMenu = (name) => sheet(name, [["friend", name === ALL ? "내 프로필" : "프로필", () => openProf(name === ALL ? ME : name)], ["cam", "대화 캡처해서 카톡으로 공유", () => pickOn("shot")], ["x", "메시지 골라서 삭제", () => pickOn("del")], ...(aiCan ? [["friend", ai ? "AI 대화 끄기" : "AI 대화 켜기", () => (ai ? aiSet(false) : aiAsk())]] : []), ["trash", "이 방 대화 전체 삭제", () => wipeRoom(name), "red"]]);
   const listMenu = () => sheet("대화 지우기", [["trash", "모든 대화방 전체 삭제", () => sheet("모든 방의 대화를 지울까요? 되돌릴 수 없어요", [["trash", "전부 삭제", () => { rooms.forEach((_, n) => { drop(n); wipe(n); }); after("모든 대화를 지웠어요"); }, "red"], ["x", "그만두기"]]), "red"], ...[...rooms.keys()].map((n) => ["chat", `${n} 비우기`, () => wipeRoom(n)])]);
 
   // ── 메시지 고르기: 지우기("del")는 하나씩, 캡처("shot")는 처음과 끝 사이를 통째로 ──
@@ -415,7 +423,7 @@ window.talkSkin = (d) => {
   }
 
   // ── AI 가 켜져 있는지 묻는다 ──
-  fetch("talk").then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; ai = !!j.on; sun = j.weather || null; if (ai && room) { const s = near(); draw(rooms.get(room)); if (s) bottom(); if (room === ALL && !d.single()) today(); } }).catch(() => {});
+  fetch("talk").then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; aiCan = !!j.on; ai = aiCan && localStorage.getItem("talkAge") === "1"; if (aiCan && room && !d.single() && localStorage.getItem("talkAge") == null && sheetEl.hidden) aiAsk(); sun = j.weather || null; if (ai && room) { const s = near(); draw(rooms.get(room)); if (s) bottom(); if (room === ALL && !d.single()) today(); } }).catch(() => {});
 
   // ── 켜고 끄기 ──
   box.classList.add("talk"); if (history.state?.talk || history.state?.talkP || history.state?.talkS) history.replaceState(null, ""); // 새로 고친 뒤 남은 표시는 지운다
