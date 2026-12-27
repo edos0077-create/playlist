@@ -118,3 +118,4 @@ body[data-g=tap]::before { background: linear-gradient(#2a163600, #2a163630), ur
 #done .un { padding: 3px 14px; border: 3px solid var(--ink); border-radius: 8px; background: var(--sun); color: var(--ink); font-weight: 800; } #done .un.no { padding: 0; border: 0; background: none; color: #cfdcff; font-weight: 600; }
 .pop { justify-content: safe center; }
 #play.shut { filter: grayscale(.85) brightness(.8); }
+#done .fix { min-height: 40px; padding: 4px 14px; border: 3px solid var(--ink); background: var(--mint, #5fd8b8); color: var(--ink); font-size: 15px; } #done .fix:disabled { opacity: .85; }

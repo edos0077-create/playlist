@@ -65,6 +65,7 @@ node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/scratch.mjs         # 통과 8 (턴테이블, 콤보 30)
 node scripts/arcade-test/kits.mjs            # 통과 10 (북 다섯)
+node scripts/arcade-test/chang.mjs           # 통과 16 (챙, 박자 맞춰 주기)
 node scripts/arcade-test/unlock.mjs          # 통과 81 (히어로·둥둥 난이도 해금)
 node scripts/arcade-test/unlock-beat.mjs     # 통과 43 (바니 비트 난이도 해금)
 node scripts/arcade-test/sticks.mjs          # 통과 12
@@ -107,6 +108,8 @@ git push origin HEAD:main
 ## 난이도 해금과 북
 - 처음에는 쉬움만 열린다. 아무 곡이나 A(86만 점) 이상을 받으면 그 게임의 모든 곡에서 다음 단계가 열린다. 두 게임은 따로. 잠긴 단계도 골라서 시범은 볼 수 있다. 바니 비트도 같은 방식이며(A 는 870만 점, 기록 `rb2-best`) 자동을 켠 판은 해금에 치지 않는다. 해금 전에 해 본 단계는 열어 둔다. 기록(`arc-best`)으로 그때그때 셈하므로 따로 저장하는 것은 없다. 검사는 `common.mjs` 가 모든 단계를 열어 두고 시작한다
 - 둥둥의 북 다섯(바니·우주·해적·풍물·겨울)은 북·북채 그림(`arcade/drum*.webp`, `stick*.webp`)과 소리(`arcade/snd/`, `scripts/drum_kits.py`)가 한 벌이다. 지금은 모두 공짜로 고른다
+- 둥둥의 챙(심벌, `arcade/snd/chang.wav`)은 `arcade.js` 의 `chang` 이 네 마디 첫 박 음표에 붙인다. 음표 자리와 점수는 그대로라 순위표가 이어진다
+- 박자 점검(2026-12-27): 34곡의 음표를 실제 소리와 견주니 가운데 값 차이가 모두 0.02초 안이고 뒤로 가도 밀리지 않았다. 늘 늦거나 일찍 치면 결과 화면에서 박자를 맞춰 주는 단추가 나온다
 
 ## 남은 일
 0. 사용자가 요청한 다음 일(순서대로): 게임을 하면 포인트를 얻는 상점(곡 해금, 의상 구매. 단계는 상점이 아니라 A 등급으로 연다. 가격과 처음부터 열어 둘 것은 사용자에게 먼저 묻는다) → 새 게임 바니 달리기, 바니 댄스, 바니 따라 하기
