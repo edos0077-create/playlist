@@ -580,8 +580,8 @@
       <div class="cas-door" id="casDoor"><div class="cas-slot" id="casSlot"></div><span class="cas-glass"></span></div>
       <div class="cas-door b" id="casDoor2"><div class="cas-slot" id="casSlot2"></div><span class="cas-glass"></span></div><i class="cas-led a"></i><i class="cas-led b"></i>
     </div>
-    <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
-    <button class="cas-viz b cas-only" id="casViz2" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
+    <button class="cas-viz cas-only" id="casViz" aria-label="왼쪽 파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
+    <button class="cas-viz b cas-only" id="casViz2" aria-label="오른쪽 파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
     <button class="cas-fm cas-only" id="fmBtn" aria-pressed="false" aria-label="라디오 켜기" title="실시간 FM 라디오">FM</button>
     <input class="fm-dial cas-only" type="range" id="fmDial" min="0" max="1000" step="1" value="0" aria-label="라디오 주파수">
     <div class="cas-win cas-only" aria-hidden="true"></div>
@@ -1156,9 +1156,10 @@
       const w = cv.clientHeight ? Math.round((cv.clientWidth / cv.clientHeight) * CH) : 608;
       if (Math.abs(w - CW) > 3) CW = cv.width = cv2.width = w;
     };
-    let mode = 0, lvOf = null, lv = null, now = new Float32Array(14), peak = new Float32Array(12), push = 0, last = 0, frame = 0, still = false;
-    try { mode = (+localStorage.getItem("casViz5") || 0) % 5; } catch (_) {}
-    for (const id of ["casViz", "casViz2"]) $(id).addEventListener("click", () => { mode = (mode + 1) % 5; sfx("tick"); try { localStorage.setItem("casViz5", mode); } catch (_) {} still = false; wake(); });
+    const modes = [0, 0]; // 표시창마다 고른 모양 (왼쪽, 오른쪽). 세로 화면은 왼쪽 것을 쓴다
+    let lvOf = null, lv = null, now = new Float32Array(14), peak = new Float32Array(12), push = 0, last = 0, frame = 0, still = false;
+    try { modes[0] = (+localStorage.getItem("casViz5") || 0) % 5; modes[1] = (+(localStorage.getItem("casViz5b") ?? modes[0]) || 0) % 5; } catch (_) {}
+    ["casViz", "casViz2"].forEach((id, i) => $(id).addEventListener("click", () => { modes[i] = (modes[i] + 1) % 5; sfx("tick"); try { localStorage.setItem("casViz5", modes[0]); localStorage.setItem("casViz5b", modes[1]); } catch (_) {} still = false; wake(); }));
     const fetchLv = (t) => {
       lvOf = t; lv = null;
       if (t) fetch(`lv/${songId(t)}.bin?v=${t.v}`).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) lv = new Uint8Array(b); }).catch(() => {});
@@ -1168,6 +1169,7 @@
     const INK = "#dfe6ea", VU = [[-20, 0.1], [-10, 0.3], [0, 0.5], ["+2", 0.7], ["+3", 0.86]];
     const lit = (v, on, w = 0.09) => Math.max(0, Math.min(1, (v - on) / w));
     function paint(T, side = 0) {
+      const mode = modes[side];
       g.clearRect(0, 0, CW, CH); g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
       const top = 32, bot = CH - 6, mid = (top + bot) / 2, h = bot - top;
       if (mode === 0) { // 1. LEVEL: 특성 곡선이 인쇄된 눈금판과 전구 10개 (가운데에서 바깥으로 켜진다)
@@ -1253,7 +1255,7 @@
       const z = (0.985 + push * 0.115).toFixed(4), l = (1.15 + push * 0.75).toFixed(3);
       cones.forEach((c) => { c.style.transform = `scale(${z})`; c.style.filter = `brightness(${l})`; });
       if (vizFor !== root.className) vizFit();
-      if (two) { paint(T, 1); g2.clearRect(0, 0, CW, CH); g2.drawImage(cv, 0, 0); if (mode === 4) paint(T); } else paint(T);
+      if (two) { paint(T, 1); g2.clearRect(0, 0, CW, CH); g2.drawImage(cv, 0, 0); if (modes[0] !== modes[1] || modes[0] === 4) paint(T); } else paint(T);
       if (on && !air) reel();
       if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
     }
