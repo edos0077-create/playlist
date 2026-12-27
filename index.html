@@ -573,8 +573,9 @@
     <div class="cas-ant cas-only" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="cas cas-only" id="cas">
       <i class="cas-cone l"></i><i class="cas-cone r"></i><i class="cas-net l"></i><i class="cas-net r"></i><i class="cas-lamp"></i>
-      <div class="cas-line" id="casLine" aria-hidden="true"><span></span></div>
+      <div class="cas-line" id="casLine" aria-hidden="true"><span></span><canvas></canvas></div>
       <div class="cas-door" id="casDoor"><div class="cas-slot" id="casSlot"></div><span class="cas-glass"></span></div>
+      <div class="cas-door b" id="casDoor2"><div class="cas-slot" id="casSlot2"></div><span class="cas-glass"></span></div><i class="cas-led a"></i><i class="cas-led b"></i>
     </div>
     <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
     <button class="cas-fm cas-only" id="fmBtn" aria-pressed="false" aria-label="라디오 켜기" title="실시간 FM 라디오">FM</button>
@@ -881,6 +882,7 @@
       }
     }
     pos = keepIndex != null ? order.indexOf(keepIndex) : idle ? -1 : 0;
+    if (document.documentElement.classList.contains("cas-stage")) deckNext(300); // 순서가 바뀌면 기다리는 테이프도 바꾼다
   }
 
   // ── 선택해서 듣기 ──
@@ -1006,7 +1008,7 @@
   }
   // 재생 위치에 맞춰 릴을 돌린다. 위치를 옮기면 그만큼 빠르게 감긴다
   function reel() {
-    const e = $("casSlot").lastElementChild, d = audio.duration || 0;
+    const e = deckSlot().lastElementChild, d = audio.duration || 0;
     if (!e || !isTape()) return;
     const w = tapeReel(d ? Math.min(1, audio.currentTime / d) : 0, d);
     e.style.setProperty("--rl", w.l.toFixed(2)); e.style.setProperty("--rr", w.r.toFixed(2));
@@ -1016,17 +1018,48 @@
   let tapeTok = 0, tapeNow = null, tapeFrom = null, tapeHold = false;
   // 어디서 골랐는지 기억해 두었다가 그 테이프가 날아오게 한다
   document.addEventListener("click", (e) => { const src = e.target.closest?.(".row, .album"); tapeFrom = src ? src.querySelector(".tape") : null; }, true);
+  // 가로 화면은 더블 데크: 한쪽에서 지금 곡이 돌고, 다른 쪽에는 다음 곡 테이프가 꽂혀 기다리다가 이어서 돈다. deck = 지금 도는 쪽 (0 왼쪽, 1 오른쪽). 세로 화면은 늘 왼쪽 하나
+  let deck = 0, deckTok = 0;
+  const deckSlot = (o = 0) => $(deck ^ o ? "casSlot2" : "casSlot"), deckDoor = (o = 0) => $(deck ^ o ? "casDoor2" : "casDoor");
+  const twoDeck = () => isTape() && document.documentElement.classList.contains("cas-stage");
+  const deckSame = (e, t) => !!e && !!t && e.dataset.v === t.v && e.dataset.t === t.title;
+  const tapeFor = (t) => { const e = tapeEl(t.title, fileUrl(coverOf(t), t)); e.dataset.v = t.v; e.dataset.t = t.title; e.querySelector("img").loading = "eager"; return e; };
+  function deckTurn(t) { // 기다리던 테이프의 곡이면 그쪽 데크로 넘어간다
+    if (!twoDeck() || !deckSame(deckSlot(1).lastElementChild, t) || deckSame(deckSlot().lastElementChild, t)) return false;
+    deck ^= 1; app.classList.toggle("deck-b", !!deck); tapeNow = t;
+    return true;
+  }
+  async function deckNext(wait = 0) { // 쉬는 데크에 다음 곡을 꽂는다
+    const tok = ++deckTok, nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    if (wait) await nap(wait);
+    if (tok !== deckTok || !twoDeck()) return;
+    const slot = deckSlot(1), door = deckDoor(1), last = pos >= order.length - 1, i = idle || order.length < 2 || (last && shuffle) ? undefined : order[last ? 0 : pos + 1], t = tracks[i];
+    const old = slot.lastElementChild;
+    if (t ? deckSame(old, t) : !old) { door.classList.remove("open"); return; }
+    if (wait) {
+      door.classList.add("open"); sfx("open", 0.2);
+      old?.animate([{ transform: "none" }, { transform: "translateY(-125%)" }], { duration: 360, delay: 90, easing: "ease-in", fill: "both" });
+      await nap(520);
+      if (tok !== deckTok) return;
+    }
+    slot.replaceChildren(...(t ? [tapeFor(t)] : []));
+    if (wait) { slot.lastElementChild?.animate([{ transform: "translateY(-101%)" }, { transform: "translateY(3%)", offset: 0.8 }, { transform: "none" }], { duration: 330, easing: "ease-in" }); await nap(380); if (tok !== deckTok) return; sfx("close", 0.2); }
+    door.classList.remove("open");
+  }
+  function deckOff() { // 세로 화면으로 돌아오면 왼쪽 데크 하나로
+    deckTok++; $("casSlot2").replaceChildren(); ["casDoor", "casDoor2"].forEach((d) => $(d).classList.remove("open"));
+    if (deck) { deck = 0; app.classList.remove("deck-b"); tapeNow = null; app.classList.remove("taping"); if (!idle) tapeSet(current()); else $("casSlot").replaceChildren(); }
+  }
   function tapeSet(t) { // 연출 없이 바로 꽂힌 모습으로
     if (tapeHold) return;
     tapeTok++;
-    const slot = $("casSlot"), door = $("casDoor");
+    if (deckTurn(t)) deckNext(500); else if (twoDeck()) deckNext(tapeNow === t ? 0 : 500);
+    const slot = deckSlot(), door = deckDoor();
     document.querySelectorAll(".tape-fly").forEach((x) => x.remove());
     if (door.classList.contains("open") && isTape()) sfx("close", 0.8);
     door.classList.remove("open"); app.classList.remove("taping");
     if (!t || (tapeNow === t && slot.children.length === 1 && slot.firstChild.dataset.v === t.v)) { slot.firstChild?.getAnimations().forEach((a) => a.cancel()); return; }
-    const e = tapeEl(t.title, fileUrl(coverOf(t), t));
-    e.dataset.v = t.v; e.querySelector("img").loading = "eager";
-    slot.replaceChildren(e); tapeNow = t;
+    slot.replaceChildren(tapeFor(t)); tapeNow = t;
   }
   // ── 효과음: 녹음 파일 없이 그 자리에서 만든다. 음악과 다른 길로 나가서 녹화 영상에는 안 들어간다 ──
   let fxCtx = null, fxNoise = null;
@@ -1409,6 +1442,7 @@
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     }
     stageFit();
+    if (on) deckNext(); else deckOff();
     if (on) history.pushState({ cas: 1 }, ""); else if (history.state?.cas) history.back(); // 뒤로 가기로 나올 수 있게
     requestAnimationFrame(fitCasLine);
     return on;
@@ -1689,14 +1723,15 @@
   function tapeCancel() { if (app.classList.contains("taping")) tapeSet(current()); }
   function tapeEject() {
     tapeSet(current()); audio.pause();
-    const e = $("casSlot").firstChild;
-    $("casDoor").classList.add("open"); sfx("open"); sfx("slide", 1, 0.2);
+    const e = deckSlot().firstChild;
+    deckDoor().classList.add("open"); sfx("open"); sfx("slide", 1, 0.2);
     e?.animate([{ transform: "none" }, { transform: "translateY(-46%)" }], { duration: 380, delay: 220, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" });
   }
   // 돌려주는 값이 true 면 연출이 끝난 뒤 스스로 재생한다
   function tapeIn(t, autoplay, now) {
     let from = tapeFrom?.isConnected ? tapeFrom.getBoundingClientRect() : null;
     tapeFrom = null;
+    if (autoplay && !isLocked(t) && deckTurn(t)) { tapeSet(t); return false; } // 더블 데크: 이미 꽂혀 있으니 바로 이어서
     const show = isTape() && autoplay && !isLocked(t) && !document.hidden && !rec && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!show) { tapeSet(t); return false; }
     if (now || casStage()) { from = null; }
@@ -1708,8 +1743,8 @@
     return true;
   }
   async function tapeScene(t, from, start) {
-    const old = $("casSlot").firstChild;
-    const tok = ++tapeTok, slot = $("casSlot"), door = $("casDoor"), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const old = deckSlot().firstChild;
+    const tok = ++tapeTok, slot = deckSlot(), door = deckDoor(), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
     document.querySelectorAll(".tape-fly").forEach((x) => x.remove());
     app.classList.add("taping");
     // 플레이어가 안 보이면 위로 올린다
@@ -1720,8 +1755,7 @@
     door.classList.add("open"); sfx("open", loud);
     if (old) sfx("slide", loud, 0.1);
     if (old) old.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-105%)", opacity: 1, offset: 0.7 }, { transform: "translateY(-125%)", opacity: 0 }], { duration: 380, delay: 90, easing: "ease-in", fill: "both" });
-    const e = tapeEl(t.title, fileUrl(coverOf(t), t));
-    e.dataset.v = t.v; e.querySelector("img").loading = "eager";
+    const e = tapeFor(t);
     if (start && !casStage()) { // 고른 자리(없으면 화면 아래)에서 데크 위로 날아온다
       const d = $("cas").getBoundingClientRect(), k = d.width / 360, dy = away ? scrollY - moveTo : 0;
       const w = 124 * k, x = d.left + 118 * k, y = d.top + 145.5 * k - 80 * k + dy;
@@ -1747,6 +1781,7 @@
     await nap(300);
     if (tok !== tapeTok) return;
     app.classList.remove("taping");
+    deckNext(200);
     if (start && current() === t && audio.paused && !rec) play();
   }
 
@@ -2409,11 +2444,36 @@
     old.replaceWith(el);
     fitCasLine();
   }
-  function fitCasLine() { // 길면 글자를 줄여 한 줄에
-    const box = $("casLine"), el = box.firstElementChild;
-    el.style.fontSize = "";
-    if (!box.clientWidth || el.offsetWidth <= box.clientWidth) return;
-    el.style.fontSize = Math.max(0.6, box.clientWidth / el.offsetWidth * 0.99) + "em";
+  // 도트 전광판 글씨: 12칸 높이의 도트 글꼴을 한 칸에 불 하나씩 둥글게 찍는다. 스토리 영상(story.js)도 함께 쓴다
+  let dotFont = null, dotPen = null;
+  const dotReady = window.dotReady = () => dotFont ??= new FontFace("Dot11", 'url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2")').load().then((f) => { document.fonts.add(f); }).catch(() => { dotFont = null; });
+  const dotStrip = window.dotStrip = (text, p, ink = "#fff6dd") => { // p = 한 칸의 크기(화면 점). 투명한 바탕의 글씨 그림
+    dotPen ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const c = dotPen, font = '12px Dot11, "Pretendard", sans-serif'; c.font = font;
+    const n = Math.max(1, Math.min(1400, Math.ceil(c.measureText(text).width) + 1)), out = document.createElement("canvas");
+    c.canvas.width = n; c.canvas.height = 13; c.font = font; c.textBaseline = "alphabetic"; c.fillStyle = "#fff"; c.fillText(text, 0, 10);
+    const d = c.getImageData(0, 0, n, 13).data, g = out.getContext("2d");
+    out.width = Math.ceil(n * p); out.height = Math.ceil(13 * p); out.cols = n; g.fillStyle = ink; g.beginPath();
+    for (let y = 0; y < 13; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 110) { const X = (x + 0.5) * p, Y = (y + 0.5) * p; if (p < 3.5) g.rect(X - p * 0.45, Y - p * 0.45, p * 0.9, p * 0.9); else { g.moveTo(X + p * 0.45, Y); g.arc(X, Y, p * 0.45, 0, 7); } }
+    if (p >= 5) { g.shadowColor = "rgba(255,190,110,.55)"; g.shadowBlur = p * 0.8; g.fill(); g.shadowBlur = 0; }
+    g.fill();
+    return out;
+  };
+  let casDot = 0;
+  function fitCasLine() { // 짧은 줄은 가운데, 긴 줄은 전광판처럼 한 칸씩 흘려보낸다
+    clearInterval(casDot);
+    const box = $("casLine"), el = box.firstElementChild, cv = box.lastElementChild;
+    if (!isTape() || !box.clientWidth) return;
+    if (!document.fonts.check("12px Dot11")) dotReady().then(() => { if (dotFont && isTape()) fitCasLine(); });
+    const dpr = Math.min(3, Math.max(2, devicePixelRatio || 1)) * (casStage() ? 1.4 : 1), W = cv.width = Math.round(box.clientWidth * dpr), H = cv.height = Math.round(box.clientHeight * dpr), p = Math.max(1, Math.floor(H / 13)), cols = Math.floor(W / p), g = cv.getContext("2d");
+    const s = dotStrip(el.textContent, p), over = s.cols - cols, top = Math.round((H - 13 * p) / 2), x0 = Math.round((W - cols * p) / 2);
+    const off = document.createElement("canvas"); off.width = W; off.height = H; // 꺼진 불
+    { const o = off.getContext("2d"); o.fillStyle = "rgba(60,0,0,.28)"; o.beginPath(); if (p >= 3) for (let y = 0; y < 13; y++) for (let x = 0; x < cols; x++) { const X = x0 + (x + 0.5) * p, Y = top + (y + 0.5) * p; o.moveTo(X + p * 0.34, Y); o.arc(X, Y, p * 0.34, 0, 7); } o.fill(); }
+    const draw = (k) => { g.clearRect(0, 0, W, H); g.drawImage(off, 0, 0); g.drawImage(s, x0 + (over > 0 ? -k : Math.floor(-over / 2)) * p, top); };
+    draw(0);
+    if (over <= 0) return;
+    let k = -34; const step = Math.max(1, Math.ceil(over / 110)); // 잠깐 멈췄다가 흐르고, 끝에서 쉬었다가 처음부터
+    casDot = setInterval(() => { if (document.hidden) return; k += k > 0 ? step : 1; if (k > over + 60) k = -34; draw(Math.min(over, Math.max(0, k))); }, 26);
   }
   function podLine(text) {
     const box = $("podLyric"), old = box.firstElementChild;
@@ -3507,7 +3567,7 @@
     SKINS.forEach((sk) => {
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
-      b.innerHTML = `<img src="skins/round/${sk.id}.webp" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
+      b.innerHTML = `<img src="skins/round/${sk.id}.webp?v=2" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
       b.querySelector("b").textContent = (sk.lock ? "🔒 " : "") + sk.name;
       b.querySelector("small").textContent = sk.sub;
       b.addEventListener("click", async () => {

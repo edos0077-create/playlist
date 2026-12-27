@@ -199,13 +199,19 @@
     const y = text(c, d.title, 474, 1128, 480, { size: 56, size2: 50, min: 30, color: "#1c1a19", lines: 3, lh: 1.2 });
     if (d.producer) text(c, "Producer. " + d.producer, 474, Math.min(y + 10, 1370), 480, { size: 32, weight: 600, color: "#c01a23" });
   }
+  let dotLast = {};
   function boomboxLive(c, d) {
     const ux = (v) => BX + v * U, uy = (v) => BY + v * U, T = V ? V.t : 0, lv = V ? V.lv : null;
     if (d.box) [55, 305].forEach((x) => { const r = 43 * U * (lv ? 0.985 + Math.max(0, lv[1] - 0.35) * 0.17 : 1); c.drawImage(d.box.cone, ux(x) - r, uy(212) - r, r * 2, r * 2); c.drawImage(d.box.net, ux(x - 45), uy(167), 90 * U, 90 * U); });
     if (d.box) c.drawImage(d.box.dial, ux(66.5), uy(70.5), 227 * U, 49.6 * U);
     const vb = [0.75, 0.95, 0.85, 0.6, 0.8, 0.5, 0.65, 0.4, 0.55, 0.3, 0.42, 0.25]; // 아래 표시창의 음역 막대
     for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(113.5 + b * 11.1 + 0.8), uy(274.6 - k * 2.05), 9.4 * U, 1.45 * U); } c.globalAlpha = 1;
-    text(c, (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), ux(72), uy(106.2), 216 * U, { size: 25, min: 16, color: "#fff", align: "center" });
+    { // 도트 전광판. 긴 줄은 시간에 맞춰 옆으로 흐른다
+      const s = (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), p = (14.8 * U) / 13.6, cols = Math.floor((216 * U) / p);
+      if (dotLast.s !== s) dotLast = { s, t: T, im: window.dotStrip(s, p) };
+      const over = dotLast.im.cols - cols, k = over > 0 ? Math.min(over, Math.max(0, Math.floor((T - dotLast.t - 0.8) * 45))) : Math.floor(over / 2);
+      c.save(); c.beginPath(); c.rect(ux(72), uy(105), 216 * U, 14.8 * U); c.clip(); c.drawImage(dotLast.im, ux(72) - k * p, uy(105.7) + 0.3 * p); c.restore();
+    }
     reels(c, d, d.dur);
     // 연기색 유리
     c.save(); rr(c, ux(116), uy(144.5), 128 * U, 81 * U, 6); c.clip(); c.fillStyle = "rgba(9,9,12,.34)"; c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.fillStyle = grad(c, ux(116), uy(144.5), ux(230), uy(200), [[0, "rgba(255,255,255,.2)"], [0.34, "rgba(255,255,255,.07)"], [0.345, "rgba(255,255,255,0)"], [0.43, "rgba(255,255,255,0)"], [0.435, "rgba(255,255,255,.08)"], [0.54, "rgba(255,255,255,.03)"], [0.545, "rgba(255,255,255,0)"]]); c.fillRect(ux(116), uy(144.5), 128 * U, 81 * U); c.restore();
@@ -293,7 +299,7 @@
       const gl = document.createElement("canvas"), hud = document.createElement("canvas"); gl.keep = true; for (const k of [gl, hud]) { k.width = d.still ? 1080 : 720; k.height = (k.width * H) / W; }
       drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
     }
-    return { ...d, img, drv, cas, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp`))).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    return { ...d, img, drv, cas, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

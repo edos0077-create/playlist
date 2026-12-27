@@ -18,6 +18,7 @@ import threading
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "og-cache"
 OGV = "1"
+REDO = {"chart-tape": "b"}  # 그 스킨만 다시 찍을 때 글자를 바꾼다
 SIZE = 800
 
 
@@ -35,7 +36,7 @@ def skins() -> list[tuple[str, str]]:
 
 
 def name(sid: str, skin: str, v: str) -> str:
-    return f"{sid}-{skin}-{v}-{OGV}.jpg"
+    return f"{sid}-{skin}-{v}-{OGV}{REDO.get(skin, '')}.jpg"
 
 
 def compose(shot: bytes, cover: pathlib.Path | None, theme: str, out: pathlib.Path) -> None:
