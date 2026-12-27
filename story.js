@@ -328,6 +328,29 @@
 
   LIVE["chart-tape"] = (c, d) => { boomboxLive(c, d); lyric(c, "#1c1a19"); };
 
+  // 소니 릴 데크: 몸체는 한 번, 릴·바늘·숫자판은 매번
+  const RX = 60, RY = 96, RK = 960 / 1177, rx = (v) => RX + v * RK, ry = (v) => RY + v * RK, reelPos = [[260, 258], [925, 259]];
+  DRAW["chart-reel"] = (c, d) => {
+    c.fillStyle = "#000"; c.fillRect(0, 0, W, H); const b = d.reel; if (!b) return;
+    c.drawImage(b.body, RX, RY, 960, 1337 * RK); const put = (im, x, y, w, h = w, deg = 0) => { c.save(); c.translate(rx(x), ry(y)); c.rotate((deg * Math.PI) / 180); c.drawImage(im, (-w / 2) * RK, (-h / 2) * RK, w * RK, h * RK); c.restore(); };
+    [268, 372].forEach((x) => put(b.lever, x, 876, 63)); put(b.lever, 475.5, 876, 63, 63, -50); [463, 571, 682].forEach((x) => put(b.lever, x, 1197, 63)); [730, 889].forEach((x) => put(b.level, x, 1046, 94, 94, 60)); put(b.small, 1016, 1197, 54); [784.5, 834.5].forEach((x) => put(b.sw, x, 1198, 32, 66)); put(b.slide, 1015.5, 1046.5, 21); put(b.play, 864, 880, 62);
+    pic(c, d.img, 90, 1212, 208, 8); const y = text(c, d.title, 326, 1220, 660, { size: 54, size2: 46, min: 30, color: "#f2f2f4", lines: 2, lh: 1.2 }); if (d.producer) text(c, "Producer. " + d.producer, 326, Math.min(y + 8, 1376), 660, { size: 32, weight: 600, color: "#ff6a5e" });
+    foot(c, d, "#ececee", "#9b9ca1");
+  };
+  LIVE["chart-reel"] = (c, d) => {
+    const b = d.reel; if (!b) return; const T = V ? V.t : 0, A = 111 * 111, F = 206 * 206 - A, lv = V?.lv;
+    [1 - P, P].forEach((q, i) => {
+      const [x, y] = reelPos[i], r = Math.sqrt(A + q * F), X = rx(x), Y = ry(y), px = rx(i ? 960 : 232), py = ry(621), D = Math.hypot(px - X, py - Y), t = Math.atan2(py - Y, px - X) + (i ? -1 : 1) * Math.acos(Math.min(1, (r * RK) / D));
+      const disc = (R, f) => { c.fillStyle = f; c.beginPath(); c.arc(X, Y, R * RK, 0, 7); c.fill(); };
+      c.strokeStyle = "#2c211c"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(X + Math.cos(t) * r * RK, Y + Math.sin(t) * r * RK); c.lineTo(px, py); c.stroke();
+      shadow(c, "rgba(0,0,0,.7)", 24, 14, () => disc(221, "#8b8c8f")); c.save(); c.beginPath(); c.arc(X, Y, 221 * RK, 0, 7); c.clip(); c.drawImage(b.body, RX, RY, 960, 1337 * RK); c.restore(); disc(221, "rgba(0,0,0,.28)"); disc(r, "#1f1815"); disc(109, "#7d7e82");
+      c.save(); c.translate(X, Y); c.rotate((i ? -0.5 : 0.35) - (T * 400) / r); c.drawImage(b.disc, -223 * RK, -223 * RK, 446 * RK, 446 * RK); c.restore();
+    });
+    [267.5, 519.5].forEach((x, i) => { const v = lv ? Math.min(1, lv[0] * 0.72 + lv[i ? 8 : 4] * 0.3) : 0.62, a = ((-52 + v * 97 - 90) * Math.PI) / 180; c.save(); c.beginPath(); c.rect(rx(x - 100), ry(992), 201 * RK, 95 * RK); c.clip(); c.strokeStyle = "#17120e"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(rx(x), ry(1100)); c.lineTo(rx(x) + Math.cos(a) * 103 * RK, ry(1100) + Math.sin(a) * 103 * RK); c.stroke(); c.restore(); });
+    const s = d.dur * P || 0, n = String(Math.floor(s / 60)).padStart(2, "0") + String(Math.floor(s % 60)).padStart(2, "0"); [933.5, 952, 971, 989.5].forEach((x, i) => at(c, n[i], rx(x), ry(800), `500 ${17 * RK}px Arial, sans-serif`, "#e9e9ea", "center"));
+    lyric(c, "#ececee");
+  };
+
   LIVE["chart-drive"] = (c, d) => {
     const s = d.drv; if (!s) return;
     const m = s.move, t = V ? V.t : d.dur * P, now = performance.now(), b = V?.lv, lv = b ? [b[0], Math.min(1, b.reduce((x, y) => x + y, 0) / 8), ...b.slice(1, 13)] : [0.62, 0.8, 0.9, 0.8, 0.7, 0.6, 0.85, 0.75, 0.55, 0.65, 0.7, 0.45, 0.5, 0.3];
@@ -365,7 +388,8 @@
       else if (/^(navy|aqua|win)$/.test(n)) amp = await Promise.all([im("main"), im("win"), im("b-prev"), im("b-play"), im("b-pause"), im("b-stop"), im("b-next"), im(n === "aqua" ? "knob" : "th-pos")]).then(([main, win, prev, play, pause, stop, next, pos]) => ({ n, main, win, prev, play, pause, stop, next, pos, rows: 2, v: { desk: g("--a-desk"), text: g("--a-text") } })).catch(() => null);
       else if (g("--f-sl")) amp = await Promise.all([im("plate"), im("lcd"), im("btn"), im("grip"), im("lit"), g("--i-char") ? im("char") : null]).then(([plate, lcd, btn, grip, lit, char]) => ({ plate, lcd, btn, grip, lit, char, sl: g("--f-sl").split(/\s+/).map(Number), ls: +g("--l-sl"), top: parseFloat(g("--f-t")), v: Object.fromEntries(["desk", "text", "gold", "lcd", "lcd-dim", "glow", "key", "gr"].map((k) => [k, g("--a-" + k) || "#0d0d14"]).concat(["lo", "md", "hi", "off"].map((k) => [k, g("--v-" + k)]))) })).catch(() => null);
     }
-    return { ...d, img, drv, cas, pod, wav, amp, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    const reel = skin === "chart-reel" ? await Promise.all(["body", "reel", "lever", "level", "small", "sw-0", "slide", "on-play"].map((n) => loadImg(`skins/reel/${n}.webp?v=1`))).then(([body, disc, lever, level, small, sw, slide, play]) => ({ body, disc, lever, level, small, sw, slide, play })).catch(() => null) : null;
+    return { ...d, img, drv, cas, pod, wav, amp, reel, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;
