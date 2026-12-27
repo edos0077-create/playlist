@@ -213,10 +213,10 @@
     const vb = [0.75, 0.95, 0.85, 0.6, 0.8, 0.5, 0.65, 0.4, 0.55, 0.3, 0.42, 0.25]; // 아래 표시창의 음역 막대
     for (let b = 0; b < 12; b++) for (let k = 0; k < 9; k++) { c.fillStyle = k > 7 ? "#ff3b30" : k > 5 ? "#ffc02e" : "#38e07b"; c.globalAlpha = (lv ? lv[b + 1] : vb[b]) * 9 > k + 0.4 ? 1 : 0.1; c.fillRect(ux(113.5 + b * 11.1 + 0.8), uy(274.6 - k * 2.05), 9.4 * U, 1.45 * U); } c.globalAlpha = 1;
     { // 도트 전광판. 긴 줄은 시간에 맞춰 옆으로 흐른다
-      const s = (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), p = (14.8 * U) / 13.6, cols = Math.floor((216 * U) / p);
+      const s = (V && V.line) || (d.producer ? `${d.title} · ${d.producer}` : d.title), p = (14.8 * U) / 14, cols = Math.floor((216 * U) / p);
       if (dotLast.s !== s) dotLast = { s, t: T, im: window.dotStrip(s, p) };
       const over = dotLast.im.cols - cols, k = over > 0 ? Math.min(over, Math.max(0, Math.floor((T - dotLast.t - 0.8) * 45))) : Math.floor(over / 2);
-      c.save(); c.beginPath(); c.rect(ux(72), uy(105), 216 * U, 14.8 * U); c.clip(); c.drawImage(dotLast.im, ux(72) - k * p, uy(105.7) + 0.3 * p); c.restore();
+      c.save(); c.beginPath(); c.rect(ux(72), uy(105), 216 * U, 14.8 * U); c.clip(); c.drawImage(dotLast.im, ux(72) - k * p, uy(105) + 0.25 * p); c.restore();
     }
     reels(c, d, d.dur);
     // 연기색 유리
@@ -307,7 +307,7 @@
       const gl = document.createElement("canvas"), hud = document.createElement("canvas"); gl.keep = true; for (const k of [gl, hud]) { k.width = d.still ? 1080 : 720; k.height = (k.width * H) / W; }
       drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
     }
-    const pod = skin === "chart-pod" ? { ...window.podArt() } : null; if (pod) [pod.img] = await Promise.all([loadImg(pod.src), pod.mono && window.dotReady()]);
+    const pod = skin === "chart-pod" ? { ...window.podArt() } : null; if (pod) [pod.img] = await Promise.all([loadImg(pod.src), pod.mono && window.dotReady()]); if (skin === "chart-tape") await window.dotReady();
     return { ...d, img, drv, cas, pod, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {

@@ -141,13 +141,14 @@ git push origin HEAD:main
 - 가로 화면은 더블 데크: `index.html` 의 `deck`·`deckTurn`·`deckNext`. 자리 값(`--r --sx --sy --dx --ds`)은 `skins.css` 와 `boombox_deck2.py` 의 `LAY` 가 같아야 한다
 - 재생 속도는 0.8~1.2배를 0.05씩(심야 드라이브는 예전대로 0.25씩 0.5~2배). 라디오 안테나는 `scripts/boombox_ant.py` 가 GPT 그림을 다섯 마디로 나눈 것
 - 가로 화면은 움직이는 표시창도 데크마다 하나씩(`#casViz`, `#casViz2`). 모양은 창마다 따로 고르고(`modes`, 기기에 `casViz5`·`casViz5b`) 세로 화면은 왼쪽 것을 쓴다. 바늘 미터는 왼쪽 LOW·오른쪽 HIGH 로 나눈다. 너비는 `vizFit` 이 화면에서 재서 맞춘다
-- 자막은 도트 전광판(`dotStrip`·`fitCasLine`). 긴 줄은 옆으로 흐른다. 스토리 그림도 같은 글씨를 쓴다
+- 자막은 아이파앗 1~3세대와 같은 도트 글꼴(`Dot11`)을 또렷하게 그린다(`dotStrip`·`fitCasLine`). 글꼴을 받았는지는 `dotOn` 으로 본다(`document.fonts.check` 는 등록 안 된 글꼴에도 참이라고 답한다). 긴 줄은 옆으로 흐른다. 스토리 그림도 같은 글씨를 쓴다
 
 ## 아이파앗 세대 (2026-12-27)
 - 홈 화면에서 아이파앗을 누르면 `#podPick` 이 열리고, 기기를 누르면 바뀐다. 목록은 `index.html` 의 `PODS`, 고르는 일은 `podSet`·`podPick`
 - 몸체 그림은 GPT 사진풍 그림 9장을 `scripts/pods.py` 가 오려 색을 입힌 19장(`skins/pod/<이름>.webp`), `t-<이름>.webp` 는 실제 화면을 찍은 고르기용 작은 그림. 그림을 바꾸면 `PV` 를 올린다
 - 자리 값은 `skins.css` 의 `[data-pod]`, `scripts/pods.py` 의 `G`, `story.js` 의 `PODG` 세 곳이 같아야 한다
 - 1~3세대와 미니는 흑백 액정(그림 없이 도트 글씨), 3세대는 단추 네 개가 화면 아래 줄에 있고 휠은 돌리기만 한다. 화면이 없는 셔플은 뺐다. 상표와 로고는 넣지 않는다
+- 제목이 길 때는 `fitPodNow` 가 MY PLAYLIST 를 접고 제목을 줄여 가사 줄과 겹치지 않게 한다. 긴 가사는 `fitPodLine` 이 10px 까지 줄이고 그래도 길면 옆으로 흘린다
 
 ## 남은 일
 0. 사용자가 요청한 다음 일(순서대로): 없음(아이파앗 세대 고르기까지 마쳤다)

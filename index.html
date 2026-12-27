@@ -2463,19 +2463,15 @@
     old.replaceWith(el);
     fitCasLine();
   }
-  // 도트 전광판 글씨: 12칸 높이의 도트 글꼴을 한 칸에 불 하나씩 둥글게 찍는다. 스토리 영상(story.js)도 함께 쓴다
-  let dotFont = null, dotPen = null;
-  const dotReady = window.dotReady = () => dotFont ??= new FontFace("Dot11", 'url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2")').load().then((f) => { document.fonts.add(f); }).catch(() => { dotFont = null; });
-  const dotStrip = window.dotStrip = (text, p, ink = "#fff6dd") => { // p = 한 칸의 크기(화면 점). 투명한 바탕의 글씨 그림
-    dotPen ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const c = dotPen, font = '12px Dot11, "Pretendard", sans-serif'; c.font = font;
-    const n = Math.max(1, Math.min(1400, Math.ceil(c.measureText(text).width) + 1)), out = document.createElement("canvas");
-    c.canvas.width = n; c.canvas.height = 13; c.font = font; c.textBaseline = "alphabetic"; c.fillStyle = "#fff"; c.fillText(text, 0, 10);
-    const d = c.getImageData(0, 0, n, 13).data, g = out.getContext("2d");
-    out.width = Math.ceil(n * p); out.height = Math.ceil(13 * p); out.cols = n; g.fillStyle = ink; g.beginPath();
-    for (let y = 0; y < 13; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 110) { const X = (x + 0.5) * p, Y = (y + 0.5) * p; if (p < 3.5) g.rect(X - p * 0.45, Y - p * 0.45, p * 0.9, p * 0.9); else { g.moveTo(X + p * 0.45, Y); g.arc(X, Y, p * 0.45, 0, 7); } }
-    if (p >= 5) { g.shadowColor = "rgba(255,190,110,.55)"; g.shadowBlur = p * 0.8; g.fill(); g.shadowBlur = 0; }
-    g.fill();
+  // 도트 글씨: 아이파앗 1~3세대와 같은 글꼴을 이어진 획으로 또렷하게 그린다. 스토리 영상(story.js)도 함께 쓴다
+  let dotFont = null, dotPen = null, dotOn = false; // dotOn: 글꼴을 다 받았다 (fonts.check 는 등록 안 된 글꼴도 있다고 답한다)
+  const dotReady = window.dotReady = () => dotFont ??= new FontFace("Dot11", 'url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2")').load().then((f) => { document.fonts.add(f); dotOn = true; }).catch(() => { dotFont = null; });
+  const dotStrip = window.dotStrip = (text, p, ink = "#fff8e6") => { // p = 도트 한 칸의 크기(화면 점). 투명한 바탕의 글씨 그림
+    dotPen ??= document.createElement("canvas").getContext("2d");
+    const font = `${12 * p}px Dot11, "Pretendard", sans-serif`; dotPen.font = font;
+    const w = Math.max(1, Math.min(9000, Math.ceil(dotPen.measureText(text).width + p))), out = document.createElement("canvas"), g = out.getContext("2d");
+    out.width = w; out.height = Math.ceil(14 * p); out.cols = w / p;
+    g.font = font; g.textBaseline = "alphabetic"; g.fillStyle = ink; g.shadowColor = "rgba(70,0,0,.55)"; g.shadowOffsetY = p * 0.5; g.fillText(text, 0, 12 * p); // 글자는 위로 11칸, 아래로 2칸
     return out;
   };
   let casDot = 0;
@@ -2483,12 +2479,10 @@
     clearInterval(casDot);
     const box = $("casLine"), el = box.firstElementChild, cv = box.lastElementChild;
     if (!isTape() || !box.clientWidth) return;
-    if (!document.fonts.check("12px Dot11")) dotReady().then(() => { if (dotFont && isTape()) fitCasLine(); });
-    const dpr = Math.min(3, Math.max(2, devicePixelRatio || 1)) * (casStage() ? 1.4 : 1), W = cv.width = Math.round(box.clientWidth * dpr), H = cv.height = Math.round(box.clientHeight * dpr), p = Math.max(1, Math.floor(H / 13)), cols = Math.floor(W / p), g = cv.getContext("2d");
-    const s = dotStrip(el.textContent, p), over = s.cols - cols, top = Math.round((H - 13 * p) / 2), x0 = Math.round((W - cols * p) / 2);
-    const off = document.createElement("canvas"); off.width = W; off.height = H; // 꺼진 불
-    { const o = off.getContext("2d"); o.fillStyle = "rgba(60,0,0,.28)"; o.beginPath(); if (p >= 3) for (let y = 0; y < 13; y++) for (let x = 0; x < cols; x++) { const X = x0 + (x + 0.5) * p, Y = top + (y + 0.5) * p; o.moveTo(X + p * 0.34, Y); o.arc(X, Y, p * 0.34, 0, 7); } o.fill(); }
-    const draw = (k) => { g.clearRect(0, 0, W, H); g.drawImage(off, 0, 0); g.drawImage(s, x0 + (over > 0 ? -k : Math.floor(-over / 2)) * p, top); };
+    if (!dotOn) dotReady().then(() => { if (dotOn && isTape()) fitCasLine(); });
+    const dpr = Math.min(3, Math.max(2, devicePixelRatio || 1)) * (casStage() ? 1.4 : 1), W = cv.width = Math.round(box.clientWidth * dpr), H = cv.height = Math.round(box.clientHeight * dpr), p = Math.max(1, Math.floor((H / 14) * 4) / 4), cols = Math.floor(W / p), g = cv.getContext("2d");
+    const s = dotStrip(el.textContent, p), over = s.cols - cols, top = Math.round((H - 13.5 * p) / 2), x0 = Math.round((W - cols * p) / 2);
+    const draw = (k) => { g.clearRect(0, 0, W, H); g.drawImage(s, Math.round(x0 + (over > 0 ? -k : -over / 2) * p), top); };
     draw(0);
     if (over <= 0) return;
     let k = -34; const step = Math.max(1, Math.ceil(over / 110)); // 잠깐 멈췄다가 흐르고, 끝에서 쉬었다가 처음부터
@@ -2502,12 +2496,31 @@
     old.replaceWith(el);
     fitPodLine();
   }
-  function fitPodLine() { // 긴 줄은 한 줄에 들어갈 때까지 글자를 줄인다
+  let podRun = null;
+  function fitPodLine() { // 긴 줄은 글자를 조금 줄이고, 그래도 길면 옆으로 흘려보낸다
+    podRun?.cancel(); podRun = null; $("podLyric").firstElementChild.style.cssText = "";
     const box = $("podLyric"), el = box.firstElementChild;
     el.style.fontSize = "";
     if (!box.clientWidth) return; // 다른 스킨
-    for (let px = 13; px > 9 && el.scrollWidth > box.clientWidth; ) el.style.fontSize = (px -= 0.5) + "px";
+    const w = () => Math.max(el.scrollWidth, el.offsetWidth);
+    for (let px = 13; px > 10 && w() > box.clientWidth; ) el.style.fontSize = (px -= 0.5) + "px";
+    const over = w() - box.clientWidth;
+    el.style.cssText += over > 0 ? "; max-width: none; overflow: visible; text-overflow: clip" : "";
+    if (over > 0) podRun = el.animate([{ transform: "none" }, { transform: "none", offset: 0.2 }, { transform: `translateX(${-over - 2}px)`, offset: 0.8 }, { transform: `translateX(${-over - 2}px)` }], { duration: Math.min(5200, 2400 + over * 22), iterations: Infinity });
   }
+
+  function fitPodNow() { // 아이파앗 화면: 제목이 길어도 글자가 가사 줄을 덮지 않게 한다
+    const now = $("now"), title = $("nowTitle"), sub = $("nowSub"), prod = $("nowProd"), lyric = $("podLyric");
+    now.classList.remove("pod-tight", "pod-one", "pod-sub"); title.style.fontSize = sub.style.fontSize = "";
+    if (!lyric.clientWidth) return; // 다른 스킨
+    if (sub.scrollWidth > sub.clientWidth) now.classList.add("pod-sub");
+    for (let px = 11; px > 9 && sub.scrollWidth > sub.clientWidth; ) sub.style.fontSize = (px -= 0.5) + "px";
+    const over = () => prod.getBoundingClientRect().bottom > lyric.getBoundingClientRect().top;
+    if (over()) now.classList.add("pod-tight"); // MY PLAYLIST 를 접고
+    for (let px = parseFloat(getComputedStyle(title).fontSize); px > 13 && over(); ) title.style.fontSize = (px -= 0.5) + "px"; // 제목을 조금 줄이고
+    if (over()) now.classList.add("pod-one"); // 그래도 넘치면 제목을 한 줄로
+  }
+  { const o = new MutationObserver(fitPodNow); ["nowTitle", "nowSub", "nowProd"].forEach((id) => o.observe($(id), { childList: true, characterData: true, subtree: true })); addEventListener("resize", fitPodNow); }
 
   function syncLyrics(force) {
     if (!lyr.length) return;
@@ -2594,9 +2607,10 @@
     if (!t) return;
     $("nowSub").textContent = isLocked(t) ? "🔒 비밀번호를 입력하면 들을 수 있어요"
       : single ? "공유받은 곡"
-      : hl ? `하이라이트 ${hlSpot(t).map(fmt).join("–")} · ${pos + 1} / ${order.length}`
+      : hl ? `하이라이트 ${hlSpot(t).map(fmt).join("–")}`
       : pool ? `고른 곡 ${pos + 1} / ${order.length}`
       : `${view.indexOf(order[pos]) + 1} / ${tracks.length} 번째 곡`;
+    if (hl && !isLocked(t) && !single) { const s = document.createElement("span"); s.textContent = ` · ${pos + 1} / ${order.length}`; $("nowSub").append(s); } // 자리가 좁은 아이파앗에서는 이 부분만 접는다
   }
 
   const coverOf = (t) => t.cover || BUNNY;
@@ -3346,11 +3360,11 @@
     const podLoad = () => {
       if (!isPod()) return;
       const a = window.podArt(); if ($("podBody").getAttribute("src") !== a.src) $("podBody").src = a.src;
-      if (a.mono) dotReady().then(fitPodLine);
+      if (a.mono) dotReady().then(() => { fitPodLine(); fitPodNow(); });
     };
     window.podSet = (name) => {
       [root.dataset.pod, root.dataset.podc] = [...name.split("-"), ""]; try { localStorage.setItem("pod", podName()); } catch (_) {}
-      podLoad(); fit(); fitPodLine();
+      podLoad(); fit(); fitPodLine(); fitPodNow();
     };
     window.podPick = (() => { // 홈 화면에서 아이파앗을 누르면 나오는 세대 고르기
       const sheet = $("skinSheet"), row = $("podRow"), shown = {};
@@ -3463,7 +3477,7 @@
     wheel.addEventListener("wheel", (e) => { if (!isPod()) return; e.preventDefault(); step(e.deltaY > 0 ? 1 : -1); }, { passive: false });
     // 스킨이 바뀔 때: 아이파앗이면 저장한 볼륨, 아니면 메뉴 닫기
     new MutationObserver(() => {
-      if (isPod()) { outState.vol = podVol; applyOutput(false); podLoad(); fitPodLine(); }
+      if (isPod()) { outState.vol = podVol; applyOutput(false); podLoad(); fitPodLine(); fitPodNow(); }
       else { closeMenu(); scrub = false; card.classList.remove("pod-scrub", "pod-voling"); }
     }).observe(root, { attributes: true, attributeFilter: ["data-skin"] });
     if (isPod()) { outState.vol = podVol; applyOutput(false); podLoad(); }

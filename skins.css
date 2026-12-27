@@ -939,6 +939,8 @@ html[data-skin="chart-pod"] .now-row > div:first-child { display: flex; flex-dir
 html[data-skin="chart-pod"] .now-sub { order: -1; margin: 0 50px 4px 0; color: #555; font: 400 11px/1.2 "Helvetica Neue", Arial, sans-serif; }
 html[data-skin="chart-pod"] .now-title { color: #111; font: 700 15px/1.25 "Helvetica Neue", Arial, sans-serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html[data-skin="chart-pod"] .now-prod { color: #222; margin: 3px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 12px/1.3 "Helvetica Neue", Arial, sans-serif; }
+html[data-skin="chart-pod"] .now-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-skin="chart-pod"][data-pod="nano"] .now-sub { margin-right: 38px; } html[data-skin="chart-pod"] .pod-sub .now-sub span { display: none; } html[data-skin="chart-pod"] .pod-tight .now-prod::after { display: none !important; } html[data-skin="chart-pod"] .pod-one .now-title { -webkit-line-clamp: 1; } /* fitPodNow 가 정한다 */
 html[data-skin="chart-pod"] .now-prod::after { content: "MY PLAYLIST"; display: block; color: #555; font-size: 11px; margin-top: 2px; }
 @media (max-width: 350px) { html[data-skin="chart-pod"] .now-prod::after { display: none; } } /* 아주 좁은 화면: 가사 줄과 겹치지 않게 */
 /* 좋아요: "3 / 22 번째 곡" 줄 오른쪽 하트 (곡 메뉴가 열리면 숨김) */
