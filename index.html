@@ -456,7 +456,7 @@
   /* 공유 링크로 열었을 때: 그 곡만 */
   .single-note { display: none; margin: 18px 4px 0; font-size: 13px; font-weight: 700; opacity: .85; text-align: center; }
   .single .single-note { display: block; }
-  .single .albums, .single .list-head, .single .sort-bar, .single .pool-bar, .single #list, .single footer,
+  .single .hl, .single .albums, .single .list-head, .single .sort-bar, .single .pool-bar, .single #list, .single footer,
   .single #shuffle, .single #prev, .single #next { display: none !important; }
   .num .ck { display: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; place-items: center; }
   .num .ck svg { width: 14px; height: 14px; opacity: 0; }
@@ -537,6 +537,16 @@
       </button>
     </div>
   </header>
+
+  <section class="hl" id="hl" aria-label="하이라이트만 듣기" hidden>
+    <button class="hl-btn" id="hlBtn" aria-pressed="false" aria-describedby="hlSub">
+      <span class="hl-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.5 6 6.5.5-5 4.2 1.6 6.4-5.6-3.5-5.6 3.5L8 13.3l-5-4.2 6.5-.5z"/></svg></span>
+      <span class="hl-tx"><b>하이라이트만 듣기</b><small id="hlSub">제일 좋은 부분만 랜덤으로</small></span>
+      <span class="hl-wave" aria-hidden="true"><i style="--h:22;--d:0"></i><i style="--h:34;--d:1"></i><i style="--h:26;--d:2"></i><i style="--h:42;--d:3"></i><i style="--h:36;--d:4"></i><i style="--h:64;--d:0" class=pk></i><i style="--h:88;--d:1" class=pk></i><i style="--h:72;--d:2" class=pk></i><i style="--h:100;--d:3" class=pk></i><i style="--h:80;--d:4" class=pk></i><i style="--h:66;--d:0" class=pk></i><i style="--h:40;--d:1"></i><i style="--h:30;--d:2"></i><i style="--h:44;--d:3"></i><i style="--h:24;--d:4"></i><i style="--h:32;--d:0"></i></span>
+      <span class="hl-sw" id="hlSw" aria-hidden="true">듣기</span>
+      <span class="hl-bar" aria-hidden="true"><i></i></span>
+    </button>
+  </section>
 
   <section class="albums" id="albums" aria-label="프로듀서별 앨범" hidden>
     <div class="albums-head">
@@ -791,6 +801,7 @@
   let poolLabel = null; // 프로듀서 앨범으로 고른 경우 그 이름
   // view: 트랙 리스트에 보이는 순서(정렬 결과), single: 공유 링크로 한 곡만 연 상태
   let view = [], sortMode = "default", single = false;
+  let hl = false; // 하이라이트만 듣기 (아래 setHl)
   try { sortMode = localStorage.getItem("sort") || "default"; } catch (_) {}
 
   // ── 정렬: 기본(올린 순) · 좋아요 · 제목 · 업데이트(최근 올린 곡 먼저) ──
@@ -812,7 +823,7 @@
   }
   function resort() {
     computeView();
-    if (!shuffle) { const cur = order[pos]; buildOrder(cur); }
+    if (!shuffle && !hl) { const cur = order[pos]; buildOrder(cur); }
     render();
     markActive();
     updateSub();
@@ -851,7 +862,7 @@
   function buildOrder(keepIndex) {
     order = view.filter((i) => !pool || pool.has(i));
     if (keepIndex != null && !order.includes(keepIndex)) keepIndex = null;
-    if (shuffle) {
+    if (shuffle || hl) {
       for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [order[i], order[j]] = [order[j], order[i]];
@@ -867,6 +878,7 @@
   // ── 선택해서 듣기 ──
   const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   function paintPicks() {
+    hlPaint();
     list.querySelectorAll(".row").forEach((row) => {
       const i = Number(row.dataset.i), on = picked.has(i);
       row.classList.toggle("picked", on);
@@ -2105,6 +2117,7 @@
   }
   async function openRec(t) {
     if (!t || t.locked) return;
+    setHl(false, true); // 녹화는 고른 자리부터 원래 크기로
     if (!$("shareModal").hidden) closeShare();
     dropRec();
     const me = rec = { t, lines: [] };
@@ -2468,6 +2481,7 @@
     const locked = isLocked(t);
     if (locked) { audio.pause(); audio.removeAttribute("src"); audio.load(); } // 잠긴 곡은 파일을 받지 않음
     else audio.src = audioUrl(t);
+    if (hl) hlCue();
     listened = 0; lastT = 0; lastClock = Date.now(); counted = false;
     repeatsLeft = repeatCount(); wrapT = 0; syncLoop();
     eqOnTrack(t);
@@ -2488,10 +2502,12 @@
   }
 
   function updateSub() {
+    hlPaint();
     const t = current();
     if (!t) return;
     $("nowSub").textContent = isLocked(t) ? "🔒 비밀번호를 입력하면 들을 수 있어요"
       : single ? "공유받은 곡"
+      : hl ? `하이라이트 ${hlSpot(t).map(fmt).join("–")} · ${pos + 1} / ${order.length}`
       : pool ? `고른 곡 ${pos + 1} / ${order.length}`
       : `${view.indexOf(order[pos]) + 1} / ${tracks.length} 번째 곡`;
   }
@@ -2522,17 +2538,20 @@
   function toggle() {
     if (radio?.on) { radio.toggle(); return; }
     // 레트로 앰프에선 ▶ 는 늘 재생 (재생 중에 누르면 처음부터), 일시정지는 따로 있는 버튼으로
-    if (document.documentElement.dataset.skin === "amp-classic" && !audio.paused) { audio.currentTime = 0; return; }
+    if (document.documentElement.dataset.skin === "amp-classic" && !audio.paused) { audio.currentTime = songHead(); return; }
     audio.paused ? play() : audio.pause();
   }
 
   // skipLocked: 화면을 보고 있지 않을 때(곡이 끝나 넘어갈 때, 잠금화면 버튼)는 잠긴 곡을 건너뛴다
-  function next(fromEnd, skipLocked = fromEnd) {
+  function next(fromEnd, skipLocked = fromEnd || hl) {
     if (radio?.on && !fromEnd) { radio.step(1); return; }
     if (idle) { playAny(); return; }
     for (let n = 0; n < order.length; n++) {
       if (pos < order.length - 1) pos++;
-      else { pos = 0; if (shuffle && n === 0) buildOrder(); } // 연속재생: 목록 끝이면 처음부터 계속
+      else { // 연속재생: 목록 끝이면 처음부터 계속
+        const last = order[pos]; pos = 0;
+        if ((shuffle || hl) && n === 0) { buildOrder(); if (order.length > 1 && order[0] === last) order.push(order.shift()); } // 섞은 뒤 같은 곡이 바로 또 나오지 않게
+      }
       if (!skipLocked || !isLocked(current())) break;
     }
     load(true, skipLocked);
@@ -2543,10 +2562,10 @@
     if (repeat !== "inf") repeatsLeft = Math.max(0, repeatsLeft - 1);
     syncLoop(); resetListen(); wrapT = 0; audio.currentTime = 0; audio.play().catch(() => {}); return true;
   }
-  function prev(skipLocked = false) {
+  function prev(skipLocked = hl) {
     if (radio?.on) { radio.step(-1); return; }
     if (idle) { playAny(); return; }
-    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    if (audio.currentTime > songHead() + 3) { audio.currentTime = songHead(); return; }
     for (let n = 0; n < order.length; n++) {
       pos = pos > 0 ? pos - 1 : order.length - 1;
       if (!skipLocked || !isLocked(current())) break;
@@ -2556,7 +2575,7 @@
 
   // ── 반복 재생: 누를 때마다 연속재생 → 1 → 5 → 10 → 무제한 ──
   function repeatCount() { return repeat === "inf" ? Infinity : repeat === "cont" ? 0 : +repeat; }
-  function syncLoop() { audio.loop = repeat === "inf" || repeatsLeft > 0; }
+  function syncLoop() { audio.loop = !hl && (repeat === "inf" || repeatsLeft > 0); } // 하이라이트는 hlDone 이 되풀이한다
   function setRepeat(mode, announce, persist = true) {
     repeat = ["cont", "1", "5", "10", "inf"].includes(mode) ? mode : "cont";
     repeatsLeft = repeatCount(); syncLoop();
@@ -2570,6 +2589,87 @@
     if (persist) try { localStorage.setItem("repeatMode", repeat); } catch (_) {}
     if (announce) toast(repeat === "cont" ? "연속재생: 목록을 끝까지 이어서 들어요" : label + (repeat === "inf" ? "" : " 후 다음 곡"));
   }
+
+  // ── 하이라이트만 듣기: 곡마다 후렴만 무작위 순서로. 곡이 바뀔 때 소리를 서서히 줄이고 키운다 ──
+  // 구간은 highlights.json (scripts/highlights.py). 없는 곡은 길이로 어림한다. 앨범·장르를 골라 놓았으면 그 안에서만 고른다
+  const HL_IN = 1.4, HL_OUT = 2.6, HL_LEN = 28;
+  let hlSpots = {}, hlWait = 0, hlAuto = false, hlFrom = 0, hlEnd = 0, hlRepeat = "cont", hlPre = null, hlPreOf = null;
+  fetch("highlights.json", { cache: "no-cache" }).then((r) => r.json()).then((j) => { hlSpots = j; }).catch(() => {});
+  function hlSpot(t) {
+    const s = hlSpots[songId(t)], d = t.duration || 0;
+    if (s && (!d || s[0] < d - 8)) return [Math.max(0, s[0] - 0.8), Math.min(s[1] + 0.8, d || Infinity)]; // 첫 소절과 끝 소절이 페이드에 묻히지 않게 조금 넓게
+    const from = d > 60 ? d * 0.38 : 0;
+    return [from, d ? Math.min(d, from + HL_LEN) : from + HL_LEN];
+  }
+  const songHead = () => (hl && current() ? hlSpot(current())[0] : 0); // "처음부터" 의 처음
+  function hlFade(k) { if (Math.abs(k - outState.fade) < 0.004 && k % 1) return; if (k !== outState.fade) { outState.fade = k; applyOutput(false); } }
+  function hlCue() { hlWait = Date.now(); hlFade(0); } // 구간 앞으로 옮겨 갈 때까지 소리를 죽여 둔다
+  function hlGo() { hlCue(); hlAuto = true; audio.currentTime = hlSpot(current())[0]; } // hlAuto: 손이 아니라 스스로 옮기는 중
+  function hlDone() {
+    if (repeat !== "cont" && repeatsLeft > 0) { // 반복을 켜면 이 하이라이트만 되풀이
+      if (repeat !== "inf") repeatsLeft--;
+      resetListen(); hlGo(); audio.play().catch(() => {});
+    } else next(true);
+  }
+  function hlTick() {
+    const t = current();
+    if (!hl || !t || isLocked(t) || seeking || audio.seeking || audio.readyState < 2) return;
+    const now = audio.currentTime;
+    if (hlWait) {
+      const [a, b] = hlSpot(t);
+      if (now >= a - 1) { hlFrom = now; hlEnd = Math.max(b, now + 5); }
+      else if (!audio.paused && Date.now() - hlWait > 6000) { hlFrom = now; hlEnd = now + HL_LEN; } // 구간 이동이 안 되는 곳에서는 그 자리부터
+      else return;
+      hlWait = 0; updateSub();
+    }
+    if (audio.paused) return;
+    if (now >= hlEnd) { hlDone(); return; }
+    hlFade(Math.sin(Math.max(0, Math.min(1, (now - hlFrom) / HL_IN, (hlEnd - now) / HL_OUT)) * Math.PI / 2));
+    $("hl").style.setProperty("--hp", Math.min(1, Math.max(0, (now - hlSpot(t)[0]) / (hlEnd - hlSpot(t)[0]))));
+    // 다음 곡의 하이라이트 자리를 미리 받아 두어 곡 사이가 비지 않게
+    const n = tracks[order[pos + 1]];
+    if (hlEnd - now < 12 && n && n !== hlPreOf && !isLocked(n) && !navigator.connection?.saveData) {
+      hlPreOf = n; hlPre = new Audio(); hlPre.crossOrigin = "anonymous"; hlPre.preload = "auto"; hlPre.muted = true;
+      const p = hlPre; p.addEventListener("loadedmetadata", () => { p.currentTime = hlSpot(n)[0]; }, { once: true });
+      p.src = audioUrl(n);
+    }
+  }
+  function hlPaint() {
+    const t = current(), b = $("hlBtn");
+    b.setAttribute("aria-pressed", String(hl));
+    $("hlSw").textContent = hl ? "끄기" : "듣기";
+    $("hlSub").textContent = hl && t ? `♪ ${t.title}` : pool ? `고른 ${pool.size}곡의 제일 좋은 부분만` : "제일 좋은 부분만 랜덤으로";
+    app.classList.toggle("hl-on", hl);
+    if (!hl) $("hl").style.setProperty("--hp", 0);
+  }
+  function setHl(on, quiet) {
+    if (on === hl) return;
+    if (on) {
+      if (genre && !pool) { pool = new Set(genreIdx(genre)); poolLabel = "#" + genre; }
+      if (!tracks.some((t, i) => !isLocked(t) && (!pool || pool.has(i)))) { toast("하이라이트로 들을 수 있는 곡이 없어요"); return; }
+      if (radio?.on) radio.power(false);
+      const was = order[pos];
+      hl = true; idle = false; selecting = false; hlRepeat = repeat;
+      if (repeat !== "cont") setRepeat("cont", false, false);
+      if (!canElVolume) eqBuild(); // 아이폰은 이 길로만 소리 크기를 바꿀 수 있다 (누른 순간에 만들어야 한다)
+      eqWake();
+      buildOrder();
+      if (order.length > 1 && order[0] === was) order.push(order.shift()); // 듣던 곡 말고 다른 곡부터
+      skipToUnlocked(); paintPicks(); load(true, true);
+      toast("하이라이트만 이어서 들려드려요");
+    } else {
+      hl = false; hlWait = 0; hlFade(1);
+      if (repeat === "cont" && hlRepeat !== "cont") setRepeat(hlRepeat, false, false); else syncLoop();
+      buildOrder(order[pos]); hlPre = hlPreOf = null; updateSub();
+      if (!quiet) toast(audio.paused ? "하이라이트 듣기를 껐어요" : "하이라이트 듣기를 껐어요\n지금 곡은 끝까지 들려드려요");
+    }
+  }
+  $("hlBtn").addEventListener("click", () => setHl(!hl));
+  setInterval(() => { if (hl) hlTick(); }, 50);
+  audio.addEventListener("timeupdate", hlTick); // 화면이 꺼져 위 시계가 느려져도 넘어가게
+  audio.addEventListener("loadedmetadata", () => { if (hl && hlWait && current() && !isLocked(current())) { current().duration ||= audio.duration; hlAuto = true; audio.currentTime = hlSpot(current())[0]; } });
+  audio.addEventListener("seeked", () => { if (hl && !hlWait && !hlAuto) hlFrom = audio.currentTime - HL_IN; hlAuto = false; }); // 손으로 옮긴 자리에서는 바로 들리게
+  audio.addEventListener("play", () => { if (hl && !hlWait && audio.currentTime < songHead() - 1) hlGo(); });
 
   function setSeek(cur, dur) {
     const pct = dur ? (cur / dur) * 100 : 0;
@@ -2701,7 +2801,7 @@
   audio.addEventListener("seeked", () => { lastT = audio.currentTime; lastClock = Date.now(); syncLyrics(true); updatePosition(); });
   audio.addEventListener("ratechange", updatePosition);
   document.addEventListener("visibilitychange", () => { startLyricLoop(); if (!document.hidden) syncLyrics(true); });
-  audio.addEventListener("ended", () => { resetListen(); next(true); });
+  audio.addEventListener("ended", () => { resetListen(); if (hl) hlDone(); else next(true); });
   // 반복은 audio.loop 로 처리한다: 화면이 꺼진 휴대폰에서도 브라우저가 알아서 처음부터 다시 틀어 준다.
   // 한 바퀴 돌아 처음으로 돌아온 걸 보고 남은 횟수를 줄이고, 마지막 한 번은 loop 를 꺼서 끝나면 다음 곡으로.
   audio.addEventListener("timeupdate", () => {
@@ -2911,6 +3011,7 @@
       idle = !single && ai < 0;
       buildOrder(ai >= 0 ? ai : undefined);
       render();
+      $("hl").hidden = false; hlPaint();
       if (idle) showIdle(); else load(false);
       probeDurations();
       loadLikes();
@@ -2972,17 +3073,18 @@
     } catch (_) { eqCtx = null; return false; }
   }
   // ── 출력 크기: 볼륨(레트로 앰프)·음소거(소리파도) ──
-  const outState = { vol: 1, muted: false, duck: 1 }; // duck: 무한성에서 비파를 칠 때 노래를 낮추는 정도 (단독 연주는 0)
+  const outState = { vol: 1, muted: false, duck: 1, fade: 1 }; // fade: 하이라이트 듣기에서 곡이 바뀔 때 (평소 1)
+  // duck: 무한성에서 비파를 칠 때 노래를 낮추는 정도 (단독 연주는 0)
   const canElVolume = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (_) { return false; } })();
   function applyOutput(fromGesture) {
-    const level = outState.muted ? 0 : outState.vol * outState.duck;
+    const level = outState.muted ? 0 : outState.vol * outState.duck * outState.fade;
     if (!eqCtx && !canElVolume && level !== 1 && fromGesture) eqBuild(); // 아이폰: 소리 처리 경로를 만들어 거기서 줄인다
     if (eqCtx && eqMaster) {
       audio.volume = 1; audio.muted = false;
       eqMaster.gain.setTargetAtTime(level, eqCtx.currentTime, 0.02);
       if (fromGesture) eqWake();
     } else {
-      audio.volume = outState.vol * (outState.duck || 1); audio.muted = outState.muted || !outState.duck;
+      audio.volume = outState.vol * (outState.duck || 1) * outState.fade; audio.muted = outState.muted || !outState.duck;
     }
   }
   const eqWake = () => { if (eqCtx && eqCtx.state !== "running") eqCtx.resume().catch(() => {}); };

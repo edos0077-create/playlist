@@ -121,6 +121,11 @@ jobs:
         run: |
           command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           node scripts/genres.mjs
+      # 새 곡의 하이라이트 구간 (하이라이트만 듣기). 실패해도 배포는 계속한다.
+      - name: Find highlights of new songs (새 곡 하이라이트 찾기)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python scripts/highlights.py
       # 새 곡의 리듬게임 노트 (바니 비트). 반주가 아직 없는 곡은 반주가 만들어진 다음 배포 때 만든다. 실패해도 배포는 계속한다.
       - name: Make rhythm game notes for new songs (리듬게임 노트)
         continue-on-error: true
@@ -135,7 +140,7 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git add -f playlist.json songs.json genres.json s og
+          git add -f playlist.json songs.json genres.json highlights.json s og
           [ -d lv ] && git add -f lv
           [ -d rhythm ] && git add -f rhythm
           [ -n "$(ls mr 2>/dev/null)" ] && git add -f mr
