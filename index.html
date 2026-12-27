@@ -3368,23 +3368,38 @@
     };
     window.podPick = (() => { // 홈 화면에서 아이파앗을 누르면 나오는 세대 고르기
       const sheet = $("skinSheet"), row = $("podRow"), shown = {};
-      let done = null;
+      let done = () => { sheet.hidden = true; };
       const show = (el, p, c) => { shown[p.g] = p.g + (c ? "-" + c : ""); el.querySelector("img").src = `skins/pod/t-${shown[p.g]}.webp?v=${PV}`; el.querySelectorAll(".pod-cols button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); };
       const build = () => PODS.forEach((p) => {
         const el = document.createElement("div"); el.className = "pod-opt"; el.dataset.g = p.g;
         el.innerHTML = `<button class="pod-go"><img alt="" decoding="async"><b>${p.name}</b><small>${p.sub}</small></button><div class="pod-cols">${Object.entries(p.c || {}).map(([k, v]) => `<button data-c="${k}" aria-label="${p.name} ${v[0]}" title="${v[0]}"><i style="--pc:${v[1]}"></i></button>`).join("")}</div>`;
-        el.querySelector(".pod-go").addEventListener("click", () => { window.podSet(shown[p.g]); const f = done; close(); f?.(); });
+        el.querySelector(".pod-go").addEventListener("click", () => { window.podSet(shown[p.g]); pick(); });
         el.querySelectorAll(".pod-cols button").forEach((b) => b.addEventListener("click", () => show(el, p, b.dataset.c)));
         row.append(el);
       });
-      const hide = () => { sheet.classList.remove("pods"); done = null; };
-      const close = () => { hide(); if (history.state?.podPick) history.back(); };
+      // 방문 기록: 홈(stay) → 세대 고르기(podPick) → 플레이어(podPlay). 플레이어에서 뒤로 가면 세대 고르기, 한 번 더 가면 홈이 나온다.
+      // 브라우저는 손으로 누르지 않은 때 넣은 기록을 건너뛰므로 누른 순간에 미리 쌓아 둔다
+      const at = (k) => !!history.state?.[k], push = (k) => history.pushState({ [k]: 1 }, "");
+      const under = () => { if (!history.state) push("stay"); if (!at("podPick")) push("podPick"); };
+      const hide = () => sheet.classList.remove("pods");
+      const close = () => { hide(); if (at("podPick")) history.back(); };
+      const pick = () => { if (at("podPick")) push("podPlay"); hide(); done?.(); };
+      const arm = () => { if (isPod() && sheet.hidden && (!history.state || at("stay") || at("podPick"))) { under(); push("podPlay"); } }; // 공유 링크나 "지금 스킨 그대로"로 바로 들어온 때
+      document.addEventListener("click", () => { arm(); setTimeout(arm); }, true);
       $("podBack").addEventListener("click", close);
-      addEventListener("popstate", () => { if (sheet.classList.contains("pods")) hide(); });
-      return (then) => {
+      addEventListener("popstate", () => {
+        if (at("podPick")) { sheet.hidden = false; open(); } else if (sheet.classList.contains("pods")) { hide(); if (at("podPlay")) sheet.hidden = true; }
+      });
+      new MutationObserver(() => { if (!isPod() && at("podPlay")) history.go(-2); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] }); // 다른 스킨으로 바꾸면 쌓아 둔 기록을 걷는다
+      const open = () => {
         if (!row.children.length) build();
         [...row.children].forEach((el, i) => { const p = PODS[i], on = p.g === root.dataset.pod; el.classList.toggle("on", on && isPod()); show(el, p, p.c && (on && p.c[root.dataset.podc] ? root.dataset.podc : (shown[p.g] || "").split("-")[1] || Object.keys(p.c)[0])); });
-        done = then; sheet.classList.add("pods"); sheet.querySelector(".skin-panel").scrollTop = 0; history.pushState({ podPick: 1 }, ""); $("podBack").focus({ preventScroll: true });
+        sheet.classList.add("pods"); sheet.querySelector(".skin-panel").scrollTop = 0; $("podBack").focus({ preventScroll: true });
+      };
+      return (then) => { // then: 세대를 고른 뒤 할 일
+        done = then;
+        if (at("podPlay")) { history.back(); return; } // 플레이어에서 홈을 연 때는 이미 있는 세대 고르기로 돌아간다
+        under(); open();
       };
     })();
     let mode = "now", sel = 0, scrub = false, volTimer = 0, podVol = 1;
@@ -3625,6 +3640,7 @@
     { id: "chart-castle", lock: 1, name: "무한성", sub: "끝없이 떨어지는 성", theme: "#120a07" }, // lock: 비밀번호가 있는 스킨 (공유 페이지·미리보기 그림은 만들지 않는다)
   ];
   const skinNow = () => document.documentElement.dataset.skin || "basic";
+  const podGo = () => { applySkin("chart-pod"); $("skinSheet").hidden = true; };
   function applySkin(id, persist = true) {
     const sk = SKINS.find((x) => x.id === id) || SKINS[0];
     if (sk.id === "basic") delete document.documentElement.dataset.skin;
@@ -3651,7 +3667,7 @@
           try { ok = await (await loadCastle()).unlock(true); } catch (_) { toast("인터넷 연결을 확인해 주세요."); }
           b.classList.remove("wait"); if (!ok) return;
         }
-        if (sk.id === "chart-pod") { window.podPick(() => { applySkin(sk.id); $("skinSheet").hidden = true; }); return; } // 세대까지 고르면 바뀐다
+        if (sk.id === "chart-pod") { window.podPick(podGo); return; } // 세대까지 고르면 바뀐다
         applySkin(sk.id); $("skinSheet").hidden = true; // 고르면 바로 닫는다
       });
       grid.append(b);
