@@ -70,6 +70,7 @@ node scripts/arcade-test/unlock.mjs          # 통과 81 (히어로·둥둥 난�
 node scripts/arcade-test/unlock-beat.mjs     # 통과 43 (바니 비트 난이도 해금)
 node scripts/arcade-test/sticks.mjs          # 통과 12
 node scripts/arcade-test/grade.mjs           # 통과 18 (둥둥 판정, 결과 숫자 줄)
+node scripts/arcade-test/pops.mjs   # 통과 40 (시작·멈춤·점수판)
 node scripts/arcade-test/beat.mjs            # 통과 48 (바니 비트 자동 버튼. 순위 시험 전에 서버를 새로 켠다)
 node scripts/arcade-test/rank.mjs            # 통과 49 (서버를 새로 켠 뒤)
 node scripts/arcade-test/install.mjs         # 통과 55
@@ -105,6 +106,8 @@ git push origin HEAD:main
 - 히어로의 원판은 턴테이블(`arcade/lp.webp`, `arm.webp`)이다. 문지르면 그 순간의 노래를 손 빠르기로 앞뒤로 재생하고(`scratch`), 노래는 잠깐 작아진다. 반 박마다 방향을 바꾸면 더 빨리 찬다. 채워야 하는 양(`need`)과 점수 셈은 그대로라 순위표가 이어진다
 - 히어로·둥둥은 1,000점 만점으로 보여 준다(`arcade.js` 의 `pt`). 저장과 순위표 안의 값은 예전처럼 100만 단위라서 기록이 이어진다.
 - 응원단(`crowd1`~`crowd4`)은 고른 북에 맞춰 우주복·해적 옷·한복·겨울옷으로 바뀐다. 새 그림을 GPT 에 부탁할 때는 기준 그림(`drum`, `n0`, `crowd`, `back1`)을 함께 올리고 굵은 남색 먹선, 납작한 면 채색, 번짐 없음, 테두리는 매끈한 원이라고 자세히 적는다.
+- 시작·잠깐 멈춤·점수판은 `.card` 안에 있다. 히어로는 만화 원고(`menu/desk`), 둥둥은 밤 축제의 나무 간판(`menu/night`) 모양이다.
+- 새 게임(달리기·댄스·따라 하기)은 게임 부분을 먼저 만들고, 그림을 다 입힌 뒤에만 배포한다(사용자 결정).
 - 콤보 30마다 히어로는 필살 응원(게이지 +0.2), 둥둥은 축제 시간(꾸미기만). 점수에 영향이 없다
 
 ## 난이도 해금과 북
