@@ -123,11 +123,21 @@
         ["prev", "play", "pause", "stop", "next"].forEach((k, i) => { c.strokeStyle = "#a59c86"; c.lineWidth = 2; c.strokeRect(140 + i * 92, 1396, 78, 52); icon(c, k, 179 + i * 92, 1422, 16, "#6a624e"); });
         foot(c, d, "#6a624e", "#8a8069", AF); return;
       }
+      if (a?.main) { // 클래식·아쿠아·미디어 플레이어: 실제 창 그림을 그대로 쓴다
+        const wmp = a.n === "win", k = 900 / (wmp ? 398 : 275), X = 90, Y = wmp ? 330 : 1090, half = (im, x, y, w, h) => c.drawImage(im, 0, 0, im.width, im.height / a.rows, X + x * k, Y + y * k, w * k, h * k), F = wmp ? "Tahoma, " + PRE : "Arial, " + PRE;
+        c.fillStyle = a.v.desk; c.fillRect(0, 0, W, H);
+        if (!wmp) { nine(c, a.win, a.n === "aqua" ? [72, 100, 40, 60] : [72, 140, 40, 80], k / 4, 90, 262, 900, 812); at(c, "MY PLAYLIST", W / 2, 262 + 7.6 * k, `700 28px ${F}`, a.n === "aqua" ? "#68686e" : "#c8c8d8", "center"); box(c, 189, 326, 702, 702, 0, "#000"); pic(c, d.img, 192, 329, 696, 0); }
+        c.drawImage(a.main, X, Y, 900, wmp ? 448 * k : 116 * k);
+        if (wmp) { pic(c, d.img, X + 98 * k, Y + 68 * k, 202 * k, 0); [["play", 6], ["pause", 32], ["stop", 58], ["prev", 90], ["next", 116]].forEach(([n, x]) => half(a[n], x, 296, 26, 26)); ["쇼:", "클립:", "만든 이:"].forEach((t, n) => at(c, t, X + 14 * k, Y + [359, 381, 398][n] * k, `400 25px ${F}`, "#fff", "left")); at(c, "BUNNY PLAY LIST", X + 80 * k, Y + 359 * k, `400 25px ${F}`, "#fff", "left"); text(c, d.title, X + 80 * k, Y + 374 * k, 300 * k, { size: 27, min: 18, font: F, weight: 700, color: "#fff", lines: 1, lh: 1.1 }); if (d.producer) at(c, d.producer, X + 80 * k, Y + 398 * k, `400 25px ${F}`, "#fff", "left"); at(c, "재생 중", X + 14 * k, Y + 426 * k, `400 25px ${F}`, "#fff", "left"); foot(c, d, "#fff", "#fff", F); return; }
+        const g = a.n === "aqua" ? "#1c1e24" : "#00e000", b = a.n === "aqua" ? [19, 88] : [18, 88]; [["prev", 16], ["play", 39], ["pause", 62], ["stop", 85], ["next", 108]].forEach(([n, x]) => half(a[n], x, b[1], 23, b[0]));
+        text(c, d.title, X + 112 * k, Y + 24.5 * k, 150 * k, { size: 34, min: 20, font: F, weight: a.n === "aqua" ? 700 : 400, color: g, lines: 1, lh: 1.1 });
+        foot(c, d, a.v.text, a.v.text, F); return;
+      }
       if (a?.plate) {
         c.fillStyle = a.v.desk; c.fillRect(0, 0, W, H);
         const win = (x, y, w, h, name) => { shadow(c, "rgba(0,0,0,.4)", 26, 10, () => box(c, x + 10, y + 10, w - 20, h - 20, 24, a.v.desk)); nine(c, a.plate, a.sl, 1.2, x, y, w, h); at(c, name, W / 2, y + a.top * 1.2, `700 27px ${AF}`, a.v.gold, "center"); };
         win(90, 262, 900, 800, "MY PLAYLIST"); box(c, 193, 343, 694, 694, 10, "#000"); pic(c, d.img, 196, 346, 688, 8);
-        win(90, 1072, 900, 404, "BUNNY AMP"); nine(c, a.lcd, [a.ls, a.ls, a.ls, a.ls], 1.2, 130, 1156, 294, 176); nine(c, a.lcd, [a.ls, a.ls, a.ls, a.ls], 1.2, 434, 1156, 516, 176);
+        win(90, 1072, 900, 404, "WINAMP"); nine(c, a.lcd, [a.ls, a.ls, a.ls, a.ls], 1.2, 130, 1156, 294, 176); nine(c, a.lcd, [a.ls, a.ls, a.ls, a.ls], 1.2, 434, 1156, 516, 176);
         icon(c, "play", 480, 1194, 17, a.v.lcd); const y = text(c, d.title, 462, 1218, 460, { size: 36, min: 24, font: AF, color: a.v.lcd, lines: 2, lh: 1.12 }); if (d.producer) text(c, "Producer. " + d.producer, 462, Math.max(y, 1284), 460, { size: 24, weight: 700, font: AF, color: a.v["lcd-dim"] });
         ["prev", "play", "pause", "stop", "next"].forEach((k, i) => { c.drawImage(a.btn, 134 + i * 92, 1384, 86, 58); icon(c, k, 177 + i * 92, 1413, 14, a.v.key); }); c.drawImage(a.btn, 716, 1384, 230, 58); at(c, "SHUFFLE", 831, 1414, `700 25px ${AF}`, a.v.key, "center");
         if (a.char) c.drawImage(a.char, 760, 830, 230, 230 * a.char.height / a.char.width);
@@ -141,7 +151,7 @@
       };
       const lcd = (x, y, w, h) => { c.fillStyle = "#4a4a62"; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = "#000"; c.fillRect(x, y, w, h); };
       win(100, 270, 880, 800, "BUNNY PLAYLIST"); lcd(190, 340, 700, 700); pic(c, d.img, 190, 340, 700, 0);
-      win(100, 1084, 880, 384, "BUNNY AMP");
+      win(100, 1084, 880, 384, "WINAMP");
       lcd(124, 1150, 300, 194); // 주파수 막대
       lcd(440, 1150, 516, 194);
       c.shadowColor = "rgba(0,224,0,.7)"; c.shadowBlur = 14; icon(c, "play", 474, 1186, 20, "#00e000"); c.shadowBlur = 0;
@@ -277,6 +287,13 @@
         const F = "Arial, " + PRE; c.fillStyle = "#cfc8b8"; c.fillRect(140, 1356, 800, 3); c.fillStyle = "#b0243a"; c.fillRect(140, 1355, 800 * P, 5); c.fillStyle = "#fff"; c.strokeStyle = "#7d745c"; c.lineWidth = 2; c.fillRect(140 + 780 * P, 1342, 20, 30); c.strokeRect(140 + 780 * P, 1342, 20, 30);
         if (d.dur) at(c, `${clock(d.dur * P)} / ${clock(d.dur)}`, 940, 1422, `400 28px ${F}`, "#6a624e", "right"); beat(c, 130, 380, "#fff"); lyric(c, "#6a624e", F); return;
       }
+      if (a?.main) {
+        const wmp = a.n === "win", k = 900 / (wmp ? 398 : 275), X = 90, Y = wmp ? 330 : 1090, q = V ? V.lv : [0.6, 0.8, 0.7, 0.9, 0.7, 0.55, 0.8, 0.5, 0.65, 0.4, 0.55, 0.35, 0.4, 0.25], F = wmp ? "Tahoma, " + PRE : "Arial, " + PRE;
+        if (wmp) { for (let i = 0; i < 14; i++) { const w = 387 / 14, h = q[i] * 150; c.fillStyle = grad(c, 0, Y + 270 * k, 0, Y + 110 * k, [[0, "rgba(10,138,42,.85)"], [0.6, "rgba(48,224,80,.85)"], [1, "rgba(240,224,32,.9)"]]); c.fillRect(X + (6 + i * w + 1.5) * k, Y + (270 - h) * k, (w - 3) * k, h * k); } c.drawImage(a.pos, X + (6 + 367 * P) * k, Y + 275 * k, 15 * k, 13 * k); if (d.dur) at(c, `${clock(d.dur * P)} / ${clock(d.dur)}`, X + 384 * k, Y + 426 * k, `400 25px ${F}`, "#fff", "right"); lyric(c, "#fff", F); return; }
+        const aqua = a.n === "aqua"; q.forEach((v, i) => { for (let n = 0; n < Math.round(v * 14); n++) { c.fillStyle = aqua ? `hsl(214 92% ${66 - n * 2}%)` : n > 10 ? "#d83c0c" : n > 6 ? "#d8c828" : "#30ac14"; c.fillRect(X + (24.5 + i * 5.4) * k, Y + (58.5 - n) * k, 4.4 * k, k * 0.85); } });
+        if (d.dur) at(c, clock(d.dur * P), X + 97 * k, Y + 33 * k, '700 40px "DSEG7", "Courier New", monospace', aqua ? "#1c1e24" : "#00e000", "right"); aqua ? c.drawImage(a.pos, X + (17 + 237 * P) * k, Y + 72 * k, 10 * k, 10 * k) : c.drawImage(a.pos, X + (17 + 218 * P) * k, Y + 72 * k, 29 * k, 10 * k);
+        lyric(c, a.v.text, F); return;
+      }
       if (a?.plate) {
         const q = V ? V.lv.map((v) => Math.round(v * 12)) : [8, 10, 9, 12, 9, 7, 10, 6, 8, 5, 7, 4, 5, 3]; q.forEach((n, i) => { for (let k = 0; k < Math.max(1, n); k++) { c.fillStyle = k >= n ? a.v.off : k > 9 ? a.v.hi : k > 6 ? a.v.md : a.v.lo; c.fillRect(151 + i * 18.2, 1308 - k * 10.5, 14, 8); } });
         if (d.dur) { c.shadowColor = a.v.glow; c.shadowBlur = 12; at(c, clock(d.dur * P), 924, 1194, '700 36px "DSEG7", "Courier New", monospace', a.v.lcd, "right"); c.shadowBlur = 0; }
@@ -345,6 +362,7 @@
     if (skin === "amp-classic") {
       const st = getComputedStyle(document.documentElement), n = document.documentElement.dataset.amp, g = (k) => st.getPropertyValue(k).trim(), im = (f) => loadImg(`skins/amp/${n}/${f}.webp?v=1`);
       if (n === "star") amp = await im("photo").then((photo) => ({ photo })).catch(() => null);
+      else if (/^(navy|aqua|win)$/.test(n)) amp = await Promise.all([im("main"), im("win"), im("b-prev"), im("b-play"), im("b-pause"), im("b-stop"), im("b-next"), im(n === "aqua" ? "knob" : "th-pos")]).then(([main, win, prev, play, pause, stop, next, pos]) => ({ n, main, win, prev, play, pause, stop, next, pos, rows: 2, v: { desk: g("--a-desk"), text: g("--a-text") } })).catch(() => null);
       else if (g("--f-sl")) amp = await Promise.all([im("plate"), im("lcd"), im("btn"), im("grip"), im("lit"), g("--i-char") ? im("char") : null]).then(([plate, lcd, btn, grip, lit, char]) => ({ plate, lcd, btn, grip, lit, char, sl: g("--f-sl").split(/\s+/).map(Number), ls: +g("--l-sl"), top: parseFloat(g("--f-t")), v: Object.fromEntries(["desk", "text", "gold", "lcd", "lcd-dim", "glow", "key", "gr"].map((k) => [k, g("--a-" + k) || "#0d0d14"]).concat(["lo", "md", "hi", "off"].map((k) => [k, g("--v-" + k)]))) })).catch(() => null);
     }
     return { ...d, img, drv, cas, pod, wav, amp, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
