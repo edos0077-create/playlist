@@ -1,7 +1,7 @@
 // 카카오톡 스킨의 AI 프로듀서 (talk.js 가 쓴다). 서버의 비밀 값 GEMINI_API_KEY 가 있어야 켜지고, 없으면 화면이 원래의 꾸민 답장으로 돈다.
 // AI 는 구글 제미나이. GET → { on }.  POST { a: "chat", room, song, log: [{ who, text }] } → { talk: [{ who, text, song }] }.  POST { a: "lyric", song } → { talk: [{ who, text, t }] } (t = 그 말이 나올 가사 줄의 시각)
 // POST { a: "today" } → { talk: [{ who, text }], src: [{ url, title }], sug }: 오늘 날씨와 뉴스 이야기. 뉴스는 제미나이의 구글 검색으로 찾고, 날씨는 open-meteo.com 의 서울. 검색으로 만든 답은 저장하지 않는다
-// 가사 대화는 곡마다 세 벌까지 만들어 KV "talk:l:<곡>:<벌>" 에 두고 다시 쓴다. 쓴 횟수는 "talk:n:<날짜>" 에 세어 막는다(하루 전체 TALK_DAY 번, 한 사람 40번). 대화 내용은 저장하지 않는다
+// 가사 대화는 곡마다 세 벌까지 만들어 KV "talk:l:<곡>:<벌>" 에 두고 다시 쓴다. 쓴 횟수는 "talk:n:<날짜>" 에 세어 막는다(하루 전체 TALK_DAY 번, 정하지 않으면 400번. 한 사람 80번). 대화 내용은 저장하지 않는다
 // 이 사이트는 꾸러미를 설치하지 않으므로 주소로 바로 부른다 (Interactions API)
 // 부르는 순서: [모델, 생각하는 정도, 기다리는 시간]. 앞이 막히거나 늦으면 다음이 답한다. 무료 열쇠의 하루 횟수는 모델마다 따로다(2026-12 에 Flash-Lite 500번, Hydrogen 20번)
 const MODELS = [["gemini-3.5-flash-lite", "low", 20000], ["gemini-3.1-flash-lite", "minimal", 20000], ["gemini-4-hydrogen", "low", 40000]], ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
@@ -47,11 +47,11 @@ const cast = (n) => CAST[n]?.replace(/말투 보기: (.*)$/, (_, x) => "말투 �
 // 실제 단톡방에서 센 숫자만 옮긴 말하는 양과 버릇: [말하는 비중(%), 이어서 2개 이상 보낼 때(%), 보통 글자 수, 많이 말하는 때(0 고루, 1 낮, 2 저녁과 밤), 버릇]
 const PACE = { "레드라인": [34, 50, "6~14", 0, "먼저 말을 꺼낼 때가 가장 많고, 다섯 번에 한 번은 ㅋㅋ. ㅋ만 보내기도 한다"], "H": [22, 39, "5~13", 0, "가장 짧다. 남의 말을 받아치는 한 줄이 많다. 열 번에 한 번쯤 ㅋㅋ"], "납땜보이": [12, 39, "6~15", 0, "ㅋㅋ 는 드물다. 만든 것이나 사진 이야기를 자주 꺼낸다"], "핑마": [10, 38, "6~17", 1, "남의 말에 붙이는 짧은 리액션이 절반이다. 다섯 번에 한 번은 ㅋㅋㄱㅋㄱ. 설명할 때만 길어진다"], "졸라바쁜 어피치": [9, 28, "6~15", 2, "ㅋㅋ 는 가끔. 보통 한 마디만 던지고 빠진다"], "꽃개": [7, 28, "7~18", 0, "세 번에 한 번은 ㅋㅋ. 질문이 가장 많다"], "ZERO_KOLA": [4, 26, "6~15", 2, "ㅋㅋ 는 거의 안 쓴다. 가끔 나타나 새 이야기를 꺼낸다"], "화남": [3, 38, "5~11", 1, "아주 가끔 끼어들어 한마디 하고 사라진다"] };
 const pace = (n) => PACE[n] || [6, 33, "6~15", 0, ""];
-function turns(names, n, call = "") { // 말할 사람과 순서를 비중대로 뽑는다: 말풍선 일곱 개에 두세 명, 가끔 네 명. call 에 이름이 나온 사람은 꼭 넣는다
+function turns(names, n, call = "") { // → [적어 줄 글, 뽑힌 사람]. 말할 사람과 순서를 비중대로 뽑는다: 말풍선 일곱 개에 두세 명, 가끔 네 명. call 에 이름이 나온 사람은 꼭 넣는다
   const h = kst().getUTCHours(), day = h >= 7 && h < 18, w = (x) => { const [a, , , t] = pace(x); return a * (t === 1 ? (day ? 1.2 : 0.5) : t === 2 ? (day ? 0.8 : 1.5) : 1); }, one = (l) => { let r = Math.random() * l.reduce((a, x) => a + w(x), 0); return l.find((x) => (r -= w(x)) < 0) || l[0]; };
-  const r = Math.random(), size = Math.min(names.length, (r < 0.3 ? 2 : r < 0.78 ? 3 : 4) + Math.floor(n / 9) * 2), who = names.filter((x) => call.includes(x)).slice(0, size); while (who.length < size) who.push(one(names.filter((x) => !who.includes(x))));
+  const r = Math.random(), size = Math.min(names.length, (r < 0.3 ? 2 : r < 0.78 ? 3 : 4) + Math.floor(n / 9) * 2), who = names.filter((x) => call.includes(x)).slice(0, 5); while (who.length < size) who.push(one(names.filter((x) => !who.includes(x))));
   const out = []; let left = n; const first = [...who]; while (left > 0) { const l = first.length ? [first.shift()] : who.filter((x) => x !== out.at(-1)?.[0]), x = one(l), k = Math.min(left, Math.random() * 100 < pace(x)[1] ? (Math.random() < 0.35 ? 3 : 2) : 1); out.push([x, k]); left -= k; }
-  return `말할 사람과 순서(이대로 따른다): ${out.map(([x, k]) => `${x} ${k}개`).join(" → ")}`;
+  return [`말할 사람과 순서(이대로 따른다): ${out.map(([x, k]) => `${x} ${k}개`).join(" → ")}`, who];
 }
 const FACE = "방긋 폭소 반함 윙크 뽀뽀 엉엉 화남 놀람 부끄 졸림 으쓱 당황 고민 음악 신남 하트 최고 박수 음표 별";
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
@@ -60,6 +60,7 @@ const kk = (t) => t.replace(/ㅋ{5,}/g, (a) => { let o = "ㅋㅋㅋ", n = Math.m
 const cut = (v, n) => String(v ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
 class No extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
 
+const ROLE = "캐묻고 상황극 하는 레드라인, 한 줄로 받아치는 H, 써 본 후기를 말하는 납땜보이, 빵 터지고 드립 얹는 핑마, 판을 키우는 ZERO_KOLA, 말장난하는 화남, 웃으며 찌르고 부추기는 꽃개, 옛 기록을 꺼내는 졸라바쁜 어피치".split(", ");
 const rules = (names, tracks) => `너는 음악 사이트의 채팅방에 나오는 프로듀서와 친구 캐릭터들을 연기한다. 서로 오래 알고 지낸 사이라 격의 없이 놀린다. 읽는 사람은 이 노래들을 듣는 팬이다. ${MATES.join(", ")} 은 곡을 만들지 않는 친구다.
 
 등장인물과 성격(MBTI) (성별이 적혀 있지 않은 사람은 성별을 단정해 말하지 않는다):
@@ -72,7 +73,7 @@ ${names.map((n) => `- ${n}: ${cast(n)}\n  말하는 양: 보통 ${pace(n)[2]}자
 - 각자의 말버릇과 관심사를 살려 진짜 그 사람처럼 말한다. 말투 보기는 결만 따라 하고 그 문장이나 그 안의 이야기(물건, 상황)를 다시 쓰지 않는다. 말풍선은 모두 지금 대화에서 나온 새 말이어야 한다. '아니 잠깐만' 으로 시작하지 않는다. 누가 썼는지 이름을 가려도 알 수 있게, 모든 말풍선에 그 사람의 말끝이나 입에 붙은 말이 하나씩은 들어간다. 다만 같은 것을 잇달아 쓰지 말고 골고루 돌려 쓰며, 서로의 말버릇을 섞지 않는다. 말끝은 뜻이 통하는 자리에만 쓴다. 관심사는 이야기가 닿을 때 자연스럽게 꺼낸다. 말풍선 길이도 사람마다 다르게 한다(한 단어짜리도 좋다).
 - 실제 친구들 단톡방처럼 들려야 한다. AI 티가 나는 말을 쓰지 않는다: 묻는 말에 모두가 차례로 답하기, 위로나 응원 문구, 팬의 말을 되풀이해 공감하기, 매번 질문으로 끝내기, 매번 날씨를 꺼내기, 설명조의 완성된 문장. 대신 한두 명만 제대로 받고 나머지는 한마디 툭, 웃기만 하기, 딴소리, 서로 놀리기로 간다.
 - 마침표를 찍지 않는다. 주어와 조사를 자주 빼고, 말을 하다 만 듯 끝내도 된다. 맞춤법은 사람마다 적어 둔 버릇만큼만 틀린다.
-- 말끝보다 성격이 먼저다. 같은 말에도 사람마다 하는 일이 다르다: 캐묻고 상황극 하는 레드라인, 한 줄로 받아치는 H, 써 본 후기를 말하는 납땜보이, 빵 터지고 드립 얹는 핑마, 판을 키우는 ZERO_KOLA, 말장난하는 화남, 웃으며 찌르고 부추기는 꽃개, 옛 기록을 꺼내는 졸라바쁜 어피치. 이 역할이 드러나게 쓴다.
+- 말끝보다 성격이 먼저다. 같은 말에도 사람마다 하는 일이 다르다: ${ROLE.filter((x) => names.some((n) => x.endsWith(n))).join(", ")}. 이 역할이 드러나게 쓴다.
 - MBTI 는 말투와 관점으로 드러낸다. 물어보지 않으면 자기 유형을 입에 올리지 않는다.
 - 얼굴 이모티콘은 (이름) 으로 쓴다: ${FACE.split(" ").map((x) => `(${x})`).join(" ")}. 실제로는 거의 안 쓴다. 답 전체에서 많아야 하나, 없어도 된다. 다른 그림 글자는 쓰지 않는다.
 - 팬이나 서로에게 말을 걸 때 가끔(열 번에 한 번쯤) "@이름" 으로 부른다. 이 방에 있는 이름만 쓴다. 기록의 "(누구의 "말" 에 댓글)" 은 그 말에 단 댓글이라는 표시이니 말풍선에 이 표시를 따라 쓰지 않는다.
@@ -123,7 +124,7 @@ const clock = () => { const d = kst(), h = d.getUTCHours(), [, n, t] = HOURS.fin
 const dateText = () => { const d = kst(); return `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${"일월화수목금토"[d.getUTCDay()]}요일 ${d.getUTCHours()}시`; };
 async function count(env, ip) { // 하루에 부를 수 있는 횟수
   const day = new Date(Date.now() + 324e5).toISOString().slice(0, 10), k = "talk:n:" + day, me = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(day + ip)))].slice(0, 6).map((x) => x.toString(16).padStart(2, "0")).join("");
-  const c = (await env.BUNNY_KV.get(k, "json")) || { n: 0, p: {} }; if (c.n >= (+env.TALK_DAY || 100) || (c.p[me] || 0) >= 40) throw new No("오늘은 AI 대화를 다 썼어요. 내일 다시 이야기해요", 429);
+  const c = (await env.BUNNY_KV.get(k, "json")) || { n: 0, p: {} }; if (c.n >= (+env.TALK_DAY || 400) || (c.p[me] || 0) >= 80) throw new No("오늘은 AI 대화를 다 썼어요. 내일 다시 이야기해요", 429);
   c.n++; c.p[me] = (c.p[me] || 0) + 1; try { await env.BUNNY_KV.put(k, JSON.stringify(c), { expirationTtl: 172800 }); } catch (_) {}
 }
 
@@ -143,17 +144,18 @@ export async function onRequestPost({ request, env }) {
     }
     if (b.a === "today") { // 구글 약관: 검색으로 만든 답은 물어본 사람에게만 보이고 모아 두지 않는다. 그래서 사람마다 새로 만든다
       await count(env, ip);
-      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다.\n- 말풍선 14~16개. ${turns(names, 15)}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
+      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다.\n- 말풍선 14~16개. ${turns(names, 15)[0]}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
         { who: { type: "string", enum: names }, text: str }, ["who", "text"], true);
       return json({ talk: out.filter((x) => names.includes(x.who) && cut(x.text, 200)).slice(0, 18).map((x) => ({ who: x.who, text: cut(x.text, 200) })), src: out.src, sug: out.sug, use: out.use });
     }
     if (b.a !== "chat") throw new No("잘못된 요청");
-    const all = b.room === ALL; if (!all && !names.includes(b.room)) throw new No("잘못된 요청"); const log = (Array.isArray(b.log) ? b.log : []).slice(-40).map((m) => ({ who: names.includes(m?.who) ? m.who : "팬", text: cut(m?.text, 160) })).filter((m) => m.text); if (log.at(-1)?.who !== "팬") throw new No("잘못된 요청");
+    const all = b.room === ALL; if (!all && !names.includes(b.room)) throw new No("잘못된 요청"); const log = (Array.isArray(b.log) ? b.log : []).slice(-40).map((m) => ({ who: names.includes(m?.who) ? m.who : "팬", text: cut(m?.text, 160) })).filter((m) => m.text); for (let n = log.length - 1, left = 1600; n >= 0; n--) if ((left -= log[n].text.length + 8) < 0 && n < log.length - 1) { log.splice(0, n + 1); break; } if (log.at(-1)?.who !== "팬") throw new No("잘못된 요청");
     const mem = (Array.isArray(b.mem) ? b.mem : []).slice(-40).map((x) => cut(x, 60)).filter(Boolean); // 이 팬의 기기에 적어 둔 기억. 서버에는 남기지 않는다
     const to = (Array.isArray(b.to) ? b.to : []).filter((n) => all && names.includes(n)).slice(0, 8); // 팬이 @태그 하거나 댓글을 단 사람
-    await count(env, ip); const [L, sun] = await Promise.all([lines(env, url, song), weather(env)]), web = /뉴스|소식|기사|요즘 .*(이슈|화제)/.test(log.at(-1).text), now = L.find((l) => l.text === b.line), who = all ? names : [b.room];
+    await count(env, ip); const [L, sun] = await Promise.all([lines(env, url, song), weather(env)]), web = /뉴스|소식|기사|요즘 .*(이슈|화제)/.test(log.at(-1).text), now = L.find((l) => l.text === b.line), said = log.at(-1).text, order = turns(names, 4 + Math.floor(Math.random() * 5), said + to.join()), who = all ? order[1] : [b.room]; // 이번에 말할 사람의 성격만 보낸다(여덟 명을 다 보내면 글이 두 배가 된다)
+    const tune = /노래|곡|가사|추천|들을|듣|들어|음악|틀어|신곡|이거|어때|좋|보냄/.test(said), some = tune ? tracks : [...tracks].sort(() => Math.random() - 0.5).slice(0, 8); // 노래 이야기가 아니면 가사 전체와 곡 목록은 뺀다
     let songs = /노래|곡|추천|들을|듣|음악|틀어|신곡/.test(log.at(-1).text) ? (all ? 2 : 1) : 1; // 노래 카드: 노래 이야기면 한두 장, 아니면 말풍선이 노래를 꺼낼 때만 한 장
-    const out = await ask(env, [rules(names, tracks), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`] : [])], `지금은 ${dateText()} 이다. ${clock()} ${/날씨|춥|추워|추운|덥|더워|눈|비 |비가|우산|나갈|밖/.test(log.at(-1).text) ? say(sun) : "날씨 이야기는 팬이 꺼내지 않았으니 하지 않는다."}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다. 구글 검색으로 찾아 자기 말로 이야기한다. 말풍선에 주소나 각주 번호를 쓰지 않는다." : "오늘 뉴스는 대화 기록에 나온 것만 안다."}${to.length ? `\n팬이 ${to.join(", ")} 을(를) 콕 집어 불렀다. 불린 사람이 맨 먼저 자기에게 한 말로 답한다. 다른 사람은 한두 마디만 거들거나 조용히 있는다.` : ""}\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다.${mem.length ? `\n\n<기억: 전에 이 팬과 이야기하며 알게 된 것>\n${mem.map((x) => `- ${x}`).join("\n")}\n</기억>\n기억은 오래된 친구처럼 이야기가 닿을 때만 자연스럽게 꺼낸다. 한꺼번에 늘어놓지 않고, "기억에 따르면" 같은 말을 하지 않는다. 팬이 전에 한 말을 물으면 기억과 대화 기록에서 찾아 답하고, 없으면 모른다고 한다.` : ""}\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${turns(who, 4 + Math.floor(Math.random() * 5), log.at(-1).text)}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.`} 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.\n\nmemo: 팬의 마지막 말에서 나중에도 기억하면 좋을 사실만 0~2개, 30자 안쪽의 짧은 글로 적는다(부르는 이름, 좋아하고 싫어하는 것, 하는 일, 있었던 일, 한 약속). 팬이 직접 말한 것만 적고 짐작은 적지 않는다. 이미 기억에 있거나 인사와 잡담뿐이면 비운다. 비밀번호, 전화번호, 주소, 계좌, 병, 다른 사람의 사적인 일은 적지 않는다.`,
+    const out = await ask(env, [rules(who, some), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})` + (!tune ? "" : `\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`)] : [])], `지금은 ${dateText()} 이다. ${clock()} ${/날씨|춥|추워|추운|덥|더워|눈|비 |비가|우산|나갈|밖/.test(log.at(-1).text) ? say(sun) : "날씨 이야기는 팬이 꺼내지 않았으니 하지 않는다."}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다. 구글 검색으로 찾아 자기 말로 이야기한다. 말풍선에 주소나 각주 번호를 쓰지 않는다." : "오늘 뉴스는 대화 기록에 나온 것만 안다."}${to.length ? `\n팬이 ${to.join(", ")} 을(를) 콕 집어 불렀다. 불린 사람이 맨 먼저 자기에게 한 말로 답한다. 다른 사람은 한두 마디만 거들거나 조용히 있는다.` : ""}\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다.${mem.length ? `\n\n<기억: 전에 이 팬과 이야기하며 알게 된 것>\n${mem.map((x) => `- ${x}`).join("\n")}\n</기억>\n기억은 오래된 친구처럼 이야기가 닿을 때만 자연스럽게 꺼낸다. 한꺼번에 늘어놓지 않고, "기억에 따르면" 같은 말을 하지 않는다. 팬이 전에 한 말을 물으면 기억과 대화 기록에서 찾아 답하고, 없으면 모른다고 한다.` : ""}\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 ${names.join(", ")} 이 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${order[0]}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.`} 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.\n\nmemo: 팬의 마지막 말에서 나중에도 기억하면 좋을 사실만 0~2개, 30자 안쪽의 짧은 글로 적는다(부르는 이름, 좋아하고 싫어하는 것, 하는 일, 있었던 일, 한 약속). 팬이 직접 말한 것만 적고 짐작은 적지 않는다. 이미 기억에 있거나 인사와 잡담뿐이면 비운다. 비밀번호, 전화번호, 주소, 계좌, 병, 다른 사람의 사적인 일은 적지 않는다.`,
       { who: { type: "string", enum: who }, text: str, song: str }, ["who", "text", "song"], web, true);
     const okay = out.filter((x) => who.includes(x.who) && cut(x.text, 200)), fresh = okay.filter((x) => !copied(x.text));
     return json({ talk: (fresh.length ? fresh : okay).slice(0, 10).map((x) => ({ who: x.who, text: x.who === "핑마" ? kk(cut(x.text, 180)) : cut(x.text, 200), song: songs > 0 && /노래|곡|듣|들어|들을|틀어|추천/.test(x.text) && tracks.some((t) => t.title === x.song) && songs-- ? x.song : "" })), memo: out.memo.map((x) => cut(x, 60)).filter((x) => x && !mem.includes(x) && !/\d{3,}/.test(x)).slice(0, 2), src: out.src, sug: out.sug, use: out.use });

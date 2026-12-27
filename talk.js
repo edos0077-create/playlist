@@ -319,7 +319,8 @@ window.talkSkin = (d) => {
   async function reply(name) { // AI 의 답. 기다리는 사이에 또 쓰면 끝난 다음 한꺼번에 답한다
     if (asking[name]) { asking[name] = 2; return; } asking[name] = 1; const g = gen[name];
     try {
-      await nap(900); asking[name] = 1; const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && m.at0 == null), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
+      await nap(900); for (let k = 0; k < 16 && room === name && field.value.trim(); k++) await nap(300); asking[name] = 1; // 이어서 쓰는 중이면 기다렸다가 한 번에 묻는다
+      const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && m.at0 == null), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
       const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: known(name), to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); learn(name, j.memo);
       await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) showMore(name, j);
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
@@ -339,7 +340,7 @@ window.talkSkin = (d) => {
     if (/날씨|추워|추운|더워|더운|비 ?와|눈 ?와/.test(s) && sun) return who.map((n, k) => ({ who: n, text: k ? pickR(pers(n).w).replace("$", sun.now) : `서울은 지금 ${sun.sky}, ${sun.now}도예요. 낮에는 ${sun.hi}도까지, 비나 눈 올 확률은 ${sun.rain}%래요` }));
     if (/뉴스|날씨/.test(s)) return [{ who: who[0], text: "앗, 그 소식은 아직 못 들었어요. 대신 새 노래 소식은 있어요 (으쓱)" }];
     if (/mbti|엠비티아이|성격/.test(s)) return who.map((n) => ({ who: n, text: `저는 ${pers(n).mbti}요. ${pers(n).tag || "맞는 것 같아요?"}` }));
-    const k = /힘들|슬프|슬퍼|우울|피곤|지쳤|지쳐|외로|속상|짜증|ㅠㅠ/.test(s) ? "s" : /좋|최고|대박|멋|짱|굿|사랑|신나|행복/.test(s) || x.emo != null || x.my != null || x.card != null ? "g" : /안녕|하이|^hi|hello/.test(s) ? "h" : "a"; return who.flatMap((n) => { const t = NOW[n] && (k === "h" || (k === "a" && Math.random() < 0.2)) ? NOW[n][slot()] : pickR(pers(n)[k]), o = [{ who: n, text: t }], r = Math.random() * 100; if (k !== "s" && r < pace(n)[1]) { const m = pers(n)[k].filter((y) => y !== t); if (r < pace(n)[2]) o.push({ who: n, text: n === "핑마" ? "ㅋㅋㅋㅋㅋㅋㅋㅋ" : "ㅋㅋㅋㅋ" }); else if (m.length) o.push({ who: n, text: pickR(m) }); } if (n === "핑마") o.forEach((y) => (y.text = kk(y.text))); return o; });
+    const k = /힘들|슬프|슬퍼|우울|피곤|지쳤|지쳐|외로|속상|짜증|ㅠㅠ/.test(s) ? "s" : /^[ㅋㅎ\s]+$|좋|최고|대박|멋|짱|굿|사랑|신나|행복/.test(s) || x.emo != null || x.my != null || x.card != null ? "g" : /안녕|하이|^hi|hello/.test(s) ? "h" : "a"; return who.flatMap((n) => { const t = NOW[n] && (k === "h" || (k === "a" && Math.random() < 0.2)) ? NOW[n][slot()] : pickR(pers(n)[k]), o = [{ who: n, text: t }], r = Math.random() * 100; if (k !== "s" && r < pace(n)[1]) { const m = pers(n)[k].filter((y) => y !== t); if (r < pace(n)[2]) o.push({ who: n, text: n === "핑마" ? "ㅋㅋㅋㅋㅋㅋㅋㅋ" : "ㅋㅋㅋㅋ" }); else if (m.length) o.push({ who: n, text: pickR(m) }); } if (n === "핑마") o.forEach((y) => (y.text = kk(y.text))); return o; });
   }
   // 오늘 날씨와 뉴스 이야기: 단톡방을 그날 처음 열 때 한 번
   const dayName = () => new Date(Date.now() - 216e5).toDateString(), talked = () => localStorage.getItem("talkDay") === dayName(); let todayOn = false;
@@ -350,12 +351,13 @@ window.talkSkin = (d) => {
   // 가사 이야기: 단톡방에서 곡을 들을 때 그 줄이 지나가면 프로듀서들이 한마디씩
   const talks = new Map(); let tk = 0, tkAt = 0, tkSong = -1;
   async function lyricTalk(i) { const k = T()[i].title; if (talks.has(k)) return; talks.set(k, null); try { talks.set(k, (await post({ a: "lyric", song: k })).talk || []); } catch (_) { talks.set(k, []); } }
+  const tiny = (x) => !x.re && (x.emo != null || x.my != null || /^[ㅋㅎㅠㅜㅇㄷㄱ!?.~^\s]+$/.test(x.text || "")); // 웃음이나 이모티콘뿐이면 AI 를 부르지 않고 꾸민 말로 받는다
   function mySay(x, topic) {
     const name = room, who = name === ALL ? pickR(folk()).name : name, my = { who: ME, wait: 1, ...x }; if (!name) return; say(name, my);
     const s = (x.text || "").toLowerCase().replace(/[\s_,.]/g, ""), can = d.single() ? [cur()] : !pal(name)?.idx.length ? T().map((_, i) => i) : pal(name).idx, tt = (i) => T()[i].title.toLowerCase().replace(/\(.*?\)|[\s_,.]/g, "");
     const song = s.length > 1 ? can.find((i) => tt(i).length > 1 && (s.includes(tt(i)) || (s.length > 2 && tt(i).includes(s)))) : null, ask = /추천|노래|틀어|음악|들려|신곡|골라/.test(s);
     setTimeout(() => { my.wait = 0; if (room === name) { msgsEl.querySelectorAll(".me time i").forEach((i) => i.remove()); waiting(name, who); } }, 700);
-    if (ai) { if (topic && name === ALL && !talked()) today(true); else reply(name); } else if (song != null || ask) { const c = song ?? pickR(can), by = (name === ALL && T()[c].producer) || who; flow(name, [{ who: by, card: c }, { who: by, text: song != null ? "바로 틀었어요 (음악)" : "이 곡 어때요? (윙크)" }]); } else flow(name, canned(name, x));
+    if (ai) { if (topic && name === ALL && !talked()) today(true); else if (tiny(x) && !asking[name]) flow(name, canned(name, x).slice(0, 2)); else reply(name); } else if (song != null || ask) { const c = song ?? pickR(can), by = (name === ALL && T()[c].producer) || who; flow(name, [{ who: by, card: c }, { who: by, text: song != null ? "바로 틀었어요 (음악)" : "이 곡 어때요? (윙크)" }]); } else flow(name, canned(name, x));
     if (song != null && (cur() !== song || audio.paused)) play(song); // 누른 바로 그때 틀어야 휴대폰이 소리를 막지 않는다
   }
   let open = "", etab = "bun";
