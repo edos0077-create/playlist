@@ -34,3 +34,14 @@ for k, (b, s) in {"level": ((30, 625, 392, 995), 220), "small": ((410, 695, 668,
     m = p.crop(b); m = m.crop(m.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox()); save(m.resize((s, s), L), k)
 for k, b in {"sw-0": (1140, 680, 1290, 970), "sw-1": (1340, 680, 1492, 970)}.items():
     m = p.crop(b); m = m.crop(m.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox()); save(m.resize((66, 136), L), k)
+
+# 아래 조작판·메뉴에 쓰는 빈 판과 단추 (g-face.png)
+f = keyed("g-face.png")
+def part(b, n, s=None, q=90):
+    m = f.crop(b); m = m.crop(m.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox()); save(m.resize(s, L) if s else m, n, q)
+for n, x in (("dark", 100), ("silver", 866)):  # 헤어라인 바탕: 상하로 뒤집어 이어 붙여 이음매를 없앤다. 가로는 판 너비에 맞춰 늘려 쓴다
+    t = f.crop((x, 150, x + 570, 366)).convert("RGB"); w = Image.new("RGB", (570, 432)); w.paste(t, (0, 0)); w.paste(t.transpose(Image.FLIP_TOP_BOTTOM), (0, 216)); save(w, "tex-" + n, 82)
+c = f.crop((46, 126, 82, 162)); d = Image.new("L", (144, 144)); ImageDraw.Draw(d).ellipse((8, 8, 136, 136), fill=255); c.putalpha(d.resize((36, 36), L)); save(c, "screw", 95)
+part((20, 476, 890, 650), "tray"); part((910, 478, 1520, 648), "win"); part((40, 726, 260, 940), "sq", (190, 190)); part((310, 726, 530, 940), "sq-dn", (190, 190))
+g = f.crop((669, 765, 707, 803)); d = Image.new("L", (152, 152)); ImageDraw.Draw(d).ellipse((8, 8, 144, 144), fill=255); g.putalpha(d.resize((38, 38), L)); save(g, "led", 95)
+cap = f.crop((1158, 783, 1220, 870)); save(cap, "cap", 95); save(cap.transpose(Image.ROTATE_270), "cap-r", 95); part((1310, 740, 1500, 920), "knob", (96, 96))

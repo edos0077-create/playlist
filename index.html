@@ -1002,7 +1002,7 @@
   let reelDeck = null, reelLib = null;
   const reelOn = () => {
     if (reelDeck) { reelDeck.enter(); return; } if (!isReel() || reelLib) return;
-    reelLib = document.createElement("script"); reelLib.src = "reel.js?v=1"; reelLib.onerror = () => { reelLib.remove(); reelLib = null; toast("인터넷 연결을 확인해 주세요."); };
+    reelLib = document.createElement("script"); reelLib.src = "reel.js?v=2"; reelLib.onerror = () => { reelLib.remove(); reelLib = null; toast("인터넷 연결을 확인해 주세요."); };
     reelLib.onload = () => { reelDeck = reelSkin({
       audio, box: $("reel"), isOn: isReel, track: () => (idle ? null : current()), lvUrl: (t) => `lv/${songId(t)}.bin?v=${t.v}`, toggle, next: () => next(false), prev: () => prev(), seek: setSeek, sfx, fxWake, fx: () => fxCtx, noise: () => fxNoise, toast: (m) => toast(m, 2200),
       vol: () => +$("ampVol").value, setVol: (v) => { $("ampVol").value = v; $("ampVol").dispatchEvent(new Event("input", { bubbles: true })); }, eq: () => eqState, setEq: eqSet, applyRate: () => casSpeed?.apply(),
