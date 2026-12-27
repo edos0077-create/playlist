@@ -18,7 +18,7 @@ import threading
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "og-cache"
 OGV = "1"
-REDO = {"basic": "b", "tube-dark": "b", "chart-light": "b", "amp-classic": "d", "chart-tape": "d", "chart-pod": "b", "chart-reel": "b", "wave-silver": "c"}  # 그 스킨만 다시 찍을 때 글자를 바꾼다
+REDO = {"basic": "b", "tube-dark": "c", "chart-light": "c", "amp-classic": "d", "chart-tape": "e", "chart-pod": "c", "chart-reel": "b", "wave-silver": "c"}  # 그 스킨만 다시 찍을 때 글자를 바꾼다
 SIZE = 800
 
 

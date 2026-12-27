@@ -568,7 +568,7 @@
     <img class="pod-body pod-only" id="podBody" alt="" decoding="async">
     <div class="pod-lcd pod-only" aria-hidden="true"></div>
     <div class="pod-bar pod-only" aria-hidden="true"><span class="pod-st"></span><b id="podTitle">Now Playing</b><span class="pod-bat" id="podBat"><i></i></span></div>
-    <div class="pod-menu pod-only" id="podMenu" aria-label="곡 메뉴"><div class="pod-list" id="podList" role="listbox"></div></div>
+    <div class="pod-menu pod-only" id="podMenu" aria-label="곡 메뉴"><div class="pod-list" id="podList" role="listbox"></div><img class="pod-side pod-only" id="podSide" alt=""></div>
     <button class="like pod-like pod-only" id="podLike" aria-pressed="false" aria-label="좋아요" hidden></button>
     <div class="pod-lyric pod-only" id="podLyric" aria-hidden="true"><span></span></div>
     <div class="pod-volbar pod-only" aria-hidden="true">
@@ -705,6 +705,10 @@
     <h2 id="listTitle">트랙 리스트</h2>
     <div class="list-tools"><span id="count"></span><button class="pill" id="selBtn">선택해서 듣기</button></div>
   </div>
+  <div class="playall">
+    <button id="paAll"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg><span class="y">모두 재생</span><span class="m">전체듣기</span></button>
+    <button id="paMix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 19 20 4M20 16v4h-4M14.5 14.5 20 20M4 5l5 5"/></svg><span class="y">셔플</span><span class="m">셔플듣기</span></button>
+  </div>
   <div class="genre-bar" id="genreBar" role="group" aria-label="장르" hidden></div>
   <div class="sort-bar" role="group" aria-label="정렬">
     <button class="chip" data-sort="default" aria-pressed="true">기본순</button>
@@ -775,6 +779,13 @@
       <div class="btns" id="recEnd"><button type="button" class="cancel" id="recAgain" hidden>다시 녹화</button><button type="button" class="cancel" id="recClose">닫기</button></div>
     </div>
   </div>
+  <nav class="btab" id="btab" aria-label="아래 메뉴">
+    <button data-b="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.500 7M5.500 9.500V20h5v-6h3v6h5V9.500"/></svg><span>홈</span></button>
+    <button data-b="hl" id="btabHl" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10.500 9 4 3-4 3z" fill="currentColor"/></svg><span class="y">Shorts</span><span class="m">하이라이트</span></button>
+    <button data-b="make" aria-label="음악 영상 만들기"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg><span class="m">영상 만들기</span></button>
+    <button data-b="alb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M5.500 6h13M8 3h8"/><path d="m10.500 12.500 4 2.500-4 2.500z" fill="currentColor"/></svg><span class="y">채널</span><span class="m">앨범</span></button>
+    <button data-b="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h10"/><path d="m17 13.5 4 2.700-4 2.700z" fill="currentColor"/></svg><span class="y">재생목록</span><span class="m">차트</span></button>
+  </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <div class="sel-bar" id="selBar" role="toolbar" aria-label="곡 선택" hidden>
@@ -1871,6 +1882,7 @@
     const charting = sortMode === "plays";
     app.classList.toggle("charting", charting);
     $("listTitle").textContent = charting ? "재생 차트" : "트랙 리스트";
+    { const d = new Date(), z = (n) => String(n).padStart(2, "0"); $("listTitle").dataset.now = `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:00 기준`; } // 멜론차트에서만 보인다
     $("chartNote").hidden = !charting;
     paintPlays();
     renderAlbums();
@@ -1972,7 +1984,7 @@
   function paintPlays() {
     list.querySelectorAll(".row").forEach((row) => {
       const t = tracks[row.dataset.i], pc = row.querySelector(".pc");
-      if (pc) pc.textContent = t.plays == null ? "" : `▶ ${fmtCount(t.plays)}회`;
+      if (pc) pc.innerHTML = t.plays == null ? "" : `<i>▶ </i>${fmtCount(t.plays)}회`;
     });
   }
   const LISTEN_SEC = 20;
@@ -2794,6 +2806,22 @@
     }
   }
   $("hlBtn").addEventListener("click", () => setHl(!hl));
+  // ── 유튜브·멜론: "모두 재생 · 셔플" 줄과 화면 아래 메뉴 줄 ──
+  const playAll = (mix) => {
+    if (hl) setHl(false, true);
+    if (shuffle !== mix) $("shuffle").click();
+    pool = genre ? new Set(genreIdx(genre)) : null; poolLabel = genre ? "#" + genre : null; selecting = false; idle = false;
+    buildOrder(); skipToUnlocked(); paintPicks(); load(true);
+  };
+  $("paAll").addEventListener("click", () => playAll(false));
+  $("paMix").addEventListener("click", () => playAll(true));
+  const makeVideo = () => { const t = idle ? null : current(); if (!t || t.locked || !canRecord()) toast(!t ? "곡을 먼저 골라 주세요" : t.locked ? "비밀번호가 있는 곡은 녹화하지 않아요" : "이 브라우저에서는 녹화할 수 없어요"); else openRec(t); };
+  const goTo = (el) => el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  $("btab").addEventListener("click", (e) => {
+    const b = e.target.closest("button")?.dataset.b; if (!b) return;
+    if (b === "home") $("skinBtn").click(); else if (b === "hl") $("hlBtn").click(); else if (b === "make") makeVideo(); else goTo(b === "alb" ? $("albums") : document.querySelector(".list-head"));
+  });
+  new MutationObserver(() => $("btabHl").setAttribute("aria-pressed", $("hlBtn").getAttribute("aria-pressed"))).observe($("hlBtn"), { attributes: true, attributeFilter: ["aria-pressed"] });
   setInterval(() => { if (hl) hlTick(); }, 50);
   audio.addEventListener("timeupdate", hlTick); // 화면이 꺼져 위 시계가 느려져도 넘어가게
   audio.addEventListener("loadedmetadata", () => { if (hl && hlWait && current() && !isLocked(current())) { current().duration ||= audio.duration; hlAuto = true; audio.currentTime = hlSpot(current())[0]; } });
@@ -3590,37 +3618,56 @@
     })();
     let mode = "now", sel = 0, scrub = false, volTimer = 0, podVol = 1;
     try { const v = parseFloat(localStorage.getItem("podVol")); if (!isNaN(v)) podVol = v; } catch (_) {}
-    const rows = () => [...document.querySelectorAll("#list .row")].filter((r) => r.querySelector(".track"));
     const buzz = () => { try { navigator.vibrate && navigator.vibrate(3); } catch (_) {} };
     function paintSel() {
       [...listEl.children].forEach((d, k) => d.classList.toggle("on", k === sel));
       const on = listEl.children[sel];
       if (on) { const t = on.offsetTop, h = on.offsetHeight; if (t < listEl.scrollTop) listEl.scrollTop = t; else if (t + h > listEl.scrollTop + listEl.clientHeight) listEl.scrollTop = t + h - listEl.clientHeight; }
     }
+    // 원작처럼 단계별 메뉴: 줄은 { t: 글, v: 오른쪽 표시, sub: 아래 메뉴 만들기, act: 할 일 }. MENU 는 한 단계 위로, 맨 위에서는 지금 재생으로
+    let path = [], items = [];
+    const at = () => path[path.length - 1], nowI = () => (idle ? -1 : order[pos]);
+    const playFrom = (i, idx, label) => {
+      if (nowI() === i) { if (audio.paused) play(); return; }
+      selecting = false; idle = false; pool = idx ? new Set(idx) : null; poolLabel = label || null; buildOrder(i); paintPicks(); load(true);
+    };
+    const songs = (title, idx, label) => ({ title, make: () => idx.map((i) => ({ t: tracks[i].title, now: i === nowI(), act: () => { playFrom(i, label ? idx : null, label); closeMenu(); } })) });
+    const top = (f) => tracks.map((_, i) => i).filter((i) => f(tracks[i])).sort((a, b) => f(tracks[b]) - f(tracks[a])).slice(0, 25);
+    const press1 = (id) => () => $(id).click(), leave = (f) => () => { closeMenu(); f(); };
+    const M = {
+      lists: () => ({ title: "Playlists", make: () => [{ t: "Highlights", v: hl ? "On" : "Off", act: press1("hlBtn") }, { t: "Top 25 Most Played", sub: () => songs("Top 25", top((t) => t.plays || 0), "#인기") }, { t: "Recently Added", sub: () => songs("Recently Added", top((t) => t.added || 0), "#새 노래") }] }),
+      artists: () => ({ title: "Artists", make: () => { const g = new Map(); tracks.forEach((t, i) => { if (t.producer) g.set(t.producer, [...(g.get(t.producer) || []), i]); }); return [{ t: "All", sub: M.songs }, ...[...g].sort((a, b) => a[0].localeCompare(b[0], "ko")).map(([p, idx]) => ({ t: p, sub: () => songs(p, idx, p) }))]; } }),
+      songs: () => songs("Songs", view.slice()),
+      genres: () => ({ title: "Genres", make: () => GENRES.filter((g) => genreIdx(g).length).map((g) => ({ t: g, sub: () => songs(g, genreIdx(g), "#" + g) })) }),
+      eq: () => ({ title: "EQ", make: () => [{ t: "Off", v: eqState.on ? "" : "✓", act: () => eqSet({ on: false }) }, ...EQ_PRESETS.map(([n, b]) => ({ t: n.match(/\((.+)\)/)?.[1] || n, v: eqState.on && String(b) === String(eqState.bands) ? "✓" : "", act: () => eqSet({ bands: b.slice(), pre: 0, on: true }) }))] }),
+      extras: () => ({ title: "Extras", make: () => [{ t: "Lyrics", act: leave(() => ($("lyrics").hidden ? toast("이 곡은 가사가 없어요") : goTo($("lyrics")))) }, { t: "Cover Flow", act: leave(() => goTo($("albums"))) }, { t: "Share Song", act: leave(press1("nowShare")) }, { t: "Video Maker", act: leave(makeVideo) }] }),
+      settings: () => ({ title: "Settings", make: () => [{ t: "Shuffle", v: shuffle ? "Songs" : "Off", act: press1("shuffle") }, { t: "Repeat", v: { cont: "Off", inf: "One" }[repeat] || repeat, act: press1("repeat") }, { t: "EQ", sub: M.eq }, ...($("wakeBtn").hidden ? [] : [{ t: "Backlight", v: $("wakeBtn").getAttribute("aria-pressed") === "true" ? "Always" : "Auto", act: press1("wakeBtn") }]), { t: "Skins", act: leave(press1("skinBtn")) }] }),
+      music: () => ({ title: "Music", split: true, make: () => [{ t: "Playlists", sub: M.lists }, { t: "Artists", sub: M.artists }, { t: "Songs", sub: M.songs }, { t: "Genres", sub: M.genres }] }),
+      root: () => ({ title: "iPod", split: true, make: () => [...(window.podArt().mono ? [{ t: "Playlists", sub: M.lists }, { t: "Browse", sub: () => ({ ...M.music(), title: "Browse" }) }] : [{ t: "Music", sub: M.music }]), { t: "Extras", sub: M.extras }, { t: "Settings", sub: M.settings }, { t: "Shuffle Songs", act: () => { playAll(true); closeMenu(); } }, { t: "Now Playing", act: closeMenu }] }),
+    };
     function renderMenu() {
-      listEl.innerHTML = "";
-      rows().forEach((r, k) => {
-        const d = document.createElement("div");
-        d.className = "pod-item" + (r.classList.contains("active") ? " now" : "");
-        d.setAttribute("role", "option");
-        d.textContent = r.querySelector(".track-title").textContent;
+      items = at().make(); sel = Math.max(0, Math.min(sel, items.length - 1)); $("podTitle").textContent = at().title; card.classList.toggle("pod-split", !!at().split);
+      if (at().split) $("podSide").src = fileUrl(coverOf(idle ? tracks[0] : current()), idle ? tracks[0] : current());
+      listEl.replaceChildren(...items.map((it, k) => {
+        const d = document.createElement("div"), s = document.createElement("span");
+        d.className = "pod-item" + (it.now ? " now" : ""); d.dataset.v = it.sub ? "›" : it.v || ""; d.setAttribute("role", "option"); s.textContent = it.t; d.append(s);
         d.addEventListener("click", () => { sel = k; choose(); });
-        listEl.appendChild(d);
-      });
+        return d;
+      }));
       paintSel();
     }
+    const enter = (node) => { if (path.length) at().sel = sel; path.push(node); sel = 0; renderMenu(); const n = items.findIndex((x) => x.now); if (n > 0) { sel = n; paintSel(); } };
     function openMenu() {
-      mode = "menu"; scrub = false; card.classList.remove("pod-scrub");
-      sel = Math.max(0, rows().findIndex((r) => r.classList.contains("active")));
-      card.classList.add("pod-menu-on"); $("podTitle").textContent = "Songs"; renderMenu();
+      if (single || !tracks.length) return;
+      mode = "menu"; scrub = false; card.classList.remove("pod-scrub"); card.classList.add("pod-menu-on");
+      if (path.length) { sel = at().sel || 0; renderMenu(); } else enter(M.root());
     }
-    function closeMenu() { mode = "now"; card.classList.remove("pod-menu-on"); $("podTitle").textContent = "Now Playing"; }
+    function closeMenu() { if (path.length) at().sel = sel; mode = "now"; card.classList.remove("pod-menu-on", "pod-split"); $("podTitle").textContent = "Now Playing"; }
+    const back = () => { if (path.length < 2) { path = []; closeMenu(); return; } path.pop(); sel = at().sel || 0; renderMenu(); };
     function choose() {
-      const r = rows()[sel];
-      if (!r) return;
-      if (!r.classList.contains("active")) r.querySelector(".track").click();
-      else if (audio.paused) play();
-      closeMenu();
+      const it = items[sel]; if (!it) return;
+      if (it.sub) { enter(it.sub()); return; }
+      it.act(); if (mode === "menu") renderMenu();
     }
     const showVol = () => {
       $("podVolFill").style.width = Math.round(podVol * 100) + "%";
@@ -3629,7 +3676,7 @@
     };
     function step(dir) {
       buzz();
-      if (mode === "menu") { const n = rows().length; sel = Math.min(n - 1, Math.max(0, sel + dir)); paintSel(); return; }
+      if (mode === "menu") { const n = items.length; sel = Math.min(n - 1, Math.max(0, sel + dir)); paintSel(); return; }
       if (scrub) { if (audio.duration) audio.currentTime = Math.min(audio.duration - 0.5, Math.max(0, audio.currentTime + dir * 5)); return; }
       podVol = Math.min(1, Math.max(0, Math.round((podVol + dir * 0.05) * 100) / 100));
       outState.vol = podVol; applyOutput(true); showVol();
@@ -3637,7 +3684,7 @@
     }
     function press(k) {
       buzz();
-      if (k === "menu") { mode === "menu" ? closeMenu() : openMenu(); }
+      if (k === "menu") { mode === "menu" ? back() : openMenu(); }
       else if (k === "next") $("next").click();
       else if (k === "prev") $("prev").click();
       else if (k === "play") { if (audio.paused) play(); else audio.pause(); }
