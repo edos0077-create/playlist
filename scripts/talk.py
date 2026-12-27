@@ -1,4 +1,4 @@
-"""카카오톡 스킨의 그림: GPT 가 그린 이모티콘 두 장(초록 바탕)을 오려 skins/talk/ 에 넣는다. 바니 emo.png(4×4) → e1~e16, 작은 얼굴 face.png(5×4) → f1~f20.
+"""카카오톡 스킨의 그림: GPT 가 그린 이모티콘 두 장(초록 바탕)을 오려 skins/talk/ 에 넣는다. 바니 emo.png(4×4) → e1~e16, 작은 얼굴 face.png(5×4) → f1~f20. 프로필 prof.png(4×2, 바탕 그대로) → p1~p8. 폴더에 있는 것만 만든다.
 python scripts/talk.py <그림 폴더>"""
 import sys, os
 import numpy as np
@@ -22,4 +22,9 @@ def cut(name, cols, rows, size, tag):
         o.resize((size, size), Image.LANCZOS).save(f"{O}/{tag}{k + 1}.webp", quality=90, method=6)
 
 
-cut("emo", 4, 4, 280, "e"); cut("face", 5, 4, 96, "f")
+if os.path.exists(f"{D}/emo.png"): cut("emo", 4, 4, 280, "e"); cut("face", 5, 4, 96, "f")
+if os.path.exists(f"{D}/prof.png"):
+    im = Image.open(f"{D}/prof.png").convert("RGB"); w, hh = im.width / 4, im.height / 2
+    for k, up in enumerate((1, .35, .6, .5, .15, .5, .6, .5)):  # 칸이 세로로 길어 얼굴이 가운데 오게 위아래를 덜어 낸다
+        x, y = (k % 4) * w + 3, (k // 4) * hh + 3 + (hh - w) * up; s = w - 6
+        im.crop((round(x), round(y), round(x + s), round(min(y + s, (k // 4 + 1) * hh - 3)))).resize((400, 400), Image.LANCZOS).save(f"{O}/p{k + 1}.webp", quality=86, method=6)

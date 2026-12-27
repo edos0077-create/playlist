@@ -1,7 +1,8 @@
 // 카카오톡 스킨: 친구(프로듀서) · 채팅 · 뮤직 · 더보기 와 대화창. 고를 때만 내려받는다. 모양은 talk.css, 그림은 scripts/talk.py
-// 곡을 틀면 그 곡 프로듀서의 대화방과 단톡방에 가사가 말풍선으로 온다. 내가 쓴 글은 이 화면에만 있고 어디로도 보내지 않는다.
+// 곡을 틀면 그 곡 프로듀서의 대화방과 단톡방에 가사가 말풍선으로 온다.
+// 답장·가사 이야기·날씨와 뉴스 이야기는 서버(functions/talk.js)의 AI 가 만들고, AI 가 꺼져 있으면 아래 PERS 의 꾸민 말로 답한다. 대화는 이 기기(localStorage "talkLog")에만 저장한다.
 window.talkSkin = (d) => {
-  const box = d.box, root = document.documentElement, V = "?v=1", audio = d.audio;
+  const box = d.box, root = document.documentElement, V = "?v=2", audio = d.audio;
   const S = (p, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`, F = (p) => `<svg viewBox="0 0 24 24" fill="currentColor">${p}</svg>`;
   const I = {
     friend: F('<circle cx="12" cy="7.6" r="4.6"/><path d="M3 21c0-4.8 4-7.4 9-7.4s9 2.6 9 7.4z"/>'), chat: F('<path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-.9 3.6 4.2-2.5c.6.1 1.3.2 2 .2 5.5 0 10-3.6 10-8s-4.500-8-10-8z"/>'),
@@ -14,6 +15,7 @@ window.talkSkin = (d) => {
     shuf: S('<path d="M3 7h3.500L16 17h4.500M3 17h3.500l2.700-2.900M13.300 9.800 16 7h4.500M18 4.500 20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'), rep: S('<path d="M4 11V9.500A2.500 2.500 0 0 1 6.500 7H20M17 4l3 3-3 3M20 13v1.500a2.500 2.500 0 0 1-2.500 2.500H4M7 20l-3-3 3-3"/>'), eq: S('<path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v9M18 17v3M4 13h4M10 9h4M16 15h4"/>'),
     film: S('<rect x="3" y="5.500" width="12.500" height="13" rx="2"/><path d="m15.500 10.500 5.500-3v9l-5.500-3z"/>'), star: S('<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>'), moon: S('<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>'), sun: S('<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>'),
     skin: S('<path d="M8 3.500 3 6.500l1.800 4L7 9.500V20h10V9.500l2.200 1L21 6.500l-5-3c-.6 1.700-2 2.700-4 2.700s-3.400-1-4-2.700z"/>'), bell: S('<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/>'), wake: S('<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>'), down: S('<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>'), mic: S('<rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.500"/>'),
+    trash: S('<path d="M4.500 6.500h15M9 6V4h6v2M6.500 6.500 7.500 20h9l1-13.500M10 10.500v6M14 10.500v6"/>'), cam: S('<path d="M4 8.500V5.500A1.500 1.500 0 0 1 5.500 4h3M15.500 4h3A1.500 1.500 0 0 1 20 5.500v3M20 15.500v3a1.500 1.500 0 0 1-1.500 1.500h-3M8.500 20h-3A1.500 1.500 0 0 1 4 18.500v-3"/><circle cx="12" cy="12" r="3.200"/>'), copy: S('<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2"/><path d="M15.500 5.500A1.500 1.500 0 0 0 14 4H5.500A1.500 1.500 0 0 0 4 5.500V14a1.500 1.500 0 0 0 1.500 1.500"/>'),
     disc: S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>'), pad: S('<path d="M7 7.500h10a5 5 0 0 1 4.700 6.600c-.8 2.600-3 3.700-4.700 1.900l-1.500-1.500h-7L7 16c-1.700 1.800-3.900.7-4.700-1.900A5 5 0 0 1 7 7.500zM8 10v3M6.500 11.500h3M15.500 10.500v.1M17.500 12.500v.1"/>'), key: S('<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M8.500 5v8M15.500 5v8M12 13v6"/>'), img: S('<rect x="3" y="4.500" width="18" height="15" rx="2.500"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>'),
   };
   const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; kids.forEach((k) => k != null && e.append(k)); return e; };
@@ -30,8 +32,10 @@ window.talkSkin = (d) => {
   const face = (k) => `skins/talk/f${k + 1}.webp${V}`, bun = (k) => `skins/talk/e${k + 1}.webp${V}`;
   const rich = (el, s) => { s.split(/(\([가-힣]+\))/).forEach((p) => { const k = FACE.indexOf(p.slice(1, -1)); if (p[0] === "(" && k >= 0) { const i = pic(face(k), "tk-face"); i.alt = p; i.loading = "eager"; el.append(i); } else if (p) el.append(p); }); return el; };
   const db = (mode, f) => new Promise((ok, no) => { const r = indexedDB.open("talk", 1); r.onupgradeneeded = () => r.result.createObjectStore("emo", { autoIncrement: true }); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction("emo", mode), q = f(t.objectStore("emo")); t.oncomplete = () => { ok(q?.result); r.result.close(); }; t.onerror = () => no(t.error); }; });
-  let mine = []; // [{ key, url }]
-  const loadMine = async () => { try { const [k, v] = [await db("readonly", (s) => s.getAllKeys()), await db("readonly", (s) => s.getAll())]; mine.forEach((m) => URL.revokeObjectURL(m.url)); mine = k.map((key, i) => ({ key, url: URL.createObjectURL(v[i]) })); } catch (_) {} };
+  let mine = [], faces = {}; // mine: [{ key, url }], faces: 이 기기에서 바꾼 프로필 사진 { 이름: url } (같은 곳에 "av:이름" 으로 둔다)
+  const setFace = async (name, file) => { try { if (file) { const m = await createImageBitmap(file), z = Math.min(m.width, m.height), c = document.createElement("canvas"); c.width = c.height = 400; c.getContext("2d").drawImage(m, (m.width - z) / 2, (m.height - z) / 2, z, z, 0, 0, 400, 400); const b = await new Promise((r) => c.toBlob(r, "image/webp", 0.9)); await db("readwrite", (s) => s.put(b, "av:" + name)); } else await db("readwrite", (s) => s.delete("av:" + name)); await loadMine(); d.toast(file ? "사진을 바꿨어요. 이 기기에서만 보여요" : "원래 사진으로 돌렸어요"); } catch (_) { d.toast("넣을 수 없는 그림이에요"); } };
+  const loadMine = async () => { try { const [k, v] = [await db("readonly", (s) => s.getAllKeys()), await db("readonly", (s) => s.getAll())]; [...mine.map((m) => m.url), ...Object.values(faces)].forEach((u) => URL.revokeObjectURL(u)); const all = k.map((key, i) => ({ key, url: URL.createObjectURL(v[i]) })); mine = all.filter((m) => typeof m.key === "number"); faces = Object.fromEntries(all.filter((m) => typeof m.key === "string").map((m) => [m.key.slice(3), m.url])); box.querySelectorAll("img[data-who]").forEach((i) => { const s = face0(i.dataset.who); if (i.getAttribute("src") !== s) i.src = s; }); box.querySelectorAll("[data-my]").forEach((i) => { i.src = myUrl(+i.dataset.my); }); } catch (_) {} };
+  const myUrl = (key) => mine.find((m) => m.key === key)?.url || bun(12); // 뺀 이모티콘은 쿨쿨 바니로
   const addMine = async (files) => {
     let n = 0; for (const f of files) try {
       let b = f; if (!(f.type === "image/gif" && f.size < 2e6)) { const m = await createImageBitmap(f), k = Math.min(1, 280 / Math.max(m.width, m.height)), c = document.createElement("canvas"); c.width = m.width * k; c.height = m.height * k; c.getContext("2d").drawImage(m, 0, 0, c.width, c.height); b = await new Promise((r) => c.toBlob(r, "image/webp", 0.9)); }
@@ -44,6 +48,7 @@ window.talkSkin = (d) => {
   const ALL = "바니 프로듀서 단톡방", ME = "나", MEPIC = `skins/talk/e2.webp${V}`;
   const SAY = {
     "납땜보이": "오늘도 납땜하고 한 곡 (음악)", "레드라인": "가볍게, 조금 더 HIP하게", "핑마": "계절마다 한 줄씩 씁니다", "ZERO_KOLA": "Take a shower, Take a rest", "H": "AI는 병들고 내 일감만 늘어 (엉엉)",
+    "화남": "화 안 났습니다 (으쓱)", "꽃개": "오늘도 다들 수고하셨어요 ㅋㅋ", "졸라바쁜 어피치": "오늘도 바쁜 듯",
   };
   const BYE = { "납땜보이": "눌러서 들어 보세요. 납땜 냄새 납니다 (폭소)", "레드라인": "이어폰 준비됐죠? (으쓱)", "핑마": "천천히 듣고 가세요 (방긋)", "ZERO_KOLA": "Press play (음표)", "H": "퇴근길에 하나 골라 봐요 (음악)" };
   const CHAT = [ // 단톡방: [누가, 글 | { card: 제목 } | { emo: 바니 번호 }]
@@ -53,16 +58,37 @@ window.talkSkin = (d) => {
     ["레드라인", "그럼 분위기 바꿔서"], ["레드라인", { card: "가볍게,조금 더 HIP하게" }], ["납땜보이", "고개가 저절로 끄덕여짐 (음악)"], ["핑마", { emo: 9 }],
   ];
   const REACT = [{ emo: 0 }, "와 여기 좋다 (하트)", { emo: 1 }, "이 부분 제일 좋아함", { emo: 3 }, "소름 (놀람)", { emo: 8 }, "가사 누가 썼어요 (엉엉)", { emo: 9 }, "떼창 각 (신남)", { emo: 10 }, "(박수)(박수)(박수)", { emo: 2 }, "볼륨 올렸습니다 (으쓱)"];
-  const HELLO = ["들어 줘서 고마워요 (하트)", "편하게 듣다 가세요 (방긋)", "다음 곡도 준비하고 있어요 (으쓱)", "오늘 기분은 어때요? 어울리는 곡 골라 드릴게요", "그 말 들으니 힘이 나네요 (신남)", { emo: 2 }, { emo: 4 }, { emo: 13 }];
+  // 성격(MBTI)과, AI 가 꺼져 있을 때 쓰는 말. s 힘들 때, g 좋을 때, h 인사, a 그 밖, q 가사 한 줄(L)을 두고, w 날씨(W)를 두고
+  const PERS = {
+    "납땜보이": { mbti: "INFJ", tag: "감탄이 진심인 다정한 장인", s: ["아이고 ~ 오늘 많이 힘들었겠네. 일단 따뜻한 거 먹어야 함", "헐 ~ 무슨 일이에요. 하나씩 말해 봐요"], g: ["와 진심… 듣는 내가 다 좋네 (최고)", "와 이건 진짜 재능이다 재능 (박수)"], h: ["오 왔다 ~ 안 그래도 궁금했는데"], a: ["오홍 그거 어떻게 하는 거예요? 알려줘요 ~", "쓰읍… 이건 뜯어봐야 함", "이야기가 치즈처럼 쭉쭉 늘어나네 (폭소)"], q: ["“$” 와… 이거 직접 쓴 거예요? 진심 개쩐다", "“$” 이 줄에 정성이 보임 (반함)"], w: ["지금 $도래요. 춥다고 두껍게 입었는데 으악"] },
+    "레드라인": { mbti: "ENFP", tag: "상황극과 떼창 담당", s: ["머야 누가 그랫어 ㅠㅠ 이리 와바", "오늘은 무조건 맛잇는 거 먹어야댐 ~ 내가 정햇어"], g: ["헤헤헤 나도 좋아ㅋㅋㅋㅋ (신남)", "샤갈 이거지 ~~! 볼륨 올려요ㅋㅋㅋ"], h: ["왓다 왓다 ~~ 자리 비워놧어요 (방긋)"], a: ["ㅋㅋㅋㅋㅋ 잠깐만 나 지금 상상햇어", "근데 이거 나만 웃겨? (폭소)", "그걸로 노래 하나 뽑자ㅋㅋㅋ 제목 정햇다"], q: ["“$” ~~♪ 여기 따라 부르는 데임 (신남)", "“$” 아 나 이 장면 보여ㅋㅋㅋㅋ"], w: ["$도래 ~~ 나 오늘 못 나가아아아"] },
+    "핑마": { mbti: "INTP", tag: "정중하게 장난치는 원리 탐구자", s: ["고생하셨습니다… 일단 눕는 게 제일 효율적입니다", "ㅠㅠ 원인부터 같이 찾아보시겠습니까"], g: ["ㅇㅈㅇㅈ ㅋㅋㅋㅋ 이건 인정입니다 (최고)", "ㄹㅇ 저도 방금 그 생각 했습니다"], h: ["오셨습니까 ㅋㅋㅋ (방긋)"], a: ["어? 그거 왜 그런지 설명 가능합니다. 길어질 뿐", "뭔가 이상한데 뭔가 맞는 말입니다 ㅋㅋㅋ", "ㄷㄷ 마자여 그 관점은 생각 못 했습니다"], q: ["“$” 이거 앞 줄이랑 짝이 맞습니다. 노린 겁니다", "“$” 여기서 구조가 바뀌는 거 들리십니까 ㄷㄷ"], w: ["$도면 이불 밖은 비효율입니다 ㅋㅋㅋ"] },
+    "ZERO_KOLA": { mbti: "ENTP", tag: "일단 판부터 벌이는 사람", s: ["그런 날은 노래로 만들어 버리자. 제목은 정해 줄게", "아니 그 고민까지 할 필요가 있을까? 오늘은 쉬어"], g: ["오.. 이거 다음 곡 제목인데 (신남)", "좋다. 그럼 다음 것도 가자"], h: ["어서 오고. 마침 판 벌이려던 참 (으쓱)"], a: ["아니 근데 반대로 생각해 보자", "그거 재밌겠는데? 바로 하자", "그걸 왜 참아..? 지금 하면 되지"], q: ["“$” 이거 뒤집으면 완전 다른 노래 하나 더 나온다", "“$” 여기서 다음 곡 아이디어 나왔다 (윙크)"], w: ["$도에는 패딩 필수. 이건 토론 대상이 아님"] },
+    "H": { mbti: "ISTP", tag: "말보다 먼저 고쳐 놓는 사람", s: ["일단 자는 걸로 하겠음", "머이리 힘들게 사는 거야. 물 마시고 오셈"], g: ["인정 ㅋㅋㅋ", "좋군. 반영하겠음 (최고)"], h: ["왔군"], a: ["그건 너무 갔는데", "뭐여 그게 그렇게 되네 ㅋㅋㅋ", "일단 해보고 안 되면 고치면 됨"], q: ["“$” 뻘하게 웃김 ㅋㅋㅋ", "“$” 이거 벨소리로 쓰겠음"], w: ["$도임. 나가지 마셈"] },
+    "화남": { mbti: "ESTP", tag: "이름만 화난 넉살꾼", s: ["이런 날은 국밥이제 ~ 든든하게 먹고 하시죠", "누가 그랬어. 형한테 말해 봐"], g: ["하이고 좋구만 ~", "이 맛에 사는 거 아니겠어 (폭소)"], h: ["오셨구만 ~ 앉으시죠"], a: ["보자보자… 듣고 보니 수상한데?", "솔직히 난 반대. 넝담~ (윙크)", "이야기가 산으로 가는구만. 나도 따라가야겄다"], q: ["“$” 이거 완전 내 이야기구만", "“$” 이 줄은 반칙이구만 ~"], w: ["$도면 붕어빵 날씨구만 ~"] },
+    "꽃개": { mbti: "ESFJ", tag: "모두를 챙기는 웃음 부자", s: ["아이구 많이 피곤하셨나봐요 ㅠㅠ 오늘은 푹 쉬세요", "저녁은 드셨나요? 먹고 힘내야죠 ㅋㅋ"], g: ["ㅋㅋㅋㅋ 와우 너무 좋은데요?", "축하드려요 ㅋㅋㅋ (박수)"], h: ["오셨네요 ㅋㅋ 반갑습니다 (방긋)"], a: ["어?! 그거 저만 몰랐던 건가요ㅋㅋ", "오 그거 AI 로 만들어 보면 재밌지 않을까요 ㅋㅋ", "다들 어떻게 생각하세요? ㅋㅋ"], q: ["“$” 여기 다 같이 부르면 좋겠네요 ㅋㅋ", "“$” 이거 부른 사람 기분 좋았나봐요 ㅋㅋ"], w: ["$도라네요 ㅋㅋ 다들 따뜻하게 입으셨나요?"] },
+    "졸라바쁜 어피치": { mbti: "ISTJ", tag: "한 줄로 정리하는 관찰자", s: ["그럴 땐 일찍 자는 게 이득일 듯", "고생함. 내일은 좀 나을 듯"], g: ["오호 좋군 ㅎ", "이건 저장각 (최고)"], h: ["엇 왔네"], a: ["아까 한 말이랑 다른 듯한데 ㅎ", "그건 기록에 없는 말인데 ㅎ", "조용히 듣고 있던 1인"], q: ["“$” 여기 단어 하나 바꾼 게 큰 듯", "“$” 앞에서도 비슷한 말 나왔음"], w: ["지금 $도. 어제보다 추울 듯"] },
+  };
+  const TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"], pers = (n) => PERS[n] || { ...PERS["꽃개"], mbti: TYPES[[...n].reduce((a, c) => a + c.codePointAt(0), 0) % TYPES.length], tag: "" };
   const T = () => d.tracks(), cover = (t) => d.cover(t), cur = () => { const i = d.cur(); return i >= 0 ? i : -1; };
+  const PICS = ["H", "레드라인", "꽃개", "납땜보이", "ZERO_KOLA", "핑마", "화남", "졸라바쁜 어피치"], MATES = ["화남", "꽃개", "졸라바쁜 어피치"]; let mates = []; const folk = () => [...friends, ...mates]; // PICS: 프로필 그림 p1~8.webp 의 순서, MATES: 곡 없이 이야기만 하는 친구
   let friends = [], rooms = new Map(), seen = {}; // friends: [{ name, idx: 새 곡부터 }]
   try { seen = JSON.parse(localStorage.getItem("talkSeen") || "{}"); } catch (_) {}
-  const pal = (n) => friends.find((f) => f.name === n), face0 = (n) => (n === ME ? MEPIC : pal(n) ? cover(T()[pal(n).idx[0]]) : MEPIC);
+  const pal = (n) => folk().find((f) => f.name === n), face0 = (n) => (n === ME ? faces[ME] || MEPIC : faces[n] ? faces[n] : PICS.includes(n) ? `skins/talk/p${PICS.indexOf(n) + 1}.webp${V}` : pal(n) ? cover(T()[pal(n).idx[0]]) : MEPIC);
   const avatar = (n, cls = "") => {
-    if (n !== ALL) return pic(face0(n), "tk-av " + cls);
-    const g = h("span", "tk-av tk-four " + cls); friends.slice(0, 4).forEach((f) => g.append(pic(face0(f.name), ""))); return g;
+    const one = (x, c) => { const i = pic(face0(x), c); i.dataset.who = x; return i; }; if (n !== ALL) return one(n, "tk-av " + cls);
+    const g = h("span", "tk-av tk-four " + cls); friends.slice(0, 4).forEach((f) => g.append(one(f.name, ""))); return g;
   };
   const M = (who, x, at) => ({ who, ...(typeof x === "string" ? { text: x } : x), at });
+  // 저장: { 방: { cut: 이때까지의 말은 지웠다, gone: [지운 꾸민 말], msgs: [나눈 대화] } }. 가사와 안내는 저장하지 않는다
+  let log = {}; try { log = JSON.parse(localStorage.getItem("talkLog") || "{}") || {}; } catch (_) {}
+  const book = (n) => (log[n] ||= { cut: 0, gone: [], msgs: [] }), keep = () => { try { localStorage.setItem("talkLog", JSON.stringify(log)); } catch (_) {} };
+  const idOf = (m) => "g" + [m.who, m.card != null ? "c" + T()[m.card].title : m.emo != null ? "e" + m.emo : m.text, +m.at].join("|");
+  function wipe(name, ids) { // ids 가 없으면 그 방 전체
+    const r = rooms.get(name), b = book(name); if (!ids) { log[name] = { cut: Date.now(), gone: [], msgs: [] }; r.msgs = []; }
+    else { ids.forEach((id) => { if (id[0] === "g") b.gone.push(id); }); b.msgs = b.msgs.filter((m) => !ids.has(m.id)); r.msgs = r.msgs.filter((m) => !ids.has(m.id)); }
+    keep();
+  }
   function make() { // 곡 목록에서 친구와 대화방을 만든다
     const g = new Map(); T().forEach((t, i) => { if (t.producer && (!d.single() || i === cur())) g.set(t.producer, [...(g.get(t.producer) || []), i]); });
     friends = [...g].map(([name, idx]) => ({ name, idx: idx.sort((a, b) => when(T()[b]) - when(T()[a])) })).sort((a, b) => a.name.localeCompare(b.name, "ko")); rooms = new Map();
@@ -78,14 +104,20 @@ window.talkSkin = (d) => {
       f.idx.slice().reverse().forEach((i) => { const t = T()[i]; if (t.updated) msgs.push(M(f.name, "조금 고쳐서 다시 보내요", when(t))); msgs.push(M(f.name, { card: i }, when(t))); });
       msgs.push(M(f.name, d.single() ? "이 곡 한번 들어 보세요 (음표)" : BYE[f.name] || "듣고 싶은 곡을 눌러 주세요 (음표)", when(T()[f.idx[0]]))); rooms.set(f.name, { name: f.name, msgs, at: when(T()[f.idx[0]]) });
     });
+    mates = d.single() || friends.length < 2 ? [] : MATES.map((name) => ({ name, idx: [] })); mates.forEach((f) => { const at = new Date(2026, 11, 27, 21); rooms.set(f.name, { name: f.name, msgs: [M(f.name, pers(f.name).h[0], at)], at }); });
+    rooms.forEach((r) => { // 지운 말은 빼고 나눈 대화는 이어 붙인다
+      const b = log[r.name]; r.msgs.forEach((m) => { m.id = idOf(m); }); if (!b) return;
+      const old = b.msgs.map(({ song, ...m }) => ({ ...m, at: new Date(m.at), ...(song != null ? { card: T().findIndex((t) => t.title === song) } : {}) })).filter((m) => m.card !== -1);
+      r.msgs = r.msgs.filter((m) => +m.at > b.cut && !b.gone.includes(m.id)).concat(old).sort((x, y) => x.at - y.at); if (old.length) r.at = new Date(Math.max(r.at, old.at(-1).at));
+    });
   }
   const unread = (r) => (r.name === ALL ? friends.flatMap((f) => f.idx) : pal(r.name).idx).filter((i) => +when(T()[i]) > (seen[r.name] || Date.now() - 7 * DAY)).length;
-  const last = (r) => { const live = liveOf(r) && lineNow; if (live) return "♪ " + live; const m = r.msgs.findLast((x) => !x.sys); return m.card != null ? `음악: ${T()[m.card].title}` : m.emo != null || m.my ? "(이모티콘)" : m.text; };
+  const last = (r) => { const live = liveOf(r) && lineNow; if (live) return "♪ " + live; const m = r.msgs.findLast((x) => !x.sys); return !m ? "" : m.card != null ? `음악: ${T()[m.card].title}` : m.emo != null || m.my ? "(이모티콘)" : m.text; };
   const liveOf = (r) => { const i = cur(); return i >= 0 && !audio.paused && (r.name === ALL || r.name === T()[i].producer); };
 
   // ── 화면 뼈대 ──
-  box.innerHTML = `<nav class="tk-tabs"></nav><section class="tk-main"><header class="tk-head"></header><div class="tk-body"></div><div class="tk-mini"></div></section><section class="tk-room"><header class="tk-head"></header><div class="tk-now"></div><div class="tk-msgs" role="log"></div><button class="tk-down" type="button" aria-label="맨 아래로" hidden></button><div class="tk-panel" hidden></div><form class="tk-write"></form></section><div class="tk-prof" hidden></div>`;
-  const q = (s) => box.querySelector(s), tabs = q(".tk-tabs"), main = q(".tk-main"), head = q(".tk-main > .tk-head"), body = q(".tk-body"), mini = q(".tk-mini"), roomEl = q(".tk-room"), rhead = q(".tk-room > .tk-head"), now = q(".tk-now"), msgsEl = q(".tk-msgs"), downB = q(".tk-down"), panel = q(".tk-panel"), form = q(".tk-write"), prof = q(".tk-prof");
+  box.innerHTML = `<nav class="tk-tabs"></nav><section class="tk-main"><header class="tk-head"></header><div class="tk-body"></div><div class="tk-mini"></div></section><section class="tk-room"><header class="tk-head"></header><div class="tk-now"></div><div class="tk-msgs" role="log"></div><button class="tk-down" type="button" aria-label="맨 아래로" hidden></button><div class="tk-panel" hidden></div><form class="tk-write"></form></section><div class="tk-prof" hidden></div><div class="tk-sheet" hidden></div>`;
+  const q = (s) => box.querySelector(s), tabs = q(".tk-tabs"), main = q(".tk-main"), head = q(".tk-main > .tk-head"), body = q(".tk-body"), mini = q(".tk-mini"), roomEl = q(".tk-room"), rhead = q(".tk-room > .tk-head"), now = q(".tk-now"), msgsEl = q(".tk-msgs"), downB = q(".tk-down"), panel = q(".tk-panel"), form = q(".tk-write"), prof = q(".tk-prof"), sheetEl = q(".tk-sheet");
   downB.innerHTML = S('<path d="m5 9 7 7 7-7"/>', 2); downB.addEventListener("click", () => bottom(true));
   const wide = () => innerWidth >= 900; let tab = "chat", room = null, sort = "new", genre = "", word = "", finding = false;
   const TABS = [["friend", "친구"], ["chat", "채팅"], ["music", "뮤직"], ["more", "더보기"]];
@@ -100,6 +132,7 @@ window.talkSkin = (d) => {
     if (tab !== "more") head.append(btn("tk-hb", "찾기", () => { finding = !finding; word = ""; paint(); if (finding) body.querySelector("input")?.focus(); }, ic("find")));
     head.append(btn("tk-hb", "기본모드·다크모드 바꾸기", () => { d.mode(root.dataset.talk === "dark" ? "light" : "dark"); paint(); }, ic(root.dataset.talk === "dark" ? "sun" : "moon")), btn("tk-hb", "스킨 바꾸기", () => d.press("skinBtn"), ic("skin")));
     body.replaceChildren(); body.dataset.tab = tab;
+    if (tab === "chat" && !d.single()) head.insertBefore(btn("tk-hb", "대화 지우기", listMenu, ic("trash")), head.children[2]);
     if (finding && tab !== "more") { const f = h("input", "tk-find"); f.type = "search"; f.placeholder = tab === "music" ? "곡·프로듀서 찾기" : "이름 찾기"; f.addEventListener("input", () => { word = f.value.trim().toLowerCase(); fill(); }); body.append(f); }
     body.append(h("div", "tk-fill")); fill(); light();
   }
@@ -112,12 +145,12 @@ window.talkSkin = (d) => {
         const up = friends.filter((f) => Date.now() - when(T()[f.idx[0]]) < 14 * DAY).sort((a, b) => when(T()[b.idx[0]]) - when(T()[a.idx[0]]));
         if (up.length) { const r = h("div", "tk-ups"); up.forEach((f) => { const b = btn("", `${f.name} 프로필`, () => openProf(f.name), avatar(f.name, "mid"), h("small", "", f.name)); if (Date.now() - when(T()[f.idx[0]]) < 7 * DAY) b.classList.add("dot"); r.append(b); }); w.append(h("h2", "", `업데이트한 친구 ${up.length}`), r); }
       }
-      const L = friends.filter((f) => hit(f.name)); w.append(h("h2", "", `친구 ${L.length}`));
-      L.forEach((f) => { const r = h("div", "tk-row", btn("tk-avb", `${f.name} 프로필`, () => openProf(f.name), avatar(f.name)), btn("tk-t", "", () => (wide() ? openRoom(f.name) : openProf(f.name)), h("b", "", f.name), rich(h("small", ""), SAY[f.name] || `곡 ${f.idx.length}개를 올렸어요`))); r.append(pill(f.idx[0])); w.append(r); });
+      const L = folk().filter((f) => hit(f.name)); w.append(h("h2", "", `친구 ${L.length}`));
+      L.forEach((f) => { const r = h("div", "tk-row", btn("tk-avb", `${f.name} 프로필`, () => openProf(f.name), avatar(f.name)), btn("tk-t", "", () => (wide() ? openRoom(f.name) : openProf(f.name)), h("b", "", f.name, h("i", "tk-mb", pers(f.name).mbti)), rich(h("small", ""), SAY[f.name] || `곡 ${f.idx.length}개를 올렸어요`))); if (f.idx.length) r.append(pill(f.idx[0])); w.append(r); });
     },
     chat(w) {
       [...rooms.values()].filter((r) => hit(r.name)).sort((a, b) => (b.name === ALL) - (a.name === ALL) || b.at - a.at).forEach((r) => {
-        const n = unread(r), t = h("b", "", r.name); if (r.name === ALL) t.append(h("i", "", friends.length + 1), ic("pin", "s"));
+        const n = unread(r), t = h("b", "", r.name); if (r.name === ALL) t.append(h("i", "", folk().length + 1), ic("pin", "s"));
         const b = btn("tk-row", `${r.name} 대화방`, () => openRoom(r.name), avatar(r.name), h("div", "tk-t", t, rich(h("small", ""), last(r))), h("div", "tk-r", h("time", "", liveOf(r) ? clock() : ago(r.at)), h("em", "", n || ""))); b.dataset.room = r.name; b.classList.toggle("on", r.name === room); w.append(b);
       });
     },
@@ -135,7 +168,7 @@ window.talkSkin = (d) => {
     },
     more(w) {
       const i = cur(), t = i >= 0 ? T()[i] : null, dark = root.dataset.talk === "dark";
-      const card = h("div", "tk-pay", h("div", "tk-paytop", pic(`skins/logo/kakaotalk.webp${V}`, "tk-logo"), h("b", "", "카카오톡"), h("span", "tk-sp"), h("small", "", `곡 ${T().length} · 친구 ${friends.length}`)), h("p", "", t ? t.title : "오늘은 어떤 곡을 들을까요?"), h("small", "", t ? t.producer || "" : "아래 단추로 아무 곡이나 틀어요"));
+      const card = h("div", "tk-pay", h("div", "tk-paytop", pic(`skins/logo/kakaotalk.webp${V}`, "tk-logo"), h("b", "", "카카오톡"), h("span", "tk-sp"), h("small", "", `곡 ${T().length} · 친구 ${folk().length}`)), h("p", "", t ? t.title : "오늘은 어떤 곡을 들을까요?"), h("small", "", t ? t.producer || "" : "아래 단추로 아무 곡이나 틀어요"));
       card.append(h("div", "tk-two", btn("", "", () => (t ? d.toggle() : d.playAll(true)), ic(t && !audio.paused ? "pause" : "play"), t && !audio.paused ? "멈춤" : "재생"), btn("", "", () => d.playAll(true), ic("shuf"), "셔플"))); w.append(card);
       const G = [["skin", "스킨 바꾸기", () => d.press("skinBtn")], [dark ? "sun" : "moon", dark ? "기본모드" : "다크모드", () => { d.mode(dark ? "light" : "dark"); paint(); }], ["star", "하이라이트", () => d.press("hlBtn")], ["eq", "이퀄라이저", () => eqOpen(true)], ["film", "영상 만들기", d.video], ["shuf", "셔플", () => { d.press("shuffle"); fill(); }, d.on("shuffle")], ["rep", "반복", () => { d.press("repeat"); fill(); }, d.on("repeat")], ["bell", "새 곡 알림", () => d.press("bellBtn"), d.on("bellBtn"), "bellBtn"], ["wake", "화면 켜두기", () => { d.press("wakeBtn"); setTimeout(fill, 300); }, d.on("wakeBtn"), "wakeBtn"], ["down", "앱으로 설치", () => d.press("installTop"), false, "installTop"], ["mic", "노래방", () => d.press("krkDoor")], ["disc", "디제이", () => d.press("djDoor")], ["key", "바니 비트", () => d.press("rbDoor")], ["pad", "바니 오락실", () => d.press("arcDoor")]];
       const g = h("div", "tk-grid"); G.filter((x) => !x[4] || d.has(x[4])).forEach(([k, n, f, on]) => { const b = btn("", "", f, ic(k), h("small", "", n)); if (on) b.classList.add("on"); g.append(b); }); w.append(g);
@@ -174,35 +207,44 @@ window.talkSkin = (d) => {
     if (m.sys) { msgsEl.append(h("div", "tk-sys", h("span", "", m.sys))); prevM = null; return; }
     const tie = prevM && prevM.who === m.who, me = m.who === ME, el = h("div", "tk-m" + (me ? " me" : "") + (tie ? " tie" : "") + (pop ? " pop" : ""));
     if (!me) el.append(tie ? h("span", "tk-av0") : btn("tk-avb", `${m.who} 프로필`, () => openProf(m.who), avatar(m.who)));
-    let b; if (m.card != null) b = card(m.card); else if (m.emo != null || m.my) b = pic(m.my || bun(m.emo), "tk-emo"); else { b = rich(h(m.at0 != null ? "button" : "div", "tk-b"), m.text); if (/^(\([가-힣]+\)){1,3}$/.test(m.text) && b.querySelector("img")) b.classList.add("bare"); }
+    let b; if (m.card != null) b = card(m.card); else if (m.emo != null || m.my) { b = pic(m.my != null ? myUrl(m.my) : bun(m.emo), "tk-emo"); if (m.my != null) b.dataset.my = m.my; } else { b = rich(h(m.at0 != null ? "button" : "div", "tk-b"), m.text); if (/^(\([가-힣]+\)){1,3}$/.test(m.text) && b.querySelector("img")) b.classList.add("bare"); }
     if (m.at0 != null) { b.type = "button"; b.classList.add("tk-ly"); b.addEventListener("click", () => d.seekTo(m.of, m.at0)); }
-    const line = h("div", "tk-l", b, h("time", "", me && m.wait ? h("i", "", "1") : null, m.at ? clock(m.at) : clock())), col = h("div", "tk-col"); if (!me && !tie) col.append(h("span", "tk-nm", m.who)); col.append(line); el.append(col);
+    const line = h("div", "tk-l", b, h("time", "", me && m.wait ? h("i", "", "1") : null, m.at ? clock(m.at) : clock())), col = h("div", "tk-col"); if (!me && !tie) col.append(h("span", "tk-nm", m.who)); col.append(line); el.append(col); el.msg = m;
+    if (m.link) line.before(h("span", "tk-src", (() => { const a = h("a", "", "기사 보기"); a.href = m.link; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; })()));
     if (tie) [...msgsEl.querySelectorAll(".tk-m")].at(-1)?.classList.add("mid"); msgsEl.append(el); prevM = m; return el;
   }
   function say(name, m) { // 열린 방이면 화면에도 바로
-    m.at ??= new Date(); const r = rooms.get(name); if (!r) return; const w = msgsEl.querySelector(".tk-wait"); w?.remove();
+    m.at ??= new Date(); m.id ??= "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); const r = rooms.get(name); if (!r) return;
+    if (!m.sys && m.at0 == null) { const { wait, card, ...x } = m, b = book(name); b.msgs.push({ ...x, at: +m.at, ...(card != null ? { song: T()[card].title } : {}) }); if (b.msgs.length > 200) b.msgs.splice(0, b.msgs.length - 200); keep(); r.at = m.at; } const w = msgsEl.querySelector(".tk-wait"); w?.remove();
     r.msgs.push(m); if (r.msgs.length > 260) r.msgs.splice(0, r.msgs.length - 260);
     if (room !== name) return; const stick = near() || m.who === ME; put(m, true); while (msgsEl.children.length > 320) msgsEl.firstChild.remove(); if (stick) bottom(true); counts(); light();
   }
   const waiting = (name, who) => { if (room !== name || msgsEl.querySelector(".tk-wait")) return; const e = h("div", "tk-m tk-wait", h("span", "tk-avb", avatar(who)), h("div", "tk-col", h("span", "tk-nm", who), h("div", "tk-l", h("div", "tk-b", h("i", ""), h("i", ""), h("i", ""))))), s = near(); msgsEl.append(e); if (s) bottom(true); };
+  const NOTE = () => (ai ? "프로듀서들의 말은 AI가 성격에 맞춰 꾸민 글이에요. 내가 쓴 글은 답장을 만들 때 AI 회사(Anthropic)로 보내지니 이름·연락처 같은 개인 정보는 적지 마세요. 대화는 이 기기에만 저장돼요" : "프로듀서들의 대화는 재미로 꾸민 글이에요. 내가 쓴 글은 어디로도 보내지 않고 이 기기에만 저장돼요");
+  function draw(r) {
+    const top = h("div", "tk-sys", h("span", "", NOTE())); msgsEl.replaceChildren(top); prevM = dayOf = null; r.msgs.forEach((m) => put(m)); if (!r.msgs.length) msgsEl.append(h("div", "tk-none", pic(bun(0), ""), h("p", "", "대화가 비었어요. 먼저 말을 걸어 보세요")));
+    if (ai && !localStorage.getItem("talkAi")) { if (r.msgs.length > 4) msgsEl.append(h("div", "tk-sys", h("span", "", NOTE()))); try { localStorage.setItem("talkAi", "1"); } catch (_) {} }
+    counts(); light();
+  }
   function openRoom(name, quiet) {
     const r = rooms.get(name); if (!r) return; const was = room; room = name; seen[name] = Date.now(); try { localStorage.setItem("talkSeen", JSON.stringify(seen)); } catch (_) {}
     box.classList.add("in"); closeProf(true); if (!was && !wide() && !quiet && !d.single()) history.pushState({ talk: 1 }, "");
-    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", friends.length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (name === ALL) d.playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "메뉴", () => openProf(name === ALL ? ME : name), ic("menu")));
-    msgsEl.replaceChildren(h("div", "tk-sys", h("span", "", "프로듀서들의 대화는 재미로 꾸민 글이에요. 내가 쓴 글은 이 화면에만 남아요"))); prevM = dayOf = null; r.msgs.forEach((m) => put(m)); panelShow(""); lineOf = ""; counts(); light(); bottom(); requestAnimationFrame(() => bottom()); paintSoon();
+    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) d.playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu")));
+    pickEnd(); draw(r); panelShow(""); lineOf = ""; bottom(); if (name === ALL && !d.single()) today(); requestAnimationFrame(() => bottom()); paintSoon();
   }
-  function shut() { room = null; box.classList.remove("in"); panelShow(""); paint(); }
+  function shut() { pickEnd(); room = null; box.classList.remove("in"); panelShow(""); paint(); }
   const leave = () => { if (history.state?.talk) history.back(); else shut(); };
-  addEventListener("popstate", () => { if (!d.isOn()) return; if (!prof.hidden && !history.state?.talkP) closeProf(true); if (room && !wide() && !history.state?.talk && !history.state?.talkP && !d.single()) shut(); });
+  addEventListener("popstate", () => { if (!d.isOn()) return; if (!sheetEl.hidden && !history.state?.talkS) { sheetEl.hidden = true; return; } if (!prof.hidden && !history.state?.talkP) closeProf(true); if (room && !wide() && !history.state?.talk && !history.state?.talkP && !d.single()) shut(); });
   let soon = 0; const paintSoon = () => { clearTimeout(soon); soon = setTimeout(() => { if (d.isOn() && (tab === "chat" || tab === "friend") && !word && (wide() || !room)) paint(); }, 60); };
 
   // 프로필
   function openProf(name) {
-    const f = pal(name), i = f ? f.idx[0] : cur(), src = i >= 0 ? cover(T()[i]) : MEPIC; prof.hidden = false; if (!history.state?.talkP) history.pushState({ talkP: 1, ...(history.state?.talk ? { talk: 1 } : {}) }, "");
-    const acts = h("div", "tk-pa"); if (f) acts.append(btn("", "", () => { const n = name; closeProf(); setTimeout(() => openRoom(n), 30); }, ic("chat"), "1:1 채팅"), btn("", "", () => play(f.idx[0], f.idx, name), ic("play"), "앨범 듣기"), btn("", "", () => play(f.idx[Math.floor(Math.random() * f.idx.length)], f.idx, name), ic("shuf"), "아무 곡"));
+    const f = pal(name), own = f?.idx.length > 0, i = f ? f.idx[0] ?? -1 : cur(), src = i >= 0 ? cover(T()[i]) : f ? face0(name) : MEPIC; prof.hidden = false; if (!history.state?.talkP) history.pushState({ talkP: 1, ...(history.state?.talk ? { talk: 1 } : {}) }, "");
+    const acts = h("div", "tk-pa"); if (f) acts.append(btn("", "", () => { const n = name; closeProf(); setTimeout(() => openRoom(n), 30); }, ic("chat"), "1:1 채팅"), ...(!own ? [] : [btn("", "", () => play(f.idx[0], f.idx, name), ic("play"), "앨범 듣기"), btn("", "", () => play(f.idx[Math.floor(Math.random() * f.idx.length)], f.idx, name), ic("shuf"), "아무 곡")]));
     else acts.append(btn("", "", () => d.playAll(true), ic("shuf"), "셔플 듣기"), btn("", "", () => { closeProf(); go("more"); if (!wide()) setTimeout(leave, 30); }, ic("gear"), "설정"));
     const strip = h("div", "tk-ps"); if (f) f.idx.forEach((k) => { const b = btn("", `${T()[k].title} 재생`, () => play(k), pic(cover(T()[k]), "")); b.dataset.now = k; strip.append(b); });
-    prof.replaceChildren(pic(src, "tk-pbg"), btn("tk-hb tk-px", "닫기", () => closeProf(), ic("x")), strip, h("div", "tk-pc", avatar(name, "huge"), h("b", "", name), rich(h("small", ""), f ? SAY[name] || "" : "탭 한 번으로 바로 듣는 플레이리스트"), i >= 0 ? pill(i) : null), acts); light();
+    const pf = h("input", ""); pf.type = "file"; pf.accept = "image/*"; pf.hidden = true; pf.addEventListener("change", () => { if (pf.files[0]) setFace(name, pf.files[0]).then(() => paint()); }); acts.append(pf, btn("", "", () => (faces[name] ? sheet("프로필 사진", [["img", "다른 사진으로 바꾸기", () => pf.click(), "", true], ["x", "원래 사진으로", () => setFace(name).then(() => paint())]]) : pf.click()), ic("img"), "사진 바꾸기"));
+    prof.replaceChildren(pic(src, "tk-pbg"), btn("tk-hb tk-px", "닫기", () => closeProf(), ic("x")), strip, h("div", "tk-pc", avatar(name, "huge"), h("b", "", name), f ? h("span", "tk-mbti", h("b", "", pers(name).mbti), pers(name).tag) : null, rich(h("small", ""), f ? SAY[name] || "" : "탭 한 번으로 바로 듣는 플레이리스트"), i >= 0 ? pill(i) : null), acts); light();
   }
   function closeProf(quiet) { if (prof.hidden) return; prof.hidden = true; prof.replaceChildren(); if (!quiet && history.state?.talkP) history.back(); }
 
@@ -211,21 +253,57 @@ window.talkSkin = (d) => {
   const plusB = btn("tk-hb", "더하기", () => panelShow(open === "plus" ? "" : "plus"), ic("plus")), emoB = btn("tk-hb", "이모티콘", () => panelShow(open === "emo" ? "" : "emo"), ic("smile")), sendB = h("button", "tk-send", ic("send")); sendB.type = "submit"; sendB.setAttribute("aria-label", "보내기");
   form.append(plusB, h("label", "tk-in", field, emoB), sendB); field.addEventListener("input", () => form.classList.toggle("has", !!field.value.trim())); field.addEventListener("focus", () => panelShow(""));
   form.addEventListener("submit", (e) => { e.preventDefault(); const s = field.value.trim(); if (!s) return; field.value = ""; form.classList.remove("has"); mySay({ text: s }); });
-  const pickR = (a) => a[Math.floor(Math.random() * a.length)]; let turn = 0;
-  function mySay(x) {
-    const name = room, who = name === ALL ? pickR(friends).name : name, my = { who: ME, wait: 1, ...x }; if (!name) return; say(name, my);
-    const s = (x.text || "").toLowerCase().replace(/[\s_,.]/g, ""), can = d.single() ? [cur()] : name === ALL ? T().map((_, i) => i) : pal(name).idx, tt = (i) => T()[i].title.toLowerCase().replace(/\(.*?\)|[\s_,.]/g, "");
+  const pickR = (a) => a[Math.floor(Math.random() * a.length)];
+  // 여러 말을 사람이 치는 것처럼 하나씩 내보낸다. 방마다 한 줄로 세워 뒤섞이지 않게
+  const lines = {}, nap = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (name) => !!lines[name]?.n; let ai = false, sun = null; const gen = {}; // gen: 대화를 비우면 올라가서 늦게 온 답을 버린다
+  function flow(name, list) {
+    const l = (lines[name] ||= { n: 0, p: Promise.resolve() }), g = gen[name]; l.n++;
+    l.p = l.p.then(async () => { for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(2600, 900 + (m.text || "").length * 32)); if (g === gen[name]) say(name, { ...m }); } }).finally(() => { l.n--; }); return l.p;
+  }
+  const post = async (b, ms = 95000) => { const r = await fetch("talk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b), signal: AbortSignal.timeout(ms) }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || ""), { s: r.status }); return j; };
+  const words = (m) => (m.card != null ? `[노래를 보냄: ${T()[m.card].title}]` : m.emo != null ? `[이모티콘: ${BUN[m.emo]}]` : m.my != null ? "[이모티콘]" : m.text);
+  const cardOf = (s) => (s ? T().findIndex((t) => t.title === s) : -1), asking = {}; let told = false;
+  async function reply(name) { // AI 의 답. 기다리는 사이에 또 쓰면 끝난 다음 한꺼번에 답한다
+    if (asking[name]) { asking[name] = 2; return; } asking[name] = 1; const g = gen[name];
+    try {
+      await nap(900); asking[name] = 1; const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && m.at0 == null), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
+      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-24).map((m) => ({ who: m.who, text: words(m) })) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error("");
+      await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; }));
+    } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
+    finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
+  }
+  const mix = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  function canned(name, x) { // AI 가 없을 때: 단톡방은 세 사람이 저마다 다르게
+    const s = (x.text || "").toLowerCase(), who = name === ALL ? mix(folk().map((f) => f.name)).slice(0, 3 + (Math.random() < 0.5)) : [name];
+    if (/죽고 ?싶|자살|자해|살기 ?싫/.test(s)) return [{ who: who[0], text: "그 말 그냥 지나칠 수가 없네요. 지금 많이 힘들죠. 혼자 견디지 말고 109(자살예방상담전화)에 꼭 전화해 줘요. 24시간 받아요" }];
+    if (/날씨|추워|추운|더워|더운|비 ?와|눈 ?와/.test(s) && sun) return who.map((n, k) => ({ who: n, text: k ? pickR(pers(n).w).replace("$", sun.now) : `서울은 지금 ${sun.sky}, ${sun.now}도예요. 낮에는 ${sun.hi}도까지, 비나 눈 올 확률은 ${sun.rain}%래요` }));
+    if (/뉴스|날씨/.test(s)) return [{ who: who[0], text: "앗, 그 소식은 아직 못 들었어요. 대신 새 노래 소식은 있어요 (으쓱)" }];
+    if (/mbti|엠비티아이|성격/.test(s)) return who.map((n) => ({ who: n, text: `저는 ${pers(n).mbti}요. ${pers(n).tag || "맞는 것 같아요?"}` }));
+    const k = /힘들|슬프|슬퍼|우울|피곤|지쳤|지쳐|외로|속상|짜증|ㅠㅠ/.test(s) ? "s" : /좋|최고|대박|멋|짱|굿|사랑|신나|행복/.test(s) || x.emo != null || x.my != null || x.card != null ? "g" : /안녕|하이|^hi|hello/.test(s) ? "h" : "a"; return who.map((n) => ({ who: n, text: pickR(pers(n)[k]) }));
+  }
+  // 오늘 날씨와 뉴스 이야기: 단톡방을 그날 처음 열 때 한 번
+  const dayName = () => new Date(Date.now() - 216e5).toDateString(), talked = () => localStorage.getItem("talkDay") === dayName(); let todayOn = false;
+  async function today(asked) {
+    if (!ai || todayOn || talked()) return; todayOn = true; const g = gen[ALL];
+    try { const j = await post({ a: "today" }); if (g !== gen[ALL]) return; if (j.talk?.length) { try { localStorage.setItem("talkDay", dayName()); } catch (_) {} await flow(ALL, j.talk.map((m) => ({ who: m.who, text: m.text, ...(m.link ? { link: m.link } : {}) }))); } else if (asked) reply(ALL); } catch (_) { if (asked && g === gen[ALL]) reply(ALL); } finally { todayOn = false; }
+  }
+  // 가사 이야기: 단톡방에서 곡을 들을 때 그 줄이 지나가면 프로듀서들이 한마디씩
+  const talks = new Map(); let tk = 0, tkAt = 0, tkSong = -1;
+  async function lyricTalk(i) { const k = T()[i].title; if (talks.has(k)) return; talks.set(k, null); try { talks.set(k, (await post({ a: "lyric", song: k })).talk || []); } catch (_) { talks.set(k, []); } }
+  function mySay(x, topic) {
+    const name = room, who = name === ALL ? pickR(folk()).name : name, my = { who: ME, wait: 1, ...x }; if (!name) return; say(name, my);
+    const s = (x.text || "").toLowerCase().replace(/[\s_,.]/g, ""), can = d.single() ? [cur()] : !pal(name)?.idx.length ? T().map((_, i) => i) : pal(name).idx, tt = (i) => T()[i].title.toLowerCase().replace(/\(.*?\)|[\s_,.]/g, "");
     const song = s.length > 1 ? can.find((i) => tt(i).length > 1 && (s.includes(tt(i)) || (s.length > 2 && tt(i).includes(s)))) : null, ask = /추천|노래|틀어|음악|들려|신곡|골라/.test(s);
-    const out = song != null ? [{ card: song }, "바로 틀었어요 (음악)"] : ask ? [{ card: pickR(can) }, "이 곡 어때요? (윙크)"] : /안녕|하이|hi|hello/.test(s) ? [{ emo: 0 }, "반가워요 (방긋)"] : [HELLO[turn++ % HELLO.length]];
     setTimeout(() => { my.wait = 0; if (room === name) { msgsEl.querySelectorAll(".me time i").forEach((i) => i.remove()); waiting(name, who); } }, 700);
-    out.forEach((o, k) => setTimeout(() => say(name, M(song != null || o.card != null ? T()[(song ?? out[0].card)].producer || who : who, o)), 1700 + k * 900)); if (song != null && (cur() !== song || audio.paused)) play(song); // 누른 바로 그때 틀어야 휴대폰이 소리를 막지 않는다
+    if (ai) { if (topic && name === ALL && !talked()) today(true); else reply(name); } else if (song != null || ask) { const c = song ?? pickR(can), by = (name === ALL && T()[c].producer) || who; flow(name, [{ who: by, card: c }, { who: by, text: song != null ? "바로 틀었어요 (음악)" : "이 곡 어때요? (윙크)" }]); } else flow(name, canned(name, x));
+    if (song != null && (cur() !== song || audio.paused)) play(song); // 누른 바로 그때 틀어야 휴대폰이 소리를 막지 않는다
   }
   let open = "", etab = "bun";
   function panelShow(k) { open = k; panel.hidden = !k; plusB.classList.toggle("on", k === "plus"); emoB.classList.toggle("on", k === "emo"); if (k) { if (k === "emo") field.blur(); paintPanel(); } requestAnimationFrame(() => near() && bottom()); }
   function paintPanel() {
     if (open === "plus") {
       const g = h("div", "tk-grid"), i = cur(), need = (f) => () => (cur() < 0 ? d.toast("곡을 먼저 골라 주세요") : f());
-      [["note", "곡 보내기", "#7e86f5", () => { const n = room, can = n === ALL || !pal(n) ? T().map((_, k) => k) : pal(n).idx; panelShow(""); say(n, { who: ME, card: d.single() ? cur() : pickR(can) }); }], ["heart", "좋아요", "#ff6f7d", need(() => { d.like(cur()); counts(); mySay({ text: d.liked(T()[cur()]) ? "이 곡 좋아요 (하트)" : "좋아요를 취소했어요" }); })], ["share", "공유하기", "#4fb0f7", need(() => d.share(T()[cur()]))], ["film", "영상 만들기", "#9ad04e", d.video], ["eq", "이퀄라이저", "#f7a74f", () => { panelShow(""); eqOpen(true); }], ["shuf", "셔플", "#49c8a8", () => { d.press("shuffle"); d.toast(d.on("shuffle") ? "셔플을 켰어요" : "셔플을 껐어요"); }], ["rep", "반복", "#b07be8", () => d.press("repeat")], ["star", "하이라이트", "#f5c22b", () => d.press("hlBtn")]].forEach(([k, n, c, f]) => { const b = btn("", "", f, ic(k), h("small", "", n)); b.style.setProperty("--c", c); g.append(b); });
+      [["sun", "오늘 이야기", "#5aa9e6", () => { panelShow(""); mySay({ text: "오늘 날씨랑 뉴스 이야기해요" }, true); }], ["cam", "대화 캡처", "#6c7a89", () => { panelShow(""); pickOn("shot"); }], ["note", "곡 보내기", "#7e86f5", () => { const n = room, can = !pal(n)?.idx.length ? T().map((_, k) => k) : pal(n).idx; panelShow(""); mySay({ card: d.single() ? cur() : pickR(can) }); }], ["heart", "좋아요", "#ff6f7d", need(() => { d.like(cur()); counts(); mySay({ text: d.liked(T()[cur()]) ? "이 곡 좋아요 (하트)" : "좋아요를 취소했어요" }); })], ["share", "공유하기", "#4fb0f7", need(() => d.share(T()[cur()]))], ["film", "영상 만들기", "#9ad04e", d.video], ["eq", "이퀄라이저", "#f7a74f", () => { panelShow(""); eqOpen(true); }], ["shuf", "셔플", "#49c8a8", () => { d.press("shuffle"); d.toast(d.on("shuffle") ? "셔플을 켰어요" : "셔플을 껐어요"); }], ["rep", "반복", "#b07be8", () => d.press("repeat")], ["star", "하이라이트", "#f5c22b", () => d.press("hlBtn")]].forEach(([k, n, c, f]) => { const b = btn("", "", f, ic(k), h("small", "", n)); b.style.setProperty("--c", c); g.append(b); });
       panel.replaceChildren(g); return;
     }
     if (open !== "emo") return; const bar = h("div", "tk-etabs"), grid = h("div", "tk-egrid " + etab);
@@ -235,7 +313,7 @@ window.talkSkin = (d) => {
     if (etab === "mine") {
       const f = h("input", ""); f.type = "file"; f.accept = "image/*"; f.multiple = true; f.hidden = true; f.addEventListener("change", () => { if (f.files.length) addMine([...f.files]); });
       grid.append(btn("tk-add", "그림 넣기", () => f.click(), ic("plus"), h("small", "", "그림 넣기")), f);
-      mine.forEach((m) => { const b = btn("", "내 이모티콘", () => mySay({ my: m.url }), pic(m.url, "")), x = btn("tk-del", "빼기", async () => { await db("readwrite", (s) => s.delete(m.key)); await loadMine(); paintPanel(); }, ic("x")); grid.append(h("span", "tk-my", b, x)); });
+      mine.forEach((m) => { const b = btn("", "내 이모티콘", () => mySay({ my: m.key }), pic(m.url, "")), x = btn("tk-del", "빼기", async () => { await db("readwrite", (s) => s.delete(m.key)); await loadMine(); paintPanel(); }, ic("x")); grid.append(h("span", "tk-my", b, x)); });
       if (!mine.length) grid.append(h("p", "", "갖고 있는 그림을 넣으면 이모티콘으로 쓸 수 있어요. 그림은 이 기기에만 저장돼요"));
     }
     panel.replaceChildren(bar, grid);
@@ -253,20 +331,98 @@ window.talkSkin = (d) => {
     const s = T().reduce((n, x) => n + (x.likes || 0) + (x.plays || 0), 0) + "," + T().length; if (s !== sig) { sig = s; counts(); }
     if (!t || audio.paused) return;
     let k = -1; while (k + 1 < L.length && L[k + 1].t <= at) k++; const text = k >= 0 ? L[k].text : ""; if (text !== lineNow) { lineNow = text; box.querySelectorAll(".tk-row[data-room]").forEach((r) => { const x = rooms.get(r.dataset.room); if (liveOf(x)) r.querySelector("small").replaceChildren(...rich(h("i"), last(x)).childNodes); }); }
-    if (!room || !liveOf({ name: room })) return;
+    if (!room || !liveOf({ name: room })) return; if (asking[room] && !busy(room)) waiting(room, room === ALL ? folk()[(at / 4 | 0) % folk().length].name : room);
+    if (room === ALL && ai && friends.length > 1 && t.lrc) {
+      lyricTalk(i); const tl = talks.get(t.title); if (tl?.length) { if (tkSong !== i) { tkSong = i; tk = 0; tkAt = 0; } while (tk > 0 && tl[tk - 1].t > at + 1) tk--; while (tk < tl.length && at - tl[tk].t > 25) tk++; if (tk < tl.length && tl[tk].t + 1 <= at && !busy(ALL) && !asking[ALL] && Date.now() - tkAt > 1800) { tkAt = Date.now(); const m = tl[tk++]; say(ALL, { who: m.who, text: m.text }); } }
+    }
     if (songOf !== i || lineOf === "") { if (songOf !== i || !lineOf) { say(room, { sys: `♪ ${t.title}` }); if (!t.lrc) say(room, M(t.producer, "가사 없이 듣는 곡이에요. 소리를 조금 올려 보세요 (음악)")); } songOf = i; reacted = 0; lineOf = i + ":-1"; }
     const key = i + ":" + k; if (key === lineOf || k < 0) { if (k + 1 < L.length && L[k + 1].t - at > 2.5 && L[k + 1].t - at < 60) waiting(room, t.producer); return; } lineOf = key;
     if (text) say(room, { who: t.producer, text, at0: L[k].t, of: i }); else return;
-    if (room === ALL && friends.length > 1 && ++reacted % 6 === 0) { const o = friends.filter((f) => f.name !== t.producer), n = (k * 7 + i * 3) >>> 0; setTimeout(() => { if (room === ALL && cur() === i && !audio.paused) say(ALL, M(o[n % o.length].name, REACT[n % REACT.length])); }, 1100); }
+    if (room === ALL && friends.length > 1 && !talks.get(t.title)?.length && !busy(ALL) && ++reacted % 5 === 0) { const o = folk().filter((f) => f.name !== t.producer), n = (k * 7 + i * 3) >>> 0; setTimeout(() => { if (room === ALL && cur() === i && !audio.paused) { const w = o[n % o.length].name; if (n % 3 || text.length > 40) say(ALL, M(w, REACT[n % REACT.length])); else { say(ALL, M(w, pickR(pers(w).q).replace("$", () => text))); const v = o[(n + 1) % o.length].name; setTimeout(() => { if (room === ALL && cur() === i) say(ALL, M(v, REACT[(n + 4) % REACT.length])); }, 1900); } } }, 1100); }
   }
   setInterval(tick, 160); ["play", "pause", "emptied"].forEach((n) => audio.addEventListener(n, () => d.isOn() && light()));
 
+  // ── 아래에서 올라오는 판 ──
+  function sheet(title, rows, extra) {
+    if (sheetEl.hidden) history.pushState({ ...(history.state || {}), talkS: 1 }, ""); sheetEl.hidden = false; const p = h("div", "tk-sh", title ? h("p", "", title) : null, extra); p.setAttribute("role", "dialog"); p.setAttribute("aria-label", title || "메뉴");
+    rows.forEach(([k, n, f, cls, now]) => p.append(btn("tk-si " + (cls || ""), "", () => { if (now) f(); const off = sheetOff(); if (f && !now) off.then(f); }, k ? ic(k) : null, h("span", "", n)))); sheetEl.replaceChildren(p); p.querySelector("button")?.focus({ preventScroll: true });
+  }
+  const sheetOff = () => new Promise((r) => { // 뒤로 가기가 끝난 다음에 다음 일을 한다
+    if (sheetEl.hidden) return r(); sheetEl.hidden = true; if (!history.state?.talkS) return r(); const t = setTimeout(r, 400); addEventListener("popstate", () => { clearTimeout(t); r(); }, { once: true }); history.back();
+  });
+  sheetEl.addEventListener("click", (e) => { if (e.target === sheetEl) sheetOff(); }); addEventListener("keydown", (e) => { if (e.key === "Escape" && d.isOn() && !sheetEl.hidden) { e.stopPropagation(); sheetOff(); } }, true);
+  const drop = (name) => { gen[name] = (gen[name] || 0) + 1; }, after = (msg) => { if (room) { const y = msgsEl.scrollTop; draw(rooms.get(room)); msgsEl.scrollTop = y; } paint(); d.toast(msg); };
+  const wipeRoom = (name) => sheet(`‘${name}’ 의 대화를 모두 지울까요? 되돌릴 수 없어요`, [["trash", "대화 전체 삭제", () => { drop(name); wipe(name); after("대화를 모두 지웠어요"); }, "red"], ["x", "그만두기"]]);
+  const roomMenu = (name) => sheet(name, [["friend", name === ALL ? "내 프로필" : "프로필", () => openProf(name === ALL ? ME : name)], ["cam", "대화 캡처해서 카톡으로 공유", () => pickOn("shot")], ["x", "메시지 골라서 삭제", () => pickOn("del")], ["trash", "이 방 대화 전체 삭제", () => wipeRoom(name), "red"]]);
+  const listMenu = () => sheet("대화 지우기", [["trash", "모든 대화방 전체 삭제", () => sheet("모든 방의 대화를 지울까요? 되돌릴 수 없어요", [["trash", "전부 삭제", () => { rooms.forEach((_, n) => { drop(n); wipe(n); }); after("모든 대화를 지웠어요"); }, "red"], ["x", "그만두기"]]), "red"], ...[...rooms.keys()].map((n) => ["chat", `${n} 비우기`, () => wipeRoom(n)])]);
+
+  // ── 메시지 고르기: 지우기("del")는 하나씩, 캡처("shot")는 처음과 끝 사이를 통째로 ──
+  let pick = "", from = null; const picks = new Set(), pickBar = h("div", "tk-pick"); pickBar.hidden = true; roomEl.append(pickBar);
+  const els = () => [...msgsEl.querySelectorAll(".tk-m:not(.tk-wait)")].filter((e) => e.msg);
+  function pickOn(mode, one) {
+    if (!els().length) { d.toast("고를 대화가 없어요"); return; } pick = mode; picks.clear(); from = null; roomEl.classList.add("picking"); if (one) { picks.add(one); from = one; }
+    else if (mode === "shot") { const L = els(), v = msgsEl.getBoundingClientRect(); L.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= v.top - 4 && r.bottom <= v.bottom + 4; }).forEach((e) => picks.add(e.msg)); } pickPaint();
+  }
+  function pickEnd() { if (!pick) return; pick = ""; picks.clear(); roomEl.classList.remove("picking"); pickBar.hidden = true; els().forEach((e) => e.classList.remove("sel")); }
+  function pickPaint() {
+    els().forEach((e) => e.classList.toggle("sel", picks.has(e.msg))); pickBar.hidden = false; const n = picks.size, shot = pick === "shot", go = btn("tk-go", "", () => { if (!picks.size) return; if (shot) capture(els().map((e) => e.msg).filter((m) => picks.has(m))); else { const ids = new Set([...picks].map((m) => m.id)), name = room; sheet(`고른 메시지 ${ids.size}개를 지울까요?`, [["trash", "삭제", () => { wipe(name, ids); pickEnd(); after("지웠어요"); }, "red"], ["x", "그만두기"]]); } }, shot ? `캡처 ${n}` : `삭제 ${n}`); go.disabled = !n;
+    pickBar.replaceChildren(btn("", "", pickEnd, "취소"), h("span", "", shot ? "첫 말과 끝 말을 눌러 고르세요" : "지울 말을 눌러 고르세요"), go);
+  }
+  msgsEl.addEventListener("click", (e) => { // 고르는 중이거나 길게 누른 다음이면 원래 누르기를 막는다
+    if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; } if (!pick) return; e.preventDefault(); e.stopPropagation(); const el = e.target.closest(".tk-m"), m = el?.msg; if (!m) return;
+    if (pick === "del") picks.has(m) ? picks.delete(m) : picks.add(m);
+    else if (!from || !els().some((x) => x.msg === from)) { picks.clear(); picks.add(m); from = m; } else { const L = els().map((x) => x.msg), a = L.indexOf(from), b = L.indexOf(m); picks.clear(); L.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => picks.add(x)); from = null; } pickPaint();
+  }, true);
+  let held = false, hold = 0, hx = 0, hy = 0; const msgMenu = (m) => { const name = room; sheet("", [...(m.text ? [["copy", "복사", () => navigator.clipboard?.writeText(m.text).then(() => d.toast("복사했어요"), () => d.toast("복사하지 못했어요"))]] : []), ["cam", "여기부터 캡처", () => pickOn("shot", m)], ["x", "여러 개 골라 삭제", () => pickOn("del", m)], ["trash", "이 메시지 삭제", () => { wipe(name, new Set([m.id])); after("지웠어요"); }, "red"]]); };
+  msgsEl.addEventListener("pointerdown", (e) => { held = false; clearTimeout(hold); const el = e.target.closest(".tk-m"); if (pick || !el?.msg || e.button || e.pointerType === "mouse") return; hx = e.clientX; hy = e.clientY; hold = setTimeout(() => { held = true; navigator.vibrate?.(12); msgMenu(el.msg); }, 480); });
+  msgsEl.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 10) clearTimeout(hold); }); ["pointerup", "pointercancel"].forEach((n) => msgsEl.addEventListener(n, () => clearTimeout(hold))); msgsEl.addEventListener("scroll", () => clearTimeout(hold), { passive: true });
+  msgsEl.addEventListener("contextmenu", (e) => { const el = e.target.closest(".tk-m"); if (!el?.msg || e.target.closest("a")) return; e.preventDefault(); if (!pick && !held && sheetEl.hidden) msgMenu(el.msg); });
+
+  // ── 캡처: 고른 말을 대화방 모습 그대로 그림 한 장으로 ──
+  const SHOT = 60;
+  async function capture(list) {
+    if (list.length > SHOT) { list = list.slice(-SHOT); d.toast(`한 장에 ${SHOT}개까지라 뒤쪽 ${SHOT}개만 담았어요`); }
+    let blob; try { blob = await paper(list); } catch (_) {} if (!blob) { d.toast("그림을 만들지 못했어요"); return; }
+    const file = new File([blob], "talk.png", { type: "image/png" }), url = URL.createObjectURL(blob), im = pic(url, "tk-shot"), can = !!navigator.canShare?.({ files: [file] }), copy = !!(navigator.clipboard?.write && window.ClipboardItem); im.alt = "캡처한 대화";
+    const save = () => { const a = h("a", ""); a.href = url; a.download = `카톡대화_${new Date().toLocaleDateString("sv")}.png`; a.click(); d.toast("그림을 저장했어요"); }, toClip = () => navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => d.toast("복사했어요. 카카오톡 대화창에 Ctrl+V 로 붙여 넣으세요"), () => d.toast("복사하지 못했어요. 저장해서 보내 주세요")); setTimeout(() => URL.revokeObjectURL(url), 6e5);
+    const pc = !navigator.maxTouchPoints || matchMedia("(pointer: fine)").matches, rows = [];
+    const send = ["share", pc ? "다른 앱으로 공유" : "카카오톡으로 공유", () => navigator.share({ files: [file] }).catch((e) => { if (e.name !== "AbortError") { save(); } }), pc ? "" : "kk"], clip = ["copy", pc ? "복사해서 카카오톡에 붙여넣기" : "그림 복사", toClip, pc ? "kk" : ""];
+    if (pc) { if (copy) rows.push(clip); if (can) rows.push(send); } else { if (can) rows.push(send); if (copy) rows.push(clip); } rows.push(["down", "그림 저장", save], ["x", "닫기"]); const name = !pc && can ? "공유 목록에서 카카오톡을 고르면 친구나 단톡방으로 보낼 수 있어요" : "이 그림을 카카오톡으로 보내 보세요";
+    sheet(name, rows.map(([k, n, f, c]) => [k, n, f && (() => { f(); pickEnd(); }), c, !!f]), h("div", "tk-shotw", im)); // 공유와 복사는 누른 바로 그때 불러야 브라우저가 허락한다
+  }
+  const got = new Map(), pull = (src) => { if (!got.has(src)) got.set(src, new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; })); return got.get(src); };
+  async function paper(list) {
+    const W = 400, cs = getComputedStyle(box), col = (n) => cs.getPropertyValue("--" + n).trim(), F = (s, w = 400) => `${w} ${s}px Pretendard, system-ui, sans-serif`, cv = document.createElement("canvas"), g = cv.getContext("2d"), ops = [], srcs = new Set([MEPIC]); await document.fonts?.ready; got.clear();
+    const fc = (m) => (m.who === ME ? [] : m.who === ALL ? [] : [face0(m.who)]); list.forEach((m) => { fc(m).forEach((s) => srcs.add(s)); if (m.card != null) srcs.add(cover(T()[m.card])); else if (m.emo != null) srcs.add(bun(m.emo)); else if (m.my != null) srcs.add(myUrl(m.my)); else (m.text.match(/\([가-힣]+\)/g) || []).forEach((p) => { const k = FACE.indexOf(p.slice(1, -1)); if (k >= 0) srcs.add(face(k)); }); });
+    const P = new Map(await Promise.all([...srcs].map(async (s) => [s, await pull(s)])));
+    const wrap = (s, max, font, size) => { // 글과 작은 얼굴을 폭에 맞춰 줄로 나눈다
+      g.font = font; const rows = [{ w: 0, it: [] }], add = (o) => { let r = rows.at(-1); if (r.w + o.w > max && r.it.length) { if (o.s?.trim() === "") return; rows.push((r = { w: 0, it: [] })); } r.it.push(o); r.w += o.w; };
+      s.split(/(\([가-힣]+\))/).forEach((p) => { const k = p[0] === "(" ? FACE.indexOf(p.slice(1, -1)) : -1; if (k >= 0) { add({ f: face(k), w: size + 8 }); return; } p.split(/(\s+)/).forEach((w) => { if (!w) return; const n = g.measureText(w).width; if (n <= max) add({ s: w, w: n }); else [...w].forEach((c) => add({ s: c, w: g.measureText(c).width })); }); }); return rows;
+    };
+    const rr = (x, y, w, hh, r) => { g.beginPath(); g.roundRect(x, y, w, hh, r); }, img = (s, x, y, w, hh, r) => { const i = P.get(s); g.save(); rr(x, y, w, hh, r); g.clip(); if (i) { const k = Math.max(w / i.width, hh / i.height); g.drawImage(i, x + (w - i.width * k) / 2, y + (hh - i.height * k) / 2, i.width * k, i.height * k); } else { g.fillStyle = "#dfe7ec"; g.fillRect(x, y, w, hh); } g.restore(); };
+    const text = (rows, x, y, font, size, c, lh) => { g.font = font; g.fillStyle = c; g.textBaseline = "middle"; rows.forEach((r, i) => { let q = x; r.it.forEach((o) => { if (o.f) { const p = P.get(o.f); if (p) g.drawImage(p, q + 1, y + i * lh + lh / 2 - (size + 6) / 2, size + 6, size + 6); } else g.fillText(o.s, q, y + i * lh + lh / 2); q += o.w; }); }); };
+    const you = col("you"), meC = col("me"), ink = col("ink"), tc = col("time"); let y = 58, last = null, lastD = null;
+    list.forEach((m, k) => {
+      if (!lastD || !same(lastD, m.at)) { const s = day(m.at), yy = y + 6; ops.push(() => { g.font = F(12); const w = g.measureText(s).width + 26; g.fillStyle = root.dataset.talk === "dark" ? "rgba(255,255,255,.12)" : "rgba(60,88,108,.42)"; rr((W - w) / 2, yy, w, 24, 12); g.fill(); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(s, (W - w) / 2 + 13, yy + 12.500); }); y += 42; lastD = m.at; last = null; }
+      const me = m.who === ME, tie = last === m.who, nx = list[k + 1], tail = !nx || nx.who !== m.who, x0 = me ? 0 : 60; y += tie ? 4 : 10; if (!me && !tie) { const yy = y, w = m.who; ops.push(() => { img(face0(w), 12, yy, 40, 40, 16); g.font = F(12.500); g.fillStyle = tc; g.textBaseline = "middle"; g.fillText(w, 60, yy + 8); }); y += 20; }
+      let w, hh, paint; if (m.card != null) { const t = T()[m.card]; w = 190; hh = 190 + 52; const tt = wrap(t.title, 166, F(14, 600), 14)[0], full = wrap(t.title, 166, F(14, 600), 14).length > 1; paint = (x, yy) => { g.fillStyle = you; rr(x, yy, w, hh, 16); g.fill(); img(cover(t), x, yy, w, 190, [16, 16, 0, 0]); text([tt], x + 12, yy + 196, F(14, 600), 14, ink, 22); if (full) { g.fillText("…", x + 12 + tt.w, yy + 207); } text(wrap(t.producer || "", 160, F(12), 12).slice(0, 1), x + 12, yy + 217, F(12), 12, col("sub"), 20); }; }
+      else if (m.emo != null || m.my != null) { w = hh = 118; const s = m.my != null ? myUrl(m.my) : bun(m.emo); paint = (x, yy) => { const i = P.get(s); if (i) { const z = Math.min(w / i.width, hh / i.height); g.drawImage(i, x + (w - i.width * z) / 2, yy + (hh - i.height * z) / 2, i.width * z, i.height * z); } }; }
+      else { const ly = m.at0 != null, rows = wrap((ly ? "♪ " : "") + m.text, me ? 256 : 232, F(15), 15), lh = 21; w = Math.max(...rows.map((r) => r.w)) + 24; hh = rows.length * lh + 16; paint = (x, yy) => { g.fillStyle = me ? meC : you; rr(x, yy, w, hh, tie ? 16 : me ? [16, 5, 16, 16] : [5, 16, 16, 16]); g.fill(); text(rows, x + 12, yy + 8, F(15), 15, me ? "#191919" : ink, lh); }; }
+      const x = me ? W - 12 - w : x0, yy = y; ops.push(() => { paint(x, yy); if (tail) { const s = clock(m.at); g.font = F(11); g.fillStyle = tc; g.textBaseline = "middle"; g.fillText(s, me ? x - 5 - g.measureText(s).width : x + w + 5, yy + hh - 8); } }); y += hh; last = m.who;
+    });
+    const H = Math.ceil(y + 46), z = Math.min(2, 15000 / H), name = room || ALL; cv.width = Math.round(W * z); cv.height = Math.round(H * z); g.scale(z, z); g.fillStyle = col("room"); g.fillRect(0, 0, W, H); g.font = F(16, 600); g.fillStyle = ink; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(name, W / 2, 30); g.textAlign = "left"; ops.forEach((f) => f());
+    g.font = F(11); g.fillStyle = tc; g.textAlign = "center"; g.fillText(`${ai ? "AI가" : "재미로"} 꾸민 대화 · 바니 플레이리스트 ${location.host}`, W / 2, H - 18); return new Promise((r) => cv.toBlob(r, "image/png"));
+  }
+
+  // ── AI 가 켜져 있는지 묻는다 ──
+  fetch("talk").then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j) return; ai = !!j.on; sun = j.weather || null; if (ai && room) { const s = near(); draw(rooms.get(room)); if (s) bottom(); if (room === ALL && !d.single()) today(); } }).catch(() => {});
+
   // ── 켜고 끄기 ──
-  box.classList.add("talk");
+  box.classList.add("talk"); if (history.state?.talk || history.state?.talkP || history.state?.talkS) history.replaceState(null, ""); // 새로 고친 뒤 남은 표시는 지운다
   let built = null, big = wide();
   addEventListener("resize", () => { if (!d.isOn() || wide() === big) return; big = wide(); if (big && !room) openRoom(rooms.has(ALL) ? ALL : friends[0]?.name, true); else paint(); });
   function enter() {
-    if (!d.isOn()) { eqOpen(false); if (history.state?.talk || history.state?.talkP) history.back(); closeProf(true); room = null; box.classList.remove("in"); return; }
+    if (!d.isOn()) { eqOpen(false); if (history.state?.talk || history.state?.talkP || history.state?.talkS) history.back(); sheetEl.hidden = true; pickEnd(); closeProf(true); room = null; box.classList.remove("in"); return; }
     if (!T().length) return; if (built !== T()) { built = T(); make(); }
     box.classList.toggle("single", d.single()); paint(); loadMine();
     if (d.single()) openRoom(T()[cur()]?.producer || friends[0]?.name, true); else if (wide() && !room) openRoom(ALL, true);
