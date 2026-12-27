@@ -266,7 +266,7 @@ window.talkSkin = (d) => {
   const gen = {}; // gen: 대화를 비우면 올라가서 늦게 온 답을 버린다
   function flow(name, list) {
     const l = (lines[name] ||= { n: 0, p: Promise.resolve() }), g = gen[name]; l.n++;
-    l.p = l.p.then(async () => { for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(2600, 900 + (m.text || "").length * 32)); if (g === gen[name]) say(name, { ...m }); } }).finally(() => { l.n--; }); return l.p;
+    l.p = l.p.then(async () => { let last = ""; for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(3200, (m.who === last ? 450 : 900) + Math.random() * 700 + (m.text || "").length * 45)); last = m.who; if (g === gen[name]) say(name, { ...m }); } }).finally(() => { l.n--; }); return l.p;
   }
   const post = async (b, ms = 95000) => { const r = await fetch("talk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b), signal: AbortSignal.timeout(ms) }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || ""), { s: r.status }); return j; };
   const words = (m) => (m.card != null ? `[노래를 보냄: ${T()[m.card].title}]` : m.emo != null ? `[이모티콘: ${BUN[m.emo]}]` : m.my != null ? "[이모티콘]" : m.text);
@@ -281,13 +281,16 @@ window.talkSkin = (d) => {
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
   }
   const mix = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
-  function canned(name, x) { // AI 가 없을 때: 단톡방은 세 사람이 저마다 다르게
-    const s = (x.text || "").toLowerCase(), who = name === ALL ? mix(folk().map((f) => f.name)).slice(0, 3 + (Math.random() < 0.5)) : [name];
+  // 말하는 양은 실제 단톡방의 비중대로 (functions/talk.js 의 PACE 와 같은 숫자): [비중, 이어 보낼 때(%), ㅋㅋ 를 쓸 때(%)]
+  const PACE = { "레드라인": [34, 50, 18], "H": [22, 39, 11], "납땜보이": [12, 39, 4], "핑마": [10, 38, 18], "졸라바쁜 어피치": [9, 28, 8], "꽃개": [7, 28, 37], "ZERO_KOLA": [4, 26, 3], "화남": [3, 38, 12] }, pace = (n) => PACE[n] || [6, 33, 10];
+  const crew = () => { const a = folk().map((f) => f.name), o = [], n = Math.min(a.length, Math.random() < 0.3 ? 2 : Math.random() < 0.7 ? 3 : 4); while (o.length < n) { let r = Math.random() * a.reduce((s, x) => s + pace(x)[0], 0); o.push(a.splice(Math.max(0, a.findIndex((x) => (r -= pace(x)[0]) < 0)), 1)[0]); } return o; };
+  function canned(name, x) { // AI 가 없을 때: 단톡방은 두 사람에서 네 사람이 저마다 다르게
+    const s = (x.text || "").toLowerCase(), who = name === ALL ? crew() : [name];
     if (/죽고 ?싶|자살|자해|살기 ?싫/.test(s)) return [{ who: who[0], text: "그 말 그냥 지나칠 수가 없네요. 지금 많이 힘들죠. 혼자 견디지 말고 109(자살예방상담전화)에 꼭 전화해 줘요. 24시간 받아요" }];
     if (/날씨|추워|추운|더워|더운|비 ?와|눈 ?와/.test(s) && sun) return who.map((n, k) => ({ who: n, text: k ? pickR(pers(n).w).replace("$", sun.now) : `서울은 지금 ${sun.sky}, ${sun.now}도예요. 낮에는 ${sun.hi}도까지, 비나 눈 올 확률은 ${sun.rain}%래요` }));
     if (/뉴스|날씨/.test(s)) return [{ who: who[0], text: "앗, 그 소식은 아직 못 들었어요. 대신 새 노래 소식은 있어요 (으쓱)" }];
     if (/mbti|엠비티아이|성격/.test(s)) return who.map((n) => ({ who: n, text: `저는 ${pers(n).mbti}요. ${pers(n).tag || "맞는 것 같아요?"}` }));
-    const k = /힘들|슬프|슬퍼|우울|피곤|지쳤|지쳐|외로|속상|짜증|ㅠㅠ/.test(s) ? "s" : /좋|최고|대박|멋|짱|굿|사랑|신나|행복/.test(s) || x.emo != null || x.my != null || x.card != null ? "g" : /안녕|하이|^hi|hello/.test(s) ? "h" : "a"; return who.map((n) => ({ who: n, text: pickR(pers(n)[k]) }));
+    const k = /힘들|슬프|슬퍼|우울|피곤|지쳤|지쳐|외로|속상|짜증|ㅠㅠ/.test(s) ? "s" : /좋|최고|대박|멋|짱|굿|사랑|신나|행복/.test(s) || x.emo != null || x.my != null || x.card != null ? "g" : /안녕|하이|^hi|hello/.test(s) ? "h" : "a"; return who.flatMap((n) => { const t = pickR(pers(n)[k]), o = [{ who: n, text: t }], r = Math.random() * 100; if (k !== "s" && r < pace(n)[1]) { const m = pers(n)[k].filter((y) => y !== t); if (r < pace(n)[2]) o.push({ who: n, text: "ㅋㅋㅋㅋ" }); else if (m.length) o.push({ who: n, text: pickR(m) }); } return o; });
   }
   // 오늘 날씨와 뉴스 이야기: 단톡방을 그날 처음 열 때 한 번
   const dayName = () => new Date(Date.now() - 216e5).toDateString(), talked = () => localStorage.getItem("talkDay") === dayName(); let todayOn = false;
