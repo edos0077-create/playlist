@@ -116,7 +116,10 @@ window.talkSkin = (d) => {
       r.msgs = r.msgs.filter((m) => +m.at > b.cut && !b.gone.includes(m.id)).concat(old).sort((x, y) => x.at - y.at); if (old.length) r.at = new Date(Math.max(r.at, old.at(-1).at));
     });
   }
-  const unread = (r) => (r.name === ALL ? friends.flatMap((f) => f.idx) : pal(r.name).idx).filter((i) => +when(T()[i]) > (seen[r.name] || Date.now() - 7 * DAY)).length;
+  // 안 읽은 수: 마지막으로 방을 본 뒤에 나온 새 곡(fresh)과 친구들이 쓴 글(piled)
+  const saw = (n) => { seen[n] = Date.now(); try { localStorage.setItem("talkSeen", JSON.stringify(seen)); } catch (_) {} };
+  const piled = (r) => (log[r.name]?.msgs || []).filter((m) => m.who !== ME && m.at > (seen[r.name] || 0)).length, badge = (n) => (n > 300 ? "300+" : n || "");
+  const fresh = (r) => (r.name === ALL ? friends.flatMap((f) => f.idx) : pal(r.name).idx).filter((i) => +when(T()[i]) > (seen[r.name] || Date.now() - 7 * DAY)).length, unread = (r) => fresh(r) + piled(r);
   const last = (r) => { const live = liveOf(r) && lineNow; if (live) return "♪ " + live; const m = r.msgs.findLast((x) => !x.sys); return !m ? "" : m.card != null ? `음악: ${T()[m.card].title}` : m.emo != null || m.my ? "(이모티콘)" : m.text; };
   const liveOf = (r) => { const i = cur(); return i >= 0 && !audio.paused && (r.name === ALL || r.name === T()[i].producer); };
 
@@ -132,7 +135,7 @@ window.talkSkin = (d) => {
   const play = (i, idx, label) => d.play(i, idx, label);
   const pill = (i) => { const t = T()[i], b = btn("tk-pill", `${t.title} 재생`, () => play(i), ic("note"), h("span", "", t.title)); b.dataset.now = i; return b; };
   function paint() {
-    [...tabs.children].forEach((b) => { b.setAttribute("aria-current", String(b.dataset.k === tab)); if (b.dataset.k === "chat") { const n = [...rooms.values()].reduce((s, r) => s + (r.name === ALL ? 0 : unread(r)), 0); b.lastChild.textContent = n || ""; } });
+    [...tabs.children].forEach((b) => { b.setAttribute("aria-current", String(b.dataset.k === tab)); if (b.dataset.k === "chat") { const n = [...rooms.values()].reduce((s, r) => s + (r.name === ALL ? 0 : fresh(r)) + piled(r), 0); b.lastChild.textContent = badge(n); } });
     head.replaceChildren(h("h1", "", TABS.find(([k]) => k === tab)[1]), h("span", "tk-sp"));
     if (tab !== "more") head.append(btn("tk-hb", "찾기", () => { finding = !finding; word = ""; paint(); if (finding) body.querySelector("input")?.focus(); }, ic("find")));
     head.append(btn("tk-hb", "기본모드·다크모드 바꾸기", () => { d.mode(root.dataset.talk === "dark" ? "light" : "dark"); paint(); }, ic(root.dataset.talk === "dark" ? "sun" : "moon")), btn("tk-hb", "스킨 바꾸기", () => d.press("skinBtn"), ic("skin")));
@@ -156,7 +159,7 @@ window.talkSkin = (d) => {
     chat(w) {
       [...rooms.values()].filter((r) => hit(r.name)).sort((a, b) => (b.name === ALL) - (a.name === ALL) || b.at - a.at).forEach((r) => {
         const n = unread(r), t = h("b", "", r.name); if (r.name === ALL) t.append(h("i", "", folk().length + 1), ic("pin", "s"));
-        const b = btn("tk-row", `${r.name} 대화방`, () => openRoom(r.name), avatar(r.name), h("div", "tk-t", t, rich(h("small", ""), last(r))), h("div", "tk-r", h("time", "", liveOf(r) ? clock() : ago(r.at)), h("em", "", n || ""))); b.dataset.room = r.name; b.classList.toggle("on", r.name === room); w.append(b);
+        const b = btn("tk-row", `${r.name} 대화방${n ? `, 안 읽은 글 ${n}개` : ""}`, () => openRoom(r.name), avatar(r.name), h("div", "tk-t", t, rich(h("small", ""), last(r))), h("div", "tk-r", h("time", "", liveOf(r) ? clock() : ago(r.at)), h("em", "", badge(n)))); b.dataset.room = r.name; b.classList.toggle("on", r.name === room); w.append(b);
       });
     },
     music(w) {
@@ -207,12 +210,16 @@ window.talkSkin = (d) => {
     pp.dataset.pp = i; c.dataset.now = i; c.querySelector(".tk-pl").dataset.plays = i; c.querySelector(".tk-cw").addEventListener("click", () => play(i)); return c;
   }
   let prevM = null, dayOf = null;
+  // 말 속의 @이름 은 파랗게, #낱말 은 누르면 검색
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), names = () => folk().map((f) => f.name).sort((a, b) => b.length - a.length), tagged = (s) => { const o = []; (s || "").replace(new RegExp("@(" + names().map(esc).join("|") + ")", "g"), (_, n) => (o.includes(n) || o.push(n), "")); return o; };
+  const talkText = (el, s) => { s.split(new RegExp("(@(?:" + names().map(esc).join("|") + ")|#[가-힣A-Za-z0-9_]+)", "g")).forEach((p) => { if (!p) return; if (p[0] === "@" && names().includes(p.slice(1))) el.append(h("i", "tk-at", p)); else if (/^#[가-힣A-Za-z0-9_]+$/.test(p)) { const b = h("span", "tk-at", p); b.setAttribute("role", "button"); b.tabIndex = 0; b.addEventListener("click", () => hash(p.slice(1))); el.append(b); } else rich(el, p); }); return el; };
   function put(m, pop) { // 말풍선 하나. 같은 사람이 이어 쓰면 얼굴과 이름은 한 번만, 시각은 마지막에만
     if (m.at && (!dayOf || !same(dayOf, m.at))) { msgsEl.append(h("div", "tk-day", h("span", "", day(m.at)))); prevM = null; dayOf = m.at; }
     if (m.sys) { msgsEl.append(h("div", "tk-sys", h("span", "", m.sys))); prevM = null; return; }
+    if (m.del) { const e = h("div", "tk-m tk-sys tk-gone", h("span", "", GONE)); e.msg = m; msgsEl.append(e); prevM = null; return e; } // 누가 썼는지도 시각도 남지 않는다
     const tie = prevM && prevM.who === m.who, me = m.who === ME, el = h("div", "tk-m" + (me ? " me" : "") + (tie ? " tie" : "") + (pop ? " pop" : ""));
     if (!me) el.append(tie ? h("span", "tk-av0") : btn("tk-avb", `${m.who} 프로필`, () => openProf(m.who), avatar(m.who)));
-    let b; if (m.card != null) b = card(m.card); else if (m.emo != null || m.my) { b = pic(m.my != null ? myUrl(m.my) : bun(m.emo), "tk-emo"); if (m.my != null) b.dataset.my = m.my; } else { b = rich(h(m.at0 != null ? "button" : "div", "tk-b" + (m.del ? " del" : "")), m.text); if (/^(\([가-힣]+\)){1,3}$/.test(m.text) && b.querySelector("img")) b.classList.add("bare"); }
+    let b; if (m.card != null) b = card(m.card); else if (m.emo != null || m.my) { b = pic(m.my != null ? myUrl(m.my) : bun(m.emo), "tk-emo"); if (m.my != null) b.dataset.my = m.my; } else { b = h(m.at0 != null ? "button" : "div", "tk-b"); if (m.re) b.append(h("div", "tk-re", h("b", "", `${m.re.who}에게 댓글`), rich(h("small", ""), m.re.text))); m.at0 != null ? rich(b, m.text) : talkText(b, m.text); if (!m.re && /^(\([가-힣]+\)){1,3}$/.test(m.text) && b.querySelector("img")) b.classList.add("bare"); }
     if (m.at0 != null) { b.type = "button"; b.classList.add("tk-ly"); b.addEventListener("click", () => d.seekTo(m.of, m.at0)); }
     const line = h("div", "tk-l", b, h("time", "", me && m.wait ? h("i", "", "1") : null, m.at ? clock(m.at) : clock())), col = h("div", "tk-col"); if (!me && !tie) col.append(h("span", "tk-nm", m.who)); col.append(line); el.append(col); el.msg = m;
     if (m.link) line.before(h("span", "tk-src", (() => { const a = h("a", "", "기사 보기"); a.href = m.link; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; })()));
@@ -222,7 +229,7 @@ window.talkSkin = (d) => {
     m.at ??= new Date(); m.id ??= "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); const r = rooms.get(name); if (!r) return;
     if (!m.sys && m.at0 == null) { const { wait, card, ...x } = m, b = book(name); b.msgs.push({ ...x, at: +m.at, ...(card != null ? { song: T()[card].title } : {}) }); if (b.msgs.length > 200) b.msgs.splice(0, b.msgs.length - 200); keep(); r.at = m.at; } const w = msgsEl.querySelector(".tk-wait"); w?.remove();
     r.msgs.push(m); if (r.msgs.length > 260) r.msgs.splice(0, r.msgs.length - 260);
-    if (room !== name) return; const stick = near() || m.who === ME; put(m, true); while (msgsEl.children.length > 320) msgsEl.firstChild.remove(); if (stick) bottom(true); counts(); light();
+    if (room !== name) { paintSoon(); return; } saw(name); const stick = near() || m.who === ME; put(m, true); while (msgsEl.children.length > 320) msgsEl.firstChild.remove(); if (stick) bottom(true); counts(); light();
   }
   const waiting = (name, who) => { if (room !== name || msgsEl.querySelector(".tk-wait")) return; const e = h("div", "tk-m tk-wait", h("span", "tk-avb", avatar(who)), h("div", "tk-col", h("span", "tk-nm", who), h("div", "tk-l", h("div", "tk-b", h("i", ""), h("i", ""), h("i", ""))))), s = near(); msgsEl.append(e); if (s) bottom(true); };
   const NOTE = () => (ai ? "AI 캐릭터와 나누는 대화예요" : "프로듀서들의 대화는 재미로 꾸민 글이에요. 내가 쓴 글은 어디로도 보내지 않고 이 기기에만 저장돼요");
@@ -239,12 +246,12 @@ window.talkSkin = (d) => {
   const aiAsk = () => sheet("AI 와 진짜로 대화할까요? 만 18세 이상만 켤 수 있어요. 내가 쓴 글은 구글 AI 가 읽고 답해요", [["friend", "만 18세 이상이에요, AI 켜기", () => aiSet(true)], ["x", "아니요, 꾸민 말로만 대화하기", () => aiSet(false)]]);
   const aiSet = (v) => { try { localStorage.setItem("talkAge", v ? "1" : "0"); } catch (_) {} ai = v && aiCan; if (room) { draw(rooms.get(room)); bottom(); if (room === ALL && !d.single()) today(); } d.toast(v ? "AI 대화를 켰어요" : "꾸민 말로 대화해요. 방의 ☰ 에서 켤 수 있어요"); };
   function openRoom(name, quiet) {
-    const r = rooms.get(name); if (!r) return; const was = room; room = name; seen[name] = Date.now(); try { localStorage.setItem("talkSeen", JSON.stringify(seen)); } catch (_) {}
+    const r = rooms.get(name); if (!r) return; const was = room; room = name; saw(name);
     box.classList.add("in"); closeProf(true); if (!was && !wide() && !quiet && !d.single()) history.pushState({ talk: 1 }, "");
-    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) d.playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu")));
+    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) d.playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "대화 찾기", () => seekOn(seek.hidden), ic("find")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu"))); seekOn(false); reSet(null); ats.hidden = true;
     pickEnd(); draw(r); panelShow(""); lineOf = ""; bottom(); if (aiCan && !d.single() && localStorage.getItem("talkAge") == null) setTimeout(() => { if (room === name && sheetEl.hidden) aiAsk(); }, 400); if (name === ALL && !d.single()) today(); requestAnimationFrame(() => bottom()); paintSoon();
   }
-  function shut() { pickEnd(); room = null; box.classList.remove("in"); panelShow(""); paint(); }
+  function shut() { pickEnd(); if (room) saw(room); room = null; box.classList.remove("in"); panelShow(""); paint(); }
   const leave = () => { if (history.state?.talk) history.back(); else shut(); };
   addEventListener("popstate", () => { if (!d.isOn()) return; if (!sheetEl.hidden && !history.state?.talkS) { sheetEl.hidden = true; return; } if (!prof.hidden && !history.state?.talkP) closeProf(true); if (room && !wide() && !history.state?.talk && !history.state?.talkP && !d.single()) shut(); });
   let soon = 0; const paintSoon = () => { clearTimeout(soon); soon = setTimeout(() => { if (d.isOn() && (tab === "chat" || tab === "friend") && !word && (wide() || !room)) paint(); }, 60); };
@@ -263,30 +270,57 @@ window.talkSkin = (d) => {
   // ── 쓰기 칸과 이모티콘·더하기 판 ──
   const field = h("input", ""); field.type = "text"; field.maxLength = 120; field.placeholder = "메시지 입력"; field.setAttribute("aria-label", "메시지 입력"); field.enterKeyHint = "send"; field.autocomplete = "off";
   const plusB = btn("tk-hb", "더하기", () => panelShow(open === "plus" ? "" : "plus"), ic("plus")), emoB = btn("tk-hb", "이모티콘", () => panelShow(open === "emo" ? "" : "emo"), ic("smile")), sendB = h("button", "tk-send", ic("send")); sendB.type = "submit"; sendB.setAttribute("aria-label", "보내기");
-  form.append(plusB, h("label", "tk-in", field, emoB), sendB); field.addEventListener("input", () => form.classList.toggle("has", !!field.value.trim())); field.addEventListener("focus", () => panelShow(""));
-  form.addEventListener("submit", (e) => { e.preventDefault(); const s = field.value.trim(); if (!s) return; field.value = ""; form.classList.remove("has"); mySay({ text: s }); });
+  const hashB = btn("tk-hb tk-hash", "샵 검색", () => (open === "hash" ? panelShow("") : hash("")), ic("sharp"));
+  form.append(plusB, h("label", "tk-in", field, emoB), hashB, sendB); field.addEventListener("input", () => { form.classList.toggle("has", !!field.value.trim()); atPaint(); });
+  // @ 를 치면 친구 목록이 뜬다
+  const ats = h("div", "tk-ats"); ats.hidden = true; roomEl.append(ats); const atWord = () => { const m = /(?:^|\s)@([^@]{0,12})$/.exec(field.value.slice(0, field.selectionStart ?? field.value.length)); return m ? m[1] : null; };
+  const atList = () => { const w = atWord(); return w == null ? [] : (room === ALL ? names() : names().filter((n) => n === room)).filter((n) => n.toLowerCase().includes(w.toLowerCase())).sort((a, b) => a.localeCompare(b, "ko")); };
+  function atPaint() { const L = atList(); ats.hidden = !L.length; ats.replaceChildren(...L.map((n) => { const b = btn("tk-ab", `${n} 태그`, () => atPick(n), avatar(n), h("span", "", n)); b.addEventListener("pointerdown", (e) => e.preventDefault()); return b; })); }
+  function atPick(n) { const k = field.selectionStart ?? field.value.length, a = field.value.slice(0, k).lastIndexOf("@"), s = field.value.slice(0, a) + "@" + n + " "; field.value = s + field.value.slice(k).trimStart(); field.setSelectionRange(s.length, s.length); field.focus(); form.classList.add("has"); ats.hidden = true; }
+  field.addEventListener("keydown", (e) => { if (e.isComposing || ats.hidden) return; if (e.key === "Enter" && atWord()) { e.preventDefault(); atPick(atList()[0]); } else if (e.key === "Escape") { e.stopPropagation(); ats.hidden = true; } });
+  // 댓글: 고른 말을 입력칸 위에 띄워 두고, 보내면 말풍선 위쪽에 붙는다
+  let re = null; const reBar = h("div", "tk-rebar"); reBar.hidden = true; roomEl.append(reBar); const gist = (m) => (m.card != null ? `음악: ${T()[m.card].title}` : m.emo != null || m.my != null ? "(이모티콘)" : m.text.slice(0, 80));
+  function reSet(m) { re = m ? { who: m.who, text: gist(m) } : null; reBar.hidden = !re; if (re) { reBar.replaceChildren(h("span", "tk-t", h("b", "", `${re.who}에게 댓글`), rich(h("small", ""), re.text)), btn("tk-hb s", "댓글 그만두기", () => reSet(null), ic("x"))); field.focus(); } }
+  // 대화 안에서 찾기
+  const seek = h("div", "tk-seek"); seek.hidden = true; let hits = [], hitN = 0; const seekF = h("input", ""), seekC = h("small", ""); seekF.type = "search"; seekF.placeholder = "대화 내용 검색"; seekF.setAttribute("aria-label", "대화 내용 검색"); seekF.autocomplete = "off"; seekF.enterKeyHint = "search";
+  const seekGo = (k) => { msgsEl.querySelectorAll(".hit").forEach((e) => e.classList.remove("hit")); if (!hits.length) { seekC.textContent = seekF.value.trim() ? "없음" : ""; return; } hitN = (k + hits.length) % hits.length; const e = hits[hitN]; e.classList.add("hit"); e.scrollIntoView({ block: "center" }); seekC.textContent = `${hitN + 1}/${hits.length}`; };
+  const seekRun = () => { const w = seekF.value.trim().toLowerCase(); hits = w ? els().filter((e) => !e.msg.del && [e.msg.text, e.msg.card != null ? T()[e.msg.card].title : ""].some((x) => x && x.toLowerCase().includes(w))).reverse() : []; seekGo(0); };
+  const seekOn = (v) => { seek.hidden = !v; hits = []; seekF.value = ""; seekGo(0); if (v) { panelShow(""); seekF.focus(); } }; seekF.addEventListener("input", seekRun); seekF.addEventListener("keydown", (e) => { if (e.isComposing) return; if (e.key === "Enter") { e.preventDefault(); seekGo(hitN + 1); } else if (e.key === "Escape") { e.stopPropagation(); seekOn(false); } });
+  seek.append(ic("find", "s"), seekF, seekC, btn("tk-hb s up", "이전 대화", () => seekGo(hitN + 1), ic("back")), btn("tk-hb s dn", "다음 대화", () => seekGo(hitN - 1), ic("back")), btn("tk-hb s", "찾기 닫기", () => seekOn(false), ic("x"))); rhead.after(seek);
+  // 샵 검색: 곡과 프로듀서를 찾아 대화방에 보낸다
+  let hashW = ""; const hash = (w) => { hashW = w; panelShow("hash"); };
+  function hashPaint() {
+    const f = h("input", "tk-find"), list = h("div", "tk-hl"); f.type = "search"; f.placeholder = "# 곡 제목이나 프로듀서 검색"; f.setAttribute("aria-label", "샵 검색"); f.value = hashW; f.autocomplete = "off"; f.enterKeyHint = "search";
+    const flat = (s) => (s || "").toLowerCase().replace(/[\s_,.#]/g, ""), run = () => {
+      hashW = f.value; const w = flat(hashW), L = T().map((t, i) => [t, i]).filter(([t]) => !w || flat(t.title).includes(w) || flat(t.producer).includes(w) || flat([].concat(t.genre || [], t.tags || []).join(" ")).includes(w)).sort((a, b) => when(b[0]) - when(a[0])).slice(0, 30), raw = hashW.trim();
+      list.replaceChildren(h("small", "tk-hs", w ? (L.length ? `곡 ${L.length}개. 누르면 대화방에 보내요` : "찾는 곡이 없어요") : "새로 나온 곡. 누르면 대화방에 보내요"), ...L.map(([t, i]) => btn("tk-hi", `${t.title} 보내기`, () => { panelShow(""); mySay({ card: i }); }, pic(cover(t), "tk-cv"), h("span", "tk-tt", h("b", "", t.title), h("small", "", t.producer || "")))));
+      if (raw) { const a = h("a", "tk-hi", ic("find"), h("span", "tk-tt", h("b", "", `구글에서 ‘${raw}’ 찾기`), h("small", "", "새 창에서 열려요"))); a.href = "https://www.google.com/search?q=" + encodeURIComponent(raw); a.target = "_blank"; a.rel = "noopener noreferrer"; list.append(a); }
+    }; f.addEventListener("input", run); f.addEventListener("keydown", (e) => e.stopPropagation()); run(); panel.replaceChildren(f, list); if (!hashW) f.focus({ preventScroll: true });
+  } field.addEventListener("focus", () => panelShow(""));
+  form.addEventListener("submit", (e) => { e.preventDefault(); const s = field.value.trim(); if (!s) return; field.value = ""; form.classList.remove("has"); ats.hidden = true; const q = re; reSet(null); mySay({ text: s, ...(q ? { re: q } : {}) }); });
   const pickR = (a) => a[Math.floor(Math.random() * a.length)];
   // 여러 말을 사람이 치는 것처럼 하나씩 내보낸다. 방마다 한 줄로 세워 뒤섞이지 않게
   const lines = {}, nap = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (name) => !!lines[name]?.n; let ai = false, aiCan = false, sun = null; const more = {}; // aiCan: 서버에 AI 가 있다, ai: 이 기기에서 켰다(만 18세 이상만), more: 검색으로 만든 답의 출처와 구글 검색어 줄(이번에만 보이고 저장하지 않는다)
   const gen = {}; // gen: 대화를 비우면 올라가서 늦게 온 답을 버린다
   // 레드라인은 종종 쓴 글을 지운다. 한 번에 하나만
-  const GONE = "메시지가 삭제되었습니다", HUH = { "H": ["뭘 지움?", "왜 지웠음"], "납땜보이": ["뭐여 / 왜 지우심", "헐 못 봤네"], "핑마": ["쓰흡 못봤습니다만", "ㅋㅋㅋㅋㅋㅋㅋㅋ 지우셨네"], "ZERO_KOLA": ["..?", "난 봤지.."], "화남": ["아? 뭐엿는데", "솔직히 봣습니다~"], "꽃개": ["어?! 뭐 지우셧나요 ㅋㅋ", "못 봣는데 ㅋㅋㅋ"], "졸라바쁜 어피치": ["봤는디 ㅋ", "이미 읽음"] };
-  const unsay = (name, m) => { m.del = true; m.text = GONE; delete m.link; const x = book(name).msgs.find((y) => y.id === m.id); if (x) { x.del = true; x.text = GONE; delete x.link; keep(); } const e = [...msgsEl.querySelectorAll(".tk-m")].find((y) => y.msg === m), b = e?.querySelector(".tk-b"); if (b) { b.className = "tk-b del"; b.textContent = GONE; } if (room !== name) paint(); };
+  const GONE = "메시지가 삭제되었습니다.", HUH = { "H": ["뭘 지움?", "왜 지웠음"], "납땜보이": ["뭐여 / 왜 지우심", "헐 못 봤네"], "핑마": ["쓰흡 못봤습니다만", "ㅋㅋㅋㅋㅋㅋㅋㅋ 지우셨네"], "ZERO_KOLA": ["..?", "난 봤지.."], "화남": ["아? 뭐엿는데", "솔직히 봣습니다~"], "꽃개": ["어?! 뭐 지우셧나요 ㅋㅋ", "못 봣는데 ㅋㅋㅋ"], "졸라바쁜 어피치": ["봤는디 ㅋ", "이미 읽음"] };
+  const unsay = (name, m) => { const cut = (x) => { x.del = true; x.text = GONE; ["link", "re", "card", "song", "emo", "my", "wait"].forEach((k) => delete x[k]); }; cut(m); const x = book(name).msgs.find((y) => y.id === m.id); if (x) { cut(x); keep(); } if (room === name) { const s = near(), y = msgsEl.scrollTop; draw(rooms.get(name)); s ? bottom() : (msgsEl.scrollTop = y); } paintSoon(); };
   function flow(name, list) {
     const l = (lines[name] ||= { n: 0, p: Promise.resolve() }), g = gen[name]; l.n++;
     l.p = l.p.then(async () => { let last = "", cut1 = false; for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(3200, (m.who === last ? 450 : 900) + Math.random() * 700 + (m.text || "").length * 45)); last = m.who; if (g !== gen[name]) continue; const x = { ...m }; say(name, x);
       if (!cut1 && m.who === "레드라인" && m.text && m.at0 == null && !m.link && Math.random() < (window.talkDel ?? 0.09)) { // 잠깐 보였다가 지운다
         cut1 = true; await nap(1600 + Math.random() * 1800); if (g !== gen[name] || !rooms.get(name).msgs.includes(x)) continue; unsay(name, x);
-        const w = name === ALL && Math.random() < 0.5 ? pickR(Object.keys(HUH).filter((n) => rooms.has(n))) : ""; if (w) for (const t of pickR(HUH[w]).split(" / ")) { waiting(name, w); await nap(900 + Math.random() * 600); if (g === gen[name]) say(name, { who: w, text: w === "핑마" ? kk(t) : t }); } } } }).finally(() => { l.n--; }); return l.p;
+        const w = name === ALL && Math.random() < 0.5 ? pickR(Object.keys(HUH).filter((n) => rooms.has(n))) : ""; let re = Math.random() < 0.6 ? { who: "(알 수 없음)", text: GONE } : null; if (w) for (const t of pickR(HUH[w]).split(" / ")) { waiting(name, w); await nap(900 + Math.random() * 600); if (g === gen[name]) say(name, { who: w, text: w === "핑마" ? kk(t) : t, ...(re ? { re } : {}) }); re = null; } } } }).finally(() => { l.n--; }); return l.p;
   }
   const post = async (b, ms = 95000) => { const r = await fetch("talk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b), signal: AbortSignal.timeout(ms) }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || ""), { s: r.status }); return j; };
-  const words = (m) => (m.del ? "[지운 메시지]" : m.card != null ? `[노래를 보냄: ${T()[m.card].title}]` : m.emo != null ? `[이모티콘: ${BUN[m.emo]}]` : m.my != null ? "[이모티콘]" : m.text);
+  const words = (m) => (m.re && !m.del ? `(${m.re.who}의 "${m.re.text.slice(0, 40)}" 에 댓글) ` : "") + (m.del ? "[지운 메시지]" : m.card != null ? `[노래를 보냄: ${T()[m.card].title}]` : m.emo != null ? `[이모티콘: ${BUN[m.emo]}]` : m.my != null ? "[이모티콘]" : m.text);
+  const calls = (m) => (room === ALL || !room || m.re || m.text ? [...new Set([...tagged(m.text), ...(m.re && names().includes(m.re.who) ? [m.re.who] : [])])] : []); // 태그하거나 댓글을 단 사람이 먼저 답한다
   const cardOf = (s) => (s ? T().findIndex((t) => t.title === s) : -1), asking = {}; let told = false;
   async function reply(name) { // AI 의 답. 기다리는 사이에 또 쓰면 끝난 다음 한꺼번에 답한다
     if (asking[name]) { asking[name] = 2; return; } asking[name] = 1; const g = gen[name];
     try {
       await nap(900); asking[name] = 1; const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && m.at0 == null), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
-      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: known(name) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); learn(name, j.memo);
+      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: known(name), to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); learn(name, j.memo);
       await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) showMore(name, j);
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
@@ -300,7 +334,7 @@ window.talkSkin = (d) => {
   const slot = () => { const n = new Date().getHours(); return [6, 9, 12, 14, 18, 22, 24].findIndex((x) => n < x); };
   const kk = (t) => t.replace(/ㅋ{5,}/g, (a) => { let o = "ㅋㅋㅋ", n = Math.max(9, Math.min(22, a.length + 3)); while (o.length < n) o += Math.random() < 0.55 ? "ㄱㅋ" : Math.random() < 0.5 ? "ㅋㅋ" : "ㄱ"; return o + (Math.random() < 0.4 ? "ㄱㄱㄱ" : ""); }); // 핑마의 웃음: 자판 옆의 ㄱ 이 섞인다
   function canned(name, x) { // AI 가 없을 때: 단톡방은 두 사람에서 네 사람이 저마다 다르게
-    const s = (x.text || "").toLowerCase(), who = name === ALL ? crew() : [name];
+    const s = (x.text || "").toLowerCase(), who = name === ALL ? (calls(x).length ? calls(x) : crew()) : [name];
     if (/죽고 ?싶|자살|자해|살기 ?싫/.test(s)) return [{ who: who[0], text: "그 말 그냥 지나칠 수가 없네요. 지금 많이 힘들죠. 혼자 견디지 말고 109(자살예방상담전화)에 꼭 전화해 줘요. 24시간 받아요" }];
     if (/날씨|추워|추운|더워|더운|비 ?와|눈 ?와/.test(s) && sun) return who.map((n, k) => ({ who: n, text: k ? pickR(pers(n).w).replace("$", sun.now) : `서울은 지금 ${sun.sky}, ${sun.now}도예요. 낮에는 ${sun.hi}도까지, 비나 눈 올 확률은 ${sun.rain}%래요` }));
     if (/뉴스|날씨/.test(s)) return [{ who: who[0], text: "앗, 그 소식은 아직 못 들었어요. 대신 새 노래 소식은 있어요 (으쓱)" }];
@@ -325,14 +359,14 @@ window.talkSkin = (d) => {
     if (song != null && (cur() !== song || audio.paused)) play(song); // 누른 바로 그때 틀어야 휴대폰이 소리를 막지 않는다
   }
   let open = "", etab = "bun";
-  function panelShow(k) { open = k; panel.hidden = !k; plusB.classList.toggle("on", k === "plus"); emoB.classList.toggle("on", k === "emo"); if (k) { if (k === "emo") field.blur(); paintPanel(); } requestAnimationFrame(() => near() && bottom()); }
+  function panelShow(k) { open = k; panel.hidden = !k; plusB.classList.toggle("on", k === "plus"); emoB.classList.toggle("on", k === "emo"); hashB.classList.toggle("on", k === "hash"); if (k) { if (k === "emo") field.blur(); paintPanel(); } requestAnimationFrame(() => near() && bottom()); }
   function paintPanel() {
     if (open === "plus") {
       const g = h("div", "tk-grid"), i = cur(), need = (f) => () => (cur() < 0 ? d.toast("곡을 먼저 골라 주세요") : f());
       [["sun", "오늘 이야기", "#5aa9e6", () => { panelShow(""); mySay({ text: "오늘 날씨랑 뉴스 이야기해요" }, true); }], ["cam", "대화 캡처", "#6c7a89", () => { panelShow(""); pickOn("shot"); }], ["note", "곡 보내기", "#7e86f5", () => { const n = room, can = !pal(n)?.idx.length ? T().map((_, k) => k) : pal(n).idx; panelShow(""); mySay({ card: d.single() ? cur() : pickR(can) }); }], ["heart", "좋아요", "#ff6f7d", need(() => { d.like(cur()); counts(); mySay({ text: d.liked(T()[cur()]) ? "이 곡 좋아요 (하트)" : "좋아요를 취소했어요" }); })], ["share", "공유하기", "#4fb0f7", need(() => d.share(T()[cur()]))], ["film", "영상 만들기", "#9ad04e", d.video], ["eq", "이퀄라이저", "#f7a74f", () => { panelShow(""); eqOpen(true); }], ["shuf", "셔플", "#49c8a8", () => { d.press("shuffle"); d.toast(d.on("shuffle") ? "셔플을 켰어요" : "셔플을 껐어요"); }], ["rep", "반복", "#b07be8", () => d.press("repeat")], ["star", "하이라이트", "#f5c22b", () => d.press("hlBtn")]].forEach(([k, n, c, f]) => { const b = btn("", "", f, ic(k), h("small", "", n)); b.style.setProperty("--c", c); g.append(b); });
       panel.replaceChildren(g); return;
     }
-    if (open !== "emo") return; const bar = h("div", "tk-etabs"), grid = h("div", "tk-egrid " + etab);
+    if (open === "hash") return hashPaint(); if (open !== "emo") return; const bar = h("div", "tk-etabs"), grid = h("div", "tk-egrid " + etab);
     [["face", face(0), "작은 얼굴"], ["bun", bun(0), "바니"], ["mine", "", "내 이모티콘"]].forEach(([k, s, n]) => { const b = btn("", n, () => { etab = k; paintPanel(); }, s ? pic(s, "") : ic("img")); b.setAttribute("aria-pressed", String(etab === k)); bar.append(b); });
     if (etab === "face") FACE.forEach((n, k) => grid.append(btn("", n, () => { field.value += `(${n})`; form.classList.add("has"); }, pic(face(k), ""))));
     if (etab === "bun") BUN.forEach((n, k) => grid.append(btn("", n, () => mySay({ emo: k }), pic(bun(k), ""))));
@@ -357,10 +391,11 @@ window.talkSkin = (d) => {
     const s = T().reduce((n, x) => n + (x.likes || 0) + (x.plays || 0), 0) + "," + T().length; if (s !== sig) { sig = s; counts(); }
     if (!t || audio.paused) return;
     let k = -1; while (k + 1 < L.length && L[k + 1].t <= at) k++; const text = k >= 0 ? L[k].text : ""; if (text !== lineNow) { lineNow = text; box.querySelectorAll(".tk-row[data-room]").forEach((r) => { const x = rooms.get(r.dataset.room); if (liveOf(x)) r.querySelector("small").replaceChildren(...rich(h("i"), last(x)).childNodes); }); }
-    if (!room || !liveOf({ name: room })) return; if (asking[room] && !busy(room)) waiting(room, room === ALL ? folk()[(at / 4 | 0) % folk().length].name : room);
-    if (room === ALL && ai && friends.length > 1 && t.lrc) {
+    // 단톡방 밖에 있어도 노래를 듣는 동안에는 가사 이야기가 이어지고, 안 읽은 수로 쌓인다
+    if (ai && !d.single() && friends.length > 1 && t.lrc) {
       lyricTalk(i); const tl = talks.get(t.title); if (tl?.length) { if (tkSong !== i) { tkSong = i; tk = 0; tkAt = 0; } while (tk > 0 && tl[tk - 1].t > at + 1) tk--; while (tk < tl.length && at - tl[tk].t > 25) tk++; if (tk < tl.length && tl[tk].t + 1 <= at && !busy(ALL) && !asking[ALL] && Date.now() - tkAt > 1800) { tkAt = Date.now(); const m = tl[tk++]; say(ALL, { who: m.who, text: m.text }); } }
     }
+    if (!room || !liveOf({ name: room })) return; if (asking[room] && !busy(room)) waiting(room, room === ALL ? folk()[(at / 4 | 0) % folk().length].name : room);
     if (songOf !== i || lineOf === "") { if (songOf !== i || !lineOf) { say(room, { sys: `♪ ${t.title}` }); if (!t.lrc) say(room, M(t.producer, "가사 없이 듣는 곡이에요. 소리를 조금 올려 보세요 (음악)")); } songOf = i; reacted = 0; lineOf = i + ":-1"; }
     const key = i + ":" + k; if (key === lineOf || k < 0) { if (k + 1 < L.length && L[k + 1].t - at > 2.5 && L[k + 1].t - at < 60) waiting(room, t.producer); return; } lineOf = key;
     if (text) say(room, { who: t.producer, text, at0: L[k].t, of: i }); else return;
@@ -400,7 +435,7 @@ window.talkSkin = (d) => {
     if (pick === "del") picks.has(m) ? picks.delete(m) : picks.add(m);
     else if (!from || !els().some((x) => x.msg === from)) { picks.clear(); picks.add(m); from = m; } else { const L = els().map((x) => x.msg), a = L.indexOf(from), b = L.indexOf(m); picks.clear(); L.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => picks.add(x)); from = null; } pickPaint();
   }, true);
-  let held = false, hold = 0, hx = 0, hy = 0; const msgMenu = (m) => { const name = room; sheet("", [...(m.text ? [["copy", "복사", () => navigator.clipboard?.writeText(m.text).then(() => d.toast("복사했어요"), () => d.toast("복사하지 못했어요"))]] : []), ["cam", "여기부터 캡처", () => pickOn("shot", m)], ["x", "여러 개 골라 삭제", () => pickOn("del", m)], ["trash", "이 메시지 삭제", () => { wipe(name, new Set([m.id])); after("지웠어요"); }, "red"]]); };
+  let held = false, hold = 0, hx = 0, hy = 0; const msgMenu = (m) => { const name = room; if (m.del) return sheet("", [["trash", "내 화면에서 지우기", () => { wipe(name, new Set([m.id])); after("지웠어요"); }, "red"], ["x", "닫기"]]); sheet("", [["chat", "댓글", () => reSet(m)], ...(m.text ? [["copy", "복사", () => navigator.clipboard?.writeText(m.text).then(() => d.toast("복사했어요"), () => d.toast("복사하지 못했어요"))]] : []), ["cam", "여기부터 캡처", () => pickOn("shot", m)], ["x", "여러 개 골라 삭제", () => pickOn("del", m)], ...(m.who === ME ? [["trash", "모두에게서 삭제", () => { unsay(name, m); }, "red"]] : []), ["trash", m.who === ME ? "내 화면에서만 삭제" : "이 메시지 삭제", () => { wipe(name, new Set([m.id])); after("지웠어요"); }, "red"]]); };
   msgsEl.addEventListener("pointerdown", (e) => { held = false; clearTimeout(hold); const el = e.target.closest(".tk-m"); if (pick || !el?.msg || e.button || e.pointerType === "mouse") return; hx = e.clientX; hy = e.clientY; hold = setTimeout(() => { held = true; navigator.vibrate?.(12); msgMenu(el.msg); }, 480); });
   msgsEl.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 10) clearTimeout(hold); }); ["pointerup", "pointercancel"].forEach((n) => msgsEl.addEventListener(n, () => clearTimeout(hold))); msgsEl.addEventListener("scroll", () => clearTimeout(hold), { passive: true });
   msgsEl.addEventListener("contextmenu", (e) => { const el = e.target.closest(".tk-m"); if (!el?.msg || e.target.closest("a")) return; e.preventDefault(); if (!pick && !held && sheetEl.hidden) msgMenu(el.msg); });
@@ -431,10 +466,11 @@ window.talkSkin = (d) => {
     const you = col("you"), meC = col("me"), ink = col("ink"), tc = col("time"); let y = 58, last = null, lastD = null;
     list.forEach((m, k) => {
       if (!lastD || !same(lastD, m.at)) { const s = day(m.at), yy = y + 6; ops.push(() => { g.font = F(12); const w = g.measureText(s).width + 26; g.fillStyle = root.dataset.talk === "dark" ? "rgba(255,255,255,.12)" : "rgba(60,88,108,.42)"; rr((W - w) / 2, yy, w, 24, 12); g.fill(); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.fillText(s, (W - w) / 2 + 13, yy + 12.500); }); y += 42; lastD = m.at; last = null; }
-      const me = m.who === ME, tie = last === m.who, nx = list[k + 1], tail = !nx || nx.who !== m.who, x0 = me ? 0 : 60; y += tie ? 4 : 10; if (!me && !tie) { const yy = y, w = m.who; ops.push(() => { img(face0(w), 12, yy, 40, 40, 16); g.font = F(12.500); g.fillStyle = tc; g.textBaseline = "middle"; g.fillText(w, 60, yy + 8); }); y += 20; }
+      if (m.del) { const yy = y + 8; ops.push(() => { g.font = F(12); const w = g.measureText(GONE).width + 26; g.fillStyle = root.dataset.talk === "dark" ? "#252525" : "rgba(60,88,108,.42)"; rr((W - w) / 2, yy, w, 26, 13); g.fill(); g.fillStyle = root.dataset.talk === "dark" ? "#b5b5b5" : "#fff"; g.textBaseline = "middle"; g.fillText(GONE, (W - w) / 2 + 13, yy + 13.5); }); y += 42; last = null; return; }
+      const me = m.who === ME, tie = last === m.who, nx = list[k + 1], tail = !nx || nx.del || nx.who !== m.who, x0 = me ? 0 : 60; y += tie ? 4 : 10; if (!me && !tie) { const yy = y, w = m.who; ops.push(() => { img(face0(w), 12, yy, 40, 40, 16); g.font = F(12.500); g.fillStyle = tc; g.textBaseline = "middle"; g.fillText(w, 60, yy + 8); }); y += 20; }
       let w, hh, paint; if (m.card != null) { const t = T()[m.card]; w = 190; hh = 190 + 52; const tt = wrap(t.title, 166, F(14, 600), 14)[0], full = wrap(t.title, 166, F(14, 600), 14).length > 1; paint = (x, yy) => { g.fillStyle = you; rr(x, yy, w, hh, 16); g.fill(); img(cover(t), x, yy, w, 190, [16, 16, 0, 0]); text([tt], x + 12, yy + 196, F(14, 600), 14, ink, 22); if (full) { g.fillText("…", x + 12 + tt.w, yy + 207); } text(wrap(t.producer || "", 160, F(12), 12).slice(0, 1), x + 12, yy + 217, F(12), 12, col("sub"), 20); }; }
       else if (m.emo != null || m.my != null) { w = hh = 118; const s = m.my != null ? myUrl(m.my) : bun(m.emo); paint = (x, yy) => { const i = P.get(s); if (i) { const z = Math.min(w / i.width, hh / i.height); g.drawImage(i, x + (w - i.width * z) / 2, yy + (hh - i.height * z) / 2, i.width * z, i.height * z); } }; }
-      else { const ly = m.at0 != null, rows = wrap((ly ? "♪ " : "") + m.text, me ? 256 : 232, F(15), 15), lh = 21; w = Math.max(...rows.map((r) => r.w)) + 24; hh = rows.length * lh + 16; paint = (x, yy) => { g.fillStyle = me ? meC : you; rr(x, yy, w, hh, tie ? 16 : me ? [16, 5, 16, 16] : [5, 16, 16, 16]); g.fill(); text(rows, x + 12, yy + 8, F(15), 15, me ? "#191919" : ink, lh); }; }
+      else { const ly = m.at0 != null, rows = wrap((ly ? "♪ " : "") + m.text, me ? 256 : 232, F(15), 15), lh = 21, qf = [F(13, 600), F(13)], q = m.re ? [wrap(`${m.re.who}에게 댓글`, 220, qf[0], 13)[0], wrap(m.re.text.replace(/\([가-힣]+\)/g, ""), 220, qf[1], 13)[0]] : [], qh = q.length ? 50 : 0; w = Math.max(...rows.map((r) => r.w), ...q.map((r) => r.w)) + 24; hh = rows.length * lh + 16 + qh; paint = (x, yy) => { g.fillStyle = me ? meC : you; rr(x, yy, w, hh, tie ? 16 : me ? [16, 5, 16, 16] : [5, 16, 16, 16]); g.fill(); q.forEach((r, i) => text([r], x + 12, yy + 8 + i * 19, qf[i], 13, me ? "#191919" : ink, 19)); if (qh) { g.fillStyle = "rgba(128,128,128,.35)"; g.fillRect(x + 12, yy + 51, w - 24, 1); } text(rows, x + 12, yy + 8 + qh, F(15), 15, me ? "#191919" : ink, lh); }; }
       const x = me ? W - 12 - w : x0, yy = y; ops.push(() => { paint(x, yy); if (tail) { const s = clock(m.at); g.font = F(11); g.fillStyle = tc; g.textBaseline = "middle"; g.fillText(s, me ? x - 5 - g.measureText(s).width : x + w + 5, yy + hh - 8); } }); y += hh; last = m.who;
     });
     const H = Math.ceil(y + 46), z = Math.min(2, 15000 / H), name = room || ALL; cv.width = Math.round(W * z); cv.height = Math.round(H * z); g.scale(z, z); g.fillStyle = col("room"); g.fillRect(0, 0, W, H); g.font = F(16, 600); g.fillStyle = ink; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(name, W / 2, 30); g.textAlign = "left"; ops.forEach((f) => f());
