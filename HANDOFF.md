@@ -66,7 +66,7 @@ npm i --no-save playwright && npx playwright install chromium   # 처음 한 번
 
 node scripts/arcade-test/krk.mjs             # 모두 통과 (노래방: 타이틀·리모컨·야광·노래책)
 node scripts/arcade-test/shop.mjs            # 상점 93/93 (포인트·상점·홈 화면으로 돌아가기)
-node scripts/arcade-test/login.mjs           # 78/78 (게임 룸 로그인)
+node scripts/arcade-test/login.mjs           # 124/124 (게임 룸 로그인)
 node scripts/arcade-test/drums.mjs           # 통과 9 (드럼 소리)
 node scripts/arcade-test/menu.mjs            # 통과 72
 node scripts/arcade-test/saga.mjs            # 통과 132 (타이틀 화면, 스토리 모드)
@@ -128,6 +128,7 @@ git push origin HEAD:main
 ## 새 게임 셋
 - **진짜 드럼 소리(2026-12-27):** 바니 북(기본)과 히어로·달리기·댄스·따라 하기는 치는 순간이 마디의 어디인지에 따라 큰북·작은북·하이햇·톰·크래시가 섞여 난다(`arcade.js` 의 `drumHit`·`strike`). 소리만 고르고 노트·판정·RULE 과는 상관없다. 파일은 `arcade/kit/`, 만든 법은 `scripts/drum_real.py`: Virtuosity Drums(CC0, github.com/sfzinstruments/virtuosity_drums)의 녹음을 다듬은 것. 우주·해적·풍물·겨울 북은 제 소리(`arcade/snd/`)를 그대로 쓰고, 바니 비트는 사용자가 버튼 소리를 빼 달라고 해서 넣지 않았다
 - **상점(2026-12-27):** 한 판 하면 점수의 10분의 1만큼 포인트를 받는다(920점 → 92P, 시범과 실패한 판은 없음, 바니 비트는 자동 단추 4개를 다 켠 판만 빼고). 화면은 `arcade/shop.js`(`/arcade#shop`), 그림은 `arcade/shop/`, 포인트 셈은 `play.js` 의 `Play.earn/points/buy/owns/wear`, 기기끼리 합치기는 `functions/play.js` 의 `merge`. 곡 150P, 의상 500P. 잠긴 곡 23개는 `arcade.js` 의 `LOCK` 에 있고 여기에 없는 새 곡은 처음부터 열려 있다. 이미 해 본 곡과 `?song=` 링크로 받은 곡도 열려 있다. 스토리와 시범은 잠기지 않는다. 단계는 팔지 않는다(A 등급으로 연다)
+- **로그인 화면 새 단장(2026-12-27):** 뼈대는 하나(`play.js`)이고 모양만 둘이다. 오락실은 `#play0.arc`(오락실 정문과 토끼 친구들, 전구 판), 바니 비트는 `#play0.beat`(네온 오락기 방, 금속 판, `b-` 로 시작하는 그림). 처음 온 기기에서는 큰 단추 "처음 왔어요 / 다시 왔어요"로 먼저 고르고, 들어온 적 있는 기기는 바로 로그인 칸이 나온다. 회원증에 포인트와 해 본 곡 수가 나온다. 바니 비트의 계정 메뉴는 설정·조작 맨 위의 "내 계정"에서 연다. 그림은 전부 GPT 로 받았다.
 - **게임 룸 로그인(2026-12-27):** 오락실과 바니 비트에 처음 들어가면 아이디(영어·숫자 4~12자)·닉네임·비밀번호 숫자 4자리로 회원증을 만든다. 화면은 `play.js`·`play.css`(그림 `arcade/play/`), 서버는 `functions/play.js`(KV `play:`·`pnick:`·`psave:`). 최고 점수·해금·이야기 진행이 기기끼리 합쳐지고(좋은 쪽만 남긴다), 순위표에는 계정의 닉네임으로 올라간다. 가입 전에 이 기기에서 한 기록과 순위도 이어진다. 비밀번호를 15분에 5번, 하루에 30번 틀리면 막힌다. 잊은 사람은 관리자 페이지 → 사람·권한 맨 위 칸에서 새로 정해 준다. 바니 비트의 게임 비밀번호는 그대로 따로 묻는다. 서버가 멈추면 로그인 없이 할 수 있다. 저장소 쓰기가 하루 1,000번쯤이라 기록은 20초 모았다가 바뀐 것만 보낸다. 검사는 `login.mjs` 78개, 다른 검사는 `common.mjs` 의 `__noPlay` 로 로그인을 건너뛴다
 - 달리기(run)·댄스(dance)·따라 하기(copy)는 `arcade/more.js` 에 있고, 노트는 `arcade/notes.js` 의 `more` 가 만든다(예전 두 게임의 노트는 그대로라 RULE 은 올리지 않았다). 소리·판정·순위·해금·결과는 `arcade.js` 가 함께 맡는다
 - 달리기: 오른쪽(Space) 뛰기, 왼쪽(↓) 숙이기. 놓치면 뒤의 커다란 당근이 다가오고, 보통부터는 잡히면 끝난다. 노래를 셋으로 나눠 배경이 바뀐다
