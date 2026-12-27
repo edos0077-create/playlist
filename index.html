@@ -14,6 +14,8 @@
     if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-drive", "chart-castle"].includes(s)) document.documentElement.dataset.skin = s;
     let g = new URLSearchParams(location.search).get("pod"); try { g = g || localStorage.getItem("pod"); } catch (_) {} // 아이파앗 세대 ("g3", "nano-red" 처럼)
     g = /^(g[1-6]|mini|nano)(-[a-z]+)?$/.test(g) ? g : "g6"; document.documentElement.dataset.pod = g.split("-")[0]; document.documentElement.dataset.podc = g.split("-")[1] || "";
+    let a = new URLSearchParams(location.search).get("amp"); try { a = a || localStorage.getItem("amp"); } catch (_) {} // 레트로 앰프 모습
+    document.documentElement.dataset.amp = /^(navy|win|aqua|hifi|silver|black|white|tube|neon|dot|star|idol|santa)$/.test(a) ? a : "navy";
     try { if (parent !== window) document.documentElement.classList.add("inframe"); } catch (_) {} // 메타버스의 곡 선택 화면 안에서 열림: 설치 안내와 새 곡 창을 띄우지 않는다
     if (new URLSearchParams(location.search).has("shot")) document.documentElement.classList.add("og-shot"); // 링크 미리보기 그림을 찍을 때 (scripts/og_shots.py)
   })();
@@ -602,7 +604,7 @@
     </div>
     <div class="drv-wx drv-only" id="drvWx" role="group" aria-label="창밖 날씨"><button data-wx="0" aria-pressed="true">맑음</button><button data-wx="1" aria-pressed="false">비</button><button data-wx="2" aria-pressed="false">눈</button></div>
     <details class="drv-tip drv-only" id="drvTip" open><summary>사용 방법</summary><p><b>앞유리</b>를 누르면 <b>전체 화면</b> · 한 번 더 누르면 주소창까지 사라지고(아이폰 제외), 또 누르면 원래 화면<br><b>휴대폰을 기울이면</b> 세로는 좌우, 전체 화면은 위아래로 가려진 곳이 보여요 (아이폰은 앞유리를 처음 누를 때 “허용”)<br><b>핸들 가운데</b> 크락션 · <b>오른쪽 페달</b> 꾹 = 부아앙, 100 넘어 기어가 바뀌거나 발을 떼면 펑펑, 300에서 떼면 파바바박, 시속 320까지 (300 넘으면 경고음) · <b>가운데 페달</b> 꾹 = 브레이크, 완전히 멈춤<br><b>핸들 오른쪽 아래 빨간 버튼</b> 터보 부스터: 5초 동안 시속 350까지, <b>한 곡에 딱 한 번</b><br><b>핸들</b>을 잡고 돌리면 차선 이동 · 비·눈길은 미끄러워요. <b>비·눈길에서 시속 300을 넘긴 채 핸들을 꺾으면 사고</b>가 나 노래가 멈춰요 (<b>다시 출발</b>을 누르면 이어져요)<br><b>기어 봉</b> ↑ 다음 곡 · ↓ 이전 곡 · → 스포트 · 톡 재생/멈춤<br><b>기어 아래 버튼</b> 맑음 · 비 · 눈<br><b>오디오</b>를 누르면 크게 (좋아요·공유·녹화·목록·날씨)</p></details>
-    <div class="cover-wrap"><canvas class="wv-only" id="wvWave" width="720" height="260" aria-hidden="true"></canvas>
+    <div class="cover-wrap"><canvas class="wv-only" id="wvWave" width="720" height="260" aria-hidden="true"></canvas><canvas class="amp-only" id="ampVis" width="288" height="132" aria-hidden="true"></canvas>
       <img class="cover" id="cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
       <div class="sticker"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="state">준비 완료</span></div>
     </div>
@@ -623,8 +625,12 @@
     </div>
     <div class="fm-list cas-only" id="fmList" role="group" aria-label="라디오 방송"></div>
     <div class="fm-site cas-only" id="fmSite"></div>
+    <div class="star-pick"><button id="starPick">내 사진</button><button id="starReset" hidden>기본</button><input type="file" id="starFile" accept="image/*" hidden></div>
+    <div class="amp-line amp-only" id="ampLine" aria-hidden="true"><span></span></div>
+    <div class="amp-rate amp-only" aria-hidden="true"><b id="ampKbps">---</b>kbps<b id="ampKhz">--</b>kHz<i>mono</i><i class="on">stereo</i></div>
     <div class="amp-side amp-only">
       <label class="amp-vol"><span>VOL</span><input type="range" id="ampVol" min="0" max="100" step="1" value="100" aria-label="볼륨"></label>
+      <label class="amp-bal"><input type="range" id="ampBal" min="-100" max="100" step="1" value="0" aria-label="좌우 균형"></label>
       <button class="amp-led amp-tg" id="ampEq" aria-pressed="true" aria-label="이퀄라이저 창 보이기"><i></i>EQ</button>
       <button class="amp-led amp-tg" id="ampPl" aria-pressed="true" aria-label="재생 목록 창 보이기"><i></i>PL</button>
     </div>
@@ -712,7 +718,7 @@
   <div class="amp-plbar amp-only">
     <button class="amp-pb" id="ampSel">SEL</button>
     <button class="amp-pb" id="ampMisc" title="정렬 바꾸기">MISC</button>
-    <span class="amp-pltime" id="ampPlTime">0:00/0:00</span>
+    <div class="amp-plmid amp-only"><span class="amp-pltime" id="ampPlTime">0:00/0:00</span><div class="amp-mini"><button data-for="prev" aria-label="이전 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h4v14H4zM20 5v14L9 12z"/></svg></button><button data-for="play" aria-label="재생"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg></button><button data-for="ampPause" aria-label="일시정지"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h5v14H5zM14 5h5v14h-5z"/></svg></button><button data-for="ampStop" aria-label="정지"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg></button><button data-for="next" aria-label="다음 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5v14l11-7zM16 5h4v14h-4z"/></svg></button><button data-for="ampEject" aria-label="목록으로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4 3 14h18zM3 17h18v3H3z"/></svg></button></div></div>
     <button class="amp-pb" id="ampTop" title="맨 위로">LIST<br>OPTS</button>
   </div>
   <footer><a href="admin">Song Manager (Producer · Admin)</a></footer>
@@ -792,7 +798,7 @@
       </div>
       <section class="pod-pick" id="podPick" aria-labelledby="podPickTitle">
         <div class="pod-top"><button class="pod-back" id="podBack" aria-label="뒤로"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="podPickTitle">아이파앗 세대 고르기</h3></div>
-        <p>기기를 누르면 바로 바뀌어요. 색이 여러 가지면 아래 점을 눌러 고르세요</p>
+        <p id="podPickTip">기기를 누르면 바로 바뀌어요. 색이 여러 가지면 아래 점을 눌러 고르세요</p>
         <div class="pod-row" id="podRow"></div>
       </section>
       <div class="skin-foot">
@@ -3153,7 +3159,7 @@
       if (eqState.auto && current()) { eqPerTrack[songId(current())] = { pre: eqState.pre, bands: eqState.bands }; localStorage.setItem("eqTrack", JSON.stringify(eqPerTrack)); }
     } catch (_) {}
   };
-  let eqCtx = null, eqPreNode = null, eqNodes = [], eqFade = null, eqMaster = null;
+  let eqCtx = null, eqPreNode = null, eqNodes = [], eqFade = null, eqPan = null, eqMaster = null;
   function eqBuild() { // 한 번 만들면 이 페이지에서는 계속 이 경로로 소리가 나간다 (끄면 모든 값 0)
     if (eqCtx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -3169,8 +3175,9 @@
         return n;
       });
       eqFade = eqCtx.createGain(); // 녹화 시작·끝에 소리를 서서히 키우고 줄인다 (평소에는 1)
+      eqPan = eqCtx.createStereoPanner ? eqCtx.createStereoPanner() : eqCtx.createGain(); // 좌우 균형 (레트로 앰프 클래식)
       eqMaster = eqCtx.createGain(); // 볼륨·음소거용 (아이폰은 audio.volume 을 무시해서 여기서 조절)
-      [src, eqPreNode, ...eqNodes, eqFade, eqMaster].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
+      [src, eqPreNode, ...eqNodes, eqFade, eqPan, eqMaster].reduce((a, b) => (a.connect(b), b)).connect(eqCtx.destination);
       applyOutput(false);
       return true;
     } catch (_) { eqCtx = null; return false; }
@@ -3187,7 +3194,7 @@
       eqMaster.gain.setTargetAtTime(level, eqCtx.currentTime, 0.02);
       if (fromGesture) eqWake();
     } else {
-      audio.volume = outState.vol * (outState.duck || 1) * outState.fade; audio.muted = outState.muted || !outState.duck;
+      audio.volume = Math.min(1, Math.max(0, outState.vol * (outState.duck || 1) * outState.fade)); audio.muted = outState.muted || !outState.duck;
     }
   }
   const eqWake = () => { if (eqCtx && eqCtx.state !== "running") eqCtx.resume().catch(() => {}); };
@@ -3326,6 +3333,32 @@
       const tot = h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
       $("ampPlTime").textContent = `${fmt(audio.currentTime || 0)}/${tot}`;
     };
+    // 클래식 모습: 흐르는 제목 한 줄, 음질 표시, 좌우 균형, 목록 아래 작은 단추
+    const classic = () => isAmp() && root.dataset.amp === "navy", balIn = $("ampBal"), rates = {};
+    let lineWas = "";
+    const line = () => {
+      if (!classic()) return;
+      dotReady();
+      const t = current(), text = t ? `${tracks.indexOf(t) + 1}. ${t.producer ? t.producer + " - " : ""}${t.title} (${fmt(t.duration || audio.duration || 0)})` : "곡을 선택하세요", run = !audio.paused;
+      if (lineWas !== text + run) { lineWas = text + run; const el = $("ampLine"); el.classList.toggle("run", run); el.style.setProperty("--ln", Math.max(8, text.length * 0.45) + "s"); el.firstElementChild.textContent = run ? (text + "  ***  ").repeat(2) : text; }
+      const src = audio.currentSrc;
+      if (t && src && !(src in rates)) { rates[src] = null; rate(src).then((r) => { rates[src] = r; line(); }).catch(() => {}); }
+      $("ampKbps").textContent = rates[src]?.[0] || "---"; $("ampKhz").textContent = rates[src]?.[1] || "--";
+    };
+    const rate = async (src) => { // 음원 앞부분의 머리글에서 실제 음질을 읽는다
+      const get = async (a, n) => new Uint8Array(await (await fetch(src, { headers: { Range: `bytes=${a}-${a + n - 1}` } })).arrayBuffer());
+      let b = await get(0, 4096), at = 0;
+      if (b[0] === 73 && b[1] === 68 && b[2] === 51) { at = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]); if (at + 4 > b.length) { b = await get(at, 4096); if (b.length <= 4096) at = 0; } }
+      while (at < b.length - 4 && !(b[at] === 255 && (b[at + 1] & 0xfe) === 0xfa)) at++;
+      const k = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320][b[at + 2] >> 4], h = [44, 48, 32][(b[at + 2] >> 2) & 3];
+      return k ? [k, h] : null;
+    };
+    const paintBal = (touch) => { const v = Math.abs(+balIn.value) < 12 ? 0 : +balIn.value; balIn.style.setProperty("--k", Math.round(Math.abs(v) * 0.12)); if (touch && v) { eqBuild(); eqCtx?.resume?.(); } if (eqPan?.pan) eqPan.pan.value = classic() ? v / 100 : 0; };
+    balIn.addEventListener("input", () => paintBal(true));
+    document.querySelectorAll(".amp-mini button").forEach((b) => b.addEventListener("click", () => $(b.dataset.for).click()));
+    ["play", "pause", "timeupdate", "loadedmetadata"].forEach((e) => audio.addEventListener(e, line));
+    new MutationObserver(() => { lineWas = ""; line(); paintBal(false); }).observe(root, { attributes: true, attributeFilter: ["data-skin", "data-amp"] });
+    setTimeout(line);
     audio.addEventListener("timeupdate", plTime);
     audio.addEventListener("loadedmetadata", plTime);
     setInterval(plTime, 3000);
@@ -3348,7 +3381,15 @@
     const cv = $("wvWave"), g = cv.getContext("2d"), W = cv.width, H = cv.height, root = document.documentElement, N = 120, now = new Float32Array(14), peak = new Float32Array(12);
     let mode = 0, spect = false, lv = null, lvOf = null, frame = 0, last = 0, still = false, water = null;
     try { [mode, spect] = [(+localStorage.getItem("wvMode") || 0) % 3, localStorage.getItem("wvSpect") === "1"]; } catch (_) {}
-    const here = () => root.dataset.skin === "wave-silver";
+    const amp = () => root.dataset.skin === "amp-classic", here = () => root.dataset.skin === "wave-silver" || amp(), av = $("ampVis"), ag = av.getContext("2d");
+    function bars() { // 레트로 앰프: 표지 아래 화면의 음역 막대
+      const s = getComputedStyle(root), [lo, md, hi, off] = ["--v-lo", "--v-md", "--v-hi", "--v-off"].map((k) => s.getPropertyValue(k).trim() || "#0c0"), n = 19, w = av.width / n, rows = 14, h = av.height / rows; ag.clearRect(0, 0, av.width, av.height);
+      for (let b = 0; b < n; b++) {
+        const p = (b / (n - 1)) * 11, q = Math.min(10, Math.floor(p)), r = p - q, mix = (a, o) => a[q + o] * (1 - r) + a[q + 1 + o] * r, v = Math.round(mix(now, 2) * rows), tip = Math.min(rows - 1, Math.round(mix(peak, 0) * rows));
+        for (let k = 0; k < rows; k++) { ag.fillStyle = k < v ? (k > 10 ? hi : k > 6 ? md : lo) : off; if (k < v || k === 0) ag.fillRect(b * w + 1.5, av.height - (k + 1) * h + 1, w - 3, h - 2); }
+        if (tip > 0) { ag.fillStyle = hi; ag.fillRect(b * w + 1.5, av.height - (tip + 1) * h + 1, w - 3, h - 5); }
+      }
+    }
     const at = (k, j) => { const i = Math.floor(k) * 14 + j; return i < 0 ? 0 : lv ? (i < lv.length ? lv[i] / 255 : 0) : j === 0 ? Math.max(0, 1 - (((k / 30) * 2) % 1) * 4) * 0.7 : 0.45 + 0.25 * Math.sin((k / 30) * (2 + j * 0.7) + j * 1.9); }; // 자료가 없는 곡은 어림으로
     const grad = (list) => { const q = g.createLinearGradient(0, 0, 0, H); list.forEach(([p, c]) => q.addColorStop(p, c)); return q; };
     const sky = grad([[0, "#0a3a8c"], [0.16, "#0b46d8"], [0.4, "#0a6dff"], [0.52, "#2bd0ff"], [0.6, "#58e2ff"], [0.82, "#0fa4ee"], [1, "#0655a8"]]), mid = H * 0.55;
@@ -3396,16 +3437,16 @@
       const on = !audio.paused && !audio.ended, dt = Math.min(0.1, (ms - last) / 1000 || 0.016), T = audio.currentTime || 0; last = ms; let move = 0;
       for (let j = 0; j < 14; j++) { const d = (on ? at(T * 30, j) : 0) - now[j]; now[j] += d * Math.min(1, dt * (d > 0 ? 34 : 9)); move += now[j]; }
       for (let b = 0; b < 12; b++) peak[b] = Math.max(now[b + 2], peak[b] - dt * 0.5);
-      paint(T, on);
+      if (amp()) bars(); else paint(T, on);
       if (on || move > 0.05) { still = false; frame = requestAnimationFrame(tick); } else if (!still) { still = true; frame = requestAnimationFrame(tick); }
     }
-    const wake = () => { if (!here()) return; if (!water) { water = new Image(); water.onload = () => { still = false; wake(); }; water.src = "skins/wave/water.webp?v=1"; } if (!frame) frame = requestAnimationFrame(tick); };
+    const wake = () => { if (!here()) return; if (!water && !amp()) { water = new Image(); water.onload = () => { still = false; wake(); }; water.src = "skins/wave/water.webp?v=1"; } if (!frame) frame = requestAnimationFrame(tick); };
     const press = () => { $("wvSpect").setAttribute("aria-pressed", String(spect)); try { localStorage.setItem("wvMode", mode); localStorage.setItem("wvSpect", spect ? "1" : "0"); } catch (_) {} still = false; wake(); };
     $("wvMode").addEventListener("click", () => { if (spect) spect = false; else mode = (mode + 1) % 3; press(); });
     $("wvSpect").addEventListener("click", () => { spect = !spect; press(); });
     $("wvSpect").setAttribute("aria-pressed", String(spect));
     ["play", "pause", "seeked", "loadedmetadata"].forEach((e) => audio.addEventListener(e, () => { still = false; wake(); }));
-    document.addEventListener("visibilitychange", wake); new MutationObserver(() => { still = false; wake(); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] }); wake();
+    document.addEventListener("visibilitychange", wake); new MutationObserver(() => { still = false; wake(); }).observe(root, { attributes: true, attributeFilter: ["data-skin", "data-amp"] }); wake();
   })();
 
   // ── 아이파앗 스킨: 휠 돌리기(볼륨·메뉴 이동·구간 이동), 네 방향 버튼, 가운데 버튼, 곡 메뉴 ──
@@ -3433,40 +3474,62 @@
       [root.dataset.pod, root.dataset.podc] = [...name.split("-"), ""]; try { localStorage.setItem("pod", podName()); } catch (_) {}
       podLoad(); fit(); fitPodLine(); fitPodNow();
     };
-    window.podPick = (() => { // 홈 화면에서 아이파앗을 누르면 나오는 세대 고르기
+    const AMPS = [{ g: "navy", name: "클래식", sub: "그 시절 화면 그대로" }, { g: "win", name: "블루 윈도", sub: "옛 PC 창 느낌" }, { g: "aqua", name: "아쿠아 젤리", sub: "투명한 물방울 단추" }, { g: "hifi", name: "샴페인 오디오", sub: "은색 고급 오디오" }, { g: "silver", name: "실버 블루", sub: "은빛 몸체 · 파란 화면" }, { g: "black", name: "블랙 앰버", sub: "검정 앰프 · 주황 불빛" }, { g: "white", name: "화이트", sub: "하얀 몸체 · 액정 화면" }, { g: "tube", name: "진공관 앰프", sub: "나무와 황동 · 추천" }, { g: "neon", name: "네온 신스", sub: "분홍·하늘 네온 · 추천" }, { g: "dot", name: "도트 게임기", sub: "초록 액정 · 추천" }, { g: "star", name: "스타 포토", sub: "내 사진을 넣어 듣기" }, { g: "idol", name: "아이돌 바니", sub: "분홍 무대 의상" }, { g: "santa", name: "산타 바니", sub: "빨간 벨벳과 하얀 털" }];
+    window.ampSet = (g) => { root.dataset.amp = g; try { localStorage.setItem("amp", g); } catch (_) {} if (root.dataset.skin === "amp-classic") document.querySelector('meta[name="theme-color"]').setAttribute("content", window.ampTheme()); };
+    window.ampTheme = () => ({ navy: "#14141c", silver: "#dde5ee", black: "#121214", white: "#ecece8", star: "#efedf2", win: "#4f7fd6", aqua: "#dfe8f3", hifi: "#b7b0a2", tube: "#2a150b", neon: "#0b0318", dot: "#dedcd5", idol: "#fbd9ea", santa: "#3a0710" })[root.dataset.amp] || "#14141c";
+    // 스타 포토: 고른 사진은 줄여서 이 기기의 브라우저에만 둔다 (어디로도 보내지 않는다)
+    const starShow = () => { let p = ""; try { p = localStorage.getItem("starPhoto") || ""; } catch (_) {} if (/^data:image\//.test(p)) root.style.setProperty("--star", `url("${p}")`); else root.style.removeProperty("--star"); $("starReset").hidden = !p; };
+    $("starPick").addEventListener("click", () => $("starFile").click());
+    $("starReset").addEventListener("click", () => { try { localStorage.removeItem("starPhoto"); } catch (_) {} starShow(); });
+    $("starFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      try {
+        const im = new Image(), u = URL.createObjectURL(f); im.src = u; await im.decode(); URL.revokeObjectURL(u);
+        const k = Math.min(1, 1100 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); localStorage.setItem("starPhoto", c.toDataURL("image/jpeg", 0.84)); starShow(); toast("사진을 넣었어요. 이 기기에만 저장돼요");
+      } catch (_) { toast("이 사진은 넣을 수 없어요. 다른 사진을 골라 주세요"); }
+    });
+    starShow();
+    window.podPick = (() => { // 홈 화면에서 아이파앗·레트로 앰프를 누르면 나오는 고르기 화면
       const sheet = $("skinSheet"), row = $("podRow"), shown = {};
+      const FAM = {
+        pod: { skin: "chart-pod", list: PODS, title: "아이파앗 세대 고르기", tip: "기기를 누르면 바로 바뀌어요. 색이 여러 가지면 아래 점을 눌러 고르세요", now: () => root.dataset.pod, img: (n) => `skins/pod/t-${n}.webp?v=${PV}`, set: (n) => window.podSet(n) },
+        amp: { skin: "amp-classic", list: AMPS, title: "레트로 앰프 고르기", tip: "앰프를 누르면 바로 바뀌어요", now: () => root.dataset.amp, img: (n) => `skins/amp/t-${n}.webp?v=1`, set: (n) => window.ampSet(n) },
+      };
+      const mine = () => Object.keys(FAM).find((k) => FAM[k].skin === root.dataset.skin); // 지금 스킨이 고르기 화면을 쓰는가
+      let fam = "pod", built = "", want = "";
       let done = () => { sheet.hidden = true; };
-      const show = (el, p, c) => { shown[p.g] = p.g + (c ? "-" + c : ""); el.querySelector("img").src = `skins/pod/t-${shown[p.g]}.webp?v=${PV}`; el.querySelectorAll(".pod-cols button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); };
-      const build = () => PODS.forEach((p) => {
+      const show = (el, p, c) => { shown[p.g] = p.g + (c ? "-" + c : ""); el.querySelector("img").src = FAM[fam].img(shown[p.g]); el.querySelectorAll(".pod-cols button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); };
+      const build = () => { row.textContent = ""; built = fam; row.dataset.fam = fam; $("podPickTitle").textContent = FAM[fam].title; $("podPickTip").textContent = FAM[fam].tip; FAM[fam].list.forEach((p) => {
         const el = document.createElement("div"); el.className = "pod-opt"; el.dataset.g = p.g;
         el.innerHTML = `<button class="pod-go"><img alt="" decoding="async"><b>${p.name}</b><small>${p.sub}</small></button><div class="pod-cols">${Object.entries(p.c || {}).map(([k, v]) => `<button data-c="${k}" aria-label="${p.name} ${v[0]}" title="${v[0]}"><i style="--pc:${v[1]}"></i></button>`).join("")}</div>`;
-        el.querySelector(".pod-go").addEventListener("click", () => { window.podSet(shown[p.g]); pick(); });
+        el.querySelector(".pod-go").addEventListener("click", () => { FAM[fam].set(shown[p.g]); pick(); });
         el.querySelectorAll(".pod-cols button").forEach((b) => b.addEventListener("click", () => show(el, p, b.dataset.c)));
         row.append(el);
-      });
+      }); };
       // 방문 기록: 홈(stay) → 세대 고르기(podPick) → 플레이어(podPlay). 플레이어에서 뒤로 가면 세대 고르기, 한 번 더 가면 홈이 나온다.
       // 브라우저는 손으로 누르지 않은 때 넣은 기록을 건너뛰므로 누른 순간에 미리 쌓아 둔다
-      const at = (k) => !!history.state?.[k], push = (k) => history.pushState({ [k]: 1 }, "");
-      const under = () => { if (!history.state) push("stay"); if (!at("podPick")) push("podPick"); };
+      const at = (k) => !!history.state?.[k], push = (k) => history.pushState({ [k]: fam }, ""), famAt = (k) => (FAM[history.state[k]] ? history.state[k] : "pod");
+      const under = () => { if (!history.state) push("stay"); if (!at("podPick")) push("podPick"); else if (famAt("podPick") !== fam) history.replaceState({ podPick: fam }, ""); };
       const hide = () => sheet.classList.remove("pods");
       const close = () => { hide(); if (at("podPick")) history.back(); };
       const pick = () => { if (at("podPick")) push("podPlay"); hide(); done?.(); };
-      const arm = () => { if (isPod() && sheet.hidden && (!history.state || at("stay") || at("podPick"))) { under(); push("podPlay"); } }; // 공유 링크나 "지금 스킨 그대로"로 바로 들어온 때
+      const arm = () => { if (mine() && sheet.hidden && (!history.state || at("stay") || at("podPick"))) { fam = mine(); under(); push("podPlay"); } }; // 공유 링크나 "지금 스킨 그대로"로 바로 들어온 때
       document.addEventListener("click", () => { arm(); setTimeout(arm); }, true);
       $("podBack").addEventListener("click", close);
       addEventListener("popstate", () => {
-        if (at("podPick")) { sheet.hidden = false; open(); } else if (sheet.classList.contains("pods")) { hide(); if (at("podPlay")) sheet.hidden = true; }
+        if (at("podPick")) { if (want) { history.replaceState({ podPick: want }, ""); want = ""; } fam = famAt("podPick"); sheet.hidden = false; open(); } else if (sheet.classList.contains("pods")) { hide(); if (at("podPlay")) sheet.hidden = true; }
       });
-      new MutationObserver(() => { if (!isPod() && at("podPlay")) history.go(-2); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] }); // 다른 스킨으로 바꾸면 쌓아 둔 기록을 걷는다
+      new MutationObserver(() => { if (at("podPlay") && mine() !== famAt("podPlay")) history.go(-2); }).observe(root, { attributes: true, attributeFilter: ["data-skin"] }); // 다른 스킨으로 바꾸면 쌓아 둔 기록을 걷는다
       const open = () => {
-        if (!row.children.length) build();
-        [...row.children].forEach((el, i) => { const p = PODS[i], on = p.g === root.dataset.pod; el.classList.toggle("on", on && isPod()); show(el, p, p.c && (on && p.c[root.dataset.podc] ? root.dataset.podc : (shown[p.g] || "").split("-")[1] || Object.keys(p.c)[0])); });
+        if (built !== fam) build();
+        [...row.children].forEach((el, i) => { const p = FAM[fam].list[i], on = p.g === FAM[fam].now(); el.classList.toggle("on", on && mine() === fam); show(el, p, p.c && (on && p.c[root.dataset.podc] ? root.dataset.podc : (shown[p.g] || "").split("-")[1] || Object.keys(p.c)[0])); });
         sheet.classList.add("pods"); sheet.querySelector(".skin-panel").scrollTop = 0; $("podBack").focus({ preventScroll: true });
       };
-      return (then) => { // then: 세대를 고른 뒤 할 일
+      return (then, kind = "pod") => { // then: 고른 뒤 할 일
         done = then;
-        if (at("podPlay")) { history.back(); return; } // 플레이어에서 홈을 연 때는 이미 있는 세대 고르기로 돌아간다
-        under(); open();
+        if (at("podPlay")) { want = kind; history.back(); return; } // 플레이어에서 홈을 연 때는 이미 있는 세대 고르기로 돌아간다
+        fam = kind; under(); open();
       };
     })();
     let mode = "now", sel = 0, scrub = false, volTimer = 0, podVol = 1;
@@ -3699,7 +3762,7 @@
     { id: "basic", name: "베이직", sub: "기본", theme: "#1457D9" },
     { id: "tube-dark", name: "레드 튜브", sub: "동영상 앱 느낌", theme: "#0f0f0f" },
     { id: "chart-light", name: "그린 차트", sub: "음원 차트 앱 느낌", theme: "#f4f5f7" },
-    { id: "amp-classic", name: "레트로 앰프", sub: "옛날 PC 플레이어", theme: "#2b2b3a" },
+    { id: "amp-classic", name: "레트로 앰프", sub: "열세 가지를 골라 듣기", theme: "#14141c" },
     { id: "wave-silver", name: "소리파도", sub: "은색 PC 플레이어", theme: "#c9ced6" },
     { id: "chart-pod", name: "아이파앗", sub: "세대를 골라 듣기", theme: "#e8e9ec" },
     { id: "chart-tape", name: "레트로 카세트", sub: "테이프를 꽂아 듣기", theme: "#ece8e1" },
@@ -3713,7 +3776,7 @@
     if (sk.id === "basic") delete document.documentElement.dataset.skin;
     else document.documentElement.dataset.skin = sk.id;
     if (persist) try { localStorage.setItem("skin", sk.id); } catch (_) {}
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", sk.theme);
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", sk.id === "amp-classic" && window.ampTheme ? window.ampTheme() : sk.theme);
     // 홈 화면에 추가할 때 그 스킨의 앱 아이콘이 붙도록 설치 정보도 바꾼다
     const basic = sk.id === "basic";
     $("manifestLink").setAttribute("href", basic ? "manifest.webmanifest" : `manifest-${sk.id}.webmanifest`);
@@ -3725,7 +3788,7 @@
     SKINS.forEach((sk) => {
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
-      b.innerHTML = `<img src="skins/round/${sk.id}.webp?v=4" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
+      b.innerHTML = `<img src="skins/round/${sk.id}.webp?v=5" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
       b.querySelector("b").textContent = (sk.lock ? "🔒 " : "") + sk.name;
       b.querySelector("small").textContent = sk.sub;
       b.addEventListener("click", async () => {
@@ -3735,6 +3798,7 @@
           b.classList.remove("wait"); if (!ok) return;
         }
         if (sk.id === "chart-pod") { window.podPick(podGo); return; } // 세대까지 고르면 바뀐다
+        if (sk.id === "amp-classic") { window.podPick(() => { applySkin(sk.id); sheet.hidden = true; }, "amp"); return; }
         applySkin(sk.id); $("skinSheet").hidden = true; // 고르면 바로 닫는다
       });
       grid.append(b);
@@ -3764,7 +3828,7 @@
     try { const v = localStorage.getItem("skinBgm"); if (v) bgmOn = v === "1"; } catch (_) {}
     const bgmWant = () => bgmOn && !sheet.hidden && !document.hidden && audio.paused && !radio?.on && !document.documentElement.classList.contains("inframe");
     const bgmPaint = () => bgmBtn.setAttribute("aria-pressed", String(bgmLive));
-    const bgmSet = (k) => { bgmLv = k; if (bgmGain) bgmGain.gain.value = k * BGM_VOL; else bgm.volume = k * BGM_VOL; };
+    const bgmSet = (k) => { k = Math.min(1, Math.max(0, k)); bgmLv = k; if (bgmGain) bgmGain.gain.value = k * BGM_VOL; else bgm.volume = k * BGM_VOL; };
     const bgmStop = () => { clearInterval(bgmT); bgmT = 0; bgmLive = false; bgm.pause(); if (bgm.src) { bgm.removeAttribute("src"); bgm.load(); } bgmPaint(); }; // 주소까지 비워 휴대폰 알림창에 남지 않게
     const bgmNext = () => {
       const can = tracks.filter((t) => !isLocked(t)); if (!can.length) return false;

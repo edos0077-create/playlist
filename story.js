@@ -77,6 +77,11 @@
   const lyric = (c, color, font = PRE) => { if (V && V.line) text(c, V.line, 80, 1482, 920, { size: 44, min: 26, font, color, align: "center" }); };
   const beat = (c, x, y, color) => { if (!V) return; c.fillStyle = color; for (let i = 0; i < 5; i++) { const h = 10 + V.lv[i * 2 + 1] * 50; c.fillRect(x + i * 17, y + 28 - h, 11, h); } }; // 소리에 맞춰 움직이는 막대
 
+  const nine = (c, im, [t, r, b, l], k, x, y, w, h) => { // 테두리는 그대로, 가운데만 늘려 그리는 판
+    const X = [0, l, im.width - r, im.width], Y = [0, t, im.height - b, im.height], U = [x, x + l * k, x + w - r * k, x + w], Q = [y, y + t * k, y + h - b * k, y + h];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.drawImage(im, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], U[i] - (i ? 0.5 : 0), Q[j] - (j ? 0.5 : 0), U[i + 1] - U[i] + (i ? 0.5 : 0), Q[j + 1] - Q[j] + (j ? 0.5 : 0));
+  };
+
   const DRAW = {
     basic(c, d) {
       c.fillStyle = "#1457D9"; c.fillRect(0, 0, W, H);
@@ -110,6 +115,24 @@
       foot(c, d, "#1d1d1f", "#8a8f98");
     },
     "amp-classic"(c, d) {
+      const a = d.amp, AF = "Arial, " + PRE;
+      if (a?.photo) { // 스타 포토: 기본 그림만 쓴다 (직접 넣은 사진은 그 기기 밖으로 나가지 않게)
+        c.fillStyle = "#efedf2"; c.fillRect(0, 0, W, H); c.fillStyle = "#a59c86"; c.fillRect(98, 268, 884, 1204); pic(c, a.photo, 100, 270, 880, 0); c.fillStyle = "#fff"; c.fillRect(100, 1150, 880, 320); c.fillStyle = grad(c, 0, 860, 0, 1152, [[0, "rgba(255,255,255,0)"], [1, "#fff"]]); c.fillRect(100, 860, 880, 292);
+        at(c, "STAR PHOTO", W / 2, 306, `500 24px ${AF}`, "#fff", "center");
+        const y = text(c, d.title, 140, 1130, 800, { size: 66, size2: 52, font: GM, color: "#6a624e", lines: 2, lh: 1.15 }); if (d.producer) text(c, "Producer. " + d.producer, 140, y + 2, 800, { size: 30, weight: 500, font: AF, color: "#8a8069" });
+        ["prev", "play", "pause", "stop", "next"].forEach((k, i) => { c.strokeStyle = "#a59c86"; c.lineWidth = 2; c.strokeRect(140 + i * 92, 1396, 78, 52); icon(c, k, 179 + i * 92, 1422, 16, "#6a624e"); });
+        foot(c, d, "#6a624e", "#8a8069", AF); return;
+      }
+      if (a?.plate) {
+        c.fillStyle = a.v.desk; c.fillRect(0, 0, W, H);
+        const win = (x, y, w, h, name) => { shadow(c, "rgba(0,0,0,.4)", 26, 10, () => box(c, x + 10, y + 10, w - 20, h - 20, 24, a.v.desk)); nine(c, a.plate, a.sl, 1.2, x, y, w, h); at(c, name, W / 2, y + a.top * 1.2, `700 27px ${AF}`, a.v.gold, "center"); };
+        win(90, 262, 900, 800, "MY PLAYLIST"); box(c, 193, 343, 694, 694, 10, "#000"); pic(c, d.img, 196, 346, 688, 8);
+        win(90, 1072, 900, 404, "BUNNY AMP"); nine(c, a.lcd, [a.ls, a.ls, a.ls, a.ls], 1.2, 130, 1156, 294, 176); nine(c, a.lcd, [a.ls, a.ls, a.ls, a.ls], 1.2, 434, 1156, 516, 176);
+        icon(c, "play", 480, 1194, 17, a.v.lcd); const y = text(c, d.title, 462, 1218, 460, { size: 36, min: 24, font: AF, color: a.v.lcd, lines: 2, lh: 1.12 }); if (d.producer) text(c, "Producer. " + d.producer, 462, Math.max(y, 1284), 460, { size: 24, weight: 700, font: AF, color: a.v["lcd-dim"] });
+        ["prev", "play", "pause", "stop", "next"].forEach((k, i) => { c.drawImage(a.btn, 134 + i * 92, 1384, 86, 58); icon(c, k, 177 + i * 92, 1413, 14, a.v.key); }); c.drawImage(a.btn, 716, 1384, 230, 58); at(c, "SHUFFLE", 831, 1414, `700 25px ${AF}`, a.v.key, "center");
+        if (a.char) c.drawImage(a.char, 760, 830, 230, 230 * a.char.height / a.char.width);
+        foot(c, d, a.v.text, a.v.text, AF); return;
+      }
       c.fillStyle = "#1e1e2a"; c.fillRect(0, 0, W, H);
       const win = (x, y, w, h, name) => {
         c.fillStyle = "#000"; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = "#2c2c3c"; c.fillRect(x, y, w, h); c.fillStyle = "#4a4a62"; c.fillRect(x, y, w, 4); c.fillRect(x, y, 4, h); c.fillStyle = "#15151e"; c.fillRect(x, y + h - 4, w, 4); c.fillRect(x + w - 4, y, 4, h);
@@ -117,8 +140,8 @@
         c.font = "700 28px Arial, sans-serif"; const tw = c.measureText(name).width + 48; c.fillStyle = "#2c2c3c"; c.fillRect(x + (w - tw) / 2, y + 10, tw, 44); at(c, name, x + w / 2, y + 32, "700 28px Arial, sans-serif", "#b8a04a", "center");
       };
       const lcd = (x, y, w, h) => { c.fillStyle = "#4a4a62"; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = "#000"; c.fillRect(x, y, w, h); };
-      win(100, 270, 880, 800, "MY PLAYLIST"); lcd(190, 340, 700, 700); pic(c, d.img, 190, 340, 700, 0);
-      win(100, 1084, 880, 384, "PLAYER");
+      win(100, 270, 880, 800, "BUNNY PLAYLIST"); lcd(190, 340, 700, 700); pic(c, d.img, 190, 340, 700, 0);
+      win(100, 1084, 880, 384, "BUNNY AMP");
       lcd(124, 1150, 300, 194); // 주파수 막대
       lcd(440, 1150, 516, 194);
       c.shadowColor = "rgba(0,224,0,.7)"; c.shadowBlur = 14; icon(c, "play", 474, 1186, 20, "#00e000"); c.shadowBlur = 0;
@@ -249,6 +272,17 @@
       beat(c, 700, 296, "#00cd3c"); lyric(c, "#1d1d1f");
     },
     "amp-classic"(c, d) {
+      const a = d.amp;
+      if (a?.photo) {
+        const F = "Arial, " + PRE; c.fillStyle = "#cfc8b8"; c.fillRect(140, 1356, 800, 3); c.fillStyle = "#b0243a"; c.fillRect(140, 1355, 800 * P, 5); c.fillStyle = "#fff"; c.strokeStyle = "#7d745c"; c.lineWidth = 2; c.fillRect(140 + 780 * P, 1342, 20, 30); c.strokeRect(140 + 780 * P, 1342, 20, 30);
+        if (d.dur) at(c, `${clock(d.dur * P)} / ${clock(d.dur)}`, 940, 1422, `400 28px ${F}`, "#6a624e", "right"); beat(c, 130, 380, "#fff"); lyric(c, "#6a624e", F); return;
+      }
+      if (a?.plate) {
+        const q = V ? V.lv.map((v) => Math.round(v * 12)) : [8, 10, 9, 12, 9, 7, 10, 6, 8, 5, 7, 4, 5, 3]; q.forEach((n, i) => { for (let k = 0; k < Math.max(1, n); k++) { c.fillStyle = k >= n ? a.v.off : k > 9 ? a.v.hi : k > 6 ? a.v.md : a.v.lo; c.fillRect(151 + i * 18.2, 1308 - k * 10.5, 14, 8); } });
+        if (d.dur) { c.shadowColor = a.v.glow; c.shadowBlur = 12; at(c, clock(d.dur * P), 924, 1194, '700 36px "DSEG7", "Courier New", monospace', a.v.lcd, "right"); c.shadowBlur = 0; }
+        box(c, 134, 1348, 812, 20, 10, "rgba(0,0,0,.75)"); box(c, 136, 1350, 808, 16, 8, a.v.gr); const x = Math.max(16, 808 * P); c.save(); rr(c, 136, 1350, x, 16, 8); c.clip(); c.drawImage(a.lit, 136, 1350, 808, 16); c.restore(); c.drawImage(a.grip, 134 + 716 * P, 1339, 96, 38);
+        lyric(c, a.v.text, "Arial, " + PRE); return;
+      }
       const lv = V ? V.lv.map((v) => Math.round(v * 14)) : [9, 12, 10, 14, 11, 8, 12, 7, 9, 6, 8, 5, 6, 4]; lv.forEach((n, i) => { for (let k = 0; k < n; k++) { c.fillStyle = k > 11 ? "#e83a1a" : k > 7 ? "#e0c020" : "#00c000"; c.fillRect(134 + i * 20.4, 1330 - k * 12, 16, 9); } });
       c.shadowColor = "rgba(0,224,0,.7)"; c.shadowBlur = 14; if (d.dur) at(c, clock(d.dur * P), 936, 1186, '700 44px "DSEG7", "Courier New", monospace', "#00e000", "right"); c.shadowBlur = 0;
       c.fillStyle = "#3a6a1a"; c.fillRect(126, 1362, 828 * P, 16); btn(c, 124 + 772 * P, 1354, 60, 32);
@@ -307,7 +341,13 @@
     }
     const pod = skin === "chart-pod" ? { ...window.podArt() } : null; if (pod) [pod.img] = await Promise.all([loadImg(pod.src), pod.mono && window.dotReady()]); if (skin === "chart-tape") await window.dotReady();
     const wav = skin === "wave-silver" ? await Promise.all(["top", "mid", "bot", "b-black", "knob"].map((n) => loadImg(`skins/wave/${n}.webp?v=1`))).catch(() => null) : null;
-    return { ...d, img, drv, cas, pod, wav, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    let amp = null; // 레트로 앰프: 고른 모습의 색과 부품
+    if (skin === "amp-classic") {
+      const st = getComputedStyle(document.documentElement), n = document.documentElement.dataset.amp, g = (k) => st.getPropertyValue(k).trim(), im = (f) => loadImg(`skins/amp/${n}/${f}.webp?v=1`);
+      if (n === "star") amp = await im("photo").then((photo) => ({ photo })).catch(() => null);
+      else if (g("--f-sl")) amp = await Promise.all([im("plate"), im("lcd"), im("btn"), im("grip"), im("lit"), g("--i-char") ? im("char") : null]).then(([plate, lcd, btn, grip, lit, char]) => ({ plate, lcd, btn, grip, lit, char, sl: g("--f-sl").split(/\s+/).map(Number), ls: +g("--l-sl"), top: parseFloat(g("--f-t")), v: Object.fromEntries(["desk", "text", "gold", "lcd", "lcd-dim", "glow", "key", "gr"].map((k) => [k, g("--a-" + k) || "#0d0d14"]).concat(["lo", "md", "hi", "off"].map((k) => [k, g("--v-" + k)]))) })).catch(() => null);
+    }
+    return { ...d, img, drv, cas, pod, wav, amp, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;
