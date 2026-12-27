@@ -54,6 +54,15 @@
     c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = color;
     c.fill(new Path2D("M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.1-8.5 11.1z")); c.restore();
   }
+  // 아이파앗: 고른 세대의 몸체 그림과 액정 자리 (skins.css 의 [data-pod] 와 같은 값). 액정 안은 높이 474 인 칸에 그린다
+  const HEL0 = HEL, PODG = { g1: [340, 568, 262, 24], g2: [340, 568, 262, 24], g3: [340, 578, 262, 26], mini: [340, 622, 256, 30], g4: [340, 572, 262, 26], g5: [340, 568, 296, 24], nano: [300, 620, 254, 22], g6: [340, 568, 296, 24] };
+  function podBox({ pod: { g, mono } }) {
+    const [pw, ph, lw, lt] = PODG[g] || PODG.g6, s = Math.min(1216 / ph, 720 / pw), x = W / 2 - (pw / 2 + 5) * s, y = 256 + (1216 - ph * s) / 2 - 5 * s;
+    return { mono, ink: g === "mini" ? "#1c2a55" : mono ? "#23251f" : "#111", lcd: g === "mini" ? "#bcd3ea" : mono ? "#cdd0c3" : "#fff", x, y, w: (pw + 10) * s, h: (ph + 10) * s, lx: W / 2 - (lw / 2 - 6) * s, ly: y + (lt + 11) * s, lw: (lw - 12) * s, k: (194 * s) / 474, edge: 4 * s };
+  }
+  function podLcd(c, p, f) {
+    c.save(); c.translate(p.lx, p.ly); c.scale(p.k, p.k); f(p.lw / p.k, 474); c.restore();
+  }
   let P = 0.38, V = null; // 진행 정도, 영상일 때의 상태 { t, lv: [0~1 × 14], line }. 이미지는 늘 38% 재생한 모습
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   function bar(c, d, x, y, w, h, back, on, color, font, r = h / 2) {
@@ -135,22 +144,19 @@
     },
     "chart-pod"(c, d) {
       c.fillStyle = grad(c, 0, 0, W, 0, [[0, "#d9dadd"], [0.5, "#fbfbfc"], [1, "#dcdde0"]]); c.fillRect(0, 0, W, H);
-      const x = 190, y = 256, w = 700, h = 1216; // 기기
-      shadow(c, "rgba(0,0,0,.35)", 60, 24, () => box(c, x, y, w, h, 74, "#8f9195"));
-      box(c, x + 5, y + 5, w - 10, h - 10, 70, "#fff"); c.save(); rr(c, x + 10, y + 10, w - 20, h - 20, 66); c.clip(); c.fillStyle = grad(c, 0, y, 0, y + h, [[0, "#e9eaec"], [1, "#c6c8cc"]]); c.fillRect(x, y, w, h); c.fillStyle = "rgba(0,0,0,.022)"; for (let i = x; i < x + w; i += 4) c.fillRect(i, y, 2, h); c.restore();
-      const lx = x + 46, ly = y + 46, lw = w - 92, lh = 500;
-      box(c, lx - 2, ly - 2, lw + 4, lh + 4, 18, "#6f7277"); box(c, lx, ly, lw, lh, 16, "#101010"); const ix = lx + 13, iy = ly + 13, iw = lw - 26, ih = lh - 26; box(c, ix, iy, iw, ih, 4, "#fff");
-      c.fillStyle = grad(c, 0, iy, 0, iy + 54, [[0, "#fdfdfe"], [1, "#cfd3da"]]); c.fillRect(ix, iy, iw, 54); c.fillStyle = "#9a9ea6"; c.fillRect(ix, iy + 54, iw, 2);
-      icon(c, "play", ix + 28, iy + 28, 14, "#1f6fd8"); at(c, "Now Playing", ix + iw / 2, iy + 29, `700 28px ${HEL}`, "#111", "center"); box(c, ix + iw - 62, iy + 17, 44, 22, 4, null, "#333", 3); c.fillStyle = grad(c, 0, iy + 20, 0, iy + 38, [[0, "#9be37a"], [1, "#3fae2a"]]); c.fillRect(ix + iw - 58, iy + 21, 28, 14); c.fillStyle = "#333"; c.fillRect(ix + iw - 17, iy + 24, 4, 8);
-      const cs = 246, cx = ix + 20, cy = iy + 80; pic(c, d.img, cx, cy, cs, 0);
-      c.save(); c.beginPath(); c.rect(cx, cy + cs, cs, 44); c.clip(); c.translate(0, 2 * (cy + cs) + 3); c.scale(1, -1); c.globalAlpha = 0.3; pic(c, d.img, cx, cy, cs, 0); c.restore(); c.fillStyle = grad(c, 0, cy + cs + 2, 0, cy + cs + 44, [[0, "rgba(255,255,255,.1)"], [1, "#fff"]]); c.fillRect(cx, cy + cs + 1, cs, 43); c.fillStyle = "#fff"; c.fillRect(ix, cy + cs + 44, iw, iy + ih - (cy + cs + 44));
-      const tx = cx + cs + 26, tw = ix + iw - tx - 18; at(c, "MY PLAYLIST", tx, cy + 18, `400 23px ${HEL}`, "#555"); heart(c, ix + iw - 36, cy + 18, 40, "#e8344e");
-      const ty = text(c, d.title, tx, cy + 48, tw, { size: 36, min: 25, font: HEL, color: "#111", lines: 3, lh: 1.22 });
-      if (d.producer) text(c, "Producer. " + d.producer, tx, ty + 6, tw, { size: 25, min: 19, weight: 400, font: HEL, color: "#222" });
-      const ox = x + w / 2, oy = y + 868, R = 262; // 휠
-      c.beginPath(); c.arc(ox, oy, R, 0, 7); c.fillStyle = grad(c, 0, oy - R, 0, oy + R, [[0, "#fff"], [1, "#eeeff1"]]); c.fill(); c.strokeStyle = "#b3b5b9"; c.lineWidth = 3; c.stroke();
-      c.beginPath(); c.arc(ox, oy, 96, 0, 7); c.fillStyle = grad(c, 0, oy - 96, 0, oy + 96, [[0, "#d3d5d8"], [1, "#e6e7e9"]]); c.fill(); c.strokeStyle = "#a5a7ab"; c.stroke();
-      at(c, "MENU", ox, oy - 186, `700 36px ${HEL}`, "#a3a5aa", "center"); icon(c, "prev", ox - 188, oy, 24, "#a3a5aa"); icon(c, "next", ox + 188, oy, 24, "#a3a5aa"); icon(c, "pp", ox, oy + 188, 26, "#a3a5aa");
+      const p = podBox(d), { x, y, w, h, mono, ink, lcd } = p;
+      shadow(c, "rgba(0,0,0,.35)", 50, 24, () => c.drawImage(d.pod.img, x, y, w, h));
+      podLcd(c, p, (iw, ih) => {
+        const HEL = mono ? "Dot11" : HEL0, wt = mono ? 400 : 700; mono ? box(c, -9, -9, iw + 18, ih + 18, 10, lcd) : box(c, 0, 0, iw, ih, 4, lcd);
+        if (!mono) { c.fillStyle = grad(c, 0, 0, 0, 54, [[0, "#fdfdfe"], [1, "#cfd3da"]]); c.fillRect(0, 0, iw, 54); } c.fillStyle = mono ? ink : "#9a9ea6"; c.fillRect(0, 54, iw, mono ? 4 : 2);
+        icon(c, "play", 28, 28, 14, mono ? ink : "#1f6fd8"); at(c, "Now Playing", iw / 2, 29, `${wt} 28px ${HEL}`, ink, "center"); box(c, iw - 62, 17, 44, 22, 4, null, mono ? ink : "#333", 3); c.fillStyle = mono ? ink : grad(c, 0, 20, 0, 38, [[0, "#9be37a"], [1, "#3fae2a"]]); c.fillRect(iw - 58, 21, 28, 14); c.fillStyle = mono ? ink : "#333"; c.fillRect(iw - 17, 24, 4, 8);
+        if (mono) { at(c, "MY PLAYLIST", iw / 2, 98, `400 24px ${HEL}`, ink, "center"); heart(c, iw - 44, 98, 36, ink); const ty = text(c, d.title, 24, 136, iw - 48, { size: 44, min: 28, weight: 400, font: HEL, color: ink, lines: 2, lh: 1.3, align: "center" }); if (d.producer) text(c, "Producer. " + d.producer, 24, ty + 14, iw - 48, { size: 28, min: 20, weight: 400, font: HEL, color: ink, align: "center" }); return; }
+        const cs = 246, cx = 20, cy = 80; pic(c, d.img, cx, cy, cs, 0);
+        c.save(); c.beginPath(); c.rect(cx, cy + cs, cs, 44); c.clip(); c.translate(0, 2 * (cy + cs) + 3); c.scale(1, -1); c.globalAlpha = 0.3; pic(c, d.img, cx, cy, cs, 0); c.restore(); c.fillStyle = grad(c, 0, cy + cs + 2, 0, cy + cs + 44, [[0, "rgba(255,255,255,.1)"], [1, "#fff"]]); c.fillRect(cx, cy + cs + 1, cs, 43);
+        const tx = cx + cs + 26, tw = iw - tx - 18; at(c, "MY PLAYLIST", tx, cy + 18, `400 23px ${HEL}`, "#555"); heart(c, iw - 36, cy + 18, 40, "#e8344e");
+        const ty = text(c, d.title, tx, cy + 48, tw, { size: 36, min: 25, font: HEL, color: "#111", lines: 3, lh: 1.22 });
+        if (d.producer) text(c, "Producer. " + d.producer, tx, ty + 6, tw, { size: 25, min: 19, weight: 400, font: HEL, color: "#222" });
+      });
       foot(c, d, "#1d1d1f", "#777a80", HEL);
     },
   };
@@ -262,10 +268,12 @@
       lyric(c, "#1c2a44", F);
     },
     "chart-pod"(c, d) {
-      const ix = 249, iy = 315, iw = 582, ih = 474;
-      const by = iy + ih - 74; box(c, ix + 26, by, iw - 52, 20, 0, "#fff", "#555", 2); c.fillStyle = grad(c, 0, by, 0, by + 20, [[0, "#a9c9f0"], [0.5, "#3d7fd8"], [0.51, "#2a68c4"], [1, "#5b97e4"]]); c.fillRect(ix + 27, by + 1, (iw - 54) * P, 18);
-      if (d.dur) { at(c, clock(d.dur * P), ix + 26, by + 44, `700 25px ${HEL}`, "#111"); at(c, "-" + clock(d.dur - Math.floor(d.dur * P)), ix + iw - 26, by + 44, `700 25px ${HEL}`, "#111", "right"); }
-      if (V && V.line) text(c, V.line, ix + 24, iy + 340, iw - 48, { size: 30, min: 19, weight: 500, font: HEL, color: "#222", align: "center" });
+      const p = podBox(d), { mono, ink } = p;
+      podLcd(c, p, (iw, ih) => {
+        const HEL = mono ? "Dot11" : HEL0, tf = `${mono ? 400 : 700} 25px ${HEL}`, by = ih - 74; box(c, 26, by, iw - 52, 20, 0, mono ? null : "#fff", mono ? ink : "#555", 2); c.fillStyle = mono ? ink : grad(c, 0, by, 0, by + 20, [[0, "#a9c9f0"], [0.5, "#3d7fd8"], [0.51, "#2a68c4"], [1, "#5b97e4"]]); c.fillRect(27, by + 1, (iw - 54) * P, 18);
+        if (d.dur) { at(c, clock(d.dur * P), 26, by + 44, tf, ink); at(c, "-" + clock(d.dur - Math.floor(d.dur * P)), iw - 26, by + 44, tf, ink, "right"); }
+        if (V && V.line) text(c, V.line, 24, 340, iw - 48, { size: 30, min: 19, weight: mono ? 400 : 500, font: HEL, color: mono ? ink : "#222", align: "center" });
+      });
     },
   };
 
@@ -299,7 +307,8 @@
       const gl = document.createElement("canvas"), hud = document.createElement("canvas"); gl.keep = true; for (const k of [gl, hud]) { k.width = d.still ? 1080 : 720; k.height = (k.width * H) / W; }
       drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
     }
-    return { ...d, img, drv, cas, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    const pod = skin === "chart-pod" ? { ...window.podArt() } : null; if (pod) [pod.img] = await Promise.all([loadImg(pod.src), pod.mono && window.dotReady()]);
+    return { ...d, img, drv, cas, pod, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

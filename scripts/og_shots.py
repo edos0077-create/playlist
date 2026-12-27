@@ -18,7 +18,7 @@ import threading
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "og-cache"
 OGV = "1"
-REDO = {"chart-tape": "b"}  # 그 스킨만 다시 찍을 때 글자를 바꾼다
+REDO = {"chart-tape": "b", "chart-pod": "b"}  # 그 스킨만 다시 찍을 때 글자를 바꾼다
 SIZE = 800
 
 
