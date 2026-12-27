@@ -60,7 +60,7 @@ node scripts/arcade-test/server.mjs          # http://127.0.0.1:8772/arcade.html
 ```bash
 npm i --no-save playwright && npx playwright install chromium   # 처음 한 번
 
-node scripts/arcade-test/menu.mjs            # 통과 60
+node scripts/arcade-test/menu.mjs            # 통과 72
 node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/sticks.mjs          # 통과 12
@@ -92,6 +92,9 @@ git push origin HEAD:main
 4. `arcade/notes.js` 의 `TALE` 에 같은 id 를 넣는다 (빠뜨리면 순위 올리기가 거절된다)
 5. `arcade.html` 의 `arcade.js?v=`, `arcade.js` 안의 `notes.js?v=` 숫자를 올린다. 이미 있는 그림을 바꿀 때는 그 그림의 `?v=` 도 올린다
 6. `story.mjs <곡 id>` 와 `rank.mjs` 로 검사
+
+## 곡 고르는 화면
+두 게임이 같은 뼈대(`#pick`)를 쓰고 모양만 `body[data-g]` 로 나눈다. 히어로는 만화가의 책상(만화 칸, 옆으로 넘기는 만화책 표지, 토끼 표정 스티커, 폭발 모양 시작 단추), 둥둥은 밤 축제(나무 팻말, 고른 단계까지 켜지는 등불, 큰북 시작 단추). 그림은 `arcade/menu/`. 시작 단추가 쉬지 않고 움직이면 자동 검사가 누르지 못하니 튄 뒤 멈추게 둔다.
 
 ## 남은 일
 0. 사용자가 요청한 다음 일(순서대로): 게임을 하면 포인트를 얻는 상점(곡·단계 해금, 의상 구매. 가격과 처음부터 열어 둘 것은 사용자에게 먼저 묻는다) → 새 게임 바니 달리기, 바니 댄스, 바니 따라 하기
