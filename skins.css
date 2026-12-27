@@ -1111,6 +1111,8 @@ html[data-skin="chart-tape"] .cas-win { position: absolute; z-index: 2; left: ca
 .cas-line canvas { display: block; width: 100%; height: 100%; }
 /* 아래 표시창: 파형 (누르면 5가지 중 다음 모양) */
 html[data-skin="chart-tape"] .cas-viz { position: absolute; z-index: 1; left: calc(50% - var(--u) * 67.5); top: calc(var(--u) * 248.6); width: calc(var(--u) * 135); height: calc(var(--u) * 28.8); padding: 0; border: 0; border-radius: calc(var(--u) * 1.4); background: none; overflow: hidden; }
+html:not(.cas-stage) .cas-viz.b { display: none !important; } /* 가로 화면은 데크마다 표시창 하나씩, 데크와 같은 너비 */
+html[data-skin="chart-tape"].cas-stage .cas-viz { left: calc(50% - var(--u) * (var(--dx) + 75 * var(--ds) - 7.5)); width: calc(var(--u) * (150 * var(--ds) - 15)); } html[data-skin="chart-tape"].cas-stage .cas-viz.b { left: calc(50% + var(--u) * (var(--dx) - 75 * var(--ds) + 7.5)); }
 .cas-viz canvas { display: block; width: 100%; height: 100%; }
 html[data-skin="chart-tape"] .cas-viz::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(112deg, transparent 12%, rgba(255,255,255,.12) 12.4%, rgba(255,255,255,.04) 29%, transparent 29.4%), linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.02) 34%, transparent 35%); box-shadow: inset 0 0 0 calc(var(--u) * .5) rgba(0,0,0,.6), inset 0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0,0,0,.45); }
 /* 크게 보기 단추: 오른쪽 통풍구 자리 */
@@ -1197,6 +1199,7 @@ html[data-skin="chart-tape"] input.fm-dial::-moz-range-track, html[data-skin="ch
 html[data-skin="chart-tape"] input.fm-dial::-webkit-slider-thumb, html[data-skin="chart-tape"] #seek::-webkit-slider-thumb { width: calc(var(--u) * 4); height: 100%; margin: 0; border-radius: 1px; border: 0; background: linear-gradient(90deg, #6d7075, #fff 30%, #d9dadd 48%, #fff 62%, #75787d); box-shadow: calc(var(--u) * 2.4) calc(var(--u) * 1) calc(var(--u) * 2) rgba(0,0,0,.6); }
 html[data-skin="chart-tape"] input.fm-dial::-moz-range-thumb, html[data-skin="chart-tape"] #seek::-moz-range-thumb { width: calc(var(--u) * 4); height: 100%; border-radius: 1px; border: 0; background: linear-gradient(90deg, #6d7075, #fff 30%, #d9dadd 48%, #fff 62%, #75787d); }
 html[data-skin="chart-tape"] .times { position: absolute; z-index: 2; left: calc(50% - var(--u) * 65); width: calc(var(--u) * 130); top: calc(var(--u) * 249.7); margin: 0; pointer-events: none; color: #c9ced6; font: 700 calc(var(--u) * 5.2)/1 Arial, sans-serif; }
+html[data-skin="chart-tape"].cas-stage .times { left: calc(50% - var(--u) * (var(--dx) + 75 * var(--ds) - 10)); width: calc(var(--u) * (2 * var(--dx) + 150 * var(--ds) - 20)); }
 
 /* 가로 화면: 플레이어만. 기기가 세로로 서 있으면 화면 안에서 눕힌다 */
 html.cas-stage { overflow: hidden; overscroll-behavior: none; } html.cas-stage .toast { display: none; }
@@ -1212,12 +1215,12 @@ html[data-skin="chart-tape"].cas-stage.st-500 .card > * { --r: 50; --sx: 12; --s
 html[data-skin="chart-tape"].cas-stage.st-635 .card > * { --dx: 84; } html[data-skin="chart-tape"].cas-stage.st-680 .card > * { --dx: 91.5; }
 html[data-skin="chart-tape"].cas-stage .cas-net { background-image: url("skins/boombox/net-wide.webp?v=2"), radial-gradient(circle at 54% 58%, transparent 48%, rgba(0,0,0,.6) 69%); }
 html[data-skin="chart-tape"].cas-stage .cas-lamp { background-image: url("skins/boombox/dial-wide.webp?v=2"); }
-html[data-skin="chart-tape"].cas-stage .cas { background-image: url("skins/boombox/body-wide.webp?v=2"); filter: drop-shadow(0 16px 18px rgba(0,0,0,.6)); }
+html[data-skin="chart-tape"].cas-stage .cas { background-image: url("skins/boombox/body-wide.webp?v=3"); filter: drop-shadow(0 16px 18px rgba(0,0,0,.6)); }
 /* 화면 비율별 본체 (index.html 의 stageFit 이 고른다) */
-html[data-skin="chart-tape"].cas-stage.st-545 .cas { background-image: url("skins/boombox/body-545.webp?v=2"); } html[data-skin="chart-tape"].cas-stage.st-545 .cas-lamp { background-image: url("skins/boombox/dial-545.webp?v=2"); }
-html[data-skin="chart-tape"].cas-stage.st-590 .cas { background-image: url("skins/boombox/body-590.webp?v=2"); } html[data-skin="chart-tape"].cas-stage.st-590 .cas-lamp { background-image: url("skins/boombox/dial-590.webp?v=2"); }
-html[data-skin="chart-tape"].cas-stage.st-635 .cas { background-image: url("skins/boombox/body-635.webp?v=2"); } html[data-skin="chart-tape"].cas-stage.st-635 .cas-lamp { background-image: url("skins/boombox/dial-635.webp?v=2"); }
-html[data-skin="chart-tape"].cas-stage.st-680 .cas { background-image: url("skins/boombox/body-680.webp?v=2"); } html[data-skin="chart-tape"].cas-stage.st-680 .cas-lamp { background-image: url("skins/boombox/dial-680.webp?v=2"); }
+html[data-skin="chart-tape"].cas-stage.st-545 .cas { background-image: url("skins/boombox/body-545.webp?v=3"); } html[data-skin="chart-tape"].cas-stage.st-545 .cas-lamp { background-image: url("skins/boombox/dial-545.webp?v=2"); }
+html[data-skin="chart-tape"].cas-stage.st-590 .cas { background-image: url("skins/boombox/body-590.webp?v=3"); } html[data-skin="chart-tape"].cas-stage.st-590 .cas-lamp { background-image: url("skins/boombox/dial-590.webp?v=2"); }
+html[data-skin="chart-tape"].cas-stage.st-635 .cas { background-image: url("skins/boombox/body-635.webp?v=3"); } html[data-skin="chart-tape"].cas-stage.st-635 .cas-lamp { background-image: url("skins/boombox/dial-635.webp?v=2"); }
+html[data-skin="chart-tape"].cas-stage.st-680 .cas { background-image: url("skins/boombox/body-680.webp?v=3"); } html[data-skin="chart-tape"].cas-stage.st-680 .cas-lamp { background-image: url("skins/boombox/dial-680.webp?v=2"); }
 html[data-skin="chart-tape"].cas-stage .now { display: none; }
 html[data-skin="chart-tape"].cas-stage .amp-vol span, html[data-skin="chart-tape"].cas-stage .cas-lab { color: #e9e4da; }
 html[data-skin="chart-tape"].cas-stage .cas-lab b { color: #ff7a70; }

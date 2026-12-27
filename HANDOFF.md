@@ -140,6 +140,7 @@ git push origin HEAD:main
 - 본체·콘·단추·손잡이를 GPT 사진풍 그림으로 바꿨다. 자리는 예전 3D 그림(`scripts/boombox3d.py`)과 같고, 만드는 순서는 `boombox_photo.py`(GPT 그림을 자리에 맞춤, 불 켜진 주파수 창) → `boombox_deck2.py`(가로 본체 5종을 더블 데크로). 그림을 바꾸면 `skins.css` 와 `story.js` 의 `?v=` 를 올린다
 - 가로 화면은 더블 데크: `index.html` 의 `deck`·`deckTurn`·`deckNext`. 자리 값(`--r --sx --sy --dx --ds`)은 `skins.css` 와 `boombox_deck2.py` 의 `LAY` 가 같아야 한다
 - 재생 속도는 0.8~1.2배를 0.05씩(심야 드라이브는 예전대로 0.25씩 0.5~2배). 라디오 안테나는 `scripts/boombox_ant.py` 가 GPT 그림을 다섯 마디로 나눈 것
+- 가로 화면은 움직이는 표시창도 데크마다 하나씩(`#casViz`, `#casViz2`). 왼쪽을 그려 오른쪽에 옮기고, 바늘 미터만 왼쪽 LOW·오른쪽 HIGH 로 나눈다. 너비는 `vizFit` 이 화면에서 재서 맞춘다
 - 자막은 도트 전광판(`dotStrip`·`fitCasLine`). 긴 줄은 옆으로 흐른다. 스토리 그림도 같은 글씨를 쓴다
 
 ## 아이파앗 세대 (2026-12-27)

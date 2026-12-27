@@ -62,7 +62,9 @@ for W, (r, sx, dx, ds) in LAY.items():
         p = scaled(174.6, 127.4, 325.4, 244.4, ds); m = rect(*p.shape[:2], px(1.6), px(5)); c = W / 2 + (-dx if left else dx)
         put(b, p, m, px(c - 75.4 * ds), px(BOT + 1.7) - p.shape[0])
         im = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)); ImageDraw.Draw(im).text((px(c + 56 * ds), px(BOT - 106.4 * ds)), "A" if left else "B", font=font.font_variant(size=px(8.4 * ds)), fill=(20, 20, 22, 255), anchor="mm"); b = np.asarray(im).astype(np.float32).copy()
-    p = scaled(175, 244.2, 325, 283, 1); put(b, p, rect(*p.shape[:2], px(1.2), px(3)), px(W / 2 - 75), px(244.2))
+    # 표시창도 데크마다 하나씩, 데크와 같은 너비 (양 끝은 그대로 두고 가운데만 줄인다)
+    p = scaled(175, 244.2, 325, 283, 1); n = px(75 * ds); p = np.hstack([p[:, :n], p[:, -n:]])
+    for c in (W / 2 - dx, W / 2 + dx): put(b, p, rect(*p.shape[:2], px(1.2), px(3)), px(c) - n, px(244.2))
     Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).save(os.path.join(OUT, f"body-{name}.webp"), quality=90, method=6)
 
 # 세로 본체도 손잡이와 위 뚜껑은 같은 조각으로

@@ -581,6 +581,7 @@
       <div class="cas-door b" id="casDoor2"><div class="cas-slot" id="casSlot2"></div><span class="cas-glass"></span></div><i class="cas-led a"></i><i class="cas-led b"></i>
     </div>
     <button class="cas-viz cas-only" id="casViz" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
+    <button class="cas-viz b cas-only" id="casViz2" aria-label="파형 모양 바꾸기" title="누르면 파형 모양이 바뀌어요"><canvas width="608" height="130"></canvas></button>
     <button class="cas-fm cas-only" id="fmBtn" aria-pressed="false" aria-label="라디오 켜기" title="실시간 FM 라디오">FM</button>
     <input class="fm-dial cas-only" type="range" id="fmDial" min="0" max="1000" step="1" value="0" aria-label="라디오 주파수">
     <div class="cas-win cas-only" aria-hidden="true"></div>
@@ -1148,10 +1149,16 @@
     document.fonts?.ready.then(fitCasLine);
 
     // 음악에 맞춘 움직임: 곡마다 미리 뽑아 둔 세기(lv/<id>.bin, 1초에 30칸 × 14)를 재생 위치에 맞춰 읽는다
-    const cv = $("casViz").firstElementChild, g = cv.getContext("2d"), CW = cv.width, CH = cv.height, cones = document.querySelectorAll(".cas-cone");
+    const cv = $("casViz").firstElementChild, g = cv.getContext("2d"), cv2 = $("casViz2").firstElementChild, g2 = cv2.getContext("2d"), CH = cv.height, cones = document.querySelectorAll(".cas-cone");
+    let CW = cv.width, two = false, vizFor = null; // two: 가로 화면은 데크마다 표시창이 하나씩
+    const vizFit = () => { // 표시창의 실제 비율에 그림판을 맞춘다 (본체 너비마다 다르다)
+      vizFor = root.className; two = twoDeck();
+      const w = cv.clientHeight ? Math.round((cv.clientWidth / cv.clientHeight) * CH) : 608;
+      if (Math.abs(w - CW) > 3) CW = cv.width = cv2.width = w;
+    };
     let mode = 0, lvOf = null, lv = null, now = new Float32Array(14), peak = new Float32Array(12), push = 0, last = 0, frame = 0, still = false;
     try { mode = (+localStorage.getItem("casViz5") || 0) % 5; } catch (_) {}
-    $("casViz").addEventListener("click", () => { mode = (mode + 1) % 5; sfx("tick"); try { localStorage.setItem("casViz5", mode); } catch (_) {} still = false; wake(); });
+    for (const id of ["casViz", "casViz2"]) $(id).addEventListener("click", () => { mode = (mode + 1) % 5; sfx("tick"); try { localStorage.setItem("casViz5", mode); } catch (_) {} still = false; wake(); });
     const fetchLv = (t) => {
       lvOf = t; lv = null;
       if (t) fetch(`lv/${songId(t)}.bin?v=${t.v}`).then((r) => (r.ok && !/text\/html/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null)).then((b) => { if (b && lvOf === t) lv = new Uint8Array(b); }).catch(() => {});
@@ -1160,7 +1167,7 @@
     const guess = (T, j) => (j === 0 ? Math.max(0, 1 - ((T * 2) % 1) * 4) : 0.45 + 0.3 * Math.sin(T * (2 + j * 0.7) + j * 1.9)); // 자료가 없는 곡은 어림으로
     const INK = "#dfe6ea", VU = [[-20, 0.1], [-10, 0.3], [0, 0.5], ["+2", 0.7], ["+3", 0.86]];
     const lit = (v, on, w = 0.09) => Math.max(0, Math.min(1, (v - on) / w));
-    function paint(T) {
+    function paint(T, side = 0) {
       g.clearRect(0, 0, CW, CH); g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
       const top = 32, bot = CH - 6, mid = (top + bot) / 2, h = bot - top;
       if (mode === 0) { // 1. LEVEL: 특성 곡선이 인쇄된 눈금판과 전구 10개 (가운데에서 바깥으로 켜진다)
@@ -1214,7 +1221,8 @@
         g.globalAlpha = 0.25; g.fillStyle = "#ffe2b0"; g.fillRect(CW / 2 - 5, top - 2, 10, h + 4); g.globalAlpha = 1; g.fillStyle = "#fff"; g.fillRect(CW / 2 - 1.25, top - 2, 2.5, h + 4);
       } else { // 5. 바늘 미터 두 개: 뒤에서 전구가 비춘다
         [Math.max(now[1], now[0] * 0.8), (now[7] + now[8] + now[9]) / 3].forEach((v, i) => {
-          const x0 = i * (CW / 2) + 14, w = CW / 2 - 28, y0 = top - 3, hh = h + 5, cx = x0 + w / 2, cy = bot + 46, R = h + 32;
+          if (two && i !== side) return; // 창이 둘이면 왼쪽 창에 LOW, 오른쪽 창에 HIGH
+          const x0 = two ? 14 : i * (CW / 2) + 14, w = (two ? CW : CW / 2) - 28, y0 = top - 3, hh = h + 5, cx = x0 + w / 2, cy = bot + 46, R = h + 32;
           const bg = g.createRadialGradient(cx, bot + 10, 10, cx, bot, w * 0.62); [[0, "#fff3c9"], [0.45, "#ffd98a"], [1, "#a8641c"]].forEach((c) => bg.addColorStop(...c));
           g.fillStyle = bg; g.beginPath(); g.roundRect(x0, y0, w, hh, 7); g.fill(); g.save(); g.clip(); g.lineCap = "butt";
           const arc = (r, a, b, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2 + a, -Math.PI / 2 + b); g.stroke(); };
@@ -1244,7 +1252,8 @@
       push = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : now[0] * (0.35 + 0.65 * now[1]);
       const z = (0.985 + push * 0.115).toFixed(4), l = (1.15 + push * 0.75).toFixed(3);
       cones.forEach((c) => { c.style.transform = `scale(${z})`; c.style.filter = `brightness(${l})`; });
-      paint(T);
+      if (vizFor !== root.className) vizFit();
+      if (two) { paint(T, 1); g2.clearRect(0, 0, CW, CH); g2.drawImage(cv, 0, 0); if (mode === 4) paint(T); } else paint(T);
       if (on && !air) reel();
       if (on || move > 0.05) frame = requestAnimationFrame(tick); else if (!still) { still = true; now.fill(0); peak.fill(0); frame = requestAnimationFrame(tick); }
     }
