@@ -345,7 +345,6 @@
     background: repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, var(--ar) 13px 14.5px), var(--ab);
     color: var(--ai); font-family: "GmarketSans", "Pretendard", sans-serif; font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -.02em; text-shadow: var(--as); }
   .album .label.all-txt { background: #fff3d8; }
-  .album .tp-art .all-txt { display: block; width: 100%; height: 100%; background: repeating-linear-gradient(135deg, transparent 0 9px, rgba(255,255,255,.13) 9px 18px), linear-gradient(150deg, #d8323b, #96121a); }
   .app.idle #nowShare, .app.idle .sticker { display: none; }
   .album .stack { position: absolute; left: 6px; bottom: 6px; z-index: 2; background: var(--ink); color: var(--yellow); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
   .album:hover .disc { transform: translateX(6px); }
@@ -981,8 +980,7 @@
       const art = coverTrack ? fileUrl(coverOf(coverTrack), coverTrack) : BUNNY;
       if (coverTrack) b.querySelectorAll("img").forEach((img) => { img.src = art; });
       else b.querySelectorAll("img").forEach((img) => { const w = document.createElement("b"); w.className = img.className + " all-txt"; w.textContent = img.className ? "" : "All"; img.replaceWith(w); });
-      const tape = tapeEl(coverTrack ? label : "All", art);
-      if (!coverTrack) { const w = document.createElement("b"); w.className = "all-txt"; tape.querySelector("img").replaceWith(w); }
+      const tape = tapeEl(coverTrack ? label : "All");
       b.querySelector(".art").append(tape);
       b.querySelector(".who").textContent = sub;
       b.querySelector(".name").textContent = label;
@@ -1037,21 +1035,32 @@
     document.head.append(el);
   });
   let casSpeed = null; // 재생 속도 { get, turn } (casSetup 에서 만든다)
-  // 겉모양 9가지 중 하나 (같은 곡은 늘 같은 모양). 그림은 scripts/tapes.js
-  const tapeKind = window.tapeKind = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0; return ((h ^ (h >>> 7)) >>> 0) % 9; };
+  // 실제 테이프 사진 37가지 (scripts/tapephoto.py). HUB: 바퀴 두 개의 자리 [왼쪽 x, 오른쪽 x, y, 반지름], 테이프 너비를 100 으로 본 값
+  const HUB = window.tapeHub = [[29.2,70.8,28.7,5.5],[28.8,71.9,29.9,6.1],[29.4,70.7,28.9,5.0],[34.7,74.9,30.2,5.4],[27.3,70.3,30.5,5.6],[29.1,71.5,28.6,5.5],[28.5,70.4,28.9,6.1],[28.6,70.9,29.2,5.5],[28.8,70.4,29.3,5.2],[28.2,70.5,28.9,5.5],[28.8,70.4,29.4,5.3],[28.7,70.7,29.3,5.8],[28.2,70.7,29.0,5.9],[26.8,67.8,27.8,5.6],[28.5,70.9,29.2,6.1],[29.4,72.1,29.1,5.5],[28.5,71.1,28.6,5.9],[29.1,71.5,28.6,5.7],[29.7,72.1,28.5,5.4],[27.5,72.0,28.9,6.1],[29.3,71.5,29.7,6.1],[28.7,70.9,29.2,5.5],[28.9,70.9,29.5,4.9],[28.7,70.7,29.1,5.5],[28.9,71.0,29.0,5.6],[28.8,70.8,29.4,4.9],[29.1,70.8,28.7,5.5],[28.1,70.2,28.6,6.1],[29.3,72.2,29.5,5.9],[28.8,71.3,29.0,5.5],[29.7,70.5,29.6,5.3],[29.5,70.9,28.9,5.6],[28.8,71.1,29.4,5.5],[28.3,71.3,29.3,5.6],[28.9,71.3,29.0,5.6],[28.8,71.4,29.4,5.7],[28.0,70.9,29.8,5.6]];
+  // 곡마다 무작위로 하나씩: 다른 곡과 겹치지 않게 나눠 갖고(오래된 곡부터 정하므로 새 곡이 와도 그대로), 같은 곡은 늘 같은 테이프
+  let tapeMap = null, tapeMapOf = null;
+  const tapeKind = window.tapeKind = (name) => {
+    const hash = (s) => { let h = 7; for (const c of s) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; return ((h ^ (h >>> 13)) >>> 0) % HUB.length; };
+    if (tapeMapOf !== tracks) {
+      tapeMap = new Map(); tapeMapOf = tracks; let used = new Set();
+      [...tracks].sort((p, q) => String(p.added || "").localeCompare(String(q.added || "")) || p.title.localeCompare(q.title)).forEach((t) => {
+        if (tapeMap.has(t.title)) return; if (used.size >= HUB.length) used = new Set();
+        let k = hash(t.title); while (used.has(k)) k = (k + 1) % HUB.length; used.add(k); tapeMap.set(t.title, k);
+      });
+    }
+    return tapeMap.get(name) ?? hash(name);
+  };
   // 감긴 양: 테이프 길이만큼 넓이가 옮겨 가고, 가는 쪽이 빨리 돈다. p = 0~1, dur = 초. 허브 반지름 7.6, 다 감기면 20.5
   const REEL = [7.6, 20.5];
   window.tapeReel = (p, dur) => {
     const [a, b] = REEL, k = b * b - a * a, l = Math.sqrt(a * a + (1 - p) * k), r = Math.sqrt(a * a + p * k), c = (95 * (dur || 180)) / k;
     return { l, r, al: -c * (b - l), ar: -c * (r - a) }; // 돈 각도(라디안)
   };
-  function tapeEl(name, art) {
-    const e = document.createElement("span");
-    e.className = `tape cas-only tk${tapeKind(name)}`;
-    e.setAttribute("aria-hidden", "true");
-    e.innerHTML = '<span class="tp-art"><img alt="" loading="lazy" decoding="async"></span><span class="tp-name"><span></span></span><span class="tp-win"><i class="tp-sp l"></i><i class="tp-sp r"></i><i class="tp-hub l"></i><i class="tp-hub r"></i></span><span class="tp-over"></span>';
-    e.querySelector("img").src = art;
-    e.querySelector(".tp-name span").textContent = name;
+  function tapeEl(name) {
+    const e = document.createElement("span"), k = tapeKind(name), [l, r, y, q] = HUB[k], u = (f) => `url("skins/tape/${f}${k}.webp?v=1")`;
+    e.className = "tape cas-only"; e.setAttribute("aria-hidden", "true");
+    e.style.cssText = `--pb: ${u("p")}; --ps: ${u("s")}; --hy: ${y}; --hq: ${q}`;
+    e.innerHTML = `<i class="tp-hub l" style="--hx: ${l}"></i><i class="tp-hub r" style="--hx: ${r}"></i>`;
     return e;
   }
   // 재생 위치에 맞춰 릴을 돌린다. 위치를 옮기면 그만큼 빠르게 감긴다
@@ -1059,7 +1068,6 @@
     const e = deckSlot().lastElementChild, d = audio.duration || 0;
     if (!e || !isTape()) return;
     const w = tapeReel(d ? Math.min(1, audio.currentTime / d) : 0, d);
-    e.style.setProperty("--rl", w.l.toFixed(2)); e.style.setProperty("--rr", w.r.toFixed(2));
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     e.style.setProperty("--al", w.al.toFixed(3) + "rad"); e.style.setProperty("--ar", w.ar.toFixed(3) + "rad");
   }
@@ -1071,7 +1079,7 @@
   const deckSlot = (o = 0) => $(deck ^ o ? "casSlot2" : "casSlot"), deckDoor = (o = 0) => $(deck ^ o ? "casDoor2" : "casDoor");
   const twoDeck = () => isTape() && document.documentElement.classList.contains("cas-stage");
   const deckSame = (e, t) => !!e && !!t && e.dataset.v === t.v && e.dataset.t === t.title;
-  const tapeFor = (t) => { const e = tapeEl(t.title, fileUrl(coverOf(t), t)); e.dataset.v = t.v; e.dataset.t = t.title; e.querySelector("img").loading = "eager"; return e; };
+  const tapeFor = (t) => { const e = tapeEl(t.title); e.dataset.v = t.v; e.dataset.t = t.title; return e; };
   function deckTurn(t) { // 기다리던 테이프의 곡이면 그쪽 데크로 넘어간다
     if (!twoDeck() || !deckSame(deckSlot(1).lastElementChild, t) || deckSame(deckSlot().lastElementChild, t)) return false;
     deck ^= 1; app.classList.toggle("deck-b", !!deck); tapeNow = t;
@@ -1817,8 +1825,7 @@
     if (start && !casStage()) { // 고른 자리(없으면 화면 아래)에서 데크 위로 날아온다
       const d = $("cas").getBoundingClientRect(), k = d.width / 360, dy = away ? scrollY - moveTo : 0;
       const w = 124 * k, x = d.left + 118 * k, y = d.top + 145.5 * k - 80 * k + dy;
-      const f = tapeEl(t.title, fileUrl(coverOf(t), t));
-      f.querySelector("img").loading = "eager";
+      const f = tapeEl(t.title);
       f.classList.add("tape-fly"); f.style.setProperty("--t", w / 100 + "px"); f.style.left = x + "px"; f.style.top = y + "px";
       document.body.append(f);
       const s = from && from.width ? from : { left: innerWidth / 2 - w * 0.7, top: innerHeight, width: w * 1.4 };
@@ -1857,7 +1864,7 @@
       b.querySelector(".track-title").textContent = t.title;
       b.querySelector(".prod").textContent = t.producer ? `Producer. ${t.producer}` : "";
       b.querySelector(".thumb").src = fileUrl(coverOf(t), t);
-      b.prepend(tapeEl(t.title, fileUrl(coverOf(t), t)));
+      b.prepend(tapeEl(t.title));
       b.addEventListener("click", () => {
         if (selecting) { togglePick(i); return; }
         if (order[pos] === i) { toggle(); return; }
@@ -3862,7 +3869,7 @@
 
   // ── 플레이어 스킨 ──
   const SKINS = [
-    { id: "basic", name: "베이직", sub: "기본", theme: "#1D0750" },
+    { id: "basic", name: "베이직", sub: "기본", theme: "#1D0750", off: 1 },
     { id: "tube-dark", name: "유튜브", sub: "영상처럼 보며 듣기", theme: "#0f0f0f" },
     { id: "chart-light", name: "멜론차트", sub: "차트로 골라 듣기", theme: "#f4f5f7" },
     { id: "amp-classic", name: "레트로 앰프", sub: "열세 가지를 골라 듣기", theme: "#14141c" },
@@ -3890,7 +3897,7 @@
   (() => {
     const grid = $("skinGrid");
     SKINS.forEach((sk) => {
-      if (sk.in) return;
+      if (sk.in || sk.off) return; // off: 목록에서만 뺀 것 (이미 고른 사람과 공유 링크에서는 그대로 열린다)
       const b = document.createElement("button");
       b.className = "skin-opt"; b.dataset.skin = sk.id;
       b.innerHTML = `<img src="skins/round/${sk.id}.webp?v=9" width="264" height="264" alt="" decoding="async" style="background:${sk.theme}"><b></b><small></small>`;
