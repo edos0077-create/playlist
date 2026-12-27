@@ -444,7 +444,8 @@
     return out;
   }
   const flat = (s) => s.toLowerCase().replace(/[\s_,.'()·-]/g, "");
-  function look(q, mode) { const k = flat(q); if (!k) return songs; return songs.filter((s) => (mode !== "by" && mode !== "ly" && flat(s.name).includes(k)) || (mode !== "ti" && mode !== "ly" && flat(s.by).includes(k)) || ((mode === "ly" || mode === "all") && s.words && s.words.includes(k))); }
+  const first = (s) => { const c = s.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[(c / 588) | 0] : s[0] || ""; }, heads = (s) => [...flat(s)].map(first).join("");
+  function look(q, mode) { const k = flat(q); if (!k) return songs; if (mode !== "ly" && [...k].every((c) => CHO.includes(c))) return songs.filter((s) => (mode !== "by" && heads(s.name).includes(k)) || (mode !== "ti" && heads(s.by).includes(k))); return songs.filter((s) => (mode !== "by" && mode !== "ly" && flat(s.name).includes(k)) || (mode !== "ti" && mode !== "ly" && flat(s.by).includes(k)) || ((mode === "ly" || mode === "all") && s.words && s.words.includes(k))); }
   const words = () => (words.p ||= loaded.then(() => Promise.all(songs.map((s) => lyricsOf(s).then((l) => { s.words = flat(l.map((x) => x.text).join("")); })))));
   async function tjFind(q, by = "q") {
     if (!q || ONLY) return { items: [] }; const c = tjFind.c ||= {}, k = by + q; if (c[k]) return c[k];
@@ -452,8 +453,8 @@
   }
   const tjLink = (q) => TJ + (q ? "/search?query=" + encodeURIComponent(q) : "/videos");
   const MODE = { all: "전체", ti: "제목", by: "가수", ly: "가사", tj: "TJ 노래방" };
-  function hideFind() { find = null; $("find").hidden = true; document.querySelectorAll("#p3 .y").forEach((b) => b.removeAttribute("aria-pressed")); }
-  async function openFind(mode, list) { find = { mode, keys: list ? [] : find ? find.keys : [], at: 0, list: list || [], fixed: list && mode }; document.querySelectorAll("#p3 .y").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === "f-" + mode))); if (!list) search(); else drawFind(); }
+  function hideFind() { find = null; $("find").hidden = true; document.querySelectorAll('#p4 .k').forEach((b) => b.removeAttribute("aria-pressed")); }
+  async function openFind(mode, list) { find = { mode, keys: list ? [] : find ? find.keys : [], at: 0, list: list || [], fixed: list && mode }; document.querySelectorAll('#p4 .k').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === "f-" + mode))); if (!list) search(); else drawFind(); }
   function search() { if (!find) return; if (find.fixed) find = { mode: "ti", keys: find.keys, at: 0, list: [] }; const f = find, q = compose(f.keys); f.at = 0; f.off = false; if (f.mode === "tj") { f.list = []; f.tip = q ? "찾기를 누르세요" : "글자판으로 곡이나 가수를 입력하세요"; } else { f.list = look(q, f.mode); f.tip = "찾는 노래가 없어요"; if (f.mode === "ly" && !songs.every((s) => s.words != null)) words().then(() => { if (find === f) { f.list = look(compose(f.keys), f.mode); drawFind(); } }); } drawFind(); }
   async function searchTJ() { const f = find, q = compose(f.keys); if (!q) return; f.tip = "찾는 중…"; drawFind(); const r = await tjFind(q); if (find !== f || compose(f.keys) !== q) return; f.list = r.items || []; f.off = !!r.off; f.tip = "찾는 노래가 없어요"; drawFind(); }
   function drawFind() {
@@ -513,15 +514,20 @@
   function sync() { const s = { roll: showRoll, score: scoring, ear, guide, shake: shakeT, shakep: shakeP, svc: asking, rec: !!rec || recArm }; lit.forEach((i) => { s["psy-" + i] = true; }); document.querySelectorAll(".k[data-t]").forEach((b) => b.setAttribute("aria-pressed", String(!!s[b.dataset.k]))); }
   const B = (k, t, span, cls = "", tog) => `<button class="k ${cls}" data-k="${k}"${tog ? ' data-t aria-pressed="false"' : ""} style="grid-column:span ${span}">${t}</button>`;
   const sets = ["key", "tempo", "mel", "music", "mic", "echo", "rev"];
-  $("p1").innerHTML = ["+", "-"].map((d) => sets.map((k) => B(k + d, (d === "+" ? "▲" : "▼") + "\n" + NAME[k], 4, "s o1")).join("")).join("")
-    + [["mf", "남/여음정"], ["reset", "원래음정"], ["guide", "원곡듣기", 1], ["roll", "악보표출", 1], ["score", "정밀채점", 1], ["ear", "이어폰", 1], ["medley", "메들리"], ["fav", "애창곡"], ["new", "신곡안내"], ["book", "노래책"], ["i-4", "박수"], ["full", "전체화면"]].map(([k, t, g]) => B(k, t, 7, "y o2", g)).join("")
-    + B("rew", "◀◀", 6) + B("fwd", "▶▶", 7) + [1, 2, 3].map((n) => B(n, n, 5, "n")).join("") + B("jump", "간주점프", 13, "big") + [4, 5, 6].map((n) => B(n, n, 5, "n")).join("") + B("up", "▲", 6) + B("down", "▼", 7) + [7, 8, 9].map((n) => B(n, n, 5, "n")).join("") + B("ok", "선택 / 멈춤", 13, "big") + B("cancel", "취소", 5, "u big") + B(0, 0, 5, "n") + B("start", "시작", 5, "u big")
-    + B("list", "예약확인", 7) + B("unres", "예약취소", 7) + B("first", "우선예약", 7) + B("res", "예약", 7, "y big") + B("prev", "◀ 이전곡", 7) + B("rec", "● 녹음", 7, "u", 1) + B("rank", "순위표", 7, "y") + B("nexts", "다음곡 ▶", 7);
-  $("p2").innerHTML = `<h4>악기 · 누르고 있으면 계속 나요</h4>` + PLAY.map((p, i) => B("i-" + i, `${ICON[p.id]}${p.name}`, 1)).join("") + `<h4>싸이키 조명 · 여러 개를 함께 켤 수 있어요</h4>` + [[4, "회전\n조명"], [2, "미러볼"], [3, "레이저"], [5, "무대\n조명"], [1, "번쩍\n번쩍"], [6, "야광"]].map(([i, t]) => B("psy-" + i, t, 1, "y", 1)).join("") + B("psy-9", "모두\n켜기", 1) + B("psy-0", "모두\n끄기", 1) + B("shakep", "흔들어\n싸이키", 1, "u", 1) + B("shake", "흔들어\n탬버린", 1, "u", 1);
+  const rk = (k) => `<span class="rk" role="group" aria-label="${NAME[k]}"><button class="k h" data-k="${k}-" aria-label="${NAME[k]} 내리기">▼</button><b>${NAME[k]}</b><button class="k h" data-k="${k}+" aria-label="${NAME[k]} 올리기">▲</button></span>`;
+  const K = (k, t, cls = "", tog) => `<button class="k ${cls}" data-k="${k}"${tog ? ' data-t aria-pressed="false"' : ""}>${t}</button>`;
+  $("p1").innerHTML = `<div class="top">${rk("music")}${rk("mic")}${rk("echo")}${K("score", "정밀채점", "g", 1)}${rk("key")}${rk("tempo")}${rk("mel")}${K("mf", "남/여 음정")}</div>
+    <div class="two"><div class="lf">
+      <div class="yl">${K("book", "노래책", "y")}${K("fav", "애창곡", "y")}${K("new", "신곡안내", "y")}${K("medley", "메들리", "y")}${K("roll", "악보", "y", 1)}${K("rank", "순위표", "y")}</div>
+      <div class="mid">${K("jump", "간주\n점프", "tall")}${K("guide", "원곡\n듣기", "", 1)}${K("reset", "원래\n음정")}${K("ear", "이어폰", "ear", 1)}${K("i-4", "박\n수", "tall")}${K("prev", "이전\n곡")}${K("nexts", "다음\n곡")}${K("full", "전체\n화면")}</div>
+      <div class="low"><div class="ring"><button class="k h" data-k="up" aria-label="위로"></button><button class="k h" data-k="rew" aria-label="5초 뒤로"></button><button class="k h" data-k="ok">선택<br>멈춤</button><button class="k h" data-k="fwd" aria-label="5초 앞으로"></button><button class="k h" data-k="down" aria-label="아래로"></button></div><div class="gr">${rk("rev")}${K("list", "예약확인", "g")}${K("rec", "● 녹음", "g", 1)}</div></div>
+    </div><div class="rt">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => K(n, n, "n")).join("")}${K("cancel", "취소", "u big")}${K(0, 0, "n")}${K("start", "시작", "u big")}${K("first", "우선\n예약")}${K("res", "예약", "y res")}${K("unres", "예약\n취소")}</div></div>`;
+  $("p4").innerHTML = K("f-ti", "제 목") + K("f-by", "가 수") + K("f-ly", "가 사") + K("f-tj", "TJ곡", "g") + `<em>초성 검색<br>가능</em>`;
+  $("p2").innerHTML = `<h4>악기 · 누르고 있으면 계속 나요</h4>` + PLAY.map((p, i) => B("i-" + i, `${ICON[p.id]}${p.name}`, 1)).join("") + `<h4>싸이키 조명 · 여러 개를 함께 켤 수 있어요</h4>` + [[4, "회전\n조명"], [2, "미러볼"], [3, "레이저"], [5, "무대\n조명"], [1, "번쩍\n번쩍"], [6, "야광"]].map(([i, t]) => B("psy-" + i, t, 1, "y", 1)).join("") + B("psy-9", "모두\n켜기", 1) + B("psy-0", "모두\n끄기", 1, "dk") + B("shakep", "흔들어\n싸이키", 1, "pk", 1) + B("shake", "흔들어\n탬버린", 1, "pk", 1);
   let eng = false;
   function pad() {
     const rows = eng ? ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] : ["ㅃㅉㄸㄲㅆㅖㅒ", "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"], r = (s) => [...s].map((c) => B("c-" + c, eng ? c.toUpperCase() : c, 4)).join("");
-    $("p3").innerHTML = B("f-ti", "제 목", 10, "y") + B("f-by", "가 수", 10, "y") + B("f-ly", "가 사", 10, "y") + B("f-tj", "TJ곡", 10, "y") + (eng ? '<span style="grid-column:span 28"></span>' : r(rows[0])) + B("space", "띄움", 5, "s") + B("del", "지움←", 7, "u s") + r(rows[1]) + r(rows[2]) + B("enter", "찾기", 4, "u s") + B("lang", "한/영", 8, "u s") + r(rows[3]) + B("cancel", "✕", 4);
+    $("p3").innerHTML = (eng ? '<span style="grid-column:span 28"></span>' : r(rows[0])) + B("space", "띄움", 5, "s") + B("del", "지움←", 7, "u s") + r(rows[1]) + r(rows[2]) + B("enter", "찾기", 4, "u s") + B("lang", "한/영", 8, "u s") + r(rows[3]) + B("cancel", "✕", 4);
   }
   pad();
   $("remote").addEventListener("click", (e) => { const b = e.target.closest(".k"); if (b && !b.dataset.k.startsWith("i-")) press(b.dataset.k); });
@@ -558,10 +564,10 @@
   addEventListener("pointercancel", () => { if (sw) { sw = null; slide(0); } });
   $("stage").addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true); // 민 것을 누른 것으로 치지 않는다
   addEventListener("keydown", (e) => {
-    if (e.target.matches("input") || e.ctrlKey || e.metaKey || e.altKey || $("door").parentNode) return;
+    if (e.target.matches("input") || e.ctrlKey || e.metaKey || e.altKey || $("door")) return;
     if (!$("take").hidden) { if (e.key === "Escape") closeTake(); return; }
     if (!$("rank").hidden) { if (e.key === "Escape") closeRank(); return; }
-    if (!$("book").hidden) { if (e.key === "Escape") closeBook(); return; }
+    if (!$("book").hidden) { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (e.key === "Escape") closeBook(); else if (d && items.length) { e.preventDefault(); pickRow(clamp(at + d, 0, items.length - 1), true); } else if (e.key === "Enter" && e.target.closest(".it")) { e.preventDefault(); doPick("start"); } return; }
     if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Escape") press("cancel"); else if (e.key === "Enter" && !e.target.closest("button,a,summary")) press("start"); else if (e.key === "Backspace") press("del"); else if (e.key === " " && !e.target.closest("button,a,summary")) { e.preventDefault(); pause(); } else if (e.key === "ArrowUp" && find) { e.preventDefault(); press("up"); } else if (e.key === "ArrowDown" && find) { e.preventDefault(); press("down"); }
   });
 
@@ -598,15 +604,25 @@
   });
 
   // ── 노래책 ──
-  let tab = "our", items = [], from = null;
+  let tab = "our", items = [], from = null, at = 0, head = "";
   function openBook(t) { from = document.activeElement; $("book").hidden = false; setTab(t || tab); $("bookX").focus({ preventScroll: true }); }
   function closeBook() { scanStop(); $("book").hidden = true; if (from) from.focus({ preventScroll: true }); }
-  function setTab(t) { scanStop(); if (ONLY) t = "our"; tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사로 찾기"; $("charts").hidden = true; t === "tj" ? tjBook(false) : ourBook(); }
-  const rows = (l) => { items = l; $("bookL").innerHTML = l.map((s, i) => `<div class="it"><div><b>${esc(s.name)}</b><small><u>${s.tj ? "TJ" : s.no}</u>${esc(s.by)}${s.tag ? ` <em>${esc(s.tag)}</em>` : ""}</small></div><button data-r="${i}" aria-label="${esc(s.name)} 예약">예약</button><button class="p" data-s="${i}" aria-label="${esc(s.name)} 시작">시작</button></div>`).join(""); $("bookL").scrollTop = 0; };
-  function ourBook() { const q = $("bookQ").value; rows(look(q, "all").slice().sort((a, b) => a.name.localeCompare(b.name, "ko"))); if (!items.length) $("bookL").innerHTML = `<p class="note">찾는 노래가 없어요.</p>`; if (q && !words.p) words().then(() => tab === "our" && !$("book").hidden && ourBook()); }
+  function setTab(t) { scanStop(); if (ONLY) t = "our"; tab = t; document.querySelectorAll("[data-tab]").forEach((b) => { b.classList.toggle("on", b.dataset.tab === t); b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }); $("bookQ").placeholder = t === "tj" ? "TJ 노래방에서 곡, 가수 찾기" : "제목, 가수, 가사, 초성(ㅅㄹ)"; $("charts").hidden = true; $("cho").hidden = t !== "our"; t === "tj" ? tjBook(false) : ourBook(); }
+  // 노래방 기계처럼: 줄을 눌러 고르고 아래(가로에서는 오른쪽) 단추로 예약·시작한다
+  const rows = (l) => { items = l; $("bookL").innerHTML = l.map((s, i) => `<button class="it" data-i="${i}"><u>${s.tj ? "TJ" : s.no}</u><b>${esc(s.name)}${s.tag ? ` <em>${esc(s.tag)}</em>` : ""}</b><i>${esc(s.by)}</i></button>`).join(""); $("bookL").scrollTop = 0; pickRow(0); };
+  function pickRow(i, move) { at = i; const s = items[i]; $("bookL").querySelectorAll(".it").forEach((b) => { const on = +b.dataset.i === i; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); if (on && move) b.scrollIntoView({ block: "nearest" }); }); $("pickT").innerHTML = s ? `<b>${esc(s.name)}</b><span>${esc(s.by)}</span>` : "곡을 골라 주세요"; $("pick").classList.toggle("no", !s); }
+  function doPick(k) {
+    const s = items[at]; if (!s) return; if (k === "start") { closeBook(); if (!ac) sound(); return start(s); }
+    const go = !now && !pend && !over && !ytv; if (go) { closeBook(); if (!ac) sound(); } reserve(s, k === "first"); if (!go) $("pickT").innerHTML = `<b>${esc(s.name)}</b><span class="ok">${k === "first" ? "우선예약" : "예약"}했어요 · 예약 ${queue.length}곡</span>`;
+  }
+  $("pick").addEventListener("click", (e) => { const b = e.target.closest("[data-do]"); if (b) { beep(1560); doPick(b.dataset.do); } });
+  const kind = (s) => { const c = first(flat(s.name).toUpperCase()), d = "ㄲㄸㅃㅆㅉ".indexOf(c); return d >= 0 ? "ㄱㄷㅂㅅㅈ"[d] : CHO.includes(c) ? c : "A·1"; };
+  function choBar() { const have = new Set(songs.map(kind)); $("cho").innerHTML = ["", ..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ", "A·1"].filter((c) => !c || have.has(c)).map((c) => `<button data-c="${c}" class="${c === head ? "on" : ""}" aria-pressed="${c === head}">${c || "전체"}</button>`).join(""); }
+  $("cho").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; head = b.dataset.c; const x = $("cho").scrollLeft; $("bookQ").value = ""; ourBook(); $("cho").scrollLeft = x; });
+  function ourBook() { const q = $("bookQ").value; if (q) head = ""; choBar(); rows(look(q, "all").filter((s) => !head || kind(s) === head).sort((a, b) => a.name.localeCompare(b.name, "ko"))); if (!items.length) $("bookL").innerHTML = `<p class="note">찾는 노래가 없어요.</p>`; if (q && !words.p) words().then(() => tab === "our" && !$("book").hidden && ourBook()); }
   async function tjBook(go) {
     const q = $("bookQ").value.trim(), L = $("bookL"), link = `<br><a class="go" target="_blank" rel="noopener" href="${esc(tjLink(q))}">${q ? `“${esc(q)}” 유튜브에서 찾기` : "TJ 노래방 채널 열기"}</a>`;
-    $("charts").hidden = !!q; if (!q) return tjChart(); scanStop();
+    $("charts").hidden = !!q; if (!q) return tjChart(); scanStop(); rows([]);
     if (!go) { L.innerHTML = `<p class="note">찾기를 누르면 TJ 노래방에서 찾아요.</p>`; return; }
     L.innerHTML = `<p class="note">찾는 중…</p>`; const r = await tjFind(q); if (tab !== "tj" || $("bookQ").value.trim() !== q) return;
     if (r.items && r.items.length) rows(r.items); else L.innerHTML = `<p class="note">${r.off ? "TJ 노래방 채널에서 바로 찾아볼 수 있어요." : "찾는 노래가 없어요."}${link}</p>`;
@@ -617,7 +633,7 @@
   async function tjChart(c = chart || (tvSongs().length ? "tv" : "hot")) {
     chart = c; document.querySelectorAll("[data-chart]").forEach((b) => { b.classList.toggle("on", b.dataset.chart === c); b.setAttribute("aria-pressed", String(b.dataset.chart === c)); });
     scanStop(); if (c === "tv") return tvBook();
-    const L = $("bookL"); items = []; L.innerHTML = `<p class="note">불러오는 중…</p>`; const r = await tjFind(c, "list"); if (tab !== "tj" || chart !== c || $("bookQ").value.trim()) return;
+    const L = $("bookL"); rows([]); L.innerHTML = `<p class="note">불러오는 중…</p>`; const r = await tjFind(c, "list"); if (tab !== "tj" || chart !== c || $("bookQ").value.trim()) return;
     if (!r.items || !r.items.length) { L.innerHTML = `<p class="note">지금은 목록을 가져올 수 없어요.<br><a class="go" target="_blank" rel="noopener" href="${esc(tjLink(""))}">TJ 노래방 채널 열기</a></p>`; return; }
     rows(r.items); if (c === "hot" || c === "best") L.querySelectorAll(".it u").forEach((u, i) => { u.textContent = i + 1 + "위"; }); L.insertAdjacentHTML("afterbegin", `<p class="tip">${CHART[c]}</p>`);
   }
@@ -638,7 +654,7 @@
   }
   const PROBE = "M7lc1UVf-VE"; // 유튜브가 재생기 시험용으로 열어 둔 영상. 이것마저 거절되면 곡이 아니라 접속이 잠시 막힌 것이다
   async function scanTV(more) { // more: 노래책 목록 말고 채널 전체를 최근 것부터. 50곡마다 자리를 기억해 이어서 한다
-    if (scan) return; const me = (scan = {}), live = () => scan === me, say = (t) => { $("scanT").textContent = t; }, rest = (ms) => new Promise((d) => setTimeout(d, ms)); $("scan").hidden = false; say("준비하는 중…"); $("bookL").innerHTML = ""; items = [];
+    if (scan) return; const me = (scan = {}), live = () => scan === me, say = (t) => { $("scanT").textContent = t; }, rest = (ms) => new Promise((d) => setTimeout(d, ms)); $("scan").hidden = false; say("준비하는 중…"); rows([]);
     if (ytv) { token++; ytStop(); idle(); }
     const over = (why) => { if (!live()) return; pin(true); scanStop(); if (chart === "tv" && tab === "tj" && !$("bookQ").value.trim()) { tvBook(); if (why) $("bookL").insertAdjacentHTML("afterbegin", `<p class="tip warn" role="alert">${why}</p>`); } };
     let page = store.get("tvp", ""), at = store.get("tvn", 0); if (more && page === "end") { page = ""; at = 0; }
@@ -668,7 +684,7 @@
   $("charts").addEventListener("click", (e) => { const b = e.target.closest("[data-chart]"); if (b) tjChart(b.dataset.chart); });
   $("bookX").addEventListener("click", closeBook); $("book").addEventListener("click", (e) => { if (e.target === $("book")) closeBook(); const t = e.target.closest("[data-tab]"); if (t) setTab(t.dataset.tab); });
   $("bookQ").addEventListener("input", () => (tab === "our" ? ourBook() : tjBook(false))); $("bookF").addEventListener("submit", (e) => { e.preventDefault(); $("bookQ").blur(); tab === "our" ? ourBook() : tjBook(true); });
-  $("bookL").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b || b.dataset.scan != null) return; const s = items[b.dataset.s ?? b.dataset.r]; if (b.dataset.s != null) { closeBook(); if (!ac) sound(); start(s); } else { reserve(s); b.textContent = "예약됨"; } });
+  $("bookL").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (b && b.dataset.i != null) pickRow(+b.dataset.i); });
 
   // ── 박자 ──
   // 우리 노래는 만들 때 재 둔 박(mr 의 g: [첫 마디 박 번호, 첫 박 ms, 다음 박까지 ms, ...])을 따른다. TJ 영상은 소리를 들을 수 없어 보통 빠르기로 돈다
@@ -739,9 +755,9 @@
   }
   let uvWas = null; const tvRoom = $("room");
   function spill(t, on, b, f) {
-    const uv = !!on[5]; if (uv !== uvWas) $("remote").classList.toggle("uv", uvWas = uv); // 야광: 리모컨 단추가 빛난다
+    const uv = !!on[5], glow = lit.size || now || ytv ? (uv ? 2 : 1) : 0; if (glow !== uvWas) { uvWas = glow; $("remote").classList.toggle("uv", glow > 0); $("remote").classList.toggle("uvx", glow > 1); } // 노래가 나오거나 조명을 켜면 방이 어두워져 리모컨 단추가 야광으로 빛난다. 야광 단추는 더 세게
     const c = $("spill"), r = $("rays"), any = on[0] || on[3] || f > 0 || on[1] || on[2] || uv, show = !!any && !land(), ray = show && !!(on[1] || on[2] || on[3] || uv); if (c.hidden === show) c.hidden = !show; if (r.hidden === ray) r.hidden = !ray; if (t - spill.at < 0.03) return; spill.at = t;
-    if (show) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-over"; g.fillStyle = uv ? "#f6f4ff" : on[1] || on[2] ? "#7a73a0" : "#9d94bb"; g.fillRect(0, 0, c.width, c.height); dots(g, c.width, c.height, t, on, b, f); }
+    if (show) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-over"; g.fillStyle = uv ? "#f6f4ff" : "#ddd8f2"; g.fillRect(0, 0, c.width, c.height); dots(g, c.width, c.height, t, on, b, f); }
     if (ray) { const k = r.clientHeight / Math.max(1, r.clientWidth), hh = Math.round(300 * Math.min(3, k || 2)); if (r.height !== hh) { r.width = 300; r.height = hh; } rays(r.getContext("2d"), r.width, r.height, t, on, b); }
   }
   spill.at = 0;
@@ -804,7 +820,7 @@
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && lay) { lay = false; layout(); } });
   function layout() {
     const G = big.matches || lying.matches || turned() ? L : P, st = $("stage"), rm = $("room"), H0 = document.documentElement, tn = turned(), VW = tn ? innerHeight : innerWidth, VH = tn ? innerWidth : innerHeight; let W, x, y;
-    H0.classList.toggle("land", land()); H0.classList.toggle("turn", tn); H0.style.setProperty("--W", VW + "px"); H0.style.setProperty("--H", VH + "px");
+    H0.classList.toggle("land", land()); H0.classList.toggle("turn", tn); H0.classList.toggle("hz", VW > VH); H0.style.setProperty("--W", VW + "px"); H0.style.setProperty("--H", VH + "px");
     const pic = `skins/karaoke/room-${G === L ? "l" : "p"}.webp`; if ($("roomImg").getAttribute("src") !== pic) $("roomImg").src = pic;
     $("goWide").textContent = land() ? "세로 화면" : "가로 화면"; $("goWide").hidden = big.matches || (side.matches && !lay);
     if (land()) { W = Math.min(VH * 0.955 * G.w / G.tv[3], VW * 0.97 * G.w / G.tv[2]); st.style.height = ""; x = VW / 2 - (G.tv[0] + G.tv[2] / 2) * W / G.w; y = Math.max(-(G.tv[1] - 9) * W / G.w, (VH - G.tv[3] * W / G.w) / 2 - G.tv[1] * W / G.w); y = Math.min(0, y); }

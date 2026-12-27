@@ -31,6 +31,8 @@
 ### 그 전에 한 일
 플레이어 스킨들, 노래방, DJ 콘트롤러, 투표 페이지, 프로듀서 직접 올리기, 바니 비트. 플레이어 쪽 설명은 `README.md` 에 있다.
 
+노래방(`karaoke.html/css/js`, 그림 `skins/karaoke/`): 타이틀은 입구 그림(`door-p/l`)의 카운터 자리에 시작 메뉴를 맞춰 놓았다. 리모컨 단추는 `key-*`(낮)·`glow-*`(어두울 때) 그림을 `border-image` 로 입히고, 노래가 나오거나 조명을 켜면 `#remote.uv`, 야광 단추를 누르면 `.uvx` 가 붙는다. 노래책은 줄을 눌러 고르고 `#pick` 의 단추로 예약·시작한다. 실제 노래방 회사의 상표는 그림에 넣지 않는다.
+
 ## 주요 파일
 | 파일 | 하는 일 |
 |---|---|
@@ -62,6 +64,7 @@ node scripts/arcade-test/server.mjs          # http://127.0.0.1:8772/arcade.html
 ```bash
 npm i --no-save playwright && npx playwright install chromium   # 처음 한 번
 
+node scripts/arcade-test/krk.mjs             # 모두 통과 (노래방: 타이틀·리모컨·야광·노래책)
 node scripts/arcade-test/menu.mjs            # 통과 72
 node scripts/arcade-test/saga.mjs            # 통과 132 (타이틀 화면, 스토리 모드)
 node scripts/arcade-test/play.mjs            # 통과 10
