@@ -63,6 +63,7 @@ npm i --no-save playwright && npx playwright install chromium   # 처음 한 번
 node scripts/arcade-test/menu.mjs            # 통과 72
 node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
+node scripts/arcade-test/scratch.mjs         # 통과 8 (턴테이블, 콤보 30)
 node scripts/arcade-test/sticks.mjs          # 통과 12
 node scripts/arcade-test/grade.mjs           # 통과 18 (둥둥 판정, 결과 숫자 줄)
 node scripts/arcade-test/beat.mjs            # 통과 48 (바니 비트 자동 버튼. 순위 시험 전에 서버를 새로 켠다)
@@ -95,6 +96,10 @@ git push origin HEAD:main
 
 ## 곡 고르는 화면
 두 게임이 같은 뼈대(`#pick`)를 쓰고 모양만 `body[data-g]` 로 나눈다. 히어로는 만화가의 책상(만화 칸, 옆으로 넘기는 만화책 표지, 토끼 표정 스티커, 폭발 모양 시작 단추), 둥둥은 밤 축제(나무 팻말, 고른 단계까지 켜지는 등불, 큰북 시작 단추). 그림은 `arcade/menu/`. 시작 단추가 쉬지 않고 움직이면 자동 검사가 누르지 못하니 튄 뒤 멈추게 둔다.
+
+## 재미 요소
+- 히어로의 원판은 턴테이블(`arcade/lp.webp`, `arm.webp`)이다. 문지르면 그 순간의 노래를 손 빠르기로 앞뒤로 재생하고(`scratch`), 노래는 잠깐 작아진다. 반 박마다 방향을 바꾸면 더 빨리 찬다. 채워야 하는 양(`need`)과 점수 셈은 그대로라 순위표가 이어진다
+- 콤보 30마다 히어로는 필살 응원(게이지 +0.2), 둥둥은 축제 시간(꾸미기만). 점수에 영향이 없다
 
 ## 남은 일
 0. 사용자가 요청한 다음 일(순서대로): 게임을 하면 포인트를 얻는 상점(곡·단계 해금, 의상 구매. 가격과 처음부터 열어 둘 것은 사용자에게 먼저 묻는다) → 새 게임 바니 달리기, 바니 댄스, 바니 따라 하기
