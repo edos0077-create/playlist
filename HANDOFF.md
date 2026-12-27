@@ -146,7 +146,7 @@ git push origin HEAD:main
 ## 레트로 카세트 (2026-12-27)
 - 본체·콘·단추·손잡이를 GPT 사진풍 그림으로 바꿨다. 자리는 예전 3D 그림(`scripts/boombox3d.py`)과 같고, 만드는 순서는 `boombox_photo.py`(GPT 그림을 자리에 맞춤, 불 켜진 주파수 창) → `boombox_deck2.py`(가로 본체 5종을 더블 데크로). 그림을 바꾸면 `skins.css` 와 `story.js` 의 `?v=` 를 올린다
 - 가로 화면은 더블 데크: `index.html` 의 `deck`·`deckTurn`·`deckNext`. 자리 값(`--r --sx --sy --dx --ds`)은 `skins.css` 와 `boombox_deck2.py` 의 `LAY` 가 같아야 한다
-- 테이프는 실제 사진 37가지(Pixabay, 자유 사용). `scripts/tapephoto.py` 가 네 모서리 좌표로 반듯하게 펴서 `skins/tape/p<n>.webp`(데크)·`s<n>.webp`(목록)로 내보내고 바퀴 자리를 찍어 준다(→ `index.html` 의 `HUB`). 곡마다 겹치지 않게 나누는 것은 `tapeKind`: 오래된 곡부터 정하므로 새 곡이 와도 그대로다. 받은 원본 사진은 저장소에 두지 않는다
+- 테이프는 GPT 가 그린 케이스 여섯 색(`skins/tape/c<n>.webp` 데크·`s<n>.webp` 목록)에 앨범 그림 라벨, 감긴 테이프(`pack`), 바퀴(`hub`)를 겹친 것이다. `scripts/tapeart.py` 가 초록(창·배경)과 마젠타(라벨)를 오려 내고 자리를 찍어 준다(→ `index.html` 의 `SHELL`). 색을 더하려면 같은 규칙의 그림을 받아 돌리고 값을 바꾼다. 감긴 양과 도는 각도는 `tapeReel`, 공유 그림·영상은 `story.js` 의 `reels`. 전에 쓰던 실제 사진 37가지는 커밋 48615da 에 있다
 - 베이직(`basic`)은 `SKINS` 의 `off: 1` 로 목록에서만 뺐다. 다시 넣으려면 `off` 를 지운다
 - 재생 속도는 0.8~1.2배를 0.05씩(심야 드라이브는 예전대로 0.25씩 0.5~2배). 라디오 안테나는 `scripts/boombox_ant.py` 가 GPT 그림을 다섯 마디로 나눈 것
 - 소리바다 스킨은 GPT 가 그린 금속 몸체·단추로 바꿨다. `scripts/wave.py` 가 그림 두 장을 오려 `skins/wave/` 로 내보내고, 규칙은 `skins.css` 맨 아래 "소리바다 3차". 판은 위·가운데(되풀이)·아래 세 조각이라 높이가 달라도 맞는다. 파형은 `index.html` 의 `wvWave` 가 `lv/<id>.bin` 을 재생 위치에 맞춰 그리고, Mode 는 물결 세 가지, Spect. 는 음역 막대다. 공유 그림은 `story.js` 의 `wave-silver`

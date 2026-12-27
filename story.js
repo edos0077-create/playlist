@@ -206,13 +206,15 @@
   // 레트로 카세트: 본체 그림(360×292)을 가로 960 으로. U = 그 그림의 1
   const U = 960 / 360, BX = 60, BY = 262;
   const inTape = (c, f) => { const t = 1.24 * U; c.save(); c.translate(BX + 118 * U, BY + 145.5 * U); c.scale(t, t); f(); c.restore(); };
-  function tape(c, d) { // 데크에 꽂힌 테이프 사진
-    if (d.box) inTape(c, () => c.drawImage(d.box.tape, 0, 0, 100, 64));
-  }
-  function reels(c, d, dur) { // 바퀴 두 개만 같은 사진을 동그랗게 떼어 돌린다
+  function reels(c, d, dur) { // 데크에 꽂힌 테이프: 앨범 그림 → 감긴 테이프와 바퀴 → 케이스
     if (!d.box) return;
-    const [l, r, y, R] = window.tapeHub[window.tapeKind(d.title)], q = window.tapeReel(P, dur);
-    inTape(c, () => [[l, q.al], [r, q.ar]].forEach(([x, th]) => { c.save(); c.beginPath(); c.arc(x, y, R, 0, 7); c.clip(); c.translate(x, y); c.rotate(th); c.drawImage(d.box.tape, -x, -y, 100, 64); c.restore(); }));
+    const [w, a] = window.tapeShell[window.tapeKind(d.title)], q = window.tapeReel(P, dur), { tape, pack, hub } = d.box, y = w[1] + w[3] / 2;
+    inTape(c, () => {
+      const n = Math.min(d.img.naturalWidth, d.img.naturalHeight), h = (n * a[3]) / a[2]; c.drawImage(d.img, (d.img.naturalWidth - n) / 2, (d.img.naturalHeight - h) * 0.32, n, h, a[0] - 0.4, a[1] - 0.4, a[2] + 0.8, a[3] + 0.8);
+      c.save(); rr(c, w[0] - 0.4, w[1] - 0.4, w[2] + 0.8, w[3] + 0.8, 3.6); c.clip(); c.fillStyle = "#171514"; c.fillRect(w[0] - 1, w[1] - 1, w[2] + 2, w[3] + 2);
+      [[window.tapeHx[0], q.al, q.l], [window.tapeHx[1], q.ar, q.r]].forEach(([x, th, r]) => { c.save(); c.translate(x, y); c.rotate(th); c.drawImage(pack, -r, -r, r * 2, r * 2); c.fillStyle = "#0b0b0c"; c.beginPath(); c.arc(0, 0, 3.9, 0, 7); c.fill(); c.drawImage(hub, -7.8, -7.8, 15.6, 15.6); c.restore(); });
+      c.restore(); c.drawImage(tape, 0, 0, 100, 64);
+    });
   }
   function boombox(c, d) {
     c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f7f5f1"], [0.5, "#e6e1d8"], [1, "#d3ccbf"]]); c.fillRect(0, 0, W, H);
@@ -221,7 +223,6 @@
       ["prev", "pause", "stop", "next", "eject"].forEach((k, i) => { const im = d.box.keys, w = (im.naturalWidth * 30) / 62.5, x = BX + (100 + i * 32.5) * U; c.drawImage(im, k === "pause" ? im.naturalWidth - w : 0, 0, w, im.naturalHeight, x, BY + 40 * U, 30 * U, 15 * U); icon(c, k, x + 15 * U, BY + 48.2 * U, 11, "#f6f4ee"); });
       [[17, 12], [295, 4]].forEach(([x, k]) => { const im = d.box.knob, w = im.naturalWidth / 13; c.drawImage(im, w * k, 0, w, im.naturalHeight, BX + x * U, BY + 40 * U, 48 * U, 21 * U); });
     }
-    tape(c, d);
     // 케이스 속지
     shadow(c, "rgba(40,30,20,.3)", 30, 12, () => box(c, 90, 1082, 900, 356, 14, "#fdfbf5")); c.save(); rr(c, 90, 1082, 900, 356, 14); c.clip(); c.fillStyle = "#c01a23"; c.fillRect(90, 1082, 26, 356); c.fillStyle = "rgba(31,95,174,.16)"; for (let y = 1142; y < 1438; y += 58) c.fillRect(116, y, 874, 2); c.restore();
     pic(c, d.img, 146, 1112, 296, 8);
@@ -388,7 +389,7 @@
     const reel = skin === "chart-reel" ? await Promise.all(["body", "reel", "lever", "level", "small", "sw-0", "slide", "on-play"].map((n) => loadImg(`skins/reel/${n}.webp?v=1`))).then(([body, disc, lever, level, small, sw, slide, play]) => ({ body, disc, lever, level, small, sw, slide, play })).catch(() => null) : null;
     const mark = { "tube-dark": "youtube.webp", "chart-light": "melon.webp", "chart-talk": "kakaotalk.webp" }[skin], face = skin === "chart-talk" ? await loadImg("skins/talk/f16.webp?v=1").catch(() => null) : null, logo = mark ? await loadImg(`skins/logo/${mark}?v=1`).catch(() => null) : null;
     const room = DRAW[skin] && skin !== "basic" && !(skin === "chart-castle" && !cas) ? null : await Promise.all(["bg-m", "red", "bunny", "star"].map((n) => loadImg(`skins/room/${n}.webp?v=1`))).catch(() => null);
-    return { ...d, img, room, drv, cas, pod, wav, amp, reel, logo, face, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), `tape/p${window.tapeKind(d.title)}`].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=3" : "?v=1"}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tape]) => ({ body, cone, keys, knob, net, dial, tape })).catch(() => null) : null };
+    return { ...d, img, room, drv, cas, pod, wav, amp, reel, logo, face, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), `tape/c${window.tapeKind(d.title)}`, "tape/pack", "tape/hub"].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=3" : "?v=1"}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tape, pack, hub]) => ({ body, cone, keys, knob, net, dial, tape, pack, hub })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

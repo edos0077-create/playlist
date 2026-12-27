@@ -982,7 +982,7 @@
       const art = coverTrack ? fileUrl(coverOf(coverTrack), coverTrack) : BUNNY;
       if (coverTrack) b.querySelectorAll("img").forEach((img) => { img.src = art; });
       else b.querySelectorAll("img").forEach((img) => { const w = document.createElement("b"); w.className = img.className + " all-txt"; w.textContent = img.className ? "" : "All"; img.replaceWith(w); });
-      const tape = tapeEl(coverTrack ? label : "All");
+      const tape = tapeEl(coverTrack ? label : "All", art);
       b.querySelector(".art").append(tape);
       b.querySelector(".who").textContent = sub;
       b.querySelector(".name").textContent = label;
@@ -1055,20 +1055,16 @@
     document.head.append(el);
   });
   let casSpeed = null; // 재생 속도 { get, turn } (casSetup 에서 만든다)
-  // 실제 테이프 사진 37가지 (scripts/tapephoto.py). HUB: 바퀴 두 개의 자리 [왼쪽 x, 오른쪽 x, y, 반지름], 테이프 너비를 100 으로 본 값
-  const HUB = window.tapeHub = [[29.2,70.8,28.7,5.5],[28.8,71.9,29.9,6.1],[29.4,70.7,28.9,5.0],[34.7,74.9,30.2,5.4],[27.3,70.3,30.5,5.6],[29.1,71.5,28.6,5.5],[28.5,70.4,28.9,6.1],[28.6,70.9,29.2,5.5],[28.8,70.4,29.3,5.2],[28.2,70.5,28.9,5.5],[28.8,70.4,29.4,5.3],[28.7,70.7,29.3,5.8],[28.2,70.7,29.0,5.9],[26.8,67.8,27.8,5.6],[28.5,70.9,29.2,6.1],[29.4,72.1,29.1,5.5],[28.5,71.1,28.6,5.9],[29.1,71.5,28.6,5.7],[29.7,72.1,28.5,5.4],[27.5,72.0,28.9,6.1],[29.3,71.5,29.7,6.1],[28.7,70.9,29.2,5.5],[28.9,70.9,29.5,4.9],[28.7,70.7,29.1,5.5],[28.9,71.0,29.0,5.6],[28.8,70.8,29.4,4.9],[29.1,70.8,28.7,5.5],[28.1,70.2,28.6,6.1],[29.3,72.2,29.5,5.9],[28.8,71.3,29.0,5.5],[29.7,70.5,29.6,5.3],[29.5,70.9,28.9,5.6],[28.8,71.1,29.4,5.5],[28.3,71.3,29.3,5.6],[28.9,71.3,29.0,5.6],[28.8,71.4,29.4,5.7],[28.0,70.9,29.8,5.6]];
-  // 곡마다 무작위로 하나씩: 다른 곡과 겹치지 않게 나눠 갖고(오래된 곡부터 정하므로 새 곡이 와도 그대로), 같은 곡은 늘 같은 테이프
+  // 테이프: GPT 가 그린 케이스 여섯 색 (scripts/tapeart.py). 라벨에는 그 곡의 앨범 그림, 창 안에는 감긴 테이프와 바퀴가 따로 들어가 돈다. SHELL: [창, 라벨] 자리 [x, y, w, h], 테이프 너비를 100 으로 본 값
+  const SHELL = window.tapeShell = [[[17.7,17.5,64.4,18.3],[5.9,6.0,88.2,37.5]],[[17.6,17.3,64.6,19.2],[6.4,6.7,87.3,38.5]],[[19.6,18.2,60.8,20.1],[6.1,7.0,87.8,38.5]],[[18.0,17.6,64.0,18.0],[5.8,6.2,88.4,37.4]],[[17.8,17.2,64.4,19.3],[6.4,6.7,87.3,38.8]],[[19.7,18.2,60.5,20.0],[5.7,7.3,88.5,38.1]]], HX = window.tapeHx = [28.9, 71.1];
+  // 오래된 곡부터 차례로 색을 돌려 쓴다(새 곡이 와도 그대로, 이웃한 곡끼리는 늘 다른 색)
   let tapeMap = null, tapeMapOf = null;
   const tapeKind = window.tapeKind = (name) => {
-    const hash = (s) => { let h = 7; for (const c of s) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; return ((h ^ (h >>> 13)) >>> 0) % HUB.length; };
     if (tapeMapOf !== tracks) {
-      tapeMap = new Map(); tapeMapOf = tracks; let used = new Set();
-      [...tracks].sort((p, q) => String(p.added || "").localeCompare(String(q.added || "")) || p.title.localeCompare(q.title)).forEach((t) => {
-        if (tapeMap.has(t.title)) return; if (used.size >= HUB.length) used = new Set();
-        let k = hash(t.title); while (used.has(k)) k = (k + 1) % HUB.length; used.add(k); tapeMap.set(t.title, k);
-      });
+      tapeMap = new Map(); tapeMapOf = tracks;
+      [...tracks].sort((p, q) => String(p.added || "").localeCompare(String(q.added || "")) || p.title.localeCompare(q.title)).forEach((t) => { if (!tapeMap.has(t.title)) tapeMap.set(t.title, tapeMap.size % SHELL.length); });
     }
-    return tapeMap.get(name) ?? hash(name);
+    return tapeMap.get(name) ?? [...name].reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)) >>> 0, 7) % SHELL.length;
   };
   // 감긴 양: 테이프 길이만큼 넓이가 옮겨 가고, 가는 쪽이 빨리 돈다. p = 0~1, dur = 초. 허브 반지름 7.6, 다 감기면 20.5
   const REEL = [7.6, 20.5];
@@ -1076,11 +1072,13 @@
     const [a, b] = REEL, k = b * b - a * a, l = Math.sqrt(a * a + (1 - p) * k), r = Math.sqrt(a * a + p * k), c = (95 * (dur || 180)) / k;
     return { l, r, al: -c * (b - l), ar: -c * (r - a) }; // 돈 각도(라디안)
   };
-  function tapeEl(name) {
-    const e = document.createElement("span"), k = tapeKind(name), [l, r, y, q] = HUB[k], u = (f) => `url("skins/tape/${f}${k}.webp?v=1")`;
+  function tapeEl(name, src) { // src: 라벨에 붙일 그림 (없으면 그 곡의 앨범 그림)
+    const e = document.createElement("span"), k = tapeKind(name), [w, a] = SHELL[k], tr = src ? null : tracks.find((t) => t.title === name), u = (v) => `calc(var(--t) * ${v.toFixed(2)})`, at = ([x, y, ww, h], g) => `left: ${u(x - g)}; top: ${u(y - g)}; width: ${u(ww + g * 2)}; height: ${u(h + g * 2)}`;
     e.className = "tape cas-only"; e.setAttribute("aria-hidden", "true");
-    e.style.cssText = `--pb: ${u("p")}; --ps: ${u("s")}; --hy: ${y}; --hq: ${q}`;
-    e.innerHTML = `<i class="tp-hub l" style="--hx: ${l}"></i><i class="tp-hub r" style="--hx: ${r}"></i>`;
+    e.style.cssText = `--pb: url("skins/tape/c${k}.webp?v=1"); --ps: url("skins/tape/s${k}.webp?v=1")`;
+    const reels = HX.map((x, i) => `<b class="${i ? "r" : "l"}" style="left: ${u(x - w[0] + 0.4)}; top: ${u(w[3] / 2 + 0.4)}"><i class="tp-pack"></i><i class="tp-hub"></i></b>`).join("");
+    e.innerHTML = `<img class="tp-art" alt="" loading="lazy" decoding="async" style="${at(a, 0.4)}"><span class="tp-in" style="${at(w, 0.4)}">${reels}</span><span class="tp-sh"></span>`;
+    e.firstChild.src = src || (tr ? fileUrl(coverOf(tr), tr) : BUNNY);
     return e;
   }
   // 재생 위치에 맞춰 릴을 돌린다. 위치를 옮기면 그만큼 빠르게 감긴다
@@ -1088,6 +1086,7 @@
     const e = deckSlot().lastElementChild, d = audio.duration || 0;
     if (!e || !isTape()) return;
     const w = tapeReel(d ? Math.min(1, audio.currentTime / d) : 0, d);
+    e.style.setProperty("--rl", (w.l / REEL[1]).toFixed(4)); e.style.setProperty("--rr", (w.r / REEL[1]).toFixed(4));
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     e.style.setProperty("--al", w.al.toFixed(3) + "rad"); e.style.setProperty("--ar", w.ar.toFixed(3) + "rad");
   }
