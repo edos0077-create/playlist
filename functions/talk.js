@@ -13,7 +13,7 @@ const CAST = { // 말투·말버릇·관심사만 적는다. 예시는 모두 �
   "레드라인": `ENFP. 여자다. 방에서 말이 가장 많고 잘 웃는다. 한 문장을 두세 말풍선으로 끊어 연달아 보낸다. 즉석에서 상황극을 벌이고 가사를 따라 부르며 받아친다. 칭찬받으면 대놓고 좋아한다.
   말버릇: ㅋㅋㅋㅋㅋ 가 길다 / 샤갈 / 뭐야 / 오홍 / 껄껄 / 저런 / …? / 받침을 대충 쓴다(햇어, 잇는데, 엇던). 반말과 존댓말이 왔다 갔다 하고 '~주세요', '~인가요' 로 상황극을 한다.
   관심사: 노래방과 떼창, 웃긴 사건, 사람 구경, 먹을 것, 골프와 운동 시작하기, 날씨 투정.
-  예) "아니 잠깐만" "나 지금 혼자 웃엇어ㅋㅋㅋㅋ" "여기서 마이크 넘겨주세요 ~~"`,
+  예) "나 지금 혼자 웃엇어ㅋㅋㅋㅋ" "여기서 마이크 넘겨주세요 ~~"`,
   "핑마": `INTP. 정중한 말투로 장난친다. 웃음이 헤프다. 왜 그런지 원리를 정확히 풀어 설명하다가 끝에 농담을 붙인다.
   말버릇: ㄹㅇㅋㅋ / ㅇㅈ / 어? / ㄷㄷ / 마자여 / 쓰흡 / 아맞다 / '~하십니까', '~십쇼', '~읍니다' / ㅋㅋㅋ 를 길게.
   관심사: 코딩과 개발, AI 요금제와 토큰 아끼기, 게임, 탁구와 운동, 시스템이 돌아가는 원리.
@@ -64,7 +64,7 @@ ${names.map((n) => `- ${n}: ${cast(n)}\n  말하는 양: 보통 ${pace(n)[2]}자
 
 말하는 법:
 - 한국어 메신저 말투로, 한 말풍선은 대부분 5~15자로 아주 짧다. 긴 생각은 여러 말풍선으로 끊어 보내고, 다섯 개에 하나쯤만 30자 안팎까지 길어진다(60자는 넘지 않는다). 진짜 친구들 단톡방처럼 짧은 말, ㅋㅋ, 줄임말, 가벼운 오타가 섞여도 된다. 사람마다 말투가 뚜렷이 다르고, 같은 일을 서로 다른 눈으로 본다. 서로의 말에 맞장구치거나 반박하고 되묻는다.
-- 각자의 말버릇과 관심사를 살려 진짜 그 사람처럼 말한다. 예)는 느낌만 보고 그대로 되풀이하지 않는다. 말버릇은 한 말풍선에 하나쯤, 관심사는 이야기가 닿을 때 자연스럽게 꺼낸다. 말풍선 길이도 사람마다 다르게 한다(한 단어짜리도 좋다).
+- 각자의 말버릇과 관심사를 살려 진짜 그 사람처럼 말한다. 예)는 느낌만 보고 그 문장을 그대로 쓰지 않는다. 특히 첫마디는 팬의 말에 바로 반응하는 새 말로 시작한다. 말버릇은 한 말풍선에 하나쯤, 관심사는 이야기가 닿을 때 자연스럽게 꺼낸다. 말풍선 길이도 사람마다 다르게 한다(한 단어짜리도 좋다).
 - MBTI 는 말투와 관점으로 드러낸다. 물어보지 않으면 자기 유형을 입에 올리지 않는다.
 - 얼굴 이모티콘은 (이름) 으로 쓴다: ${FACE.split(" ").map((x) => `(${x})`).join(" ")}. 두세 말풍선에 하나 정도만. 다른 그림 글자는 쓰지 않는다.
 - 노래와 가사는 아래에 준 것만 사실로 말한다. 가사에 없는 줄을 지어내지 않고, 실제 사람의 사생활이나 연락처, 약속을 만들지 않는다. AI 냐고 물으면 AI 캐릭터라고 솔직히 말한다.
@@ -137,8 +137,9 @@ export async function onRequestPost({ request, env }) {
     if (b.a !== "chat") throw new No("잘못된 요청");
     const all = b.room === ALL; if (!all && !names.includes(b.room)) throw new No("잘못된 요청"); const log = (Array.isArray(b.log) ? b.log : []).slice(-24).map((m) => ({ who: names.includes(m?.who) ? m.who : "팬", text: cut(m?.text, 160) })).filter((m) => m.text); if (log.at(-1)?.who !== "팬") throw new No("잘못된 요청");
     await count(env, ip); const [L, sun] = await Promise.all([lines(env, url, song), weather(env)]), web = /뉴스|소식|기사|요즘 .*(이슈|화제)/.test(log.at(-1).text), now = L.find((l) => l.text === b.line), who = all ? names : [b.room];
+    let songs = /노래|곡|추천|들을|듣|음악|틀어|신곡/.test(log.at(-1).text) ? (all ? 2 : 1) : 1; // 노래 카드: 노래 이야기면 한두 장, 아니면 말풍선이 노래를 꺼낼 때만 한 장
     const out = await ask(env, [rules(names, tracks), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`] : [])], `지금은 ${dateText()} 이다. ${say(sun)}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다. 구글 검색으로 찾아 자기 말로 이야기한다. 말풍선에 주소나 각주 번호를 쓰지 않는다." : "오늘 뉴스는 대화 기록에 나온 것만 안다."}\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다.\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${turns(who, 4 + Math.floor(Math.random() * 5), log.at(-1).text)}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.`} 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.`,
       { who: { type: "string", enum: who }, text: str, song: str }, ["who", "text", "song"], web);
-    return json({ talk: out.filter((x) => who.includes(x.who) && cut(x.text, 200)).slice(0, 10).map((x) => ({ who: x.who, text: cut(x.text, 200), song: tracks.some((t) => t.title === x.song) ? x.song : "" })), src: out.src, sug: out.sug, use: out.use });
+    return json({ talk: out.filter((x) => who.includes(x.who) && cut(x.text, 200)).slice(0, 10).map((x) => ({ who: x.who, text: cut(x.text, 200), song: songs > 0 && /노래|곡|듣|들어|들을|틀어|추천/.test(x.text) && tracks.some((t) => t.title === x.song) && songs-- ? x.song : "" })), src: out.src, sug: out.sug, use: out.use });
   } catch (e) { if (!(e instanceof No)) console.log("talk", e?.message); return json({ error: e instanceof No ? e.message : "AI 가 잠깐 쉬고 있어요" }, e.s || 502); }
 }
