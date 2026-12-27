@@ -144,3 +144,6 @@ button, h1, h2, h3, .bar, #hint, #crt p, .ts, #card, #rows, #list, .o, #done { f
 .art3 #au button { min-height: 0; width: min(100%, 44px); aspect-ratio: 1; justify-self: center; display: grid; align-items: end; padding: 0 0 4px; border: 0; border-radius: 0; background: var(--ic) 50% / 100% 100% no-repeat; color: #fff; font: 800 10.5px/1 "Pretendard", "Malgun Gothic", sans-serif; letter-spacing: -.03em; text-shadow: 0 0 3px #000, 0 0 3px #000; } .art3 #au [aria-pressed=true] { background: var(--ic) 50% / 100% 100% no-repeat; filter: brightness(1.12) drop-shadow(0 0 4px var(--a)); color: #fff; }
 @media (max-height: 720px) { .art3 #au button { width: min(100%, 36px); } }
 @media (orientation: landscape) and (max-height: 520px) { #rail { --z: 40px; top: 27.5%; gap: 4px; } #autos { gap: 4px; } .art3 #au button { width: 32px; } }
+/* 멈춤 단추: 막대와 글자가 모두 네온 테두리 안쪽에 들어온다 */
+#pause s { top: 36%; width: 26%; height: 25%; border-width: 0 calc(var(--z) * .085); } #rail #pause small { left: 0; right: 0; bottom: 21%; font-size: calc(var(--z) * .215); } .art3 #pause { background: linear-gradient(#061420, #061420) 50% 50% / 60% 40% no-repeat, var(--p-sm) 0 0 / 100% 100%; }
+#rail [data-au] b { bottom: 12%; font-size: calc(var(--z) * .235); }
