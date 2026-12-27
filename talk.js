@@ -83,9 +83,14 @@ window.talkSkin = (d) => {
   // 저장: { 방: { cut: 이때까지의 말은 지웠다, gone: [지운 꾸민 말], msgs: [나눈 대화] } }. 가사와 안내는 저장하지 않는다
   let log = {}; try { log = JSON.parse(localStorage.getItem("talkLog") || "{}") || {}; } catch (_) {}
   const book = (n) => (log[n] ||= { cut: 0, gone: [], msgs: [] }), keep = () => { try { localStorage.setItem("talkLog", JSON.stringify(log)); } catch (_) {} };
+  // AI 가 기억하는 것: 이 기기에만 저장한다. [{ t: 글, r: 들은 방 }]. 1:1 방에서 들은 것은 그 방에서만 쓴다
+  let mem = []; try { const v = JSON.parse(localStorage.getItem("talkMem") || "[]"); if (Array.isArray(v)) mem = v.filter((x) => x && typeof x.t === "string"); } catch (_) {}
+  const keepMem = () => { try { localStorage.setItem("talkMem", JSON.stringify(mem)); } catch (_) {} };
+  const learn = (r, list) => { (Array.isArray(list) ? list : []).forEach((t) => { if (typeof t === "string" && t && !mem.some((x) => x.t === t && (x.r === r || x.r === ALL))) mem.push({ t: t.slice(0, 60), r }); }); if (mem.length > 60) mem.splice(0, mem.length - 60); keepMem(); };
+  const known = (r) => mem.filter((x) => x.r === ALL || x.r === r).slice(-40).map((x) => x.t);
   const idOf = (m) => "g" + [m.who, m.card != null ? "c" + T()[m.card].title : m.emo != null ? "e" + m.emo : m.text, +m.at].join("|");
   function wipe(name, ids) { // ids 가 없으면 그 방 전체
-    const r = rooms.get(name), b = book(name); if (!ids) { log[name] = { cut: Date.now(), gone: [], msgs: [] }; r.msgs = []; }
+    const r = rooms.get(name), b = book(name); if (!ids) { log[name] = { cut: Date.now(), gone: [], msgs: [] }; r.msgs = []; mem = mem.filter((x) => x.r !== name); keepMem(); }
     else { ids.forEach((id) => { if (id[0] === "g") b.gone.push(id); }); b.msgs = b.msgs.filter((m) => !ids.has(m.id)); r.msgs = r.msgs.filter((m) => !ids.has(m.id)); }
     keep();
   }
@@ -207,7 +212,7 @@ window.talkSkin = (d) => {
     if (m.sys) { msgsEl.append(h("div", "tk-sys", h("span", "", m.sys))); prevM = null; return; }
     const tie = prevM && prevM.who === m.who, me = m.who === ME, el = h("div", "tk-m" + (me ? " me" : "") + (tie ? " tie" : "") + (pop ? " pop" : ""));
     if (!me) el.append(tie ? h("span", "tk-av0") : btn("tk-avb", `${m.who} 프로필`, () => openProf(m.who), avatar(m.who)));
-    let b; if (m.card != null) b = card(m.card); else if (m.emo != null || m.my) { b = pic(m.my != null ? myUrl(m.my) : bun(m.emo), "tk-emo"); if (m.my != null) b.dataset.my = m.my; } else { b = rich(h(m.at0 != null ? "button" : "div", "tk-b"), m.text); if (/^(\([가-힣]+\)){1,3}$/.test(m.text) && b.querySelector("img")) b.classList.add("bare"); }
+    let b; if (m.card != null) b = card(m.card); else if (m.emo != null || m.my) { b = pic(m.my != null ? myUrl(m.my) : bun(m.emo), "tk-emo"); if (m.my != null) b.dataset.my = m.my; } else { b = rich(h(m.at0 != null ? "button" : "div", "tk-b" + (m.del ? " del" : "")), m.text); if (/^(\([가-힣]+\)){1,3}$/.test(m.text) && b.querySelector("img")) b.classList.add("bare"); }
     if (m.at0 != null) { b.type = "button"; b.classList.add("tk-ly"); b.addEventListener("click", () => d.seekTo(m.of, m.at0)); }
     const line = h("div", "tk-l", b, h("time", "", me && m.wait ? h("i", "", "1") : null, m.at ? clock(m.at) : clock())), col = h("div", "tk-col"); if (!me && !tie) col.append(h("span", "tk-nm", m.who)); col.append(line); el.append(col); el.msg = m;
     if (m.link) line.before(h("span", "tk-src", (() => { const a = h("a", "", "기사 보기"); a.href = m.link; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; })()));
@@ -264,18 +269,24 @@ window.talkSkin = (d) => {
   // 여러 말을 사람이 치는 것처럼 하나씩 내보낸다. 방마다 한 줄로 세워 뒤섞이지 않게
   const lines = {}, nap = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (name) => !!lines[name]?.n; let ai = false, aiCan = false, sun = null; const more = {}; // aiCan: 서버에 AI 가 있다, ai: 이 기기에서 켰다(만 18세 이상만), more: 검색으로 만든 답의 출처와 구글 검색어 줄(이번에만 보이고 저장하지 않는다)
   const gen = {}; // gen: 대화를 비우면 올라가서 늦게 온 답을 버린다
+  // 레드라인은 종종 쓴 글을 지운다. 한 번에 하나만
+  const GONE = "메시지가 삭제되었습니다", HUH = { "H": ["뭘 지움?", "왜 지웠음"], "납땜보이": ["뭐여 / 왜 지우심", "헐 못 봤네"], "핑마": ["쓰흡 못봤습니다만", "ㅋㅋㅋㅋㅋㅋㅋㅋ 지우셨네"], "ZERO_KOLA": ["..?", "난 봤지.."], "화남": ["아? 뭐엿는데", "솔직히 봣습니다~"], "꽃개": ["어?! 뭐 지우셧나요 ㅋㅋ", "못 봣는데 ㅋㅋㅋ"], "졸라바쁜 어피치": ["봤는디 ㅋ", "이미 읽음"] };
+  const unsay = (name, m) => { m.del = true; m.text = GONE; delete m.link; const x = book(name).msgs.find((y) => y.id === m.id); if (x) { x.del = true; x.text = GONE; delete x.link; keep(); } const e = [...msgsEl.querySelectorAll(".tk-m")].find((y) => y.msg === m), b = e?.querySelector(".tk-b"); if (b) { b.className = "tk-b del"; b.textContent = GONE; } if (room !== name) paint(); };
   function flow(name, list) {
     const l = (lines[name] ||= { n: 0, p: Promise.resolve() }), g = gen[name]; l.n++;
-    l.p = l.p.then(async () => { let last = ""; for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(3200, (m.who === last ? 450 : 900) + Math.random() * 700 + (m.text || "").length * 45)); last = m.who; if (g === gen[name]) say(name, { ...m }); } }).finally(() => { l.n--; }); return l.p;
+    l.p = l.p.then(async () => { let last = "", cut1 = false; for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(3200, (m.who === last ? 450 : 900) + Math.random() * 700 + (m.text || "").length * 45)); last = m.who; if (g !== gen[name]) continue; const x = { ...m }; say(name, x);
+      if (!cut1 && m.who === "레드라인" && m.text && m.at0 == null && !m.link && Math.random() < (window.talkDel ?? 0.09)) { // 잠깐 보였다가 지운다
+        cut1 = true; await nap(1600 + Math.random() * 1800); if (g !== gen[name] || !rooms.get(name).msgs.includes(x)) continue; unsay(name, x);
+        const w = name === ALL && Math.random() < 0.5 ? pickR(Object.keys(HUH).filter((n) => rooms.has(n))) : ""; if (w) for (const t of pickR(HUH[w]).split(" / ")) { waiting(name, w); await nap(900 + Math.random() * 600); if (g === gen[name]) say(name, { who: w, text: w === "핑마" ? kk(t) : t }); } } } }).finally(() => { l.n--; }); return l.p;
   }
   const post = async (b, ms = 95000) => { const r = await fetch("talk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b), signal: AbortSignal.timeout(ms) }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || ""), { s: r.status }); return j; };
-  const words = (m) => (m.card != null ? `[노래를 보냄: ${T()[m.card].title}]` : m.emo != null ? `[이모티콘: ${BUN[m.emo]}]` : m.my != null ? "[이모티콘]" : m.text);
+  const words = (m) => (m.del ? "[지운 메시지]" : m.card != null ? `[노래를 보냄: ${T()[m.card].title}]` : m.emo != null ? `[이모티콘: ${BUN[m.emo]}]` : m.my != null ? "[이모티콘]" : m.text);
   const cardOf = (s) => (s ? T().findIndex((t) => t.title === s) : -1), asking = {}; let told = false;
   async function reply(name) { // AI 의 답. 기다리는 사이에 또 쓰면 끝난 다음 한꺼번에 답한다
     if (asking[name]) { asking[name] = 2; return; } asking[name] = 1; const g = gen[name];
     try {
       await nap(900); asking[name] = 1; const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && m.at0 == null), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
-      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-24).map((m) => ({ who: m.who, text: words(m) })) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error("");
+      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: known(name) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); learn(name, j.memo);
       await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) showMore(name, j);
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
@@ -368,7 +379,8 @@ window.talkSkin = (d) => {
   sheetEl.addEventListener("click", (e) => { if (e.target === sheetEl) sheetOff(); }); addEventListener("keydown", (e) => { if (e.key === "Escape" && d.isOn() && !sheetEl.hidden) { e.stopPropagation(); sheetOff(); } }, true);
   const drop = (name) => { delete more[name]; gen[name] = (gen[name] || 0) + 1; }, after = (msg) => { if (room) { const y = msgsEl.scrollTop; draw(rooms.get(room)); msgsEl.scrollTop = y; } paint(); d.toast(msg); };
   const wipeRoom = (name) => sheet(`‘${name}’ 의 대화를 모두 지울까요? 되돌릴 수 없어요`, [["trash", "대화 전체 삭제", () => { drop(name); wipe(name); after("대화를 모두 지웠어요"); }, "red"], ["x", "그만두기"]]);
-  const roomMenu = (name) => sheet(name, [["friend", name === ALL ? "내 프로필" : "프로필", () => openProf(name === ALL ? ME : name)], ["cam", "대화 캡처해서 카톡으로 공유", () => pickOn("shot")], ["x", "메시지 골라서 삭제", () => pickOn("del")], ...(aiCan ? [["friend", ai ? "AI 대화 끄기" : "AI 대화 켜기", () => (ai ? aiSet(false) : aiAsk())]] : []), ["trash", "이 방 대화 전체 삭제", () => wipeRoom(name), "red"]]);
+  const memMenu = (name) => { const l = mem.filter((x) => x.r === ALL || x.r === name); sheet(l.length ? "AI 가 기억하는 것이에요. 누르면 잊어요. 이 기기에만 저장돼요" : "아직 기억하는 것이 없어요. 대화하다 보면 하나씩 기억해요", [...l.slice().reverse().map((x) => ["x", x.t, () => { mem = mem.filter((y) => y !== x); keepMem(); d.toast("잊었어요"); }]), ...(l.length ? [["trash", "모두 잊기", () => { mem = mem.filter((y) => !l.includes(y)); keepMem(); d.toast("모두 잊었어요"); }, "red"]] : [["x", "닫기"]])]); };
+  const roomMenu = (name) => sheet(name, [["friend", name === ALL ? "내 프로필" : "프로필", () => openProf(name === ALL ? ME : name)], ["cam", "대화 캡처해서 카톡으로 공유", () => pickOn("shot")], ["x", "메시지 골라서 삭제", () => pickOn("del")], ...(aiCan ? [["friend", ai ? "AI 대화 끄기" : "AI 대화 켜기", () => (ai ? aiSet(false) : aiAsk())], ...(ai ? [["chat", "AI 가 기억하는 것", () => memMenu(name)]] : [])] : []), ["trash", "이 방 대화 전체 삭제", () => wipeRoom(name), "red"]]);
   const listMenu = () => sheet("대화 지우기", [["trash", "모든 대화방 전체 삭제", () => sheet("모든 방의 대화를 지울까요? 되돌릴 수 없어요", [["trash", "전부 삭제", () => { rooms.forEach((_, n) => { drop(n); wipe(n); }); after("모든 대화를 지웠어요"); }, "red"], ["x", "그만두기"]]), "red"], ...[...rooms.keys()].map((n) => ["chat", `${n} 비우기`, () => wipeRoom(n)])]);
 
   // ── 메시지 고르기: 지우기("del")는 하나씩, 캡처("shot")는 처음과 끝 사이를 통째로 ──
