@@ -767,15 +767,21 @@
   </div>
   <div class="skin-sheet" id="skinSheet" hidden>
     <div class="skin-panel" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
-      <h3 id="skinTitle">스킨을 선택하세요</h3>
-      <p>누르면 바로 바뀌어요</p>
-      <div class="skin-grid" id="skinGrid">
-        <div class="krk-opt" id="doors">
-        <a class="skin-opt" id="djDoor" href="dj.html"><img src="skins/round/dj.webp" width="264" height="264" alt=""><b>디제이 컨트롤러</b><small>곡 섞기 · 자동 MIX</small></a>
-        <a class="skin-opt" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp?v=2" width="264" height="264" alt=""><b>노래방</b><small>직접 부르기 · 채점</small></a>
-        <a class="skin-opt" id="rbDoor" href="rhythm.html"><img src="skins/round/rhythm.webp?v=1" width="264" height="264" alt=""><b>🔒 바니 비트</b><small>오락실 리듬게임</small></a>
-        <a class="skin-opt" id="arcDoor" href="arcade.html"><img src="skins/round/arcade.webp?v=1" width="264" height="264" alt=""><b>바니 오락실</b><small>리듬 히어로 · 둥둥</small></a>
-        </div>
+      <div class="skin-cols">
+        <section>
+          <h3 id="skinTitle">플레이어 스킨 선택</h3>
+          <p>누르면 바로 바뀌어요</p>
+          <div class="skin-grid" id="skinGrid"></div>
+        </section>
+        <section class="fun" aria-labelledby="funTitle">
+          <h3 id="funTitle">놀거리</h3>
+          <a class="arc-door" id="arcDoor" href="arcade.html"><img src="arcade/logo-room.webp?v=1" width="640" height="454" alt="바니 오락실"></a>
+          <div class="fun-row">
+            <a class="skin-opt" id="djDoor" href="dj.html"><img src="skins/round/dj.webp" width="264" height="264" alt=""><b>디제이 컨트롤러</b><small>곡 섞기 · 자동 MIX</small></a>
+            <a class="skin-opt" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp?v=2" width="264" height="264" alt=""><b>노래방</b><small>직접 부르기 · 채점</small></a>
+            <a class="skin-opt" id="rbDoor" href="rhythm.html"><img src="skins/round/rhythm.webp?v=1" width="264" height="264" alt=""><b>🔒 바니 비트</b><small>오락실 리듬게임</small></a>
+          </div>
+        </section>
       </div>
       <div class="skin-foot">
         <p class="skin-tip" id="skinTip" role="status" hidden></p>
@@ -3511,7 +3517,7 @@
         }
         applySkin(sk.id); $("skinSheet").hidden = true; // 고르면 바로 닫는다
       });
-      grid.insertBefore(b, $("doors")); // 디제이·노래방·리듬게임은 맨 끝
+      grid.append(b);
     });
     const sheet = $("skinSheet");
     $("skinBtn").addEventListener("click", () => { sheet.hidden = false; grid.querySelector('[aria-pressed="true"]')?.focus(); });
@@ -3525,6 +3531,10 @@
     // 플레이어를 켜면 스킨부터 고른다. 공유 링크로 온 사람, 노래방에서 돌아왔을 때는 바로 플레이어로
     const nav = performance.getEntriesByType?.("navigation")[0]?.type;
     if (!["song", "shot", "at"].some((k) => query.has(k)) && nav !== "back_forward" && !(nav !== "reload" && /\/(karaoke|dj|rhythm|arcade)(\.html)?($|\?)/.test(document.referrer))) sheet.hidden = false;
+    // 스킨 화면에서 오락실에 들어갔다가 뒤로 가면 다시 스킨 화면으로. 표시는 이 방문 기록에만 남긴다
+    const fromArcade = () => { if (!history.state?.pick) return; const { pick, ...rest } = history.state; history.replaceState(Object.keys(rest).length ? rest : null, ""); sheet.hidden = false; };
+    $("arcDoor").addEventListener("click", () => history.replaceState({ ...history.state, pick: 1 }, ""));
+    fromArcade(); addEventListener("pageshow", (e) => { if (e.persisted) fromArcade(); });
   })();
 
   // ── 앱 설치 (PWA) ──
