@@ -3,7 +3,7 @@
 // POST { a: "today" } → { talk: [{ who, text }], src: [{ url, title }], sug }: 오늘 날씨와 뉴스 이야기. 뉴스는 제미나이의 구글 검색으로 찾고, 날씨는 open-meteo.com 의 서울. 검색으로 만든 답은 저장하지 않는다
 // 가사 대화는 곡마다 세 벌까지 만들어 KV "talk:l:<곡>:<벌>" 에 두고 다시 쓴다. 쓴 횟수는 "talk:n:<날짜>" 에 세어 막는다(하루 전체 TALK_DAY 번, 한 사람 40번). 대화 내용은 저장하지 않는다
 // 이 사이트는 꾸러미를 설치하지 않으므로 주소로 바로 부른다 (Interactions API)
-const MODEL = "gemini-4-hydrogen", ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
+const MODEL = "gemini-helium", ALL = "바니 프로듀서 단톡방", TYPES = ["ENFP", "ISTJ", "INFJ", "ESTP", "INTP", "ESFJ", "ISFP", "ENTJ"];
 const CAST = { // 말투·말버릇·관심사만 적는다. 예시는 모두 지어낸 말이고, 실제 대화 문장이나 사적인 이야기는 넣지 않는다
   "납땜보이": `INFJ. 궁금한 게 많고 감탄이 진심이다. 잘한 것을 보면 몇 번이고 칭찬하고, 막힌 사람에게는 방법을 차근차근 알려 준다. 음식이나 기계에 빗댄 엉뚱한 비유로 웃긴다.
   말버릇: 헐~ / 오홍 / 오호라 / 개꿀~ / 아이고 ~ / 뭐여 / 쓰읍 / '~해야 함', '~같음', '~습니다' 를 섞는다. 물결표를 자주 붙인다.
@@ -75,19 +75,19 @@ ${names.map((n) => `- ${n}: ${cast(n)}\n  말하는 양: 보통 ${pace(n)[2]}자
 ${tracks.map((t) => `- ${t.title} / ${t.producer || ""}`).join("\n")}`;
 
 async function ask(env, system, user, item, need, web) { // web: 구글 검색을 같이 쓴다 (유료 열쇠에서만 된다. 안 되면 검색 없이 다시 부른다)
-  const go = (on) => fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "api-revision": "2026-05-20" }, signal: AbortSignal.timeout(80000),
+  const s = Date.now(); let bad = 0; const go = (on) => fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "api-revision": "2026-05-20" }, signal: AbortSignal.timeout(40000),
     body: JSON.stringify({
-      model: MODEL, store: false, safety_settings: ["harassment", "hate_speech", "sexually_explicit", "dangerous_content"].map((type) => ({ type, threshold: "block_medium_and_above" })), system_instruction: system.join("\n\n"), input: user + (web && !on ? "\n\n(지금은 검색을 쓸 수 없다. 뉴스는 지어내지 말고, 날씨와 일상 이야기로만 채운다.)" : ""), generation_config: { thinking_level: "low", max_output_tokens: 16000 },
+      model: MODEL, store: false, safety_settings: ["harassment", "hate_speech", "sexually_explicit", "dangerous_content"].map((type) => ({ type, threshold: "block_medium_and_above" })), system_instruction: system.join("\n\n"), input: user + (web && !on ? "\n\n(지금은 검색을 쓸 수 없다. 뉴스는 지어내지 말고, 날씨와 일상 이야기로만 채운다.)" : ""), generation_config: { thinking_level: "minimal", max_output_tokens: 16000 },
       response_format: { type: "text", mime_type: "application/json", schema: { type: "object", properties: { talk: { type: "array", items: { type: "object", properties: item, required: need } } }, required: ["talk"] } }, ...(on ? { tools: [{ type: "google_search" }] } : {}),
     }),
   });
-  let r = await go(web); if (web && !r.ok) { console.log("talk search", r.status, (await r.text()).slice(0, 300)); r = await go(false); }
+  let r = await go(web); if (web && !r.ok) { bad = r.status; console.log("talk search", r.status, (await r.text()).slice(0, 300)); r = await go(false); }
   if (!r.ok) { console.log("talk", r.status, (await r.text()).slice(0, 300)); throw new No("AI 가 잠깐 쉬고 있어요", r.status === 429 ? 429 : 502); }
   const m = await r.json(), steps = Array.isArray(m.steps) ? m.steps : [], out = steps.filter((x) => x.type === "model_output").flatMap((x) => x.content || []).filter((c) => c.type === "text"); if (m.status && m.status !== "completed") throw new No("답장을 만들지 못했어요", 502);
   const src = [...new Map(out.flatMap((c) => c.annotations || []).filter((a) => a.type === "url_citation" && /^https:\/\/[^\s"<>]{4,900}$/.test(a.url)).map((a) => [a.url, { url: a.url, title: cut(a.title, 60) || "출처" }])).values()].slice(0, 8);
   const sug = steps.filter((x) => x.type === "google_search_result").flatMap((x) => x.result || []).map((x) => x.search_suggestions).filter((x) => typeof x === "string" && x.trim()).slice(0, 5); // 구글 약관: 검색으로 만든 답에는 이 검색어 줄을 같이 보여야 한다
-  try { const t = JSON.parse(out.map((c) => c.text).join("")); if (Array.isArray(t.talk)) return Object.assign(t.talk, { src, sug }); } catch (_) {} throw new No("답장을 만들지 못했어요", 502);
+  try { const t = JSON.parse(out.map((c) => c.text).join("")); if (Array.isArray(t.talk)) return Object.assign(t.talk.map((x) => ({ ...x, text: String(x?.text ?? "").replace(/\(([가-힣]{2,4})$/, (a, f) => (FACE.split(" ").includes(f) ? a + ")" : a)) })), { src, sug, use: { ms: Date.now() - s, in: m.usage?.total_input_tokens, out: m.usage?.total_output_tokens, think: m.usage?.total_thought_tokens, ...(bad ? { noweb: bad } : {}) } }); } catch (_) {} throw new No("답장을 만들지 못했어요", 502);
 }
 const get = (env, url, p) => env.ASSETS.fetch(new URL("/" + p.split("/").map(encodeURIComponent).join("/"), url));
 async function lines(env, url, t) { // 가사 파일 → [{ t, text }]
@@ -130,13 +130,13 @@ export async function onRequestPost({ request, env }) {
       await count(env, ip);
       const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${say(await weather(env))}\n\n구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다.\n- 말풍선 14~16개. ${turns(names, 15)}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
         { who: { type: "string", enum: names }, text: str }, ["who", "text"], true);
-      return json({ talk: out.filter((x) => names.includes(x.who) && cut(x.text, 200)).slice(0, 18).map((x) => ({ who: x.who, text: cut(x.text, 200) })), src: out.src, sug: out.sug });
+      return json({ talk: out.filter((x) => names.includes(x.who) && cut(x.text, 200)).slice(0, 18).map((x) => ({ who: x.who, text: cut(x.text, 200) })), src: out.src, sug: out.sug, use: out.use });
     }
     if (b.a !== "chat") throw new No("잘못된 요청");
     const all = b.room === ALL; if (!all && !names.includes(b.room)) throw new No("잘못된 요청"); const log = (Array.isArray(b.log) ? b.log : []).slice(-24).map((m) => ({ who: names.includes(m?.who) ? m.who : "팬", text: cut(m?.text, 160) })).filter((m) => m.text); if (log.at(-1)?.who !== "팬") throw new No("잘못된 요청");
     await count(env, ip); const [L, sun] = await Promise.all([lines(env, url, song), weather(env)]), web = /뉴스|소식|기사|요즘 .*(이슈|화제)/.test(log.at(-1).text), now = L.find((l) => l.text === b.line), who = all ? names : [b.room];
     const out = await ask(env, [rules(names, tracks), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`] : [])], `지금은 ${dateText()} 이다. ${say(sun)}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다. 구글 검색으로 찾아 자기 말로 이야기한다. 말풍선에 주소나 각주 번호를 쓰지 않는다." : "오늘 뉴스는 대화 기록에 나온 것만 안다."}\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다.\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${turns(who, 4 + Math.floor(Math.random() * 5), log.at(-1).text)}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.`} 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.`,
       { who: { type: "string", enum: who }, text: str, song: str }, ["who", "text", "song"], web);
-    return json({ talk: out.filter((x) => who.includes(x.who) && cut(x.text, 200)).slice(0, 10).map((x) => ({ who: x.who, text: cut(x.text, 200), song: tracks.some((t) => t.title === x.song) ? x.song : "" })), src: out.src, sug: out.sug });
+    return json({ talk: out.filter((x) => who.includes(x.who) && cut(x.text, 200)).slice(0, 10).map((x) => ({ who: x.who, text: cut(x.text, 200), song: tracks.some((t) => t.title === x.song) ? x.song : "" })), src: out.src, sug: out.sug, use: out.use });
   } catch (e) { if (!(e instanceof No)) console.log("talk", e?.message); return json({ error: e instanceof No ? e.message : "AI 가 잠깐 쉬고 있어요" }, e.s || 502); }
 }
