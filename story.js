@@ -54,7 +54,7 @@
     c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = color;
     c.fill(new Path2D("M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.1-8.5 11.1z")); c.restore();
   }
-  // 아이파앗: 고른 세대의 몸체 그림과 액정 자리 (skins.css 의 [data-pod] 와 같은 값). 액정 안은 높이 474 인 칸에 그린다
+  // 아이팟: 고른 세대의 몸체 그림과 액정 자리 (skins.css 의 [data-pod] 와 같은 값). 액정 안은 높이 474 인 칸에 그린다
   const HEL0 = HEL, PODG = { g1: [340, 568, 262, 24], g2: [340, 568, 262, 24], g3: [340, 578, 262, 26], mini: [340, 622, 256, 30], g4: [340, 572, 262, 26], g5: [340, 568, 296, 24], nano: [300, 620, 254, 22], g6: [340, 568, 296, 24] };
   function podBox({ pod: { g, mono } }) {
     const [pw, ph, lw, lt] = PODG[g] || PODG.g6, s = Math.min(1216 / ph, 720 / pw), x = W / 2 - (pw / 2 + 5) * s, y = 256 + (1216 - ph * s) / 2 - 5 * s;
@@ -97,7 +97,7 @@
       c.fillStyle = "#0f0f0f"; c.fillRect(0, 0, W, H);
       c.save(); c.filter = "blur(90px)"; c.globalAlpha = 0.45; c.drawImage(d.img, -100, 120, W + 200, 1100); c.restore();
       c.fillStyle = grad(c, 0, 200, 0, 1250, [[0, "rgba(15,15,15,.25)"], [1, "#0f0f0f"]]); c.fillRect(0, 0, W, 1260); c.fillStyle = "#0f0f0f"; c.fillRect(0, 1255, W, H);
-      box(c, 110, 262, 92, 64, 18, "#ff0033"); icon(c, "play", 154, 294, 20, "#fff"); at(c, "MY PLAYLIST", 224, 296, `700 40px "Roboto", ${PRE}`, "#f1f1f1");
+      if (d.logo) c.drawImage(d.logo, 130, 262, 287, 64);
       shadow(c, "rgba(0,0,0,.6)", 60, 20, () => box(c, 130, 370, 820, 820, 28, "#181818")); pic(c, d.img, 130, 370, 820, 28);
       const y = text(c, d.title, 130, 1212, 820, { size: 56, font: '"Roboto", ' + PRE, color: "#f1f1f1", lines: 2, lh: 1.2 });
       if (d.producer) text(c, "Producer. " + d.producer, 130, y + 2, 820, { size: 34, weight: 500, color: "#aaa" });
@@ -105,7 +105,7 @@
     },
     "chart-light"(c, d) {
       c.fillStyle = "#f4f5f7"; c.fillRect(0, 0, W, H);
-      at(c, "MY PLAYLIST", 100, 296, `800 44px ${PRE}`, "#1d1d1f"); at(c, "지금 듣는 곡", 980, 298, `700 32px ${PRE}`, "#00b434", "right"); c.fillStyle = "#00cd3c"; c.fillRect(100, 336, 880, 7);
+      if (d.logo) { c.drawImage(d.logo, 100, 256, 210, 62); at(c, "차트", 326, 294, `800 50px ${PRE}`, "#1d1d1f"); } at(c, "지금 듣는 곡", 980, 298, `700 32px ${PRE}`, "#00b434", "right"); c.fillStyle = "#00cd3c"; c.fillRect(100, 336, 880, 7);
       shadow(c, "rgba(20,30,40,.12)", 50, 14, () => box(c, 100, 384, 880, 1070, 36, "#fff"));
       pic(c, d.img, 180, 424, 720, 18);
       const y = text(c, d.title, 150, 1162, 780, { size: 54, color: "#1d1d1f", lines: 2, align: "center", lh: 1.2 });
@@ -369,7 +369,7 @@
 
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function prep(d, skin) {
-    const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리파도 지금 듣는 곡 0123456789:" + (d.text || "");
+    const sample = d.title + (d.producer || "") + "Producer. Bunny Player 소리바다 지금 듣는 곡 0123456789:" + (d.text || "");
     const fonts = Promise.all(['700 40px "GmarketSans"', '400 40px "Pretendard"', '500 40px "Pretendard"', '600 40px "Pretendard"', '700 40px "Pretendard"', '800 40px "Pretendard"', '700 40px "DSEG7"'].map((f) => document.fonts.load(f, sample).catch(() => {})));
     const [img] = await Promise.all([loadImg(d.cover).catch(() => loadImg("cover.jpg")), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]);
     let drv = null, cas = null;
@@ -380,16 +380,17 @@
       drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
     }
     const pod = skin === "chart-pod" ? { ...window.podArt() } : null; if (pod) [pod.img] = await Promise.all([loadImg(pod.src), pod.mono && window.dotReady()]); if (skin === "chart-tape") await window.dotReady();
-    const wav = skin === "wave-silver" ? await Promise.all(["top", "mid", "bot", "b-black", "knob"].map((n) => loadImg(`skins/wave/${n}.webp?v=1`))).catch(() => null) : null;
+    const wav = skin === "wave-silver" ? await Promise.all(["top", "mid", "bot", "b-black", "knob"].map((n) => loadImg(`skins/wave/${n}.webp?v=2`))).catch(() => null) : null;
     let amp = null; // 레트로 앰프: 고른 모습의 색과 부품
     if (skin === "amp-classic") {
-      const st = getComputedStyle(document.documentElement), n = document.documentElement.dataset.amp, g = (k) => st.getPropertyValue(k).trim(), im = (f) => loadImg(`skins/amp/${n}/${f}.webp?v=1`);
+      const st = getComputedStyle(document.documentElement), n = document.documentElement.dataset.amp, g = (k) => st.getPropertyValue(k).trim(), im = (f) => loadImg(`skins/amp/${n}/${f}.webp?v=2`);
       if (n === "star") amp = await im("photo").then((photo) => ({ photo })).catch(() => null);
       else if (/^(navy|aqua|win)$/.test(n)) amp = await Promise.all([im("main"), im("win"), im("b-prev"), im("b-play"), im("b-pause"), im("b-stop"), im("b-next"), im(n === "aqua" ? "knob" : "th-pos")]).then(([main, win, prev, play, pause, stop, next, pos]) => ({ n, main, win, prev, play, pause, stop, next, pos, rows: 2, v: { desk: g("--a-desk"), text: g("--a-text") } })).catch(() => null);
       else if (g("--f-sl")) amp = await Promise.all([im("plate"), im("lcd"), im("btn"), im("grip"), im("lit"), g("--i-char") ? im("char") : null]).then(([plate, lcd, btn, grip, lit, char]) => ({ plate, lcd, btn, grip, lit, char, sl: g("--f-sl").split(/\s+/).map(Number), ls: +g("--l-sl"), top: parseFloat(g("--f-t")), v: Object.fromEntries(["desk", "text", "gold", "lcd", "lcd-dim", "glow", "key", "gr"].map((k) => [k, g("--a-" + k) || "#0d0d14"]).concat(["lo", "md", "hi", "off"].map((k) => [k, g("--v-" + k)]))) })).catch(() => null);
     }
     const reel = skin === "chart-reel" ? await Promise.all(["body", "reel", "lever", "level", "small", "sw-0", "slide", "on-play"].map((n) => loadImg(`skins/reel/${n}.webp?v=1`))).then(([body, disc, lever, level, small, sw, slide, play]) => ({ body, disc, lever, level, small, sw, slide, play })).catch(() => null) : null;
-    return { ...d, img, drv, cas, pod, wav, amp, reel, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    const mark = { "tube-dark": "youtube.webp", "chart-light": "melon.webp" }[skin], logo = mark ? await loadImg(`skins/logo/${mark}?v=1`).catch(() => null) : null;
+    return { ...d, img, drv, cas, pod, wav, amp, reel, logo, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=3" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

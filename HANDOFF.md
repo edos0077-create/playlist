@@ -140,22 +140,28 @@ git push origin HEAD:main
 - 본체·콘·단추·손잡이를 GPT 사진풍 그림으로 바꿨다. 자리는 예전 3D 그림(`scripts/boombox3d.py`)과 같고, 만드는 순서는 `boombox_photo.py`(GPT 그림을 자리에 맞춤, 불 켜진 주파수 창) → `boombox_deck2.py`(가로 본체 5종을 더블 데크로). 그림을 바꾸면 `skins.css` 와 `story.js` 의 `?v=` 를 올린다
 - 가로 화면은 더블 데크: `index.html` 의 `deck`·`deckTurn`·`deckNext`. 자리 값(`--r --sx --sy --dx --ds`)은 `skins.css` 와 `boombox_deck2.py` 의 `LAY` 가 같아야 한다
 - 재생 속도는 0.8~1.2배를 0.05씩(심야 드라이브는 예전대로 0.25씩 0.5~2배). 라디오 안테나는 `scripts/boombox_ant.py` 가 GPT 그림을 다섯 마디로 나눈 것
-- 소리파도 스킨은 GPT 가 그린 금속 몸체·단추로 바꿨다. `scripts/wave.py` 가 그림 두 장을 오려 `skins/wave/` 로 내보내고, 규칙은 `skins.css` 맨 아래 "소리파도 3차". 판은 위·가운데(되풀이)·아래 세 조각이라 높이가 달라도 맞는다. 파형은 `index.html` 의 `wvWave` 가 `lv/<id>.bin` 을 재생 위치에 맞춰 그리고, Mode 는 물결 세 가지, Spect. 는 음역 막대다. 공유 그림은 `story.js` 의 `wave-silver`
-- 레트로 앰프는 열세 가지 모습 중에서 고른다. 홈에서 누르면 아이파앗과 같은 고르기 화면(`podPick`, `kind = "amp"`)이 나오고, 고른 이름은 `html[data-amp]` 와 `localStorage.amp`, 주소의 `?amp=`. 목록은 `index.html` 의 `AMPS`(맨 앞 이름 검사식도 함께 고친다). 클래식(`navy`)·아쿠아(`aqua`)·윈도우 미디어 플레이어(`win`)는 GPT 가 그린 창과 단추를 `scripts/amp_classic.py <그림 폴더>` 로 오려 두고, `skins.css` 의 "클래식" 블록이 칸 수(`--w`)로 자리를 잡는다 (클래식과 아쿠아는 같은 275×116칸, 윈도우는 398×448칸). 사용자가 개인용이라 WINAMP·Windows Media Player·Mac OS X 이름을 그대로 쓰라고 했다. 화면(`#ampVis`)을 누르면 효과 세 가지가 차례로 바뀐다(`localStorage.ampFx`, 그리는 곳은 `classic()`·`media()`·`bars()`). 스타 포토(`star`)는 `skins.css` 로만 그리고, 나머지는 GPT 가 그린 부품 모음을 `scripts/amps.py` 로 오려 `skins/amp/<이름>/` 에 둔다. 찍혀 나오는 `--f-*`, `--l-*` 값을 `skins.css` 의 그 이름 줄에 넣는다. 고르기 화면의 작은 그림은 `skins/amp/t-<이름>.webp`. 스타 포토의 사진은 `.star-bg` 한 장이 플레이어 창부터 이퀄라이저 창 가운데까지 이어진다(이퀄라이저 높이가 바뀌면 `inset` 의 -98px 도 맞춘다). "내 사진"은 `localStorage.starPhoto` 에만 두고 어디로도 보내지 않으며 공유 그림(`story.js`)에도 쓰지 않는다. 실제 연예인 사진·회사 로고·원본 스킨 그림은 저장소에 넣지 않는다
+- 소리바다 스킨은 GPT 가 그린 금속 몸체·단추로 바꿨다. `scripts/wave.py` 가 그림 두 장을 오려 `skins/wave/` 로 내보내고, 규칙은 `skins.css` 맨 아래 "소리바다 3차". 판은 위·가운데(되풀이)·아래 세 조각이라 높이가 달라도 맞는다. 파형은 `index.html` 의 `wvWave` 가 `lv/<id>.bin` 을 재생 위치에 맞춰 그리고, Mode 는 물결 세 가지, Spect. 는 음역 막대다. 공유 그림은 `story.js` 의 `wave-silver`
+- 레트로 앰프는 열세 가지 모습 중에서 고른다. 홈에서 누르면 아이팟과 같은 고르기 화면(`podPick`, `kind = "amp"`)이 나오고, 고른 이름은 `html[data-amp]` 와 `localStorage.amp`, 주소의 `?amp=`. 목록은 `index.html` 의 `AMPS`(맨 앞 이름 검사식도 함께 고친다). 클래식(`navy`)·아쿠아(`aqua`)·윈도우 미디어 플레이어(`win`)는 GPT 가 그린 창과 단추를 `scripts/amp_classic.py <그림 폴더>` 로 오려 두고, `skins.css` 의 "클래식" 블록이 칸 수(`--w`)로 자리를 잡는다 (클래식과 아쿠아는 같은 275×116칸, 윈도우는 398×448칸). 사용자가 개인용이라 WINAMP·Windows Media Player·Mac OS X 이름을 그대로 쓰라고 했다. 화면(`#ampVis`)을 누르면 효과 세 가지가 차례로 바뀐다(`localStorage.ampFx`, 그리는 곳은 `classic()`·`media()`·`bars()`). 스타 포토(`star`)는 `skins.css` 로만 그리고, 나머지는 GPT 가 그린 부품 모음을 `scripts/amps.py` 로 오려 `skins/amp/<이름>/` 에 둔다. 찍혀 나오는 `--f-*`, `--l-*` 값을 `skins.css` 의 그 이름 줄에 넣는다. 고르기 화면의 작은 그림은 `skins/amp/t-<이름>.webp`. 스타 포토의 사진은 `.star-bg` 한 장이 플레이어 창부터 이퀄라이저 창 가운데까지 이어진다(이퀄라이저 높이가 바뀌면 `inset` 의 -98px 도 맞춘다). "내 사진"은 `localStorage.starPhoto` 에만 두고 어디로도 보내지 않으며 공유 그림(`story.js`)에도 쓰지 않는다. 실제 연예인 사진·회사 로고·원본 스킨 그림은 저장소에 넣지 않는다
 - 레트로 오디오: 홈의 `chart-tape` 칸을 누르면 `podPick` 의 "tape" 고르기 화면이 나오고, 레트로 카세트(`chart-tape`)와 소니 릴 데크(`chart-reel`)를 고른다. 인켈·데논 같은 오디오를 더할 때는 `SKINS` 에 `in: "chart-tape"` 로 넣고 `FAM.tape.list` 와 `skins/reel/t-<스킨>.webp` 를 더한다. 릴 데크는 `reel.js`(기능) + `skins.css` 끝의 블록(자리) + `scripts/reel.py`(GPT 그림 오리기). PC(900px 이상)는 원래 크기 그림, 휴대폰은 `-m` 이 붙은 가벼운 그림을 쓴다. 사용자가 SONY 이름을 그대로 쓰라고 했다.
 - 가로 화면은 움직이는 표시창도 데크마다 하나씩(`#casViz`, `#casViz2`). 모양은 창마다 따로 고르고(`modes`, 기기에 `casViz5`·`casViz5b`) 세로 화면은 왼쪽 것을 쓴다. 바늘 미터는 왼쪽 LOW·오른쪽 HIGH 로 나눈다. 너비는 `vizFit` 이 화면에서 재서 맞춘다
-- 자막은 아이파앗 1~3세대와 같은 도트 글꼴(`Dot11`)을 또렷하게 그린다(`dotStrip`·`fitCasLine`). 글꼴을 받았는지는 `dotOn` 으로 본다(`document.fonts.check` 는 등록 안 된 글꼴에도 참이라고 답한다). 긴 줄은 옆으로 흐른다. 스토리 그림도 같은 글씨를 쓴다
+- 자막은 아이팟 1~3세대와 같은 도트 글꼴(`Dot11`)을 또렷하게 그린다(`dotStrip`·`fitCasLine`). 글꼴을 받았는지는 `dotOn` 으로 본다(`document.fonts.check` 는 등록 안 된 글꼴에도 참이라고 답한다). 긴 줄은 옆으로 흐른다. 스토리 그림도 같은 글씨를 쓴다
 
-## 아이파앗 세대 (2026-12-27)
-- 홈 화면에서 아이파앗을 누르면 `#podPick` 이 열리고, 기기를 누르면 바뀐다. 목록은 `index.html` 의 `PODS`, 고르는 일은 `podSet`·`podPick`
+## 아이팟 세대 (2026-12-27)
+- 홈 화면에서 아이팟을 누르면 `#podPick` 이 열리고, 기기를 누르면 바뀐다. 목록은 `index.html` 의 `PODS`, 고르는 일은 `podSet`·`podPick`
 - 몸체 그림은 GPT 사진풍 그림 9장을 `scripts/pods.py` 가 오려 색을 입힌 19장(`skins/pod/<이름>.webp`), `t-<이름>.webp` 는 실제 화면을 찍은 고르기용 작은 그림. 그림을 바꾸면 `PV` 를 올린다
 - 자리 값은 `skins.css` 의 `[data-pod]`, `scripts/pods.py` 의 `G`, `story.js` 의 `PODG` 세 곳이 같아야 한다
-- 1~3세대와 미니는 흑백 액정(그림 없이 도트 글씨), 3세대는 단추 네 개가 화면 아래 줄에 있고 휠은 돌리기만 한다. 화면이 없는 셔플은 뺐다. 상표와 로고는 넣지 않는다
+- 1~3세대와 미니는 흑백 액정(그림 없이 도트 글씨), 3세대는 단추 네 개가 화면 아래 줄에 있고 휠은 돌리기만 한다. 화면이 없는 셔플은 뺐다. 머리말에 애플 로고와 iPod 이름을 쓴다(사용자가 허락)
 - 제목이 길 때는 `fitPodNow` 가 MY PLAYLIST 를 접고 제목을 줄여 가사 줄과 겹치지 않게 한다. 긴 가사는 `fitPodLine` 이 10px 까지 줄이고 그래도 길면 옆으로 흘린다
-- 아이파앗 플레이어에서 뒤로 가면 세대 고르기, 한 번 더 가면 홈 화면. 방문 기록을 `stay` → `podPick` → `podPlay` 로 쌓고, 다른 스킨으로 바꾸면 걷는다(`podPick` 안의 `arm`·`under`)
+- 아이팟 플레이어에서 뒤로 가면 세대 고르기, 한 번 더 가면 홈 화면. 방문 기록을 `stay` → `podPick` → `podPlay` 로 쌓고, 다른 스킨으로 바꾸면 걷는다(`podPick` 안의 `arm`·`under`)
+
+## 이름과 로고 (2026-12-27)
+- 사용자가 정식 이름과 로고를 그대로 쓰라고 했다: 유튜브(`tube-dark`)·멜론차트(`chart-light`)·소리바다(`wave-silver`)·아이팟(`chart-pod`)·윈앰프 번개(`amp-classic` 클래식)·브리츠(`chart-tape`)·무한성(`chart-castle`). 로고는 `skins/logo/`, 다듬는 법은 `scripts/logos.py <로고 원본 폴더> [body] [wave]` (body 는 카세트 BUNNY → 브리츠, wave 는 금속 몸체 이름판. 둘 다 옛 글자가 있는 그림에 한 번만)
+- 유튜브·멜론차트는 PC(1000px 이상)에서 왼쪽은 지금 곡, 오른쪽은 목록 두 칸이다. 목록 묶음 `.side` 는 다른 스킨에서는 `display: contents` 라 없는 것과 같다
+- 앰프와 소리바다의 글씨는 모두 Pretendard 로 맞췄다(`skins.css` 끝 "로고와 맑은 글씨"). 클래식·아쿠아 그림 속 작은 글씨도 `scripts/amp_classic.py` 가 맑은 글꼴로 새긴다
+- 무한성은 잠금을 풀었다. 그림은 여전히 저장소에 없고 서버(KV)에만 있다. 비밀번호가 남은 것은 리듬게임뿐이다
 
 ## 남은 일
-0. 사용자가 요청한 다음 일(순서대로): 없음(아이파앗 세대 고르기까지 마쳤다)
+0. 사용자가 요청한 다음 일(순서대로): 베이직을 바니 오락실 느낌으로(그림은 GPT) · 나중에 레트로 오디오에 인켈·데논
 1. 새 곡이 올라오면 이야기 만들기. 사용자가 크롬의 ChatGPT 에 직접 요청하고 파일을 내려받아도 된다고 했다. 한꺼번에 많이 요청하면 사용 한도에 걸린다
 2. 이야기를 새로 켜면 그 곡의 리듬 히어로 노트가 바뀐다 (쉬는 마디가 들어감). 바니 둥둥 노트는 그대로다
 3. GPT 그림을 직접 만들게 연결할지(OpenAI API, 유료) 사용자가 아직 정하지 않았다. 키는 채팅에 붙이지 않게 한다

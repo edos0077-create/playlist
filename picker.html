@@ -90,7 +90,7 @@
 
   // 스킨: 주소의 ?skin= 이 있으면 그걸, 없으면 지난번에 고른 것
   const SKIN_STORE = "picker-skin"; // 본 사이트의 스킨 선택과는 따로 저장
-  const SKINS = { basic: "베이직", "tube-dark": "레드 튜브", "chart-light": "그린 차트", "amp-classic": "레트로 앰프", "wave-silver": "소리파도", "chart-pod": "아이파앗", "chart-tape": "레트로 카세트", "chart-reel": "소니 릴 데크", "chart-drive": "심야 드라이브" };
+  const SKINS = { basic: "베이직", "tube-dark": "유튜브", "chart-light": "멜론차트", "amp-classic": "레트로 앰프", "wave-silver": "소리바다", "chart-pod": "아이팟", "chart-tape": "레트로 카세트", "chart-reel": "소니 릴 데크", "chart-drive": "심야 드라이브" };
   const look = (id) => `skins/round/${id}.webp`; // 본 사이트의 스킨 고르기와 같은 미리보기 그림
   for (const [id, name] of Object.entries(SKINS)) {
     const b = document.createElement("button"), im = document.createElement("img"), n = document.createElement("span");

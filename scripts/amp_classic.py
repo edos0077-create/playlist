@@ -66,15 +66,11 @@ def smooth(im, box, holes):  # box 안에서 부품(holes)을 지우고 둘레 �
     return Image.fromarray(a.astype("uint8"), "RGBA")
 
 
-def text(o, x, y, s, c):  # 5칸짜리 점 글자
-    d = ImageDraw.Draw(o)
-    for ch in s:
-        rows = GLYPH[ch].split("/")
-        for j, r in enumerate(rows):
-            for i, v in enumerate(r):
-                if v == "#": d.rectangle(((x + i) * K, (y + j) * K, (x + i) * K + K - 1, (y + j) * K + K - 1), fill=c)
-        x += len(rows[0]) + 1
-    return x - 1
+def text(o, x, y, s, c):  # 작은 이름표: 점 글자와 같은 자리·너비에 맑은 글꼴로
+    if not s.strip(): return x + width(s)
+    q = 4; f = ImageFont.truetype("arialbd.ttf", round(7.4 * K * q)); m = Image.new("L", (400 * q, 60 * q)); ImageDraw.Draw(m).text((8 * q, 40 * q), s, 255, font=f, anchor="ls"); x0, _, x1, _ = m.getbbox()
+    W = width(s) * K; w = min(W, round((x1 - x0) / q)); m = m.crop((x0, 0, x1, 60 * q)).resize((w, 60), L); at = (round(x * K + (W - w) / 2), round((y + 5) * K) - 40)
+    t = Image.new("RGBA", m.size, tuple(c) if len(c) == 4 else (*c, 255)); t.putalpha(m); o.alpha_composite(t, at); return x + width(s)
 
 
 def word(s, size, c, shade=None, font="arialbd.ttf", dots=1.0):  # 제목 글자: 작게 그려 점으로 키운다
@@ -141,23 +137,23 @@ def navy():
     def window(W, H, s=None, on=True):
         o = nine(clean, W * K, H * K, 66, 170, 32, 30, S); d = ImageDraw.Draw(o)
         for p in ((6, 6), (7, 5), (8, 4), (8, 5), (9, 6), (9, 7), (6, 7), (10, 8), (10, 9), (11, 9), (12, 8), (13, 7), (13, 6)): d.rectangle((p[0] * K, p[1] * K - 2, p[0] * K + 3, p[1] * K + 1), fill=(240, 204, 120))
-        t = word(s, 10, (255, 255, 255), (12, 12, 24)) if s else None; tw = t.width if t else 0; x = (W * K - tw) // 2
+        t = word(s, 9.6, (255, 255, 255), (12, 12, 24), dots=.25) if s else None; tw = t.width if t else 0; x = (W * K - tw) // 2
         for a, e in ((17 * K, x - 5 * K), (x + tw + 5 * K, W * K - 33 * K)) if s else ((17 * K, W * K - 33 * K),): o.alpha_composite(bar.resize((e - a, 18), L), (a, 16))
         if t: o.alpha_composite(t, (x, 14))
-        if not on: v = Image.new("RGBA", (W * K - 24, 40), (24, 24, 40, 88)); o.alpha_composite(v, (12, 6))
+        if not on: v = Image.new("RGBA", (W * K - 24, 40), (24, 24, 40, 40)); o.alpha_composite(v, (12, 6))
         return o
 
     o = window(275, 116, "WINAMP"); put(o, fit(cut(w, 78, 108, 485, 213), 93, 43), 11, 22); box = cut(w, 584, 106, 875, 71); put(o, fit(box, 158, 14), 109, 23)
     put(o, fit(cut(w, 584, 185, 124, 64), 21, 12), 109, 40); put(o, fit(cut(w, 820, 185, 100, 64), 16, 12), 154, 40)
     groove = cut(w, 94, 342, 1352, 45); groove.paste(groove.crop((420, 0, 1330, 45)).resize((1325, 45)), (12, 0)); put(o, fit(groove, 250, 10.5), 16, 72)
-    for i, c in enumerate("OAIDU"): text(o, 14, 26 + i * 7, c, (74, 82, 104))
+    for i, c in enumerate("OAIDU"): text(o, 14, 26 + i * 7, c, (128, 138, 166))
     d = ImageDraw.Draw(o)
     for y in range(44, 61, 2): d.rectangle((22 * K, y * K, 22 * K + 3, y * K + 3), fill=(74, 116, 170))
     for x in range(22, 102, 2): d.rectangle((x * K, 61 * K, x * K + 3, 61 * K + 3), fill=(74, 116, 170))
     W = (238, 238, 248); text(o, 133, 43, "kbps", W); text(o, 173, 43, "k", W); text(o, 178, 43, "H", W); text(o, 183, 43, "z", W); text(o, 217, 44, "mono", (112, 112, 140))
     g = Image.new("RGBA", o.size); q = ImageDraw.Draw(g)
     for r in range(14, 0, -2): q.rounded_rectangle((242 * K - r, 44 * K - r, (242 + width("stereo")) * K + r, 49 * K + r), 8, fill=(0, 190, 40, 90 - r * 6))
-    o.alpha_composite(g); text(o, 242, 44, "stereo", (0, 236, 50)); save(o, "main")
+    o.alpha_composite(g); text(o, 242, 44, "stereo", (0, 236, 50)); put(o, fit(Image.open(OUT.parent / "logo/winamp.webp").convert("RGBA"), 18, 18), 248, 88); save(o, "main")  # 오른쪽 아래 번개 로고
 
     o = window(275, 116, "WINAMP EQUALIZER", False); d = ImageDraw.Draw(o); slot = cut(w, 158, 664, 35, 262)
     for i in range(10): d.rectangle(((87 + i * 12) * K, 18 * K, (87 + i * 12) * K + 2, 37 * K), fill=(128, 128, 178))
@@ -166,7 +162,7 @@ def navy():
 
     save(even(window(96, 64, None, False), 19, 54), "win"); o = even(window(96, 64, None, False), 20, 64); d = ImageDraw.Draw(o); d.rectangle((9 * K, 18 * K, 87 * K, 64 * K), fill=(14, 14, 26)); d.rectangle((10 * K, 19 * K, 87 * K - 1, 64 * K), fill=(0, 0, 0)); d.rectangle((87 * K, 19 * K, 87 * K + 3, 64 * K), fill=(104, 104, 150)); save(o, "list")
     for n, s in (("t-lyrics", "WINAMP LYRICS"), ("t-hl", "HIGHLIGHT MIX"), ("t-albums", "PRODUCER ALBUMS"), ("t-list", "WINAMP PLAYLIST")):
-        t = word(s, 10, (178, 178, 200), (12, 12, 24)); q = band.crop((0, 9, t.width + 40, 47)); q.alpha_composite(Image.new("RGBA", q.size, (24, 24, 40, 88))); q.alpha_composite(t, (20, 4)); save(q, n); print("navy", n, q.width / K, q.height / K)
+        t = word(s, 9.6, (222, 222, 236), (12, 12, 24), dots=.25); q = band.crop((0, 9, t.width + 40, 47)); q.alpha_composite(Image.new("RGBA", q.size, (24, 24, 40, 88))); q.alpha_composite(t, (20, 4)); save(q, n); print("navy", n, q.width / K, q.height / K)
     o = window(275, 80).crop((0, 42 * K, 275 * K, 80 * K)); put(o, fit(box, 94, 11), 128, 6); mini(o, (252, 240, 200)); save(o, "pl")
 
     row = {"prev": (85, 205), "play": (322, 199), "pause": (553, 199), "stop": (785, 200), "next": (1019, 201), "eject": (1254, 200)}

@@ -30,6 +30,7 @@ async function cookieFor(env, who) {
   return `bunny=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode(body)))}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${7 * DAY}`;
 }
 // 비밀번호가 걸린 스킨: 그림은 공개 저장소에 두지 않고 KV 에만 있다. 비밀번호가 맞으면 쿠키를 주고, 쿠키가 있어야 그림을 내려 준다
+// 무한성(castle)은 2026-12-27 부터 비밀번호 없이 누구나 받는다. 비밀번호는 리듬게임(rhythm)만 쓴다
 // KV "castle" = { hash, salt, v(비밀번호를 바꾸면 새 값 → 예전 쿠키는 풀림), at(그림을 올린 때) }, "castle:pack" = 그림 꾸러미
 const CASTLE_MAX = 6_000_000;
 async function castleCookie(env, v, k = "castle") { // k: "castle"(무한성 스킨) · "rhythm"(리듬게임). 잠그는 방식은 같고 그림·비밀번호·쿠키만 따로다
@@ -342,7 +343,7 @@ async function handle(req, env, path) {
 
   if (path[0] === "castle" || path[0] === "rhythm") {
     const K = path[0];
-    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get(K, "json")) || {}, ready = !!(c.hash && (c.at || K === "rhythm"));
+    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get(K, "json")) || {}, open = K === "castle", ready = open ? !!c.at : !!c.hash;
     const boss = async () => { if ((await whoami(req, env))?.role !== "owner") throw new Fail(403, "운영자만 할 수 있어요."); };
     if (w === "GET state") { await boss(); return json({ password: !!c.hash, at: c.at || 0, sound: c.snd || 0 }); }
     if (w === "POST password") {
@@ -379,14 +380,14 @@ async function handle(req, env, path) {
       return json({ ok: true }, 200, { "set-cookie": await castleCookie(env, c.v, K) });
     }
     if (w === "GET sound") {
-      if (!(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!open && !(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
       if (!c.snd) return json({ none: true });
       const { value, metadata } = await kv.getWithMetadata(K + ":sound", { type: "stream" });
       if (!value) return json({ none: true });
       return new Response(value, { headers: { "content-type": metadata?.type || "audio/mpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
     }
     if (w === "GET ") {
-      if (!(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!open && !(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
       if (!c.at) return json({ none: true }); // 리듬게임: 그림을 아직 안 넣었으면 임시 모양으로
       const h = { "content-type": "application/octet-stream", "cache-control": "private, no-cache", etag: `"${c.at}"`, "x-content-type-options": "nosniff" };
       if ((req.headers.get("if-none-match") || "").includes(String(c.at))) return new Response(null, { status: 304, headers: h });

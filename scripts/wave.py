@@ -1,4 +1,4 @@
-# 소리파도 스킨의 그림: GPT 가 그린 몸체(body.png)와 부품(parts.png)을 오려 skins/wave/ 로 내보낸다.
+# 소리바다 스킨의 그림: GPT 가 그린 몸체(body.png)와 부품(parts.png)을 오려 skins/wave/ 로 내보낸다.
 #   python scripts/wave.py <그림 폴더> <내보낼 폴더>
 # 몸체는 위(이름판 포함) / 가운데(세로로 되풀이) / 아래 세 조각. 자리 비율은 skins.css 의 --wt --ws --wb 와 story.js 의 wave-silver 가 함께 쓴다
 import os, sys
