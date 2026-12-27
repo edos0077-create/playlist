@@ -132,14 +132,12 @@
     "wave-silver"(c, d) {
       c.fillStyle = grad(c, 0, 0, 0, H, [[0, "#f4f6f9"], [1, "#cfd5de"]]); c.fillRect(0, 0, W, H);
       const F = '"Pretendard", Gulim, sans-serif';
-      shadow(c, "rgba(0,0,0,.35)", 40, 14, () => box(c, 90, 262, 900, 1206, 44, grad(c, 0, 262, 0, 1468, [[0, "#fff"], [0.05, "#d9d8d8"], [0.5, "#bbbaba"], [0.92, "#9c9c9c"], [1, "#6f6f6f"]]), "#6f6f6f", 3));
-      box(c, 122, 290, 836, 32, 16, grad(c, 0, 290, 0, 322, [[0, "#ecfdfd"], [0.3, "#c7eded"], [0.6, "#46f4f4"], [1, "#66c9c9"]]), "#1c5e6a", 3);
-      box(c, 370, 270, 340, 74, 37, grad(c, 0, 270, 0, 344, [[0, "#9fd0ff"], [0.45, "#3a7fd0"], [0.5, "#1c55a8"], [1, "#4aa0ea"]]), "#0f2f5e", 4); at(c, "▶ 소리파도 ◀", 540, 308, `700 34px ${F}`, "#fff", "center");
-      c.save(); rr(c, 124, 366, 832, 926, 18); c.clip(); c.fillStyle = grad(c, 0, 366, 0, 1292, [[0, "#1f4264"], [1, "#0c2236"]]); c.fillRect(124, 366, 832, 926);
-      c.restore();
-      rr(c, 124, 366, 832, 926, 18); c.strokeStyle = "#0c2236"; c.lineWidth = 5; c.stroke();
-      shadow(c, "rgba(0,0,0,.5)", 30, 8, () => box(c, 214, 396, 652, 652, 12, "#fff")); pic(c, d.img, 222, 404, 636, 8);
-      ["prev", "stop", "pp", "next"].forEach((k, i) => { const x = 180 + i * 96; c.fillStyle = grad(c, 0, 1358, 0, 1438, [[0, "#56606c"], [0.5, "#14181e"], [1, "#39424d"]]); c.beginPath(); c.arc(x, 1398, 39, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); icon(c, k, x, 1398, 18, "#fff"); });
+      if (d.wav) { // 실사 금속 몸체: 위·가운데·아래 세 조각
+        const [top, mid, bot] = d.wav, X = 90, Y = 262, w = 900, h = 1206, a = w * top.height / top.width, b = w * bot.height / bot.width;
+        shadow(c, "rgba(0,0,0,.35)", 40, 14, () => box(c, X + 4, Y + 4, w - 8, h - 8, 80, "#8d8f92")); c.drawImage(mid, 0, 40, mid.width, 300, X, Y + a - 1, w, h - a - b + 2); c.drawImage(top, X, Y, w, a); c.drawImage(bot, X, Y + h - b, w, b);
+      }
+      shadow(c, "rgba(0,0,0,.5)", 30, 8, () => box(c, 230, 414, 620, 620, 12, "#fff")); pic(c, d.img, 238, 422, 604, 8);
+      ["prev", "stop", "pp", "next"].forEach((k, i) => { const x = 170 + i * 86; if (d.wav) c.drawImage(d.wav[3], x - 38, 1361, 76, 76); icon(c, k, x, 1399, 17, "#fff"); });
       foot(c, d, "#1c2a44", "#546576", F);
     },
     "chart-pod"(c, d) {
@@ -258,13 +256,13 @@
     },
     "wave-silver"(c, d) {
       const F = '"Pretendard", Gulim, sans-serif', T = V ? V.t : 0, amp = V ? 0.5 + (V.lv[1] + V.lv[3]) * 0.9 : 1;
-      c.save(); rr(c, 127, 369, 826, 920, 16); c.clip();
-      [["#1b2bd0", 1130, 34, 0], ["#1257ff", 1176, 28, 1.7], ["#1fd2ff", 1228, 22, 3.1]].forEach(([k, y0, a, ph]) => { c.fillStyle = k; c.globalAlpha = 0.75; c.beginPath(); c.moveTo(124, 1292); for (let x = 124; x <= 956; x += 8) c.lineTo(x, y0 + Math.sin(x / 118 + ph + T * 1.6) * a * amp); c.lineTo(956, 1292); c.fill(); }); c.globalAlpha = 1; c.restore();
+      c.save(); rr(c, 134, 398, 812, 930, 8); c.clip();
+      [["#1b2bd0", 1130, 34, 0], ["#1257ff", 1176, 28, 1.7], ["#1fd2ff", 1228, 22, 3.1]].forEach(([k, y0, a, ph]) => { c.fillStyle = k; c.globalAlpha = 0.75; c.beginPath(); c.moveTo(124, 1330); for (let x = 124; x <= 956; x += 8) c.lineTo(x, y0 + Math.sin(x / 118 + ph + T * 1.6) * a * amp); c.lineTo(956, 1330); c.fill(); c.globalAlpha = 0.8; c.strokeStyle = "#e6fbff"; c.lineWidth = 3; c.stroke(); }); c.globalAlpha = 1; c.restore();
       c.shadowColor = "rgba(0,10,30,.8)"; c.shadowBlur = 12;
-      const y = text(c, d.title, 160, 1066, 760, { size: 50, font: F, color: "#fff", lines: 2, align: "center", lh: 1.2 });
+      const y = text(c, d.title, 160, 1062, 760, { size: 50, font: F, color: "#fff", lines: 2, align: "center", lh: 1.2 });
       if (d.producer) text(c, "Producer. " + d.producer, 160, y + 4, 760, { size: 32, weight: 600, font: F, color: "#cfeaff", align: "center" }); c.shadowBlur = 0;
-      box(c, 140, 1316, 800, 14, 7, "#5f6670"); box(c, 140, 1316, 800 * P, 14, 7, "#1fd2ff"); box(c, 140 + 800 * P - 16, 1307, 32, 32, 16, grad(c, 0, 1307, 0, 1339, [[0, "#fff"], [1, "#4aa0ea"]]), "#1c55a8", 3);
-      if (d.dur) at(c, `${clock(d.dur * P)} / ${clock(d.dur)}`, 940, 1400, `700 36px ${F}`, "#1c2a44", "right");
+      box(c, 160, 1296, 760, 14, 7, "#0a2137"); box(c, 160, 1296, 760 * P, 14, 7, "#bff4ff"); if (d.wav) c.drawImage(d.wav[4], 160 + 760 * P - 21, 1282, 42, 42);
+      if (d.dur) at(c, `${clock(d.dur * P)} / ${clock(d.dur)}`, 700, 1401, `700 32px ${F}`, "#1c2a44", "right");
       lyric(c, "#1c2a44", F);
     },
     "chart-pod"(c, d) {
@@ -308,7 +306,8 @@
       drv = { gl, hud, scene: await driveScene({ gl, hud, view: "p" }), move: driveMotion() };
     }
     const pod = skin === "chart-pod" ? { ...window.podArt() } : null; if (pod) [pod.img] = await Promise.all([loadImg(pod.src), pod.mono && window.dotReady()]); if (skin === "chart-tape") await window.dotReady();
-    return { ...d, img, drv, cas, pod, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
+    const wav = skin === "wave-silver" ? await Promise.all(["top", "mid", "bot", "b-black", "knob"].map((n) => loadImg(`skins/wave/${n}.webp?v=1`))).catch(() => null) : null;
+    return { ...d, img, drv, cas, pod, wav, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), ...["a", "b"].map((n) => `tape/${window.tapeKind(d.title)}${n}`)].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=2" : ""}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tapeA, tapeB]) => ({ body, cone, keys, knob, net, dial, tapeA, tapeB, kind: window.tapeKind(d.title) })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

@@ -1705,3 +1705,66 @@ html[data-skin="chart-castle"] .hl-on.playing .hl-ico { animation: hl-lamp 2.6s 
 @media (orientation: landscape) { .krk-door { height: calc(var(--c) * 1.05); } }
 @media (orientation: landscape) and (max-height: 560px) { .krk-door { height: 42px; } .arc-door { min-height: 48px; } }
 @media (orientation: landscape) and (max-height: 560px) { .beat-door { background-size: 100% 170%; } }
+
+/* ───────── 소리파도 3차: GPT 가 그린 실사 금속 몸체 (scripts/wave.py). 위 --wt · 아래 --wb 는 너비에 대한 비율이라 %로 쓴다 ───────── */
+html[data-skin="wave-silver"] .card, html[data-skin="wave-silver"] .eqp, html[data-skin="wave-silver"] .lyrics, html[data-skin="wave-silver"] .albums, html[data-skin="wave-silver"] #list {
+  position: relative; isolation: isolate; border: 0; border-radius: 36px; padding: 15.4% 5.9% 11%;
+  background: url("skins/wave/top.webp?v=1") 50% 0 / 100% auto no-repeat, url("skins/wave/low.webp?v=1") 50% 100% / 100% auto no-repeat; box-shadow: 0 5px 12px -3px rgba(0,0,0,.45);
+}
+html[data-skin="wave-silver"] .card::before, html[data-skin="wave-silver"] .eqp::before, html[data-skin="wave-silver"] .lyrics::before, html[data-skin="wave-silver"] .albums::before, html[data-skin="wave-silver"] #list::before {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: 0; height: auto; margin: 19.1% 0 12.1%; border-radius: 0; box-shadow: none; background: url("skins/wave/mid.webp?v=1") 50% 0 / 100% auto repeat-y;
+}
+html[data-skin="wave-silver"] .card::after, html[data-skin="wave-silver"] .eqp::after, html[data-skin="wave-silver"] .lyrics::after, html[data-skin="wave-silver"] .albums::after, html[data-skin="wave-silver"] #list::after { content: none; }
+html[data-skin="wave-silver"] .card { padding: 15.4% 5.9% 15.6%; background-image: url("skins/wave/top.webp?v=1"), url("skins/wave/bot.webp?v=1"); }
+html[data-skin="wave-silver"] .card::before { margin-bottom: 16.9%; }
+html[data-skin="wave-silver"] #list { padding: 15.4% 5.9% 13.4%; }
+html[data-skin="wave-silver"] { --w-navy: #043862; --w-navy-lo: #022746; --w-slate: rgba(120,160,196,.22); }
+/* 화면 안: 몸체 그림의 화면이 비치므로 칸마다 두르던 테두리를 없앤다 */
+html[data-skin="wave-silver"] .now { border: 0; border-radius: 0; background-color: transparent; padding: 42px 10px 8px; }
+html[data-skin="wave-silver"] .now::before, html[data-skin="wave-silver"] .now::after { content: none; }
+html[data-skin="wave-silver"] .cover-wrap { height: 132px; border: 0; border-radius: 0; background: #0a46b8; }
+html[data-skin="wave-silver"] .cover-wrap::after { content: none; } html[data-skin="wave-silver"] .cover-wrap .cover { visibility: hidden; }
+html[data-skin="wave-silver"] .cover-wrap #wvWave { display: block !important; position: absolute; inset: 0; width: 100%; height: 100%; }
+html[data-skin="wave-silver"] #seek { border: 0; } html[data-skin="wave-silver"] .controls { position: static; border: 0; border-radius: 0; background: var(--w-slate); } html[data-skin="wave-silver"] .controls::after { content: none; }
+html[data-skin="wave-silver"] .wv-pill { grid-area: lcd; align-self: start; justify-self: start; position: relative; z-index: 2; margin: 8px 8px 0; height: 26px; min-width: 62px; padding: 0 6px; color: #fff; font: italic 700 12px/1 Arial, sans-serif; text-shadow: 0 1px 2px #032; background: none; }
+/* 유리 알약 단추 */
+html[data-skin="wave-silver"] :is(.wv-pill, .chip, .pill, .eqp-tog, .eqp-btn, .lyrics-head button, .inapp button:not(.x), .modal-card .btns button, .hl-sw, .skin-txt) { border: 1px solid transparent; border-radius: 14px; background: none; box-shadow: none; color: #fff; text-shadow: 0 1px 2px rgba(0,20,50,.9); border-image: url("skins/wave/pill.webp?v=1") 48 fill / 13px stretch; }
+html[data-skin="wave-silver"] :is(.wv-pill[aria-pressed="true"], .chip[aria-pressed="true"], .pill.solid, .eqp-tog[aria-pressed="true"], .hl-btn[aria-pressed="true"] .hl-sw) { border-image-source: url("skins/wave/pill-on.webp?v=1"); color: #fff; text-shadow: 0 1px 2px #004a80, 0 0 3px #004a80; }
+html[data-skin="wave-silver"] :is(.wv-pill, .chip, .pill, .eqp-tog, .eqp-btn, .lyrics-head button):active { box-shadow: none; filter: brightness(.82); }
+html[data-skin="wave-silver"] :is(.chip, .pill, .eqp-tog, .eqp-btn, .lyrics-head button) { min-height: 28px; }
+/* 동그란 단추 */
+html[data-skin="wave-silver"] #wvSpect { justify-self: end; }
+html[data-skin="wave-silver"] .controls .ctrl { width: 32px; height: 32px; border: 0; background: url("skins/wave/b-black.webp?v=1") 50% / 100% 100% no-repeat; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+html[data-skin="wave-silver"] .controls .ctrl:active { background-image: url("skins/wave/b-down.webp?v=1"); }
+html[data-skin="wave-silver"] .controls :is(.wv-silver, .wv-mid), html[data-skin="wave-silver"] .icon-btn { border: 0; color: #10202e; background: url("skins/wave/b-silver.webp?v=1") 50% / 100% 100% no-repeat; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+html[data-skin="wave-silver"] .controls :is(.wv-silver, .wv-mid):active, html[data-skin="wave-silver"] .icon-btn[aria-pressed="true"], html[data-skin="wave-silver"] #wvMute[aria-pressed="true"] { color: #fff; background: url("skins/wave/b-blue.webp?v=1") 50% / 100% 100% no-repeat; }
+html[data-skin="wave-silver"] .icon-btn { width: 38px; height: 38px; } html[data-skin="wave-silver"] .icon-btn.sm { width: 32px; height: 32px; }
+@media (max-width: 430px) { html[data-skin="wave-silver"] .controls { padding-inline: 5px; gap: 3px; } html[data-skin="wave-silver"] .controls .ctrl { width: 31px; height: 31px; } }
+@media (max-width: 380px) { html[data-skin="wave-silver"] .controls { padding-inline: 4px; gap: 2px; } html[data-skin="wave-silver"] .controls .ctrl { width: 29px; height: 29px; } }
+@media (max-width: 340px) { html[data-skin="wave-silver"] .controls { gap: 1px; } html[data-skin="wave-silver"] .controls .ctrl { width: 25px; height: 25px; } }
+/* 진행바와 이퀄라이저: 물이 차오르는 홈과 유리 구슬 */
+html[data-skin="wave-silver"] input[type=range]::-webkit-slider-runnable-track { border: 1px solid #01182c; box-shadow: inset 0 1px 2px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.22); background: linear-gradient(to right, transparent var(--p, 0%), #0a2137 var(--p, 0%)), url("skins/wave/water.webp?v=1") 0 50% / auto 260% #0b7be0; }
+html[data-skin="wave-silver"] input[type=range]::-webkit-slider-thumb, html[data-skin="wave-silver"] .eqp-slot input[type=range]::-webkit-slider-thumb { border: 0; background: url("skins/wave/knob.webp?v=1") 50% / 100% 100% no-repeat; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+html[data-skin="wave-silver"] input[type=range]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8px; } html[data-skin="wave-silver"] .eqp-slot input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; }
+html[data-skin="wave-silver"] input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; background: url("skins/wave/knob.webp?v=1") 50% / 100% 100% no-repeat; }
+html[data-skin="wave-silver"] .eqp-slot input[type=range]::-webkit-slider-runnable-track { border: 1px solid #01182c; background: linear-gradient(to right, transparent var(--p, 50%), #0a2137 var(--p, 50%)), url("skins/wave/water.webp?v=1") 0 50% / auto 260% #0b7be0; }
+html[data-skin="wave-silver"] .eqp-top { padding: 8px 4px 0; } html[data-skin="wave-silver"] .eqp-graph { border: 1px solid rgba(140,190,230,.35); background: rgba(0,20,42,.55); }
+html[data-skin="wave-silver"] .eqp-body { border: 0; background-color: transparent; }
+html[data-skin="wave-silver"] .lyrics-head { padding: 8px 6px 0; } html[data-skin="wave-silver"] .lyrics-box { border: 0; background-color: transparent; }
+html[data-skin="wave-silver"] .albums-head { padding: 6px 6px 0; } html[data-skin="wave-silver"] .album-row { border: 0; background-color: transparent; }
+/* 목록 */
+html[data-skin="wave-silver"] .row { border: 0 !important; border-radius: 0 !important; background: transparent; } html[data-skin="wave-silver"] .row:hover { background: rgba(90,170,240,.2); }
+html[data-skin="wave-silver"] .row.active { background: linear-gradient(90deg, rgba(30,170,255,.55), rgba(20,90,200,.3)); color: #ffe95c; } html[data-skin="wave-silver"] .row.active .track-title { color: #ffe95c; }
+html[data-skin="wave-silver"] .track .num .n::before { width: 13px; height: 13px; background: url("skins/wave/knob.webp?v=1") 50% / 100% 100% no-repeat; } html[data-skin="wave-silver"] .row.active .num .n::before { background: url("skins/wave/b-blue.webp?v=1") 50% / 100% 100% no-repeat; }
+/* 하이라이트 줄: 같은 금속 판 */
+html[data-skin="wave-silver"] .hl { border: 0; border-radius: 18px; padding: 9px; background: linear-gradient(rgba(255,255,255,.35), transparent 30%, transparent 75%, rgba(0,0,0,.25)), url("skins/wave/metal.webp?v=1") 50% / 640px auto; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 0 0 2px rgba(60,66,74,.45), 0 4px 10px -3px rgba(0,0,0,.45); }
+html[data-skin="wave-silver"] .hl-btn { border-radius: 10px; background: linear-gradient(rgba(3,30,58,.62), rgba(3,40,80,.35)), url("skins/wave/water.webp?v=1") 30% 50% / auto 150%; box-shadow: inset 0 2px 5px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.6); }
+html[data-skin="wave-silver"] .hl-ico { border: 0; background: url("skins/wave/b-blue.webp?v=1") 50% / 100% 100% no-repeat; box-shadow: none; } html[data-skin="wave-silver"] .hl-tx { text-shadow: 0 1px 3px #012; } html[data-skin="wave-silver"] .hl-tx small { color: #e2f6ff; }
+html[data-skin="wave-silver"] .label { border: 1px solid rgba(255,255,255,.8); background: url("skins/wave/water.webp?v=1") 50% / auto 180%; box-shadow: 0 0 0 1px #16324f; text-shadow: 0 1px 2px #013; }
+html[data-skin="wave-silver"] .card { grid-template-columns: minmax(0, 1fr); }
+html[data-skin="wave-silver"] :is(.eqp-body, .lyrics-box, .album-row) { background-image: none; }
+html[data-skin="wave-silver"] #skinBtn.skin-txt { min-width: 62px; height: 34px; border: 1px solid transparent; border-image: url("skins/wave/pill.webp?v=1") 48 fill / 16px stretch; background: none; box-shadow: none; color: #fff; align-self: center; margin: 0; }
+html[data-skin="wave-silver"] .hl-sw { padding: 0 8px; min-height: 30px; display: grid; place-items: center; line-height: 1; }
+html[data-skin="wave-silver"] .now { background-image: none; }
+html[data-skin="wave-silver"] .album-row { padding-left: 10px; scroll-padding-left: 10px; } html[data-skin="wave-silver"] .hl-wave { flex: 0 1 58px; justify-content: center; overflow: hidden; }
+html[data-skin="wave-silver"] .modal-card .btns button { border-image-width: 22px; border-radius: 22px; }
