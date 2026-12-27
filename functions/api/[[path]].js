@@ -417,6 +417,10 @@ async function handle(req, env, path) {
   if (!me) throw new Fail(401, "로그인이 필요해요.");
   const owner = me.role === "owner", onlyOwner = () => { if (!owner) throw new Fail(403, "운영자만 할 수 있어요."); };
 
+  if (way === "POST play") { // 게임 룸 계정(functions/play.js): 비밀번호를 잊은 사람에게 새 번호를 정해 준다. 로그인된 기기는 모두 풀린다
+    onlyOwner(); const b = await req.json(), id = String(b.id || "").trim().toLowerCase(), pin = String(b.pin || ""), a = /^[a-z0-9]{4,12}$/.test(id) && (await kv.get("play:" + id, "json")); if (!a) throw new Fail(404, "없는 아이디예요."); if (!/^\d{4}$/.test(pin)) throw new Fail(400, "비밀번호는 숫자 4자리예요.");
+    a.salt = hex(crypto.getRandomValues(new Uint8Array(8))); a.pin = await sha(`play:${a.salt}:${pin}`); a.tok = []; await kv.put("play:" + id, JSON.stringify(a)); await kv.delete("pfail:" + id); return json({ ok: true, nick: a.nick });
+  }
   if (way === "GET state") {
     const [lib, list, people] = await Promise.all([library(env), kv.list({ prefix: "sub:", limit: 1000 }), owner ? kv.list({ prefix: "acct:" }) : null]);
     const subs = (await Promise.all(list.keys.filter((k) => owner || k.metadata?.by === tag(me.name)).sort((x, y) => (y.metadata?.status === "pending") - (x.metadata?.status === "pending")).slice(0, 40).map(async (k) => { const s = await kv.get(k.name, "json"); return s && { id: k.name.slice(4), ...s }; }))).filter((s) => s && (owner || s.by === me.name));
