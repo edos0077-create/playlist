@@ -122,7 +122,10 @@ window.talkSkin = (d) => {
   const piled = (r) => [...(log[r.name]?.msgs || []), ...r.msgs.filter(air)].filter((m) => m.who !== ME && m.at > (seen[r.name] || 0)).length, badge = (n) => (n > 300 ? "300+" : n || "");
   const fresh = (r) => (r.name === ALL ? friends.flatMap((f) => f.idx) : pal(r.name).idx).filter((i) => +when(T()[i]) > (seen[r.name] || Date.now() - 7 * DAY)).length, unread = (r) => fresh(r) + piled(r);
   const last = (r) => { const live = liveOf(r) && lineNow; if (live) return "♪ " + live; const m = r.msgs.findLast((x) => !x.sys); return !m ? "" : m.card != null ? `음악: ${T()[m.card].title}` : m.emo != null || m.my ? "(이모티콘)" : m.text; };
-  const liveOf = (r) => { const i = cur(); return i >= 0 && !audio.paused && (r.name === ALL || r.name === T()[i].producer); };
+  // 가사는 노래를 튼 방에만 온다. 방 밖에서 틀면 단톡방. 다음 곡으로 저절로 넘어가도 그 방 그대로
+  let stage = ALL, spot = ALL; const stand = () => (rooms.has(stage) ? stage : rooms.has(ALL) ? ALL : rooms.keys().next().value);
+  box.addEventListener("click", (e) => { spot = room && (roomEl.contains(e.target) || prof.contains(e.target)) ? room : ALL; }, true);
+  const liveOf = (r) => cur() >= 0 && !audio.paused && r.name === stand();
 
   // ── 화면 뼈대 ──
   box.innerHTML = `<nav class="tk-tabs"></nav><section class="tk-main"><header class="tk-head"></header><div class="tk-body"></div><div class="tk-mini"></div></section><section class="tk-room"><header class="tk-head"></header><div class="tk-now"></div><div class="tk-msgs" role="log"></div><button class="tk-down" type="button" aria-label="맨 아래로" hidden></button><div class="tk-panel" hidden></div><form class="tk-write"></form></section><div class="tk-prof" hidden></div><div class="tk-sheet" hidden></div>`;
@@ -136,7 +139,7 @@ window.talkSkin = (d) => {
   function tally() { tabN(); body.querySelectorAll(".tk-row[data-room]").forEach((e) => { const r = rooms.get(e.dataset.room), n = unread(r); e.querySelector(".tk-r em").textContent = badge(n); e.setAttribute("aria-label", rowSay(r, n)); }); } // 목록을 다시 그리지 않고 숫자만
   const go = (k) => { tab = k; word = ""; finding = false; paint(); body.scrollTop = 0; };
 
-  const play = (i, idx, label) => d.play(i, idx, label);
+  const play = (i, idx, label) => { if (cur() !== i || audio.paused) stage = spot; d.play(i, idx, label); }, playAll = (x) => { stage = spot; d.playAll(x); }, toggle = () => { if (audio.paused) stage = spot; d.toggle(); }, step = (f) => { stage = spot; f(); };
   const pill = (i) => { const t = T()[i], b = btn("tk-pill", `${t.title} 재생`, () => play(i), ic("note"), h("span", "", t.title)); b.dataset.now = i; return b; };
   function paint() {
     [...tabs.children].forEach((b) => { b.setAttribute("aria-current", String(b.dataset.k === tab)); }); tabN();
@@ -171,7 +174,7 @@ window.talkSkin = (d) => {
       if (!word) {
         chip("최신순", sort === "new", () => { sort = "new"; }); chip("인기순", sort === "hot", () => { sort = "hot"; }); chip("좋아요순", sort === "like", () => { sort = "like"; });
         d.genres().forEach((g) => chip(g, genre === g, () => { genre = genre === g ? "" : g; }));
-        w.append(h("div", "tk-two", btn("", "", () => d.playAll(false), ic("play"), "전체 재생"), btn("", "", () => d.playAll(true), ic("shuf"), "셔플"), btn("tk-hlb", "", () => d.press("hlBtn"), ic("star"), "하이라이트")), chips);
+        w.append(h("div", "tk-two", btn("", "", () => playAll(false), ic("play"), "전체 재생"), btn("", "", () => playAll(true), ic("shuf"), "셔플"), btn("tk-hlb", "", () => d.press("hlBtn"), ic("star"), "하이라이트")), chips);
       }
       const ids = genre ? d.genreIdx(genre) : T().map((_, i) => i), key = { new: (t) => +when(t), hot: (t) => t.plays || 0, like: (t) => t.likes || 0 }[sort];
       ids.filter((i) => hit(T()[i].title + " " + (T()[i].producer || ""))).sort((a, b) => key(T()[b]) - key(T()[a])).forEach((i, n) => {
@@ -181,7 +184,7 @@ window.talkSkin = (d) => {
     more(w) {
       const i = cur(), t = i >= 0 ? T()[i] : null, dark = root.dataset.talk === "dark";
       const card = h("div", "tk-pay", h("div", "tk-paytop", pic(`skins/logo/kakaotalk.webp${V}`, "tk-logo"), h("b", "", "카카오톡"), h("span", "tk-sp"), h("small", "", `곡 ${T().length} · 친구 ${folk().length}`)), h("p", "", t ? t.title : "오늘은 어떤 곡을 들을까요?"), h("small", "", t ? t.producer || "" : "아래 단추로 아무 곡이나 틀어요"));
-      card.append(h("div", "tk-two", btn("", "", () => (t ? d.toggle() : d.playAll(true)), ic(t && !audio.paused ? "pause" : "play"), t && !audio.paused ? "멈춤" : "재생"), btn("", "", () => d.playAll(true), ic("shuf"), "셔플"))); w.append(card);
+      card.append(h("div", "tk-two", btn("", "", () => (t ? toggle() : playAll(true)), ic(t && !audio.paused ? "pause" : "play"), t && !audio.paused ? "멈춤" : "재생"), btn("", "", () => playAll(true), ic("shuf"), "셔플"))); w.append(card);
       const G = [["skin", "스킨 바꾸기", () => d.press("skinBtn")], [dark ? "sun" : "moon", dark ? "기본모드" : "다크모드", () => { d.mode(dark ? "light" : "dark"); paint(); }], ["star", "하이라이트", () => d.press("hlBtn")], ["eq", "이퀄라이저", () => eqOpen(true)], ["film", "영상 만들기", d.video], ["shuf", "셔플", () => { d.press("shuffle"); fill(); }, d.on("shuffle")], ["rep", "반복", () => { d.press("repeat"); fill(); }, d.on("repeat")], ["bell", "새 곡 알림", () => d.press("bellBtn"), d.on("bellBtn"), "bellBtn"], ["wake", "화면 켜두기", () => { d.press("wakeBtn"); setTimeout(fill, 300); }, d.on("wakeBtn"), "wakeBtn"], ["down", "앱으로 설치", () => d.press("installTop"), false, "installTop"], ["mic", "노래방", () => d.press("krkDoor")], ["disc", "디제이", () => d.press("djDoor")], ["key", "바니 비트", () => d.press("rbDoor")], ["pad", "바니 오락실", () => d.press("arcDoor")]];
       const g = h("div", "tk-grid"); G.filter((x) => !x[4] || d.has(x[4])).forEach(([k, n, f, on]) => { const b = btn("", "", f, ic(k), h("small", "", n)); if (on) b.classList.add("on"); g.append(b); }); w.append(g);
     },
@@ -192,7 +195,7 @@ window.talkSkin = (d) => {
 
   // ── 지금 듣는 곡 표시 (아래 작은 플레이어, 대화방 위 고정 줄) ──
   const bar = (el, cls) => {
-    el.replaceChildren(btn("tk-bart", "이 곡 대화방 열기", () => { const i = cur(); if (i >= 0 && rooms.has(T()[i].producer) && el === mini) openRoom(T()[i].producer); else if (el === now && !d.single()) panelShow(open === "song" ? "" : "song"); else if (i >= 0) d.share(T()[i]); }, pic(MEPIC, "tk-cv"), h("span", "tk-tt", h("b", ""), h("small", ""))), btn("tk-hb pv", "이전 곡", d.prev, ic("prev")), btn("tk-hb pp", "재생", () => (cur() < 0 ? d.playAll(true) : d.toggle()), ic("play")), btn("tk-hb", "다음 곡", d.next, ic("next")), h("i", "tk-line", h("i", "")));
+    el.replaceChildren(btn("tk-bart", "이 곡 대화방 열기", () => { const i = cur(); if (i >= 0 && rooms.has(T()[i].producer) && el === mini) openRoom(T()[i].producer); else if (el === now && !d.single()) panelShow(open === "song" ? "" : "song"); else if (i >= 0) d.share(T()[i]); }, pic(MEPIC, "tk-cv"), h("span", "tk-tt", h("b", ""), h("small", ""))), btn("tk-hb pv", "이전 곡", () => step(d.prev), ic("prev")), btn("tk-hb pp", "재생", () => (cur() < 0 ? playAll(true) : toggle()), ic("play")), btn("tk-hb", "다음 곡", () => step(d.next), ic("next")), h("i", "tk-line", h("i", "")));
     const l = el.querySelector(".tk-line"); let hold = false; const at = (e) => { const b = l.getBoundingClientRect(); d.seek(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width))); };
     l.addEventListener("pointerdown", (e) => { hold = true; l.setPointerCapture(e.pointerId); at(e); }); l.addEventListener("pointermove", (e) => hold && at(e)); l.addEventListener("pointerup", () => { hold = false; }); l.addEventListener("pointercancel", () => { hold = false; });
   };
@@ -252,7 +255,7 @@ window.talkSkin = (d) => {
   function openRoom(name, quiet) {
     const r = rooms.get(name); if (!r) return; const was = room; room = name; saw(name);
     box.classList.add("in"); closeProf(true); if (!was && !wide() && !quiet && !d.single()) history.pushState({ talk: 1 }, "");
-    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) d.playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "대화 찾기", () => seekOn(seek.hidden), ic("find")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu"))); seekOn(false); reSet(null); ats.hidden = true;
+    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "대화 찾기", () => seekOn(seek.hidden), ic("find")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu"))); seekOn(false); reSet(null); ats.hidden = true;
     pickEnd(); draw(r); panelShow(""); bottom(); if (aiCan && !d.single() && localStorage.getItem("talkAge") == null) setTimeout(() => { if (room === name && sheetEl.hidden) aiAsk(); }, 400); if (name === ALL && !d.single()) today(); requestAnimationFrame(() => bottom()); paintSoon();
   }
   function shut() { pickEnd(); if (room) saw(room); room = null; box.classList.remove("in"); panelShow(""); paint(); }
@@ -264,7 +267,7 @@ window.talkSkin = (d) => {
   function openProf(name) {
     const f = pal(name), own = f?.idx.length > 0, i = f ? f.idx[0] ?? -1 : cur(), src = i >= 0 ? cover(T()[i]) : f ? face0(name) : MEPIC; prof.hidden = false; if (!history.state?.talkP) history.pushState({ talkP: 1, ...(history.state?.talk ? { talk: 1 } : {}) }, "");
     const acts = h("div", "tk-pa"); if (f) acts.append(btn("", "", () => { const n = name; closeProf(); setTimeout(() => openRoom(n), 30); }, ic("chat"), "1:1 채팅"), ...(!own ? [] : [btn("", "", () => play(f.idx[0], f.idx, name), ic("play"), "앨범 듣기"), btn("", "", () => play(f.idx[Math.floor(Math.random() * f.idx.length)], f.idx, name), ic("shuf"), "아무 곡")]));
-    else acts.append(btn("", "", () => d.playAll(true), ic("shuf"), "셔플 듣기"), btn("", "", () => { closeProf(); go("more"); if (!wide()) setTimeout(leave, 30); }, ic("gear"), "설정"));
+    else acts.append(btn("", "", () => playAll(true), ic("shuf"), "셔플 듣기"), btn("", "", () => { closeProf(); go("more"); if (!wide()) setTimeout(leave, 30); }, ic("gear"), "설정"));
     const strip = h("div", "tk-ps"); if (f) f.idx.forEach((k) => { const b = btn("", `${T()[k].title} 재생`, () => play(k), pic(cover(T()[k]), "")); b.dataset.now = k; strip.append(b); });
     const pf = h("input", ""); pf.type = "file"; pf.accept = "image/*"; pf.hidden = true; pf.addEventListener("change", () => { if (pf.files[0]) setFace(name, pf.files[0]).then(() => paint()); }); acts.append(pf, btn("", "", () => (faces[name] ? sheet("프로필 사진", [["img", "다른 사진으로 바꾸기", () => pf.click(), "", true], ["x", "원래 사진으로", () => setFace(name).then(() => paint())]]) : pf.click()), ic("img"), "사진 바꾸기"));
     prof.replaceChildren(pic(src, "tk-pbg"), btn("tk-hb tk-px", "닫기", () => closeProf(), ic("x")), strip, h("div", "tk-pc", avatar(name, "huge"), h("b", "", name), f ? h("span", "tk-mbti", h("b", "", pers(name).mbti), pers(name).tag) : null, rich(h("small", ""), f ? SAY[name] || "" : "탭 한 번으로 바로 듣는 플레이리스트"), i >= 0 ? pill(i) : null), acts); light();
@@ -310,7 +313,7 @@ window.talkSkin = (d) => {
       chips.replaceChildren(...[...(own.length ? [[`${room}의 곡`, mine, () => { songAll = false; f.value = ""; }], ["모든 곡", !mine, () => { songAll = true; }]] : []), ...[["new", "최신순"], ["hot", "인기순"], ["like", "좋아요순"]].map(([k, n]) => [n, songS === k, () => { songS = k; }])].map(([n, on, go]) => { const b = btn("tk-chip", "", () => { go(); run(); panel.scrollTop = 0; }, n); b.setAttribute("aria-pressed", String(!!on)); return b; }));
       const L = (mine ? own : T().map((_, i) => i)).filter((i) => !w || flat(T()[i].title).includes(w) || flat(T()[i].producer).includes(w) || flat([].concat(T()[i].genre || [], T()[i].tags || []).join(" ")).includes(w)).sort((a, b) => key(T()[b]) - key(T()[a]));
       list.replaceChildren(...(L.length ? [] : [h("small", "tk-hs", "찾는 곡이 없어요")]), ...L.map((i) => {
-        const t = T()[i], r = h("div", "tk-hr", btn("tk-hi", `${t.title} 듣기`, () => { if (cur() !== i || audio.paused) mine ? play(i, own, room) : play(i); panelShow(""); if (room !== ALL && t.producer !== room) d.toast(`가사는 단톡방과 ${t.producer || "그 친구"} 방으로 와요`); }, pic(cover(t), "tk-cv"), h("span", "tk-tt", h("b", "", t.title), h("small", "", t.producer || ""))), btn("tk-hb s", `${t.title} 대화방에 보내기`, () => { panelShow(""); mySay({ card: i }); }, ic("send"))); r.dataset.now = i; return r;
+        const t = T()[i], r = h("div", "tk-hr", btn("tk-hi", `${t.title} 듣기`, () => { if (cur() !== i || audio.paused) mine ? play(i, own, room) : play(i); panelShow(""); }, pic(cover(t), "tk-cv"), h("span", "tk-tt", h("b", "", t.title), h("small", "", t.producer || ""))), btn("tk-hb s", `${t.title} 대화방에 보내기`, () => { panelShow(""); mySay({ card: i }); }, ic("send"))); r.dataset.now = i; return r;
       })); light();
     }; f.addEventListener("input", run); f.addEventListener("keydown", (e) => e.stopPropagation()); run(); panel.replaceChildren(f, chips, list);
   }
@@ -412,13 +415,13 @@ window.talkSkin = (d) => {
     if (!t || audio.paused) return;
     let k = -1; while (k + 1 < L.length && L[k + 1].t <= at) k++; const text = k >= 0 ? L[k].text : ""; if (text !== lineNow) { lineNow = text; box.querySelectorAll(".tk-row[data-room]").forEach((r) => { const x = rooms.get(r.dataset.room); if (liveOf(x)) r.querySelector("small").replaceChildren(...rich(h("i"), last(x)).childNodes); }); }
     // 단톡방 밖에 있어도 노래를 듣는 동안에는 가사 이야기가 이어지고, 안 읽은 수로 쌓인다
-    if (!off && ai && !d.single() && friends.length > 1 && t.lrc) {
+    if (!off && ai && stand() === ALL && friends.length > 1 && t.lrc) {
       lyricTalk(i); const tl = talks.get(t.title); if (tl?.length) { if (tkSong !== i) { tkSong = i; tk = 0; tkAt = 0; } while (tk > 0 && tl[tk - 1].t > at + 1) tk--; while (tk < tl.length && at - tl[tk].t > 25) tk++; if (tk < tl.length && tl[tk].t + 1 <= at && !busy(ALL) && !asking[ALL] && Date.now() - tkAt > 1800) { tkAt = Date.now(); const m = tl[tk++]; say(ALL, { who: m.who, text: m.text }); } }
     }
-    const seeing = !off && room && liveOf({ name: room }), live = [ALL, t.producer].filter((n) => rooms.has(n)); if (seeing && asking[room] && !busy(room)) waiting(room, room === ALL ? folk()[(at / 4 | 0) % folk().length].name : room);
-    if (songOf !== i) { songOf = i; reacted = 0; lineOf = ""; live.forEach((n) => { say(n, { sys: `♪ ${t.title}` }); if (!t.lrc) say(n, { who: t.producer, text: "가사 없이 듣는 곡이에요. 소리를 조금 올려 보세요 (음악)", tmp: 1 }); }); paintSoon(); }
-    const key = i + ":" + k; if (key === lineOf || k < 0) { if (seeing && k + 1 < L.length && L[k + 1].t - at > 2.5 && L[k + 1].t - at < 60) waiting(room, t.producer); return; } lineOf = key;
-    if (!text) return; live.forEach((n) => say(n, { who: t.producer, text, at0: L[k].t, of: i }));
+    const seeing = !off && room && liveOf({ name: room }), at1 = stand(), who = at1 === ALL ? t.producer : at1; if (seeing && asking[room] && !busy(room)) waiting(room, room === ALL ? folk()[(at / 4 | 0) % folk().length].name : room);
+    if (songOf !== i + "@" + at1) { songOf = i + "@" + at1; reacted = 0; lineOf = ""; say(at1, { sys: `♪ ${t.title}` }); if (!t.lrc) say(at1, { who, text: "가사 없이 듣는 곡이에요. 소리를 조금 올려 보세요 (음악)", tmp: 1 }); paintSoon(); }
+    const key = i + ":" + k; if (key === lineOf || k < 0) { if (seeing && k + 1 < L.length && L[k + 1].t - at > 2.5 && L[k + 1].t - at < 60) waiting(room, who); return; } lineOf = key;
+    if (!text) return; say(at1, { who, text, at0: L[k].t, of: i });
     if (room === ALL && friends.length > 1 && !talks.get(t.title)?.length && !busy(ALL) && ++reacted % 5 === 0) { const o = folk().filter((f) => f.name !== t.producer), n = (k * 7 + i * 3) >>> 0; setTimeout(() => { if (room === ALL && cur() === i && !audio.paused) { const w = o[n % o.length].name; if (n % 3 || text.length > 40) say(ALL, M(w, REACT[n % REACT.length])); else { say(ALL, M(w, pickR(pers(w).q).replace("$", () => text))); const v = o[(n + 1) % o.length].name; setTimeout(() => { if (room === ALL && cur() === i) say(ALL, M(v, REACT[(n + 4) % REACT.length])); }, 1900); } } }, 1100); }
   }
   setInterval(tick, 160); ["play", "pause", "emptied"].forEach((n) => audio.addEventListener(n, () => d.isOn() && light()));

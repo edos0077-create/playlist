@@ -1019,7 +1019,7 @@
     if (talkApp) { talkApp.enter(); return; } if (!isTalk() || talkLib || !tracks.length) return;
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "talk.css?v=5"; document.head.append(css);
     const up = new Promise((r) => { css.onload = css.onerror = r; });
-    talkLib = document.createElement("script"); talkLib.src = "talk.js?v=13"; talkLib.onerror = () => { talkLib.remove(); css.remove(); talkLib = null; toast("인터넷 연결을 확인해 주세요."); };
+    talkLib = document.createElement("script"); talkLib.src = "talk.js?v=14"; talkLib.onerror = () => { talkLib.remove(); css.remove(); talkLib = null; toast("인터넷 연결을 확인해 주세요."); };
     talkLib.onload = () => up.then(() => { const at = (id) => $(id); talkApp = talkSkin({
       box: $("talk"), audio, isOn: isTalk, tracks: () => tracks, cur: () => (idle ? -1 : order[pos]), cover: (t) => fileUrl(coverOf(t), t), single: () => single, count: fmtCount, toast, toggle, next: () => next(false), prev: () => prev(), playAll, video: () => makeVideo(),
       lyr: () => lyr, liked: (t) => liked.has(likeKey(t)), like: doLike, share: openShare, genres: () => GENRES.filter((g) => genreIdx(g).length), genreIdx, press: (id) => at(id).click(), on: (id) => at(id).getAttribute("aria-pressed") === "true", has: (id) => !at(id).hidden, mode: (m) => window.talkSet(m),
