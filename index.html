@@ -769,7 +769,8 @@
     <button class="skin-bgm" id="skinBgm" aria-pressed="false" aria-label="배경 음악" title="배경 음악"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
     <div class="skin-panel" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
       <div class="skin-cols">
-        <section>
+        <a class="dj-door" id="djDoor" href="dj.html"><img src="skins/round/dj-on.webp?v=1" width="200" height="200" alt=""><span><b lang="en">DJ MIX CONTROLLER</b><small>두 곡 섞기 · 자동 MIX</small></span></a>
+        <section class="skins">
           <h3 id="skinTitle" lang="en" aria-label="뮤직 플레이어 선택">MUSIC PLAYER</h3>
           <p>누르면 바로 바뀌어요</p>
           <div class="skin-grid" id="skinGrid"></div>
@@ -781,9 +782,8 @@
             <a class="skin-opt" id="heroDoor" href="arcade.html#tap"><img src="skins/round/hero.webp?v=1" width="264" height="264" alt=""><b>리듬 히어로</b><small>톡톡 이야기</small></a>
             <a class="skin-opt" id="drumDoor" href="arcade.html#drum"><img src="skins/round/drum.webp?v=1" width="264" height="264" alt=""><b>바니 둥둥</b><small>쿵 딱 북 치기</small></a>
             <a class="skin-opt" id="rbDoor" href="rhythm.html"><img src="skins/round/rhythm.webp?v=1" width="264" height="264" alt=""><b>🔒 바니 비트</b><small>리듬게임</small></a>
-            <a class="skin-opt" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp?v=2" width="264" height="264" alt=""><b>노래방</b><small>직접 부르기</small></a>
           </div>
-          <a class="dj-door" id="djDoor" href="dj.html"><img src="skins/round/dj-on.webp?v=1" width="200" height="200" alt=""><span><b lang="en">DJ MIX CONTROLLER</b><small>두 곡 섞기 · 자동 MIX</small></span></a>
+          <a class="dj-door krk-door" id="krkDoor" href="karaoke.html"><img src="skins/round/karaoke.webp?v=2" width="264" height="264" alt=""><span><b lang="en">KARAOKE ROOM</b><small>노래방 · 직접 부르기</small></span></a>
         </section>
       </div>
       <div class="skin-foot">
@@ -3541,7 +3541,7 @@
 
     // ── 스킨 화면의 배경 음악: 하이라이트를 짧게, 작은 소리로, 무작위로. 듣던 노래나 라디오가 있으면 나서지 않는다 ──
     // 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다. 막히면 단추가 꺼진 모양이 되고, 처음 누를 때 켜진다
-    const BGM_VOL = 0.22, BGM_LEN = 13, bgmBtn = $("skinBgm"), bgm = new Audio(); bgm.crossOrigin = "anonymous"; bgm.preload = "auto";
+    const BGM_VOL = 0.1, BGM_LEN = 13, bgmBtn = $("skinBgm"), bgm = new Audio(); bgm.crossOrigin = "anonymous"; bgm.preload = "auto";
     let bgmOn = !navigator.connection?.saveData, bgmLive = false, bgmBag = [], bgmLast = null, bgmFrom = 0, bgmEnd = 0, bgmLv = 0, bgmT = 0, bgmMiss = 0, bgmGain = null, bgmCtx = null;
     try { const v = localStorage.getItem("skinBgm"); if (v) bgmOn = v === "1"; } catch (_) {}
     const bgmWant = () => bgmOn && !sheet.hidden && !document.hidden && audio.paused && !radio?.on && !document.documentElement.classList.contains("inframe");

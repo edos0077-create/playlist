@@ -16,7 +16,9 @@
 | 바니 둥둥 | `/arcade#drum` | 쿵(가운데)·딱(테두리) 북 치기. 친 손의 북채가 내려온다 |
 | 바니 비트 | `/rhythm` | 먼저 만든 리듬게임. 비밀번호로 잠겨 있고 오락실에는 포스터 링크만 있다 |
 
-- 첫 화면(포스터 3장) → 곡 고르기 → 게임 → 결과. 휴대폰 뒤로 가기로 한 화면씩 돌아간다
+- 첫 화면(포스터 3장) → 게임 타이틀(`#tap`, `#drum`) → 자유 플레이(`#tap-free`: 곡 고르기) 또는 스토리 모드(`#tap-story`) → 게임 → 결과. 휴대폰 뒤로 가기로 한 화면씩 돌아간다. `?song=곡id#tap` 링크는 바로 곡 고르기로 간다
+- **스토리 모드**: 게임마다 이미 있는 노래 이야기 10개를 이어 한 편으로 엮었다. 글과 순서는 `arcade.js` 의 `SAGA`. 히어로는 「토끼 응원단의 긴 하루」(끝까지 응원하면 다음 화), 둥둥은 「눈꽃 축제를 깨워라」(C 이상이면 다음 화). 진행은 그 기기의 `arc-tale` 에만 남는다. 점수·순위 규칙은 자유 플레이와 같다
+- 스토리의 처음·마지막 그림 `arcade/title/*.webp` 네 장은 있던 그림을 겹쳐 만든 임시 그림이다. GPT 그림을 받으면 같은 이름으로 바꾼다
 - 순위표: 게임·곡·난이도마다 따로. 시범과 중간 실패는 올릴 수 없다
 - **올라온 34곡 모두 이야기가 있다.** 글은 `arcade.js` 의 `STORY`, 그림은 `arcade/s1`~`s33`. 관리실의 밤(오소리, `s12`)은 두 곡이 함께 쓴다. 새로 올린 곡은 이야기 없이 나오다가, 아래 '새 이야기 넣는 법'대로 하면 켜진다
 - 메뉴는 만화 칸 모양이다(굵은 먹선, 비뚤어진 모서리, 망점, 딱 떨어지는 그림자, 단계별 색). `arcade.css` 맨 아래에 모아 두었다. 제목 글꼴은 무료 공개 글꼴 블랙한산스(`fonts/arcade/title.woff2`), 작은 글자는 읽기 쉬운 예전 글꼴
@@ -39,7 +41,7 @@
 | `rhythm/<곡 id>.json`, `rhythm/list.json` | 곡마다 박자. 새 곡은 배포 때 `scripts/charts.mjs` 가 만든다 |
 | `rhythm.*` | 바니 비트 |
 | `scripts/story_cut.py` | 이야기 그림 두 장을 장면 12개로 자르기 |
-| `scripts/arcade-test/` | 시험 서버와 검사 7종 |
+| `scripts/arcade-test/` | 시험 서버와 검사들 |
 
 ## 실행 방법
 필요한 것: Git, Node 22 이상, Python 3.12 이상. 명령은 저장소 맨 위에서 실행한다.
@@ -61,6 +63,7 @@ node scripts/arcade-test/server.mjs          # http://127.0.0.1:8772/arcade.html
 npm i --no-save playwright && npx playwright install chromium   # 처음 한 번
 
 node scripts/arcade-test/menu.mjs            # 통과 72
+node scripts/arcade-test/saga.mjs            # 통과 132 (타이틀 화면, 스토리 모드)
 node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/scratch.mjs         # 통과 8 (턴테이블, 콤보 30)
