@@ -134,3 +134,9 @@ button, h1, h2, h3, .bar, #hint, #crt p, .ts, #card, #rows, #list, .o, #done { f
 @media (min-height: 781px) and (max-height: 880px) { .art3 .jk { width: min(100%, 7vh); } }
 @media (min-height: 881px) { .art3 .jk { width: min(100%, 12.5vh); } }
 @media (orientation: landscape) and (max-height: 520px) { .art3 #card .jk { width: 12.5vh; } }
+#lvs button { position: relative; } #lvs .shut { filter: grayscale(.8) brightness(.62); } #lvs .shut::after { content: "🔒"; position: absolute; right: -3px; top: -6px; font-size: 13px; line-height: 1; } #card #play.shut { filter: grayscale(1) brightness(.55); }
+#auT { white-space: nowrap; letter-spacing: -.03em; } #auT.no { animation: auNo .3s; } @keyframes auNo { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } } #done .msg:empty { display: none; } #done .un { margin: 2px 0; color: #ffe48a; font-size: 14px; font-weight: 700; text-align: center; } #done .un.no { color: #b9c3da; font-size: 12.5px; font-weight: 400; }
+.art2 #done .un { order: 3; width: 100%; margin: 0; font-size: 3.4cqw; }
+@media (orientation: portrait) { #done { padding: 8px 14px; } #done .g { font-size: 64px; } #done dl { margin: 8px 0; } #done dt { font-size: 11px; white-space: nowrap; letter-spacing: -.04em; } }
+@media (orientation: portrait) and (max-height: 720px) { #done .g { font-size: 48px; } #done .s { font-size: 32px; } #done input, #done form button { height: 42px; } #done dl { margin: 5px 0; } }
+@media (orientation: landscape) and (max-height: 520px) { #done { padding: 4px 14px; } #done .g { font-size: 40px; } #done dl { margin: 2px 0; } #done input, #done form button { height: 40px; } }

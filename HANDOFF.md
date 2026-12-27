@@ -64,6 +64,9 @@ node scripts/arcade-test/menu.mjs            # 통과 72
 node scripts/arcade-test/play.mjs            # 통과 10
 node scripts/arcade-test/slide.mjs           # 통과 2
 node scripts/arcade-test/scratch.mjs         # 통과 8 (턴테이블, 콤보 30)
+node scripts/arcade-test/kits.mjs            # 통과 10 (북 다섯)
+node scripts/arcade-test/unlock.mjs          # 통과 81 (히어로·둥둥 난이도 해금)
+node scripts/arcade-test/unlock-beat.mjs     # 통과 43 (바니 비트 난이도 해금)
 node scripts/arcade-test/sticks.mjs          # 통과 12
 node scripts/arcade-test/grade.mjs           # 통과 18 (둥둥 판정, 결과 숫자 줄)
 node scripts/arcade-test/beat.mjs            # 통과 48 (바니 비트 자동 버튼. 순위 시험 전에 서버를 새로 켠다)
@@ -101,8 +104,12 @@ git push origin HEAD:main
 - 히어로의 원판은 턴테이블(`arcade/lp.webp`, `arm.webp`)이다. 문지르면 그 순간의 노래를 손 빠르기로 앞뒤로 재생하고(`scratch`), 노래는 잠깐 작아진다. 반 박마다 방향을 바꾸면 더 빨리 찬다. 채워야 하는 양(`need`)과 점수 셈은 그대로라 순위표가 이어진다
 - 콤보 30마다 히어로는 필살 응원(게이지 +0.2), 둥둥은 축제 시간(꾸미기만). 점수에 영향이 없다
 
+## 난이도 해금과 북
+- 처음에는 쉬움만 열린다. 아무 곡이나 A(86만 점) 이상을 받으면 그 게임의 모든 곡에서 다음 단계가 열린다. 두 게임은 따로. 잠긴 단계도 골라서 시범은 볼 수 있다. 바니 비트도 같은 방식이며(A 는 870만 점, 기록 `rb2-best`) 자동을 켠 판은 해금에 치지 않는다. 해금 전에 해 본 단계는 열어 둔다. 기록(`arc-best`)으로 그때그때 셈하므로 따로 저장하는 것은 없다. 검사는 `common.mjs` 가 모든 단계를 열어 두고 시작한다
+- 둥둥의 북 다섯(바니·우주·해적·풍물·겨울)은 북·북채 그림(`arcade/drum*.webp`, `stick*.webp`)과 소리(`arcade/snd/`, `scripts/drum_kits.py`)가 한 벌이다. 지금은 모두 공짜로 고른다
+
 ## 남은 일
-0. 사용자가 요청한 다음 일(순서대로): 게임을 하면 포인트를 얻는 상점(곡·단계 해금, 의상 구매. 가격과 처음부터 열어 둘 것은 사용자에게 먼저 묻는다) → 새 게임 바니 달리기, 바니 댄스, 바니 따라 하기
+0. 사용자가 요청한 다음 일(순서대로): 게임을 하면 포인트를 얻는 상점(곡 해금, 의상 구매. 단계는 상점이 아니라 A 등급으로 연다. 가격과 처음부터 열어 둘 것은 사용자에게 먼저 묻는다) → 새 게임 바니 달리기, 바니 댄스, 바니 따라 하기
 1. 새 곡이 올라오면 이야기 만들기. 사용자가 크롬의 ChatGPT 에 직접 요청하고 파일을 내려받아도 된다고 했다. 한꺼번에 많이 요청하면 사용 한도에 걸린다
 2. 이야기를 새로 켜면 그 곡의 리듬 히어로 노트가 바뀐다 (쉬는 마디가 들어감). 바니 둥둥 노트는 그대로다
 3. GPT 그림을 직접 만들게 연결할지(OpenAI API, 유료) 사용자가 아직 정하지 않았다. 키는 채팅에 붙이지 않게 한다

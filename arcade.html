@@ -22,7 +22,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="바니 오락실">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="arcade.css?v=12">
+<link rel="stylesheet" href="arcade.css?v=15">
 </head>
 <body>
 <main id="home">
@@ -38,7 +38,8 @@
   <header><button id="back" aria-label="게임 고르기로">←</button><h1><img id="gname" alt=""></h1><button id="dice">아무 곡이나</button></header>
   <section id="now"><div class="pc"><i id="picB"></i><img id="pic" alt=""></div><div class="tx"><h2></h2><p></p><div id="mine"></div><button id="top1"></button></div></section>
   <div id="rows" aria-label="곡 고르기"><p>곡을 불러오는 중이에요</p></div>
-  <footer><div id="lvs" role="group" aria-label="난이도"></div><div class="go"><button id="demo">시범 보기</button><button id="rankB">순위표</button><button id="play">시작</button></div><p id="how"></p></footer>
+  <footer><div id="lvs" role="group" aria-label="난이도"></div><div class="go"><button id="demo">시범 보기</button><button id="rankB">순위표</button><button id="kitL" aria-label="앞 북으로 바꾸기">◀ 북</button><button id="kitR" aria-label="다음 북으로 바꾸기">북 ▶</button><button id="play">시작</button></div><p id="how"></p></footer>
+  <p id="note" role="status" hidden></p>
 </main>
 <section id="game" hidden><canvas id="cv"></canvas><button id="pause" aria-label="잠깐 멈춤">Ⅱ</button>
   <div id="load" class="pop" hidden><img alt=""><h2></h2><p></p><u><s></s></u></div>
@@ -47,6 +48,6 @@
 </section>
 <section id="rank" class="pop" hidden><header><button id="rankX" aria-label="닫기">←</button><h2>순위표</h2></header><p id="rankT"></p><div id="rankL" role="group" aria-label="난이도"></div><ol id="list"></ol></section>
 <section id="inapp" class="pop" hidden><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"><h2>웹에서 열어 주세요</h2><p></p><button id="web" class="big">웹에서 하기</button><button id="stay">그냥 여기서 하기</button></section>
-<script src="arcade.js?v=17"></script>
+<script src="arcade.js?v=20"></script>
 </body>
 </html>
