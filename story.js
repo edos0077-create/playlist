@@ -77,6 +77,7 @@
   const lyric = (c, color, font = PRE) => { if (V && V.line) text(c, V.line, 80, 1482, 920, { size: 44, min: 26, font, color, align: "center" }); };
   const beat = (c, x, y, color) => { if (!V) return; c.fillStyle = color; for (let i = 0; i < 5; i++) { const h = 10 + V.lv[i * 2 + 1] * 50; c.fillRect(x + i * 17, y + 28 - h, 11, h); } }; // 소리에 맞춰 움직이는 막대
 
+  const talkDark = () => document.documentElement.dataset.talk === "dark";
   const nine = (c, im, [t, r, b, l], k, x, y, w, h) => { // 테두리는 그대로, 가운데만 늘려 그리는 판
     const X = [0, l, im.width - r, im.width], Y = [0, t, im.height - b, im.height], U = [x, x + l * k, x + w - r * k, x + w], Q = [y, y + t * k, y + h - b * k, y + h];
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.drawImage(im, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], U[i] - (i ? 0.5 : 0), Q[j] - (j ? 0.5 : 0), U[i + 1] - U[i] + (i ? 0.5 : 0), Q[j + 1] - Q[j] + (j ? 0.5 : 0));
@@ -101,6 +102,17 @@
       const y = text(c, d.title, 130, 1212, 820, { size: 56, font: '"Roboto", ' + PRE, color: "#f1f1f1", lines: 2, lh: 1.2 });
       if (d.producer) text(c, "Producer. " + d.producer, 130, y + 2, 820, { size: 34, weight: 500, color: "#aaa" });
       foot(c, d, "#f1f1f1", "#aaa");
+    },
+    "chart-talk"(c, d) { // 대화방: 위에 이름, 프로듀서가 보낸 음악 카드, 내 답장. 영상에서는 가사가 말풍선으로 온다
+      const D = talkDark(), ink = D ? "#f2f2f2" : "#191919", sub = D ? "#9a9a9a" : "#5a6a74", you = D ? "#2d2d2f" : "#fff", nm = d.producer || "바니플레이어";
+      c.fillStyle = D ? "#121212" : "#abc1d1"; c.fillRect(0, 0, W, H);
+      if (d.logo) c.drawImage(d.logo, 80, 258, 72, 72); at(c, "카카오톡", 170, 295, `700 42px ${PRE}`, ink); at(c, "지금 듣는 곡", 1000, 295, `500 30px ${PRE}`, sub, "right");
+      pic(c, d.img, 80, 372, 108, 44); at(c, cut(c, nm, 600), 212, 392, `500 32px ${PRE}`, ink);
+      box(c, 212, 424, 640, 820, 36, you); c.save(); rr(c, 212, 424, 640, 820, 36); c.clip(); pic(c, d.img, 212, 424, 640, 0); c.restore();
+      text(c, d.title, 246, 1082, 572, { size: 44, min: 28, color: ink, lines: 2, lh: 1.2 }); if (d.producer) at(c, "Producer. " + d.producer, 246, 1212, `500 28px ${PRE}`, D ? "#9a9a9a" : "#8b8b8b");
+      c.fillStyle = "#fee500"; c.beginPath(); c.arc(778, 990, 54, 0, 7); c.fill(); icon(c, "pause", 778, 990, 26, "#191919");
+      if (!d.video) { c.font = `500 34px ${PRE}`; const s = "이 노래 같이 들어요", w = c.measureText(s).width + 118; rr(c, 1000 - w, 1330, w, 92, 34); c.fillStyle = "#fee500"; c.fill(); at(c, s, 1000 - w + 32, 1377, `500 34px ${PRE}`, "#191919"); if (d.face) c.drawImage(d.face, 1000 - 76, 1352, 48, 48); }
+      foot(c, d, ink, sub);
     },
     "chart-light"(c, d) {
       c.fillStyle = "#f4f5f7"; c.fillRect(0, 0, W, H);
@@ -257,6 +269,11 @@
       if (d.dur) { at(c, clock(d.dur * P), 130, 1448, `500 26px ${PRE}`, "#aaa"); at(c, clock(d.dur), 950, 1448, `500 26px ${PRE}`, "#aaa", "right"); }
       beat(c, 868, 296, "#ff0033"); lyric(c, "#f1f1f1");
     },
+    "chart-talk"(c, d) {
+      const D = talkDark(), sub = D ? "#9a9a9a" : "#4c5c66"; box(c, 212, 1262, 640, 8, 4, D ? "#3a3a3a" : "rgba(255,255,255,.5)"); box(c, 212, 1262, Math.max(8, 640 * P), 8, 4, "#fee500");
+      if (d.dur) { at(c, clock(d.dur * P), 212, 1294, `500 25px ${PRE}`, sub); at(c, clock(d.dur), 852, 1294, `500 25px ${PRE}`, sub, "right"); }
+      if (V && V.line) { pic(c, d.img, 80, 1340, 108, 44); c.font = `500 40px ${PRE}`; const ls = wrap(c, V.line, 700).slice(0, 2), w = Math.max(...ls.map((l) => c.measureText(l).width)) + 72; box(c, 212, 1340, w, 40 + ls.length * 54, 36, D ? "#2d2d2f" : "#fff"); ls.forEach((l, i) => at(c, l, 248, 1388 + i * 54, `500 40px ${PRE}`, D ? "#f2f2f2" : "#191919")); }
+    },
     "chart-light"(c, d) {
       box(c, 150, 1346, 780, 8, 4, "#e1e4e8"); box(c, 150, 1346, 780 * P, 8, 4, "#00cd3c");
       beat(c, 700, 296, "#00cd3c"); lyric(c, "#1d1d1f");
@@ -369,9 +386,9 @@
       else if (g("--f-sl")) amp = await Promise.all([im("plate"), im("lcd"), im("btn"), im("grip"), im("lit"), g("--i-char") ? im("char") : null]).then(([plate, lcd, btn, grip, lit, char]) => ({ plate, lcd, btn, grip, lit, char, sl: g("--f-sl").split(/\s+/).map(Number), ls: +g("--l-sl"), top: parseFloat(g("--f-t")), v: Object.fromEntries(["desk", "text", "gold", "lcd", "lcd-dim", "glow", "key", "gr"].map((k) => [k, g("--a-" + k) || "#0d0d14"]).concat(["lo", "md", "hi", "off"].map((k) => [k, g("--v-" + k)]))) })).catch(() => null);
     }
     const reel = skin === "chart-reel" ? await Promise.all(["body", "reel", "lever", "level", "small", "sw-0", "slide", "on-play"].map((n) => loadImg(`skins/reel/${n}.webp?v=1`))).then(([body, disc, lever, level, small, sw, slide, play]) => ({ body, disc, lever, level, small, sw, slide, play })).catch(() => null) : null;
-    const mark = { "tube-dark": "youtube.webp", "chart-light": "melon.webp" }[skin], logo = mark ? await loadImg(`skins/logo/${mark}?v=1`).catch(() => null) : null;
+    const mark = { "tube-dark": "youtube.webp", "chart-light": "melon.webp", "chart-talk": "kakaotalk.webp" }[skin], face = skin === "chart-talk" ? await loadImg("skins/talk/f16.webp?v=1").catch(() => null) : null, logo = mark ? await loadImg(`skins/logo/${mark}?v=1`).catch(() => null) : null;
     const room = DRAW[skin] && skin !== "basic" && !(skin === "chart-castle" && !cas) ? null : await Promise.all(["bg-m", "red", "bunny", "star"].map((n) => loadImg(`skins/room/${n}.webp?v=1`))).catch(() => null);
-    return { ...d, img, room, drv, cas, pod, wav, amp, reel, logo, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), `tape/p${window.tapeKind(d.title)}`].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=3" : "?v=1"}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tape]) => ({ body, cone, keys, knob, net, dial, tape })).catch(() => null) : null };
+    return { ...d, img, room, drv, cas, pod, wav, amp, reel, logo, face, box: skin === "chart-tape" ? await Promise.all([...["body", "cone", "keys", "knob", "net", "dial"].map((n) => `boombox/${n}`), `tape/p${window.tapeKind(d.title)}`].map((n) => loadImg(`skins/${n}.webp${n[0] === "b" ? "?v=3" : "?v=1"}`)).concat(window.dotReady())).then(([body, cone, keys, knob, net, dial, tape]) => ({ body, cone, keys, knob, net, dial, tape })).catch(() => null) : null };
   }
   function canvas(w) {
     const cv = document.createElement("canvas"); cv.width = w; cv.height = (w * H) / W;

@@ -11,11 +11,12 @@
   (() => {
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
-    if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-reel", "chart-drive", "chart-castle"].includes(s)) document.documentElement.dataset.skin = s;
+    if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-reel", "chart-talk", "chart-drive", "chart-castle"].includes(s)) document.documentElement.dataset.skin = s;
     let g = new URLSearchParams(location.search).get("pod"); try { g = g || localStorage.getItem("pod"); } catch (_) {} // 아이팟 세대 ("g3", "nano-red" 처럼)
     g = /^(g[1-6]|mini|nano)(-[a-z]+)?$/.test(g) ? g : "g6"; document.documentElement.dataset.pod = g.split("-")[0]; document.documentElement.dataset.podc = g.split("-")[1] || "";
     let a = new URLSearchParams(location.search).get("amp"); try { a = a || localStorage.getItem("amp"); } catch (_) {} // 레트로 앰프 모습
     document.documentElement.dataset.amp = /^(navy|win|aqua|hifi|silver|black|white|tube|neon|dot|star|idol|santa)$/.test(a) ? a : "navy";
+    let k = new URLSearchParams(location.search).get("talk"); try { k = k || localStorage.getItem("talk"); } catch (_) {} document.documentElement.dataset.talk = k === "dark" ? "dark" : "light"; // 카카오톡 기본모드·다크모드
     try { if (parent !== window) document.documentElement.classList.add("inframe"); } catch (_) {} // 메타버스의 곡 선택 화면 안에서 열림: 설치 안내와 새 곡 창을 띄우지 않는다
     if (new URLSearchParams(location.search).has("shot")) document.documentElement.classList.add("og-shot"); // 링크 미리보기 그림을 찍을 때 (scripts/og_shots.py)
   })();
@@ -793,6 +794,7 @@
     <button class="pill" id="selCancel">취소</button>
     <button class="pill solid" id="selPlay" disabled>선택 재생</button>
   </div>
+  <div class="talk-box" id="talk"></div>
   <div class="skin-sheet" id="skinSheet" hidden>
     <div class="skin-panel" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
       <div class="skin-cols">
@@ -1007,6 +1009,24 @@
   // ── 레트로 카세트 스킨: 곡마다 커버를 입힌 테이프, 고르면 데크에 꽂는 장면 ──
   const isTape = () => document.documentElement.dataset.skin === "chart-tape";
   const isReel = () => document.documentElement.dataset.skin === "chart-reel";
+  // 카카오톡 스킨 (talk.js, talk.css): 이 스킨을 고를 때 내려받는다
+  let talkApp = null, talkLib = null;
+  const isTalk = () => document.documentElement.dataset.skin === "chart-talk";
+  const talkOn = () => {
+    if (talkApp) { talkApp.enter(); return; } if (!isTalk() || talkLib || !tracks.length) return;
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "talk.css?v=1"; document.head.append(css);
+    const up = new Promise((r) => { css.onload = css.onerror = r; });
+    talkLib = document.createElement("script"); talkLib.src = "talk.js?v=1"; talkLib.onerror = () => { talkLib.remove(); css.remove(); talkLib = null; toast("인터넷 연결을 확인해 주세요."); };
+    talkLib.onload = () => up.then(() => { const at = (id) => $(id); talkApp = talkSkin({
+      box: $("talk"), audio, isOn: isTalk, tracks: () => tracks, cur: () => (idle ? -1 : order[pos]), cover: (t) => fileUrl(coverOf(t), t), single: () => single, count: fmtCount, toast, toggle, next: () => next(false), prev: () => prev(), playAll, video: () => makeVideo(),
+      lyr: () => lyr, liked: (t) => liked.has(likeKey(t)), like: doLike, share: openShare, genres: () => GENRES.filter((g) => genreIdx(g).length), genreIdx, press: (id) => at(id).click(), on: (id) => at(id).getAttribute("aria-pressed") === "true", has: (id) => !at(id).hidden, mode: (m) => window.talkSet(m),
+      seek: (p) => { if (audio.duration) audio.currentTime = p * audio.duration; }, seekTo: (i, t) => { if (order[pos] === i && !idle) { audio.currentTime = t; if (audio.paused) play(); } },
+      play: (i, idx, label) => { if (!idle && order[pos] === i) { toggle(); return; } selecting = false; idle = false; if (!single) { pool = idx ? new Set(idx) : null; poolLabel = label || null; } buildOrder(i); paintPicks(); load(true); },
+    }); });
+    document.head.append(talkLib);
+  };
+  window.talkSet = (m) => { document.documentElement.dataset.talk = m; try { localStorage.setItem("talk", m); } catch (_) {} if (isTalk()) document.querySelector('meta[name="theme-color"]').setAttribute("content", m === "dark" ? "#1b1b1b" : "#ffffff"); };
+  new MutationObserver(talkOn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] });
   // 소니 릴 데크 스킨 (reel.js): 이 스킨을 고를 때 내려받는다
   let reelDeck = null, reelLib = null;
   const reelOn = () => {
@@ -3179,7 +3199,7 @@
       if (idle) showIdle(); else load(false);
       probeDurations();
       loadLikes();
-      showNews();
+      showNews(); talkOn();
     })
     .catch(() => {
       $("nowTitle").textContent = "플레이리스트를 불러오지 못했어요";
@@ -3586,6 +3606,7 @@
         pod: { skin: "chart-pod", list: PODS, title: "아이팟 세대 고르기", tip: "기기를 누르면 바로 바뀌어요. 색이 여러 가지면 아래 점을 눌러 고르세요", now: () => root.dataset.pod, img: (n) => `skins/pod/t-${n}.webp?v=${PV}`, set: (n) => window.podSet(n) },
         amp: { skin: "amp-classic", list: AMPS, title: "레트로 앰프 고르기", tip: "앰프를 누르면 바로 바뀌어요", now: () => root.dataset.amp, img: (n) => `skins/amp/t-${n}.webp?v=2`, set: (n) => window.ampSet(n) },
         tape: { skin: "chart-tape chart-reel", list: [{ g: "chart-tape", name: "레트로 카세트", sub: "테이프를 꽂아 듣기" }, { g: "chart-reel", name: "소니 릴 데크", sub: "릴 테이프를 돌려 듣기" }], title: "레트로 오디오 고르기", tip: "오디오를 누르면 바로 바뀌어요", now: () => root.dataset.skin, img: (n) => `skins/reel/t-${n}.webp?v=1`, set: (n) => { window.audioPick = n; } },
+        talk: { skin: "chart-talk", list: [{ g: "light", name: "기본모드", sub: "밝은 대화방" }, { g: "dark", name: "다크모드", sub: "어두운 대화방" }], title: "카카오톡 모드 고르기", tip: "화면을 누르면 바로 바뀌어요. 들어가서도 해·달 단추로 바꿀 수 있어요", now: () => root.dataset.talk, img: (n) => `skins/talk/t-${n}.webp?v=1`, set: (n) => window.talkSet(n) },
       };
       const mine = () => Object.keys(FAM).find((k) => FAM[k].skin.split(" ").includes(root.dataset.skin)); // 지금 스킨이 고르기 화면을 쓰는가
       let fam = "pod", built = "", want = "";
@@ -3875,6 +3896,7 @@
     { id: "amp-classic", name: "레트로 앰프", sub: "열세 가지를 골라 듣기", theme: "#14141c" },
     { id: "wave-silver", name: "소리바다", sub: "은색 PC 플레이어", theme: "#c9ced6" },
     { id: "chart-pod", name: "아이팟", sub: "세대를 골라 듣기", theme: "#e8e9ec" },
+    { id: "chart-talk", name: "카카오톡", sub: "프로듀서와 대화하며 듣기", theme: "#ffffff" },
     { id: "chart-tape", name: "레트로 오디오", sub: "카세트·릴 데크를 골라 듣기", theme: "#ece8e1" },
     { id: "chart-reel", name: "소니 릴 데크", sub: "릴 테이프를 돌려 듣기", in: "chart-tape", theme: "#000000" }, // in: 홈에는 없고 그 스킨의 고르기 화면에서 고른다
     { id: "chart-drive", name: "심야 드라이브", sub: "한강 야경을 달리며 듣기", theme: "#0b0a0c" },
@@ -3887,7 +3909,7 @@
     if (sk.id === "basic") delete document.documentElement.dataset.skin;
     else document.documentElement.dataset.skin = sk.id;
     if (persist) try { localStorage.setItem("skin", sk.id); } catch (_) {}
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", sk.id === "amp-classic" && window.ampTheme ? window.ampTheme() : sk.theme);
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", sk.id === "amp-classic" && window.ampTheme ? window.ampTheme() : sk.id === "chart-talk" && document.documentElement.dataset.talk === "dark" ? "#1b1b1b" : sk.theme);
     // 홈 화면에 추가할 때 그 스킨의 앱 아이콘이 붙도록 설치 정보도 바꾼다
     const basic = sk.id === "basic";
     $("manifestLink").setAttribute("href", basic ? "manifest.webmanifest" : `manifest-${sk.id}.webmanifest`);
@@ -3911,6 +3933,7 @@
         }
         if (sk.id === "chart-pod") { window.podPick(podGo); return; } // 세대까지 고르면 바뀐다
         if (sk.id === "amp-classic") { window.podPick(() => { applySkin(sk.id); sheet.hidden = true; }, "amp"); return; }
+        if (sk.id === "chart-talk") { window.podPick(() => { applySkin(sk.id); sheet.hidden = true; }, "talk"); return; }
         if (sk.id === "chart-tape") { window.podPick(() => { applySkin(window.audioPick); sheet.hidden = true; }, "tape"); return; }
         applySkin(sk.id); $("skinSheet").hidden = true; // 고르면 바로 닫는다
       });

@@ -102,7 +102,11 @@ async def main() -> None:
                     await pg.evaluate("document.fonts.ready.then(() => 0)")
                     await pg.wait_for_function("(() => { const c = document.getElementById('cover'); return c && c.complete && !c.getAttribute('src').startsWith('data:'); })()", timeout=15000)
                     await pg.wait_for_timeout(700)
+                    if s == "chart-talk":
+                        await pg.wait_for_selector(".tk-msgs .tk-card", timeout=15000)
+                        await pg.wait_for_timeout(500)
                     box = await pg.evaluate("""(() => {
+                      if (document.documentElement.dataset.skin === 'chart-talk') return { x: 0, y: 0, width: innerWidth, height: innerHeight };
                       const r = (e) => e && e.getBoundingClientRect(), h = r(document.querySelector('header')), c = r(document.querySelector('.card'));
                       const top = Math.max(0, Math.min(h.top, c.top) + scrollY - 10), bottom = Math.max(h.bottom, c.bottom) + scrollY + 12;
                       return { x: 0, y: top, width: innerWidth, height: bottom - top };

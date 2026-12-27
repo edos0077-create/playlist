@@ -26,6 +26,7 @@
   [data-skin="chart-pod"] { --bg: #e8e9ec; --page: linear-gradient(#fbfbfc, #d6d8dc); --text: #111; --sub: #666b73; --field: #fff; --field-text: #111; --line: #dcdee2; --row: #fff; --hover: #f0f1f3; --on: linear-gradient(#3d8ae8, #1f6fd8); --on-text: #fff; --focus: #111; --radius: 0; --font: "Helvetica Neue", Helvetica, Arial, "Pretendard", sans-serif; }
   [data-skin="chart-tape"] { --bg: #ece8e1; --page: linear-gradient(#f7f5f1, #ddd7cc); --text: #1c1a19; --sub: #655f57; --field: #fbf9f5; --field-text: #1c1a19; --line: #cfc8bc; --row: #fbf9f5; --hover: #fff; --on: #c01a23; --on-text: #fff; --focus: #c01a23; --radius: 0; }
   [data-skin="chart-reel"] { --bg: #000; --text: #ececee; --sub: #9b9ca1; --field: #1b1b1d; --field-text: #ececee; --line: #2b2b2e; --row: #121213; --hover: #1b1b1d; --on: #ff4a3d; --on-text: #fff; --focus: #ff4a3d; }
+  [data-skin="chart-talk"] { --bg: #abc1d1; --text: #191919; --sub: #4c5c66; --field: #fff; --field-text: #191919; --line: #c5d3dd; --row: #fff; --hover: #f5f5f5; --on: #fee500; --on-text: #191919; --focus: #191919; }
   [data-skin="chart-drive"] { --bg: #0b0a0c; --text: #f3efee; --sub: #a8a0a5; --field: #242127; --field-text: #f3efee; --line: #322d35; --row: #17151a; --hover: #242127; --on: #c8232e; --on-text: #fff; --focus: #f0463c; }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
@@ -90,7 +91,7 @@
 
   // 스킨: 주소의 ?skin= 이 있으면 그걸, 없으면 지난번에 고른 것
   const SKIN_STORE = "picker-skin"; // 본 사이트의 스킨 선택과는 따로 저장
-  const SKINS = { basic: "베이직", "tube-dark": "유튜브", "chart-light": "멜론차트", "amp-classic": "레트로 앰프", "wave-silver": "소리바다", "chart-pod": "아이팟", "chart-tape": "레트로 카세트", "chart-reel": "소니 릴 데크", "chart-drive": "심야 드라이브" };
+  const SKINS = { basic: "베이직", "tube-dark": "유튜브", "chart-light": "멜론차트", "amp-classic": "레트로 앰프", "wave-silver": "소리바다", "chart-pod": "아이팟", "chart-talk": "카카오톡", "chart-tape": "레트로 카세트", "chart-reel": "소니 릴 데크", "chart-drive": "심야 드라이브" };
   const look = (id) => `skins/round/${id}.webp`; // 본 사이트의 스킨 고르기와 같은 미리보기 그림
   for (const [id, name] of Object.entries(SKINS)) {
     const b = document.createElement("button"), im = document.createElement("img"), n = document.createElement("span");

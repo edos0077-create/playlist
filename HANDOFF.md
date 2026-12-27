@@ -136,6 +136,13 @@ git push origin HEAD:main
 - 따라 하기: 선생님이 한 마디, 내가 다음 마디. 쉬움은 답이 보이고, 보통은 자리만, 어려움부터는 안 보이며 "얍"과 넷째 판마다 쿵·짝을 바꿔 치는 "반대로"가 나온다. 한 판을 다 맞히면 도장
 - 그림은 모두 GPT 로 받아 입혔다: 게임 안은 `arcade/run`·`arcade/dance`·`arcade/copy`(`more.js` 의 `init` 이 돌려준 이름을 받아 `put`·`fit`·`bar` 로 그린다), 메뉴는 `arcade/menu/<게임>*.webp`(바탕, `-go` 시작 단추, `-row` 곡 줄, 0~3 난이도), 이름은 `arcade/logo-<게임>.webp`. 배경은 `arcade.js` 의 `LAND` 에서 고른다. 타이틀 화면은 있고 스토리 모드는 아직 없다(`SAGA` 에 넣으면 단추가 나온다)
 
+## 카카오톡 스킨 (2026-12-28)
+- `chart-talk`: 화면은 `talk.js`(기능) + `talk.css`(모양)가 `#talk` 안에 그리고, 원래 플레이어는 감춘 채 `index.html` 의 `talkOn` 이 재생·좋아요·공유 같은 일을 넘겨준다. 고를 때만 내려받는다. 고치면 `talkOn` 의 `?v=` 를 올린다
+- 기본모드·다크모드는 `html[data-talk]`·`localStorage.talk`·주소의 `?talk=`. 홈에서 누르면 `podPick` 의 "talk" 고르기 화면(미리보기 그림 `skins/talk/t-light.webp`·`t-dark.webp`)
+- 친구 = 프로듀서, 대화방 = 단톡방 하나와 프로듀서마다 하나. 곡 목록에서 저절로 만들어지고 새 곡은 단톡방에 "신곡 올렸어요" 로 뜬다. 꾸민 대화는 `talk.js` 의 `SAY`·`BYE`·`CHAT`·`REACT`·`HELLO`. 새 프로듀서는 글이 없어도 기본 글로 나온다
+- 재생 중에는 그 곡 프로듀서 방과 단톡방에 가사가 말풍선으로 온다(`tick`). 내가 쓴 글과 답장은 화면 안에서만 돌고 어디로도 보내지 않는다
+- 이모티콘은 GPT 가 새로 그린 것(`scripts/talk.py`: 바니 16, 작은 얼굴 20). 카카오의 이모티콘 그림은 저작물이라 공개 저장소에 넣지 않고, 대신 "내 이모티콘" 에 직접 넣으면 그 기기(IndexedDB `talk`)에만 남는다
+
 ## 레트로 카세트 (2026-12-27)
 - 본체·콘·단추·손잡이를 GPT 사진풍 그림으로 바꿨다. 자리는 예전 3D 그림(`scripts/boombox3d.py`)과 같고, 만드는 순서는 `boombox_photo.py`(GPT 그림을 자리에 맞춤, 불 켜진 주파수 창) → `boombox_deck2.py`(가로 본체 5종을 더블 데크로). 그림을 바꾸면 `skins.css` 와 `story.js` 의 `?v=` 를 올린다
 - 가로 화면은 더블 데크: `index.html` 의 `deck`·`deckTurn`·`deckNext`. 자리 값(`--r --sx --sy --dx --ds`)은 `skins.css` 와 `boombox_deck2.py` 의 `LAY` 가 같아야 한다
