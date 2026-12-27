@@ -25,12 +25,18 @@ def ka(fs,k,L=.32,snap=.9,wet=.3,extra=None,drive=3,pitch=1):
     if extra is not None: x=x+extra(t)
     return room(x,wet,22,600,9000),drive
 bell=lambda a,k,fs:(lambda t:a*sum(np.sin(2*np.pi*f*t+i)*np.exp(-t*k) for i,f in enumerate(fs))/len(fs))
+def pyong(L=.36):
+    t=T(L);f=np.where(t<.045,2600-1700*t/.045,900+1500*(1-np.exp(-(t-.045)*16)));p=2*np.pi*np.cumsum(f)/R;x=(np.sin(p)+.35*np.sin(2*p)+.12*np.sin(3*p))*np.exp(-np.maximum(0,t-.05)*11)
+    return room(x+.35*rec('ka',1.2,L)+.25*hit(t,2000,9000,220),.3,18,600,8000),1.9
+def ting(L=.8):
+    t=T(L);x=sum(a*np.sin(2*np.pi*f*t)*np.exp(-t*k) for f,a,k in((2093,1,6),(2099,.45,6),(4186,.5,9),(5870,.38,13),(8370,.2,20)))
+    return room(x+.3*rec('ka',1.3,L)+.35*hit(t,3000,12000,260),.25,14,900,9000),1.5
 KIT=[ # 바니 · 우주 · 해적 · 풍물 · 겨울
  (don(190,68,7.5),ka([(1150,1),(1880,.7),(2950,.45)],48)),
- (don(320,48,5.2,L=.75,click=.35,over=.2,extra=lambda t:.3*sweep(t,1800,120,18)*np.exp(-t*16)),ka([(1500,.5),(2300,.3)],40,extra=lambda t:.9*sweep(t,5200,700,30)*np.exp(-t*22))),
+ (don(320,48,5.2,L=.75,click=.35,over=.2,extra=lambda t:.3*sweep(t,1800,120,18)*np.exp(-t*16)),pyong()),
  (don(160,82,9,click=.8,over=.6,pitch=.85,extra=lambda t:.35*hit(t,180,900,28)),ka([(620,1),(1010,.8),(1720,.4)],42,snap=.6,pitch=.72)),
  (don(230,92,10,L=.5,click=.9,over=.5,wet=.22,pitch=1.2),ka([(1750,1),(2600,.8),(4100,.5)],62,snap=1.2,pitch=1.25)),
- (don(175,64,7,extra=bell(.22,9,[3100,4170,5230,6480])),ka([(1300,.8),(2100,.5)],50,extra=bell(.8,12,[3520,4710,5890,7340]),L=.42)),
+ (don(175,64,7,extra=bell(.22,9,[3100,4170,5230,6480])),ting()),
 ]
 for i,(d,k) in enumerate(KIT): save(f"don{i}",*d);save(f"ka{i}",*k)
 # 챙: 드럼의 큰 심벌. 서로 어긋난 쇳소리 여럿 + 쏴 하고 퍼지는 소리. 노래의 네 마디 첫 박에 북과 함께 울린다
