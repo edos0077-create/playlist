@@ -779,12 +779,8 @@
         </section>
         <section class="fun" aria-labelledby="funTitle">
           <h3 id="funTitle" lang="en" aria-label="바니 게임룸">GAME ROOM</h3>
+          <a class="arc-door beat-door" id="rbDoor" href="rhythm.html"><img src="icons/rhythm/logo.webp?v=1" width="900" height="499" alt="바니 비트 (비밀번호 필요)"></a>
           <a class="arc-door" id="arcDoor" href="arcade.html"><img src="arcade/logo-room.webp?v=1" width="640" height="454" alt="바니 오락실"></a>
-          <div class="fun-row">
-            <a class="skin-opt" id="heroDoor" href="arcade.html#tap"><img src="skins/round/hero.webp?v=1" width="264" height="264" alt=""><b>리듬 히어로</b><small>톡톡 이야기</small></a>
-            <a class="skin-opt" id="drumDoor" href="arcade.html#drum"><img src="skins/round/drum.webp?v=1" width="264" height="264" alt=""><b>바니 둥둥</b><small>쿵 딱 북 치기</small></a>
-            <a class="skin-opt" id="rbDoor" href="rhythm.html"><img src="skins/round/rhythm.webp?v=1" width="264" height="264" alt=""><b>🔒 바니 비트</b><small>리듬게임</small></a>
-          </div>
         </section>
       </div>
       <div class="skin-foot">
@@ -3536,9 +3532,10 @@
     // 플레이어를 켜면 스킨부터 고른다. 공유 링크로 온 사람, 노래방에서 돌아왔을 때는 바로 플레이어로
     const nav = performance.getEntriesByType?.("navigation")[0]?.type;
     if (!["song", "shot", "at"].some((k) => query.has(k)) && nav !== "back_forward" && !(nav !== "reload" && /\/(karaoke|dj|rhythm|arcade)(\.html)?($|\?)/.test(document.referrer))) sheet.hidden = false;
-    // 스킨 화면에서 오락실에 들어갔다가 뒤로 가면 다시 스킨 화면으로. 표시는 이 방문 기록에만 남긴다
+    // 홈 화면(스킨 고르는 화면)에서 디제이·노래방·바니 비트·오락실에 들어갔다가 뒤로 가면 다시 홈 화면으로. 표시는 이 방문 기록에만 남긴다. 그쪽 타이틀의 ← 단추는 ./#home 으로 온다
     const fromArcade = () => { if (!history.state?.pick) return; const { pick, ...rest } = history.state; history.replaceState(Object.keys(rest).length ? rest : null, ""); sheet.hidden = false; };
-    for (const id of ["arcDoor", "heroDoor", "drumDoor"]) $(id).addEventListener("click", () => history.replaceState({ ...history.state, pick: 1 }, ""));
+    if (location.hash === "#home") { history.replaceState(history.state, "", location.pathname + location.search); sheet.hidden = false; }
+    for (const id of ["djDoor", "krkDoor", "rbDoor", "arcDoor"]) $(id).addEventListener("click", () => history.replaceState({ ...history.state, pick: 1 }, ""));
     fromArcade(); addEventListener("pageshow", (e) => { if (e.persisted) fromArcade(); });
 
     // ── 스킨 화면의 배경 음악: 하이라이트를 짧게, 작은 소리로, 무작위로. 듣던 노래나 라디오가 있으면 나서지 않는다 ──

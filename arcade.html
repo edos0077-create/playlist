@@ -22,12 +22,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="바니 오락실">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="arcade.css?v=19">
+<link rel="stylesheet" href="arcade.css?v=20">
 <link rel="stylesheet" href="play.css?v=1">
 </head>
 <body>
 <main id="home">
-  <header><h1><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"></h1></header>
+  <header><a href="./#home" class="bk" aria-label="홈 화면으로">←</a><h1><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"></h1><button id="shopB" aria-label="바니 상점"><img class="lg" src="arcade/shop/logo.webp?v=1" alt=""><small>곡 · 의상 열기</small><img src="arcade/shop/coin.webp?v=1" alt="모은 포인트"><b></b></button></header>
   <div id="games">
     <button class="gm hero" data-g="tap"><i class="team"></i><b><img src="arcade/logo-tap.webp?v=1" alt="바니 리듬 히어로"></b><small>박자에 맞춰 톡! 곤란한 친구를 구해요</small><u data-n="tap"></u></button>
     <button class="gm drum" data-g="drum"><i class="crowd"></i><i class="buk"></i><b><img src="arcade/logo-drum.webp?v=1" alt="바니 둥둥"></b><small>쿵 딱 쿵 딱! 달밤 축제의 북 치기</small><u data-n="drum"></u></button>
@@ -55,6 +55,12 @@
   <div id="rows" aria-label="곡 고르기"><p>곡을 불러오는 중이에요</p></div>
   <footer><div id="lvs" role="group" aria-label="난이도"></div><div class="go"><button id="demo">시범 보기</button><button id="rankB">순위표</button><button id="kitL" aria-label="앞 북으로 바꾸기">◀ 북</button><button id="kitR" aria-label="다음 북으로 바꾸기">북 ▶</button><button id="play">시작</button></div><p id="how"></p></footer>
 </main>
+<main id="shop" hidden>
+  <header><button id="shopX" class="bk" aria-label="게임 고르기로">←</button><h1><img src="arcade/shop/logo.webp?v=1" alt="바니 상점"></h1><p id="purse"></p></header>
+  <div id="shopT" role="tablist"></div>
+  <div id="goods"></div>
+</main>
+<section id="buy" class="pop" hidden role="dialog" aria-modal="true" aria-label="사기"></section>
 <section id="game" hidden><canvas id="cv"></canvas><button id="pause" aria-label="잠깐 멈춤">Ⅱ</button>
   <div id="load" class="pop" hidden><div class="card"><img alt=""><h2></h2><p></p><u><s></s></u></div></div>
   <div id="stop" class="pop" hidden><div class="card"><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기</button><div class="lag"><b>박자 맞추기</b><button data-d="-10" aria-label="줄이기">−</button><output></output><button data-d="10" aria-label="늘리기">+</button></div><small>노래가 늦게 들리면 +, 먼저 들리면 −</small></div></div>
@@ -63,7 +69,7 @@
 <p id="note" role="status" hidden></p>
 <section id="rank" class="pop" hidden><header><button id="rankX" aria-label="닫기">←</button><h2>순위표</h2></header><p id="rankT"></p><div id="rankL" role="group" aria-label="난이도"></div><ol id="list"></ol></section>
 <section id="inapp" class="pop" hidden><img src="arcade/logo-room.webp?v=1" alt="바니 오락실"><h2>웹에서 열어 주세요</h2><p></p><button id="web" class="big">웹에서 하기</button><button id="stay">그냥 여기서 하기</button></section>
-<script src="play.js?v=1"></script>
-<script src="arcade.js?v=29"></script>
+<script src="play.js?v=2"></script>
+<script src="arcade.js?v=30"></script>
 </body>
 </html>

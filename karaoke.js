@@ -16,6 +16,7 @@
   if (ONLY) {
     document.documentElement.classList.add("krk-only");
     document.querySelectorAll('a[href="./"]').forEach((a) => { a.href = "./?song=" + ONLY; });
+    document.querySelectorAll('a[href="./#home"]').forEach((a) => { a.href = "./?song=" + ONLY + "#home"; }); // 홈 화면으로 가도 플레이어는 이 곡만
   }
   let songs = [];
   function songId(src) { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h; }

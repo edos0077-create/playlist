@@ -147,3 +147,5 @@ button, h1, h2, h3, .bar, #hint, #crt p, .ts, #card, #rows, #list, .o, #done { f
 /* 멈춤 단추: 막대와 글자가 모두 네온 테두리 안쪽에 들어온다 */
 #pause s { top: 36%; width: 26%; height: 25%; border-width: 0 calc(var(--z) * .085); } #rail #pause small { left: 0; right: 0; bottom: 21%; font-size: calc(var(--z) * .215); } .art3 #pause { background: linear-gradient(#061420, #061420) 50% 50% / 60% 40% no-repeat, var(--p-sm) 0 0 / 100% 100%; }
 #rail [data-au] b { bottom: 12%; font-size: calc(var(--z) * .235); }
+
+/* 결과 화면의 포인트 */ #done .pt { font-size: 13px; color: #ffe066; margin: -4px 0; } .art2 #done .pt { order: 9; flex: 0 0 100%; font-size: 3.2cqw; line-height: 1.1; } @media (max-height: 660px) { #done .pt { font-size: 11px; line-height: 1; margin: -8px 0; } }

@@ -13,10 +13,14 @@ export const ownerOf = (kv, nick) => kv.get("pnick:" + flat(nick));
 // 기록은 늘 좋은 쪽만 남긴다: 기기 두 대에서 따로 해도 합쳐진다
 const KEY = /^(tap|drum|run|dance|copy):[0-9a-f]{1,8}:[0-3]$/, num = (x, m) => Number.isInteger(x) && x >= 0 && x <= m;
 export function merge(a, b) {
-  const o = { best: { ...a?.best }, tale: { ...a?.tale }, beat: { ...a?.beat } };
+  const o = { best: { ...a?.best }, tale: { ...a?.tale }, beat: { ...a?.beat }, shop: { pt: { ...a?.shop?.pt }, own: [...(a?.shop?.own || [])], wear: a?.shop?.wear || [0, 0] } };
   for (const [k, v] of Object.entries(b?.best || {}).slice(0, 4000)) if (KEY.test(k) && num(v, 2e6) && v > (o.best[k] || 0)) o.best[k] = v;
   for (const k of ["tap", "drum", "run", "dance", "copy"]) { const v = b?.tale?.[k]; if (num(v, 50) && v > (o.tale[k] || 0)) o.tale[k] = v; }
   for (const [k, v] of Object.entries(b?.beat || {}).slice(0, 1000)) if (/^[0-9a-f]{1,8}:[0-3]$/.test(k) && Array.isArray(v) && v.length === 3 && /^[\w-]{1,20}$/.test(String(v[0])) && num(v[1], 1e7) && num(v[2], 9)) { const w = o.beat[k]; o.beat[k] = w && w[0] === v[0] ? [v[0], Math.max(v[1], w[1]), Math.max(v[2], w[2])] : v; }
+  // 상점: 번 포인트는 기기마다 따로 세어 더하고(두 기기에서 벌어도 겹치거나 사라지지 않는다), 산 것은 모두 합친다. 남은 포인트 = 번 것 − 산 것
+  const s = b?.shop, P = o.shop; for (const [k, v] of Object.entries(s?.pt || {}).slice(0, 80)) if (/^[0-9a-f]{8}$/.test(k) && num(v, 1e7) && v > (P.pt[k] || 0) && (k in P.pt || Object.keys(P.pt).length < 80)) P.pt[k] = v;
+  if (Array.isArray(s?.own)) for (const k of s.own.slice(0, 500)) if (/^(s:[0-9a-f]{1,8}|w:[1-4])$/.test(k) && !P.own.includes(k) && P.own.length < 500) P.own.push(k); P.own.sort();
+  if (Array.isArray(s?.wear) && num(s.wear[0], 4) && num(s.wear[1], Date.now() + 864e5) && s.wear[1] > P.wear[1]) P.wear = [s.wear[0], s.wear[1]];
   return o;
 }
 const slips = new Map(); // 한꺼번에 몰아서 맞혀 보는 것은 저장소의 횟수보다 먼저 여기서 막는다
