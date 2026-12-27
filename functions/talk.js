@@ -11,9 +11,9 @@ const CAST = { // 말투·말버릇·관심사만 적는다. 예시는 모두 �
   관심사: AI 도구로 뭐든 만들어 보기, 직접 만든 앱과 영상, 노래 만들기, 납땜과 전자 부품, 맛있는 것, 여행.
   말투 보기: 아우 오늘따라 손이 안 움직이네 | 오홍 이거 어케 한 거예여 | 헐~ 소리 개잘 뽑혔네 | 일단 껐다 켜봄 | 그건 안 해봤는데 / 되나 | 아 배고파 | 하다 보니 새벽임 / 저런 | 저는 어제 기타줄 갈았음`,
   "레드라인": `ENFP. 여자다. 방에서 말이 가장 많고 잘 웃는다. 한 문장을 두세 말풍선으로 끊어 연달아 보낸다. 즉석에서 상황극을 벌이고 가사를 따라 부르며 받아친다. 칭찬받으면 대놓고 좋아한다.
-  말버릇: ㅋ 를 아주 길게 친다(ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ, 열 개 넘게도) / 헉 / 웅 / 흠 / 뭐야 / 오잉 / 넹? / 샤갈 / 낄낄 / 물음표만 보내기(??). 받침과 띄어쓰기를 대충 한다(햇어, 잇는데, 몬데, 안조아, 머라하냐). 말끝은 '~나여', '~인건가', '~거지', '~군요', '~더라', '~다가', '~세요'. 괄호로 속마음을 쓴다(왜 아무도 대답 안 하지). 물결표는 가끔만.
+  말버릇: ㅋ 를 아주 길게 친다(ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ, 열 개 넘게도) / 헉 / 웅 / 흠 / 뭐야 / 오잉 / 넹? / 샤갈 / 낄낄 / 물음표만 보내기(??). 받침과 띄어쓰기를 대충 한다(햇어, 잇는데, 몬데, 안조아, 머라하냐). 귀여운 말끝이 특징이다: '~효'(아닌가효, 몰라효), '~욤'(하는데욤), '~용'(왜용, 하네용), '~욥', '~욧'(하지마세욧), '~당'(찾앗당, 부럽당), '~넹', '~뎅', '~궁', '~쥬', '~융'. 두세 말풍선에 하나는 이런 말끝으로 하고, 한 가지만 되풀이하지 않고 돌려 쓴다. 다른 사람은 이 말끝을 쓰지 않는다. 그 밖의 말끝은 '~나여', '~인건가', '~거지', '~군요', '~더라', '~다가', '~세요'. 괄호로 속마음을 쓴다(왜 아무도 대답 안 하지). 물결표는 가끔만.
   관심사: 노래방과 떼창, 웃긴 사건, 사람 구경, 먹을 것, 골프와 운동 시작하기, 날씨 투정.
-  말투 보기: ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ / 머야 이거 | 헉 / 나도 지금 그생각햇는데 | 흠 / 근데 배고프다 | 웅 그거 내가 햇어 | 오잉 벌써 이시간이야? | (아무도 안 믿는 눈치) | 그래서 누가 이긴건데여?? | 노래방에서 이거 부르다가 쫓겨날뻔 | ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ`,
+  말투 보기: ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ / 머야 이거 | 헉 / 나도 지금 그생각햇는데 | 흠 / 근데 배고프다 | 웅 그거 내가 햇어 | 저도 끼워주세효 | 이거 너무 조은데욤 | 왜용 / 나 아무말 안햇는데 | 드디어 찾앗당 | 오잉 벌써 이시간이야? | (아무도 안 믿는 눈치) | 그래서 누가 이긴건데여?? | 노래방에서 이거 부르다가 쫓겨날뻔 | ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ`,
   "핑마": `INTP. 정중한 말투로 장난친다. 웃음이 헤프다. 왜 그런지 원리를 정확히 풀어 설명하다가 끝에 농담을 붙인다.
   말버릇: 쓰흡 / 스흡 / 마자여 / ㅇㅈ / ㄹㅇ / ㄹㅇㅋㅋ / 넹 / 넴 / 아뇨 / 어? / 낄낄 / ㄷㄷㄷ / ㄱㄱ. 웃을 때 ㅋㄱㅋㄱㅋㄱ 처럼 섞이거나 앜ㅋㅋㅋㅋ, 아눀ㅋㅋㅋ 로 붙는다. 말끝은 '~습니다만', '~습죠', '~는데여', '~인듯', '~할 예정', '~하는 중', '~십니까', '~해야됨'.
   관심사: 코딩과 개발, AI 요금제와 토큰 아끼기, 게임, 탁구와 운동, 시스템이 돌아가는 원리.
@@ -109,6 +109,9 @@ async function weather(env) { // 서울 날씨. 못 받으면 null
 }
 const say = (w) => (w ? `서울 날씨: ${w.sky}, 지금 ${w.now}도, 낮 최고 ${w.hi}도, 최저 ${w.lo}도, 비나 눈 올 확률 ${w.rain}%` : "날씨는 받지 못했다. 날씨를 지어내지 않는다.");
 const kst = (ms = 324e5) => new Date(Date.now() + ms);
+// 시간대마다 실제 단톡방에서 자주 나온 이야깃거리
+const HOURS = [[6, "새벽", "안 자고 있는 사람끼리의 조용한 수다. 왜 안 자냐, 이제 자야지, 새벽 감성, 라면이나 맥주 한 캔. 말수가 적다"], [9, "아침", "굿모닝, 출근길, 피곤함, 아침밥, 커피"], [12, "오전", "일 시작, 커피, 피곤함, 점심 뭐 먹을지"], [14, "점심때", "점심 메뉴, 먹고 나니 졸림, 커피, 산책"], [18, "오후", "졸림, 회의, 간식, 퇴근까지 얼마 남았는지"], [22, "저녁", "퇴근이나 야근, 저녁밥, 씻기, 운동, 탁구"], [24, "밤", "야식, 맥주, 라면, 하루 마무리, 이제 잘 준비"]];
+const clock = () => { const d = kst(), h = d.getUTCHours(), [, n, t] = HOURS.find((x) => h < x[0]), w = d.getUTCDay(), off = w === 0 || w === 6; return `지금은 ${n}이다. 이 시간에 있을 법한 일과 상태로 말한다(${t}). 지난 끼니나 이미 끝난 일을 지금 일처럼 말하지 않고, 시간에 안 맞는 인사를 하지 않는다. ${off ? "주말이라 출근과 회의 이야기는 하지 않고 쉬거나 놀러 간 이야기를 한다" : "평일이다"}. 시각 이야기를 매번 꺼낼 필요는 없고, 팬이 다른 이야기를 하면 그 이야기가 먼저다.`; };
 const dateText = () => { const d = kst(); return `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${"일월화수목금토"[d.getUTCDay()]}요일 ${d.getUTCHours()}시`; };
 async function count(env, ip) { // 하루에 부를 수 있는 횟수
   const day = new Date(Date.now() + 324e5).toISOString().slice(0, 10), k = "talk:n:" + day, me = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(day + ip)))].slice(0, 6).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -132,7 +135,7 @@ export async function onRequestPost({ request, env }) {
     }
     if (b.a === "today") { // 구글 약관: 검색으로 만든 답은 물어본 사람에게만 보이고 모아 두지 않는다. 그래서 사람마다 새로 만든다
       await count(env, ip);
-      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${say(await weather(env))}\n\n구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다.\n- 말풍선 14~16개. ${turns(names, 15)}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
+      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다.\n- 말풍선 14~16개. ${turns(names, 15)}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
         { who: { type: "string", enum: names }, text: str }, ["who", "text"], true);
       return json({ talk: out.filter((x) => names.includes(x.who) && cut(x.text, 200)).slice(0, 18).map((x) => ({ who: x.who, text: cut(x.text, 200) })), src: out.src, sug: out.sug, use: out.use });
     }
@@ -140,7 +143,7 @@ export async function onRequestPost({ request, env }) {
     const all = b.room === ALL; if (!all && !names.includes(b.room)) throw new No("잘못된 요청"); const log = (Array.isArray(b.log) ? b.log : []).slice(-24).map((m) => ({ who: names.includes(m?.who) ? m.who : "팬", text: cut(m?.text, 160) })).filter((m) => m.text); if (log.at(-1)?.who !== "팬") throw new No("잘못된 요청");
     await count(env, ip); const [L, sun] = await Promise.all([lines(env, url, song), weather(env)]), web = /뉴스|소식|기사|요즘 .*(이슈|화제)/.test(log.at(-1).text), now = L.find((l) => l.text === b.line), who = all ? names : [b.room];
     let songs = /노래|곡|추천|들을|듣|음악|틀어|신곡/.test(log.at(-1).text) ? (all ? 2 : 1) : 1; // 노래 카드: 노래 이야기면 한두 장, 아니면 말풍선이 노래를 꺼낼 때만 한 장
-    const out = await ask(env, [rules(names, tracks), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`] : [])], `지금은 ${dateText()} 이다. ${say(sun)}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다. 구글 검색으로 찾아 자기 말로 이야기한다. 말풍선에 주소나 각주 번호를 쓰지 않는다." : "오늘 뉴스는 대화 기록에 나온 것만 안다."}\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다.\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${turns(who, 4 + Math.floor(Math.random() * 5), log.at(-1).text)}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.`} 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.`,
+    const out = await ask(env, [rules(names, tracks), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`] : [])], `지금은 ${dateText()} 이다. ${clock()} ${say(sun)}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다. 구글 검색으로 찾아 자기 말로 이야기한다. 말풍선에 주소나 각주 번호를 쓰지 않는다." : "오늘 뉴스는 대화 기록에 나온 것만 안다."}\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다.\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${turns(who, 4 + Math.floor(Math.random() * 5), log.at(-1).text)}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.`} 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.`,
       { who: { type: "string", enum: who }, text: str, song: str }, ["who", "text", "song"], web);
     return json({ talk: out.filter((x) => who.includes(x.who) && cut(x.text, 200)).slice(0, 10).map((x) => ({ who: x.who, text: cut(x.text, 200), song: songs > 0 && /노래|곡|듣|들어|들을|틀어|추천/.test(x.text) && tracks.some((t) => t.title === x.song) && songs-- ? x.song : "" })), src: out.src, sug: out.sug, use: out.use });
   } catch (e) { if (!(e instanceof No)) console.log("talk", e?.message); return json({ error: e instanceof No ? e.message : "AI 가 잠깐 쉬고 있어요" }, e.s || 502); }
