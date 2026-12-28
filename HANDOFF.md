@@ -229,6 +229,12 @@ git push origin HEAD:main
 5. 바니 비트: 버튼 누름 소리(탁·틱)는 넣었다가 사용자 요청으로 뺐다(되살리려면 커밋 c78c992). 게임 그림 묶음 `rhythm.bunny` 를 관리자 페이지 → 리듬게임 → "2. 게임 그림 파일" 에 다시 올렸는지 확인되지 않음. 자동 버튼(휠 · FX · 4버튼)은 곡 고르는 화면과 게임 화면 왼쪽 줄(`#rail`, 멈춤 단추 아래)에 있고(조작판 위에는 두지 않는다), 그림은 꾸러미의 `i0`~`i2`·`sm` 을 쓴다(사용자가 이 모습으로 확정. 새로 요청하지 않는다), 곡 중간에도 켜고 끈다. 휠·FX 를 켠 기록은 순위표에 표시와 함께 따로 하나 남고, 4버튼을 한 번이라도 켠 판은 순위에 못 올린다(서버도 거절). 자동을 켠 판은 내 최고 기록에는 넣지 않는다. 그림 스킨을 입힌 모습은 시험 서버에서 볼 수 없어 확인하지 못했다
 6. 좋다고 하면 할 것: 플레이어 스킨 화면에 오락실 입구 넣기
 
+### 바니 큐브 (v231 부터)
+- `cube.html` · `cube.css` · `cube.js`, 노트 `arcade/cube/notes.js`(바니 비트의 `rhythm/<곡 id>.json` 을 16칸으로 바꾼다), 그림 `arcade/cube/`. 오락실 메뉴의 칸은 `arcade/menu/cube.webp` + `arcade/logo-cube.webp`
+- 난이도 셋(BASIC · ADVANCED · EXTREME), 노멀 3곡 / 타이머 10분 / 타이머+ 15분. 기계 위 LED 큐브의 자리는 `cube.js` 의 `SPOT`(배경 그림을 바꾸면 다시 잰다)
+- 아직 없는 것: 온라인 순위표, 다른 기기로 기록 옮기기(`functions/rank.js` · `functions/play.js` 를 고쳐야 한다). 기록은 `cube-best`, 설정은 `cube-opt` 로 기기에만 남는다. 16칸을 줄일지는 해 보고 정하기로 했다
+- 검사: `scripts/arcade-test/cube.mjs [phone|small|pc|low]`, `cube-play.mjs [good|late|miss|flow|keys|full]`, `cube-notes.mjs`(저장소 맨 위에서 실행)
+
 ### 전달한 GPT 요청글
 공통 앞부분: "첨부한 토끼들과 같은 그림체(굵은 남색 먹선, 선명한 색)로 만화 장면. 가로 1536 x 세로 1024, 모든 칸 같은 크기, 칸 사이는 흰 선, 표정은 크고 과장되게, 글자와 말풍선 금지". 시작 그림에는 `arcade/team.webp` 의 토끼들을, 결과 그림에는 시작 그림을 함께 첨부한다.
 
