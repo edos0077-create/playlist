@@ -358,6 +358,9 @@ async function handle(req, env, path) {
       await boss();
       const b = new Uint8Array(await req.arrayBuffer());
       if (b.length < 1000 || b.length > CASTLE_MAX * (K === "rhythm" ? 3 : 1) || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "스킨 그림 파일(.bunny)이 아니에요.");
+      // 큐브 그림 묶음을 이 칸에 잘못 넣으면 있던 그림이 사라진다 → 받지 않는다
+      let keys = []; try { keys = Object.keys(JSON.parse(new TextDecoder().decode(b.slice(8, 8 + new DataView(b.buffer).getUint32(4, true))))); } catch (_) { throw new Fail(400, "그림 파일이 깨졌어요. 다시 받아서 넣어 주세요."); }
+      if (keys.includes("p0")) throw new Fail(400, "이건 바니 큐브 그림이에요. 위의 '큐브 그림' 칸에 넣어 주세요. 있던 그림은 그대로 두었어요.");
       await kv.put(K + ":pack", b); c.at = Date.now();
       await kv.put(K, JSON.stringify(c));
       return json({ ok: true });
@@ -398,21 +401,24 @@ async function handle(req, env, path) {
     throw new Fail(404, "없는 주소예요.");
   }
 
-  // 바니 큐브의 "내 그림" 묶음. 운영자로 들어온 기기에만 준다. 다른 사람에게는 그림도, 있는지 없는지도 알려 주지 않는다
+  // 바니 큐브의 캐릭터 그림 묶음. 운영자로 들어온 기기와 운영자의 회원증으로 들어온 기기에만 준다. 다른 사람은 원래 노트로 게임을 하고, 그림이 있는지도 모른다
   // KV "cubepics" = { at }, "cubepics:pack" = 묶음(BNY1)
   if (path[0] === "cubepics") {
-    const w = `${req.method} ${path[1] || ""}`, owner = (await whoami(req, env))?.role === "owner";
-    if (!owner) { if (w === "GET ") return json({ none: true }); throw new Fail(403, "운영자만 할 수 있어요."); }
-    const c = (await kv.get("cubepics", "json")) || {};
-    if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0 });
+    const w = `${req.method} ${path[1] || ""}`, owner = (await whoami(req, env))?.role === "owner", c = (await kv.get("cubepics", "json")) || {};
+    // 게임 룸 회원증: 운영자 기기에서 쓴 회원증을 "내 회원증"으로 기억하고, 그 회원증으로 들어온 기기에는 운영자가 아니어도 그림을 준다 (functions/play.js 의 member 와 같은 확인)
+    const m = /^([a-z0-9]{4,12})\.([0-9a-f]{40})$/.exec(req.headers.get("x-card") || ""), a = m && (await kv.get("play:" + m[1], "json")), card = a && a.tok?.includes((await sha(m[2])).slice(0, 32)) ? m[1] + ":" + a.u : "" /* 지운 아이디를 남이 다시 만들어도 안 열리게 사람 표까지 본다 */, cards = (await kv.get("cubepics:cards", "json")) || [];
+    if (!owner && w !== "GET ") throw new Fail(403, "운영자만 할 수 있어요.");
+    if (!owner && !(card && cards.includes(card))) return json({ none: true });
+    if (owner && card && !cards.includes(card)) await kv.put("cubepics:cards", JSON.stringify([card, ...cards].slice(0, 3)));
+    if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0, cards: cards.map((x) => x.split(":")[0]) });
     if (w === "POST pack") {
       const b = new Uint8Array(await req.arrayBuffer()); let n = 0;
       if (b.length < 1000 || b.length > CASTLE_MAX || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "그림 묶음 파일(.bunny)이 아니에요.");
       try { n = Object.keys(JSON.parse(new TextDecoder().decode(b.slice(8, 8 + new DataView(b.buffer).getUint32(4, true))))).filter((k) => /^p\d+$/.test(k)).length; } catch (_) {}
       if (!n) throw new Fail(400, "큐브 그림 묶음이 아니에요. cube-pictures.bunny 를 골라 주세요.");
-      await kv.put("cubepics:pack", b); await kv.put("cubepics", JSON.stringify({ at: Date.now(), n })); return json({ ok: true, n });
+      await kv.put("cubepics:pack", b); await kv.put("cubepics", JSON.stringify({ ...c, at: Date.now(), n })); return json({ ok: true, n });
     }
-    if (w === "POST clear") { await kv.delete("cubepics:pack"); await kv.delete("cubepics"); return json({ ok: true }); }
+    if (w === "POST clear") { delete c.at; delete c.n; await kv.delete("cubepics:pack"); await kv.put("cubepics", JSON.stringify(c)); return json({ ok: true }); }
     if (w === "GET ") {
       if (!c.at) return json({ gone: true });
       if (new URL(req.url).searchParams.get("at") === String(c.at)) return json({ same: true });

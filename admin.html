@@ -312,13 +312,13 @@
 
   // ── 바니 큐브 그림 묶음 (운영자): 운영자로 들어온 기기에만 나온다 ──
   function cubepics() {
-    const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "cubFile" }), look = async () => { const c = await api("cubepics/state"); now.textContent = c.at ? `그림 ${c.n}장이 들어 있어요 ✓` : "아직 없어요"; };
+    const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "cubFile" }), look = async () => { const c = await api("cubepics/state"); now.textContent = `그림: ${c.at ? `${c.n}장 ✓` : "아직 없어요"} · 내 회원증: ${c.cards.length ? c.cards.join(", ") + " ✓" : "아직 없어요 (이 기기에서 회원증으로 큐브를 한 번 열면 기억해요)"}`; };
     look().catch((e) => { now.textContent = e.message; });
-    return [el("div", { className: "card" }, el("b", {}, "바니 큐브 그림"), now, el("p", { className: "hint" }, "나만 봐요. 이 화면에 운영자로 들어온 기기에서만 게임에 나오고, 다른 사람에게는 나오지 않아요."), el("div", { className: "row" }, el("a", { href: "/cube", target: "_blank" }, "게임 열기"))),
+    return [el("div", { className: "card" }, el("b", {}, "바니 큐브 그림"), now, el("p", { className: "hint" }, "회원증으로 들어가면 바로 게임이 돼요. 캐릭터 그림은 내 회원증에만 나오고, 다른 사람은 원래 노트로 해요."), el("div", { className: "row" }, el("a", { href: "/cube", target: "_blank" }, "게임 열기"))),
       el("div", { className: "card" }, el("label", { htmlFor: "cubFile" }, "그림 묶음 파일 (cube-pictures.bunny)"), file, el("div", { className: "row" }, btn("한꺼번에 넣기", act(async () => {
         const f = file.files[0]; if (!f) throw new Error("먼저 파일을 골라 주세요."); const r = await fetch("/api/cubepics/pack", { method: "POST", headers: { "x-bunny": "1", "content-type": "application/octet-stream" }, body: f }), d = await r.json().catch(() => null);
-        if (!r.ok) throw Object.assign(new Error(d?.error || "파일을 올리지 못했어요."), { status: r.status }); now.textContent = `그림 ${d.n}장이 들어 있어요 ✓`; say(`그림 ${d.n}장을 넣었어요. 1분쯤 뒤 게임을 다시 열면 나와요.`);
-      }), "main"), btn("모두 빼기", act(async () => { if (!confirm("넣은 그림 묶음을 뺄까요?")) return; await api("cubepics/clear", {}); now.textContent = "아직 없어요"; say("그림 묶음을 뺐어요."); }))))];
+        if (!r.ok) throw Object.assign(new Error(d?.error || "파일을 올리지 못했어요."), { status: r.status }); await look(); say(`그림 ${d.n}장을 넣었어요. 1분쯤 뒤 게임을 다시 열면 나와요.`);
+      }), "main"), btn("모두 빼기", act(async () => { if (!confirm("넣은 그림 묶음을 뺄까요?")) return; await api("cubepics/clear", {}); await look(); say("그림 묶음을 뺐어요."); }))))];
   }
 
   // ── 사람·권한 (운영자) ──
