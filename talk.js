@@ -370,8 +370,11 @@ window.talkSkin = (d) => {
     try { const j = await post({ a: "today" }); if (g !== gen[ALL]) return; if (j.talk?.length) { try { localStorage.setItem("talkDay", dayName()); } catch (_) {} await flow(ALL, j.talk.map((m) => ({ who: m.who, text: m.text, ...(m.link ? { link: m.link } : {}) }))); if (g === gen[ALL]) showMore(ALL, j); } else if (asked) reply(ALL); } catch (_) { if (asked && g === gen[ALL]) reply(ALL); } finally { todayOn = false; }
   }
   // 가사 이야기: 단톡방에서 곡을 들을 때 그 줄이 지나가면 프로듀서들이 한마디씩
-  const talks = new Map(); let tk = 0, tkAt = 0, tkSong = -1;
-  async function lyricTalk(i) { const k = T()[i].title; if (talks.has(k)) return; talks.set(k, null); try { talks.set(k, (await post({ a: "lyric", song: k })).talk || []); } catch (_) { talks.set(k, []); } }
+  const bare = (x) => String(x || "").replace(/\([가-힣]+\)|[^가-힣a-z0-9]/gi, "").toLowerCase(), alike = (a, b) => { a = bare(a); b = bare(b); if (a === b) return !!a; if (Math.min(a.length, b.length) < 5) return false; const g = (s) => new Set([...s].slice(1).map((c, i) => s[i] + c)), A = g(a), B = g(b); return (2 * [...A].filter((x) => B.has(x)).length) / (A.size + B.size) >= 0.6; }; // 거의 같은 말인가 (두 글자씩 겹치는 정도)
+  const saidIt = (x, n = 150) => (rooms.get(ALL)?.msgs || []).filter((m) => m.who !== ME && !m.sys && !air(m)).slice(-n).some((m) => (x.emo != null ? m.emo === x.emo : alike(m.text, x.text))); // 단톡방에서 이미 한 말인가
+  const newOne = (list, n) => { const a = list.map((x) => (typeof x === "string" ? { text: x } : x)).filter((x) => !saidIt(x, 60)); return a.length ? a[n % a.length] : null; }; // 최근에 안 한 말 하나
+  const talks = new Map(); let tk = 0, tkAt = 0, tkSong = -1, atWas = 0, ended = false; const ends = new Map(); // ends: 노래가 끝난 뒤의 감상평
+  async function lyricTalk(i) { const k = T()[i].title; if (talks.has(k)) return; talks.set(k, null); try { let sets = {}; try { sets = JSON.parse(localStorage.getItem("talkSets")) || {}; } catch (_) {} const j = await post({ a: "lyric", song: k, had: sets[k] || [] }); ends.set(k, (j.talk || []).filter((x) => x.end)); talks.set(k, (j.talk || []).filter((x) => !x.end)); if (j.no >= 0) { sets[k] = [...(sets[k] || []).filter((n) => n !== j.no), j.no].slice(-5); try { localStorage.setItem("talkSets", JSON.stringify(sets)); } catch (_) {} } } catch (_) { talks.set(k, []); } }
   const tiny = (x) => !x.re && (x.emo != null || x.my != null || /^[ㅋㅎㅠㅜㅇㄷㄱ!?.~^\s]+$/.test(x.text || "")); // 웃음이나 이모티콘뿐이면 AI 를 부르지 않고 꾸민 말로 받는다
   function mySay(x, topic) {
     const name = room, who = name === ALL ? pickR(folk()).name : name, my = { who: ME, wait: 1, ...x }; if (!name) return; say(name, my);
@@ -416,13 +419,15 @@ window.talkSkin = (d) => {
     let k = -1; while (k + 1 < L.length && L[k + 1].t <= at) k++; const text = k >= 0 ? L[k].text : ""; if (text !== lineNow) { lineNow = text; box.querySelectorAll(".tk-row[data-room]").forEach((r) => { const x = rooms.get(r.dataset.room); if (liveOf(x)) r.querySelector("small").replaceChildren(...rich(h("i"), last(x)).childNodes); }); }
     // 단톡방 밖에 있어도 노래를 듣는 동안에는 가사 이야기가 이어지고, 안 읽은 수로 쌓인다
     if (!off && ai && stand() === ALL && friends.length > 1 && t.lrc) {
-      lyricTalk(i); const tl = talks.get(t.title); if (tl?.length) { if (tkSong !== i) { tkSong = i; tk = 0; tkAt = 0; } while (tk > 0 && tl[tk - 1].t > at + 1) tk--; while (tk < tl.length && at - tl[tk].t > 25) tk++; if (tk < tl.length && tl[tk].t + 1 <= at && !busy(ALL) && !asking[ALL] && Date.now() - tkAt > 1800) { tkAt = Date.now(); const m = tl[tk++]; say(ALL, { who: m.who, text: m.text }); } }
+      if (tkSong !== i || (at < 4 && atWas > at + 20)) { tkSong = i; tk = 0; tkAt = 0; if (talks.get(t.title)) talks.delete(t.title); } atWas = at; // 다시 들으면 다른 대화를 받는다. 되감아도 한 말은 다시 하지 않는다
+      lyricTalk(i); const tl = talks.get(t.title); if (tl?.length) { while (tk < tl.length && saidIt(tl[tk])) tk++; while (tk < tl.length && at - tl[tk].t > 25) tk++; if (tk < tl.length && tl[tk].t + 1 <= at && !busy(ALL) && !asking[ALL] && Date.now() - tkAt > 1800) { tkAt = Date.now(); const m = tl[tk++]; say(ALL, { who: m.who, text: m.text }); } }
     }
+    const rest = audio.duration - audio.currentTime; if (rest > 5) ended = false; else if (rest < 1.6 && !ended) { ended = true; if (ai && !d.on("hlBtn") && stand() === ALL && audio.duration > 30) (ends.get(t.title) || []).filter((m) => !saidIt(m)).forEach((m, n) => setTimeout(() => say(ALL, { who: m.who, text: m.text }), 1800 + n * 2600)); } // 끝까지 들으면 한두 명이 감상평을 남긴다. 하이라이트만 들을 때는 없다
     const seeing = !off && room && liveOf({ name: room }), at1 = stand(), who = at1 === ALL ? t.producer : at1; if (seeing && asking[room] && !busy(room)) waiting(room, room === ALL ? folk()[(at / 4 | 0) % folk().length].name : room);
     if (songOf !== i + "@" + at1) { songOf = i + "@" + at1; reacted = 0; lineOf = ""; say(at1, { sys: `♪ ${t.title}` }); if (!t.lrc) say(at1, { who, text: "가사 없이 듣는 곡이에요. 소리를 조금 올려 보세요 (음악)", tmp: 1 }); paintSoon(); }
     const key = i + ":" + k; if (key === lineOf || k < 0) { if (seeing && k + 1 < L.length && L[k + 1].t - at > 2.5 && L[k + 1].t - at < 60) waiting(room, who); return; } lineOf = key;
     if (!text) return; say(at1, { who, text, at0: L[k].t, of: i });
-    if (room === ALL && friends.length > 1 && !talks.get(t.title)?.length && !busy(ALL) && ++reacted % 5 === 0) { const o = folk().filter((f) => f.name !== t.producer), n = (k * 7 + i * 3) >>> 0; setTimeout(() => { if (room === ALL && cur() === i && !audio.paused) { const w = o[n % o.length].name; if (n % 3 || text.length > 40) say(ALL, M(w, REACT[n % REACT.length])); else { say(ALL, M(w, pickR(pers(w).q).replace("$", () => text))); const v = o[(n + 1) % o.length].name; setTimeout(() => { if (room === ALL && cur() === i) say(ALL, M(v, REACT[(n + 4) % REACT.length])); }, 1900); } } }, 1100); }
+    if (room === ALL && friends.length > 1 && (!ai || talks.get(t.title)?.length === 0) && !busy(ALL) && ++reacted % 8 === 0 && reacted <= 16) { const o = folk().filter((f) => f.name !== t.producer), n = (k * 7 + i * 3) >>> 0; setTimeout(() => { if (room === ALL && cur() === i && !audio.paused) { const w = o[n % o.length].name; const x = newOne(REACT, n); if (x) say(ALL, M(w, x)); } }, 1100); }
   }
   setInterval(tick, 160); ["play", "pause", "emptied"].forEach((n) => audio.addEventListener(n, () => d.isOn() && light()));
 
