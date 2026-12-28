@@ -143,6 +143,26 @@ async function lines(env, url, t) { // 가사 파일 → [{ t, text }]
   return (await r.text()).split(/\r?\n/).flatMap((l) => { const s = l.replace(/\[[^\]]*\]/g, "").trim(); return s ? [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map((m) => ({ t: +m[1] * 60 + +m[2], text: s })) : []; }).sort((a, b) => a.t - b.t).slice(0, 160);
 }
 const SKY = { 0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림", 45: "안개", 48: "안개" }, sky = (c) => SKY[c] || (c < 60 ? "이슬비" : c < 70 ? "비" : c < 80 ? "눈" : c < 83 ? "소나기" : c < 90 ? "눈" : "천둥 번개");
+// 이야깃거리 미리 모으기: 한국어 위키백과에서 어제·그제 많이 읽힌 문서(CC BY-SA 4.0, 저장해도 된다). 여덟 시간마다 KV "talk:pool" 에 모아 두고 대화 때는 그것만 읽는다.
+// 출처는 대화창에 내보내지 않고 KV "talk:src:<날짜>" 에 적어 둔다(90일). 네이버 검색 API 와 언론사 RSS 는 저장과 AI 활용을 막고, 구글 검색 결과는 모아 둘 수 없어서 쓰지 않는다
+const GRIM = /사망|숨졌|살인|살해|범죄|성폭|성추행|마약|자살|테러|참사|추락|음란|포르노|성인 ?(영화|배우|방송)|국회의원|정치인|대통령|정당|탄핵|전쟁|학살/, KIND = [["스포츠", /선수|축구|야구|농구|배구|골프|올림픽|월드컵|리그|구단|감독이자/], ["연예", /배우|가수|영화|드라마|예능|아이돌|그룹|방영|방송|음반|노래|애니메이션|만화|유튜버|코미디언/], ["경제", /기업|회사|주식|증권|은행|브랜드/]];
+async function gather(env) {
+  try {
+    const old = await env.BUNNY_KV.get("talk:pool", "json"); if (old && Date.now() - old.at < 288e5) return; if (await env.BUNNY_KV.get("talk:pool:try")) return; await env.BUNNY_KV.put("talk:pool:try", "1", { expirationTtl: 900 });
+    const got = new Map(), day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10).replaceAll("-", "/");
+    for (const n of [0, 1]) try {
+      const r = await fetch(`https://ko.wikipedia.org/api/rest_v1/feed/featured/${day(n)}`, { headers: { accept: "application/json", "user-agent": "talk-topics/1.0" }, signal: AbortSignal.timeout(9000) }); if (!r.ok) { console.log("pool", r.status); continue; }
+      for (const a of ((await r.json()).mostread?.articles || []).slice(0, 50)) { const t = String(a.titles?.normalized || a.normalizedtitle || a.title || "").replace(/_/g, " "), x = cut(a.extract, 220), url = a.content_urls?.desktop?.page || ""; if (!t || got.has(t) || /:|^대문$/.test(t) || x.length < 30 || GRIM.test(t + x + (a.description || ""))) continue; got.set(t, { t: cut(t, 40), x, v: +a.views || 0, k: KIND.find(([, re]) => re.test(x))?.[0] || "화제", url }); }
+    } catch (e) { console.log("pool", e.name); }
+    const all = [...got.values()]; if (all.length < 3) return; const at = Date.now();
+    await env.BUNNY_KV.put("talk:pool", JSON.stringify({ at, items: all.slice(0, 60).map(({ url, ...m }) => m) }), { expirationTtl: 259200 });
+    await env.BUNNY_KV.put("talk:src:" + new Date(at + 324e5).toISOString().slice(0, 10), JSON.stringify({ at, from: "한국어 위키백과", license: "CC BY-SA 4.0", items: all.slice(0, 60).map((m) => ({ t: m.t, url: m.url })) }), { expirationTtl: 7776000 });
+  } catch (e) { console.log("pool", e.name); }
+}
+async function topics(env, n) { // 모아 둔 것에서 분야를 섞어 고르고, 없으면 적어 둔 이야깃거리로
+  const p = await env.BUNNY_KV.get("talk:pool", "json").catch(() => null), l = p?.items || [], a = [...l].sort(() => Math.random() - 0.5).filter((x, i, b) => b.findIndex((y) => y.k === x.k) === i).slice(0, n);
+  return [...a.map((m) => `${m.k}: 요즘 사람들이 많이 찾아보는 "${m.t}"${m.v ? ` (하루에 ${m.v.toLocaleString("ko-KR")}번 읽힘)` : ""}. 아는 내용: ${m.x} 이 내용 안에서 이름과 숫자를 넣어 말하고, 왜 화제인지는 모르니 짐작하지 않는다.`), ...some3(n)].slice(0, n);
+}
 async function weather(env) { // 서울 날씨. 못 받으면 null
   try {
     const had = await env.BUNNY_KV.get("talk:w", "json"); if (had) return had;
@@ -164,7 +184,7 @@ async function count(env, ip) { // 하루에 부를 수 있는 횟수
 }
 
 const ready = (env) => !!(env.GEMINI_API_KEY && env.BUNNY_KV && env.ASSETS);
-export const onRequestGet = async ({ env }) => json({ on: ready(env), weather: env.BUNNY_KV ? await weather(env) : null });
+export const onRequestGet = async ({ env, waitUntil }) => { if (env.BUNNY_KV) { const g = gather(env); waitUntil?.(g); } const p = env.BUNNY_KV ? await env.BUNNY_KV.get("talk:pool", "json") : null; return json({ on: ready(env), weather: env.BUNNY_KV ? await weather(env) : null, pool: p ? { at: p.at, n: p.items.length } : null }); };
 export async function onRequestPost({ request, env }) {
   if (!ready(env)) return json({ off: 1 }); const url = request.url; if (new URL(request.headers.get("origin") || "http://x").host !== new URL(url).host) return json({ error: "잘못된 요청" }, 403);
   try {
@@ -182,7 +202,7 @@ export async function onRequestPost({ request, env }) {
     }
     if (b.a === "today") { // 구글 약관: 검색으로 만든 답은 물어본 사람에게만 보이고 모아 두지 않는다. 그래서 사람마다 새로 만든다
       const news = b.news === 1; await count(env, ip); // 저절로 시작한 이야기(news 없음)는 검색하지 않는다
-      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n${news ? "구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다." : "단톡방에서 친구들이 날씨 이야기로 시작해 아래 이야깃거리로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 이야깃거리(둘 다 꺼낸다):\n" + some3(2).map((x) => `  - ${x}`).join("\n") + "\n- 적힌 보기를 그대로 옮기지 말고 저마다의 성격으로 새로 말한다. " + FREE}\n- 말풍선 14~16개. ${turns(names, 15)[0]}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
+      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n${news ? "구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다." : "단톡방에서 친구들이 날씨 이야기로 시작해 아래 이야깃거리로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 이야깃거리(둘 다 꺼낸다):\n" + (await topics(env, 2)).map((x) => `  - ${x}`).join("\n") + "\n- 적힌 보기를 그대로 옮기지 말고 저마다의 성격으로 새로 말한다. " + FREE}\n- 말풍선 14~16개. ${turns(names, 15)[0]}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
         { who: { type: "string", enum: names }, text: str }, ["who", "text"], news);
       return json({ talk: out.filter((x) => names.includes(x.who) && cut(x.text, 200)).slice(0, 18).map((x) => ({ who: x.who, text: cut(x.text, 200) })), src: out.src, sug: out.sug, use: out.use });
     }
@@ -191,7 +211,7 @@ export async function onRequestPost({ request, env }) {
     const mem = (Array.isArray(b.mem) ? b.mem : []).slice(-40).map((x) => cut(x, 60)).filter(Boolean); // 이 팬의 기기에 적어 둔 기억. 서버에는 남기지 않는다
     const to = (Array.isArray(b.to) ? b.to : []).filter((n) => all && names.includes(n)).slice(0, 8); // 팬이 @태그 하거나 댓글을 단 사람
     await count(env, ip); const [L, sun] = await Promise.all([lines(env, url, song), weather(env)]), web = newsy(log), now = L.find((l) => l.text === b.line), said = log.at(-1).text, order = turns(names, 4 + Math.floor(Math.random() * 5), said + to.join()), who = all ? order[1] : [b.room]; // 이번에 말할 사람의 성격만 보낸다(여덟 명을 다 보내면 글이 두 배가 된다)
-    const asks = !web && ASKS.test(said.trim()), chit = !web && !asks && !HEAVY.test(log.filter((m) => m.who === "팬").slice(-3).map((m) => m.text).join(" ")) && Math.random() < 0.35 ? `\n이번에는 팬의 말에 먼저 답한 다음, 한 사람이 이 이야깃거리로 슬쩍 넘어가 한두 마디 한다: ${some3(1)[0]}. ${FREE}` : ""; // 세 번에 한 번쯤
+    const asks = !web && ASKS.test(said.trim()), chit = !web && !asks && !HEAVY.test(log.filter((m) => m.who === "팬").slice(-3).map((m) => m.text).join(" ")) && Math.random() < 0.35 ? `\n이번에는 팬의 말에 먼저 답한 다음, 한 사람이 이 이야깃거리로 슬쩍 넘어가 한두 마디 한다: ${(await topics(env, 1))[0]}. ${FREE}` : ""; // 세 번에 한 번쯤
     const tune = /노래|곡|가사|추천|들을|듣|들어|음악|틀어|신곡|이거|어때|좋|보냄/.test(said), some = tune ? tracks : [...tracks].sort(() => Math.random() - 0.5).slice(0, 8); // 노래 이야기가 아니면 가사 전체와 곡 목록은 뺀다
     let songs = /노래|곡|추천|들을|듣|음악|틀어|신곡/.test(log.at(-1).text) ? (all ? 2 : 1) : 1; // 노래 카드: 노래 이야기면 한두 장, 아니면 말풍선이 노래를 꺼낼 때만 한 장
     const out = await ask(env, [rules(who, some, said), ...(L.length ? [`지금 흘러나오는 노래: "${song.title}" (프로듀서 ${song.producer})` + (!tune ? "" : `\n<가사>\n${L.map((l) => l.text).join("\n")}\n</가사>`)] : [])], `지금은 ${dateText()} 이다. ${clock()} ${/날씨|춥|추워|추운|덥|더워|눈|비 |비가|우산|나갈|밖/.test(log.at(-1).text) ? say(sun) : "날씨 이야기는 팬이 꺼내지 않았으니 하지 않는다."}${now ? `\n방금 나온 가사: ${now.text}` : ""}\n${web ? "팬이 요즘 소식을 물었다." : "오늘 뉴스는 대화 기록에 나온 것만 안다." + chit}${to.length ? `\n팬이 ${to.join(", ")} 을(를) 콕 집어 불렀다. 불린 사람이 맨 먼저 자기에게 한 말로 답한다. 다른 사람은 한두 마디만 거들거나 조용히 있는다.` : ""}${web ? "" : "\n날씨와 뉴스는 이야기에 어울릴 때만 꺼낸다."}${mem.length ? `\n\n<기억: 전에 이 팬과 이야기하며 알게 된 것>\n${mem.map((x) => `- ${x}`).join("\n")}\n</기억>\n기억은 오래된 친구처럼 이야기가 닿을 때만 자연스럽게 꺼낸다. 한꺼번에 늘어놓지 않고, "기억에 따르면" 같은 말을 하지 않는다. 팬이 전에 한 말을 물으면 기억과 대화 기록에서 찾아 답하고, 없으면 모른다고 한다.` : ""}\n\n<대화 기록>\n${log.map((m) => `${m.who}: ${m.text}`).join("\n")}\n</대화 기록>\n\n${all ? `여기는 ${names.join(", ")} 이 다 같이 있는 단톡방이다. 팬의 마지막 말에 프로듀서들이 답한다. ${order[0]}. 저마다 다른 시각으로 말하고, 팬에게만 답하지 말고 서로의 말도 받아 준다.` : `여기는 팬과 ${b.room} 둘만의 방이다. ${b.room} 이 말풍선 ${MOVES[b.room] ? "2~3개" : Math.random() * 100 < pace(b.room)[1] ? "2~3개" : "1개"}로 답한다.${asks ? "" : move(b.room, said)}`} 저마다의 성격으로 받아친다. 팬의 말을 되풀이하며 놀라기("두 시간이나?", "혼자서?", "대단하네")와 걱정하는 상투어(따뜻한 물, 꿀물, 약, 청심환, 푹 쉬어라, 어서 자라)는 쓰지 않는다. 대신 그 일의 엉뚱한 한 조각을 붙잡아 농담, 캐묻기, 자기 이야기, 딴지 중 자기 성격다운 것 하나를 한다. 말투 보기의 문장은 쓰지 않는다. 대화가 이어지게, 어울릴 때는 한 명이 팬에게 되묻는다. 노래를 권할 때만 그 말풍선의 song 에 목록의 제목을 그대로 쓰고, 아니면 빈 글로 둔다.\n\nmemo: 팬의 마지막 말에서 나중에도 기억하면 좋을 사실만 0~2개, 30자 안쪽의 짧은 글로 적는다(부르는 이름, 좋아하고 싫어하는 것, 하는 일, 있었던 일, 한 약속). 팬이 직접 말한 것만 적고 짐작은 적지 않는다. 이미 기억에 있거나 인사와 잡담뿐이면 비운다. 비밀번호, 전화번호, 주소, 계좌, 병, 다른 사람의 사적인 일은 적지 않는다.${web ? TELL : asks ? DIRECT : ""}`,
