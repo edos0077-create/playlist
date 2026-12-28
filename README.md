@@ -50,7 +50,7 @@ https://playlist-6r3.pages.dev/admin 에서 곡 추가, 음원·가사·커버 �
 
 - 재생 횟수: 위의 `metaverse.js` 와 Unity 코드는 20초 이상 들으면 플레이리스트의 재생 횟수를 1 올립니다. 재생을 직접 만들었다면 `data-audio` 를 빼고 재생할 때 `PlaylistPlays.track(audio, song)` 을 부르거나, 20초를 들은 뒤 `song.played` 주소를 한 번 호출하세요.
 - 스킨: 화면 위쪽 버튼을 눌러 미리보기 그림으로 고르거나 주소로 정합니다. `picker.html?skin=amp-classic`
-  (`basic` 베이직 · `tube-dark` 유튜브 · `chart-light` 멜론차트 · `amp-classic` 레트로 앰프 · `wave-silver` 소리바다 · `chart-pod` 아이팟 · `chart-tape` 레트로 카세트 · `chart-reel` 소니 릴 데크 · `chart-talk` 카카오톡 · `chart-drive` 심야 드라이브 · `chart-castle` 무한성: 잠금 없이 열리고, 그림은 저장소에 없이 KV 에만 있다. 관리자 화면의 "무한성" 에서 넣는다)
+  (메타버스에서는 베이직을 고를 수 없고 아이팟으로 시작한다. `basic` 베이직 · `tube-dark` 유튜브 · `chart-light` 멜론차트 · `amp-classic` 레트로 앰프 · `wave-silver` 소리바다 · `chart-pod` 아이팟 · `chart-tape` 레트로 카세트 · `chart-reel` 소니 릴 데크 · `chart-talk` 카카오톡 · `chart-drive` 심야 드라이브 · `chart-castle` 무한성: 잠금 없이 열리고, 그림은 저장소에 없이 KV 에만 있다. 관리자 화면의 "무한성" 에서 넣는다)
   심야 드라이브의 그림은 `drive.js` 가 그린다 (창밖은 WebGL, 계기판·오디오·HUD 가사는 2D). 재료는 `skins/drive/`, 만드는 법은 `scripts/drive_assets.py`.
   레트로 카세트의 가로 화면은 누를 때마다 가로로 크게 → 전체 화면 → 원래대로 바뀌고, `stageFit` 이 화면 비율에 맞는 본체(`skins/boombox/body-*.webp`)를 고른다. 가로 화면은 더블 데크라서 한쪽에 지금 곡, 다른 쪽에 다음 곡 테이프가 꽂히고 번갈아 돈다. 그림은 `scripts/boombox3d.py` 의 배치에 GPT 사진풍 그림을 맞춘 것이다(`boombox_photo.py` → `boombox_deck2.py`). 빨간 띠의 자막은 도트 전광판(`dotStrip`, 글꼴 Galmuri11).
   아이팟은 홈 화면에서 누르면 세대(1~5세대·미니·나노·클래식)와 색을 고른다. 고른 값은 기기에 `pod`("nano-red" 처럼)로 남고 주소의 `?pod=` 로도 정한다. 그림은 `skins/pod/`, 만드는 법은 `scripts/pods.py`.

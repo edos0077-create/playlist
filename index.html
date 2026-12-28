@@ -12,6 +12,7 @@
     let s = new URLSearchParams(location.search).get("skin");
     try { s = s || localStorage.getItem("skin"); } catch (_) {}
     if (["tube-dark", "chart-light", "amp-classic", "wave-silver", "chart-pod", "chart-tape", "chart-reel", "chart-talk", "chart-drive", "chart-castle"].includes(s)) document.documentElement.dataset.skin = s;
+    else if (new URLSearchParams(location.search).get("skin") !== "basic" || parent !== window) document.documentElement.dataset.skin = "chart-pod"; // 기본은 아이팟 (전에 베이직을 고른 사람도). 베이직은 주소에 ?skin=basic 을 적었을 때만 열리고, 메타버스 안에서는 그것도 막는다
     let g = new URLSearchParams(location.search).get("pod"); try { g = g || localStorage.getItem("pod"); } catch (_) {} // 아이팟 세대 ("g3", "nano-red" 처럼)
     g = /^(g[1-6]|mini|nano)(-[a-z]+)?$/.test(g) ? g : "g6"; document.documentElement.dataset.pod = g.split("-")[0]; document.documentElement.dataset.podc = g.split("-")[1] || "";
     let a = new URLSearchParams(location.search).get("amp"); try { a = a || localStorage.getItem("amp"); } catch (_) {} // 레트로 앰프 모습
@@ -3941,6 +3942,7 @@
   const skinNow = () => document.documentElement.dataset.skin || "basic";
   const podGo = () => { applySkin("chart-pod"); $("skinSheet").hidden = true; };
   function applySkin(id, persist = true) {
+    if (document.documentElement.classList.contains("inframe") && (!id || id === "basic")) id = "chart-pod"; // 베이직은 메타버스에서 잠갔다
     const sk = SKINS.find((x) => x.id === id) || SKINS[0];
     if (sk.id === "basic") delete document.documentElement.dataset.skin;
     else document.documentElement.dataset.skin = sk.id;
@@ -3981,7 +3983,7 @@
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (sheet.classList.contains("pods")) $("podBack").click(); else sheet.hidden = true; } });
     const query = new URLSearchParams(location.search);
-    if (isCastle()) loadCastle().then((c) => c.unlock(false)).catch(() => false).then((ok) => { if (!ok && isCastle()) applySkin("basic", false); }); // 그림을 못 받으면 베이직으로
+    if (isCastle()) loadCastle().then((c) => c.unlock(false)).catch(() => false).then((ok) => { if (!ok && isCastle()) applySkin("chart-pod", false); }); // 그림을 못 받으면 아이팟으로
     applySkin(skinNow(), query.has("at")); reelOn(); // 주소의 ?skin= 미리보기는 저장하지 않음 (다른 브라우저에서 옮겨 온 것이면 저장)
     try { localStorage.removeItem("skinPreview"); } catch (_) {}
     // 플레이어를 켜면 스킨부터 고른다. 공유 링크로 온 사람, 노래방에서 돌아왔을 때는 바로 플레이어로
