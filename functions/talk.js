@@ -1,6 +1,6 @@
 // 카카오톡 스킨의 AI 프로듀서 (talk.js 가 쓴다). 서버의 비밀 값 GEMINI_API_KEY 가 있어야 켜지고, 없으면 화면이 원래의 꾸민 답장으로 돈다.
 // AI 는 구글 제미나이. GET → { on }.  POST { a: "chat", room, song, log: [{ who, text }] } → { talk: [{ who, text, song }] }.  POST { a: "lyric", song } → { talk: [{ who, text, t }] } (t = 그 말이 나올 가사 줄의 시각)
-// POST { a: "today" } → { talk: [{ who, text }], src: [{ url, title }], sug }: 오늘 날씨와 뉴스 이야기. 뉴스는 제미나이의 구글 검색으로 찾고, 날씨는 open-meteo.com 의 서울. 검색으로 만든 답은 저장하지 않는다
+// POST { a: "today" } → { talk: [{ who, text }], src: [{ url, title }], sug }: 오늘 날씨와 일상 이야기. news: 1 이면 뉴스도. 뉴스는 제미나이의 구글 검색으로 찾고, 날씨는 open-meteo.com 의 서울. 검색으로 만든 답은 저장하지 않는다
 // 가사 대화는 곡마다 여섯 벌까지 만들어 KV "talk:l2:<곡>:<벌>" 에 두고 다시 쓴다. 쓴 횟수는 "talk:n:<날짜>" 에 세어 막는다(하루 전체 TALK_DAY 번, 정하지 않으면 400번. 한 사람 80번). 대화 내용은 저장하지 않는다
 // 이 사이트는 꾸러미를 설치하지 않으므로 주소로 바로 부른다 (Interactions API)
 // 부르는 순서: [모델, 생각하는 정도, 기다리는 시간]. 앞이 막히거나 늦으면 다음이 답한다. 무료 열쇠의 하루 횟수는 모델마다 따로다(2026-12 에 Flash-Lite 500번, Hydrogen 20번)
@@ -121,7 +121,7 @@ async function ask(env, system, user, item, need, web, memo) { // web: 구글 �
   if (!m) throw new No("AI 가 잠깐 쉬고 있어요", last === 429 ? 429 : 502);
   const steps = Array.isArray(m.steps) ? m.steps : [], out = steps.filter((x) => x.type === "model_output").flatMap((x) => x.content || []).filter((c) => c.type === "text"); if (m.status && m.status !== "completed") throw new No("답장을 만들지 못했어요", 502);
   const src = [...new Map(out.flatMap((c) => c.annotations || []).filter((a) => a.type === "url_citation" && /^https:\/\/[^\s"<>]{4,900}$/.test(a.url)).map((a) => [a.url, { url: a.url, title: cut(a.title, 60) || "출처" }])).values()].slice(0, 8);
-  const sug = steps.filter((x) => x.type === "google_search_result").flatMap((x) => x.result || []).map((x) => x.search_suggestions).filter((x) => typeof x === "string" && x.trim()).slice(0, 5); // 구글 약관: 검색으로 만든 답에는 이 검색어 줄을 같이 보여야 한다
+  const sug = [...new Set(steps.filter((x) => x.type === "google_search_result").flatMap((x) => x.result || []).map((x) => x.search_suggestions).filter((x) => typeof x === "string" && x.trim()))].slice(0, 5); // 구글 약관: 검색으로 만든 답에는 이 검색어 줄을 같이 보여야 한다
   try { const t = JSON.parse(out.map((c) => c.text).join("")); if (Array.isArray(t.talk)) return Object.assign(t.talk.map((x) => ({ ...x, text: String(x?.text ?? "").replace(/\(([가-힣]{2,4})$/, (a, f) => (FACE.split(" ").includes(f) ? a + ")" : a)) })), { src, sug, memo: Array.isArray(t.memo) ? t.memo : [], use: { by: used, ms: Date.now() - s, in: m.usage?.total_input_tokens, out: m.usage?.total_output_tokens, think: m.usage?.total_thought_tokens, ...(bad ? { noweb: bad } : {}) } }); } catch (_) {} throw new No("답장을 만들지 못했어요", 502);
 }
 const bare = (x) => String(x || "").replace(/\([가-힣]+\)|[^가-힣a-z0-9]/gi, "").toLowerCase(), alike = (a, b) => { a = bare(a); b = bare(b); if (a === b) return !!a; if (Math.min(a.length, b.length) < 5) return false; const g = (s) => new Set([...s].slice(1).map((c, i) => s[i] + c)), A = g(a), B = g(b); return (2 * [...A].filter((x) => B.has(x)).length) / (A.size + B.size) >= 0.6; }; // 거의 같은 말인가 (두 글자씩 겹치는 정도)
@@ -170,9 +170,9 @@ export async function onRequestPost({ request, env }) {
       if (talk.length) await env.BUNNY_KV.put(k, JSON.stringify(talk), { expirationTtl: 86400 * 180 }); return json({ talk, no });
     }
     if (b.a === "today") { // 구글 약관: 검색으로 만든 답은 물어본 사람에게만 보이고 모아 두지 않는다. 그래서 사람마다 새로 만든다
-      await count(env, ip);
-      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다.\n- 말풍선 14~16개. ${turns(names, 15)[0]}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
-        { who: { type: "string", enum: names }, text: str }, ["who", "text"], true);
+      const news = b.news === 1; await count(env, ip); // 저절로 시작한 이야기(news 없음)는 검색하지 않는다
+      const out = await ask(env, [rules(names, tracks)], `지금은 ${dateText()} 이다. ${clock()} ${say(await weather(env))}\n\n${news ? "구글 검색으로 오늘 한국 뉴스를 찾아서, 단톡방에서 친구들이 날씨 이야기로 시작해 뉴스 두세 가지로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스는 음악·문화·과학·생활·스포츠처럼 편하게 이야기할 만한 것으로 고른다. 정치 다툼과 사건·사고는 고르지 않는다." : "단톡방에서 친구들이 날씨 이야기로 시작해 요즘 지내는 이야기, 먹을 것, 만들던 노래로 넘어가며 수다 떠는 대화를 만들어 줘.\n\n- 뉴스와 실제 사건, 유명인 이야기는 꺼내지 않는다. 모르는 소식을 지어내지 않는다."}\n- 말풍선 14~16개. ${turns(names, 15)[0]}. 기사 문장을 옮기지 말고 자기 말로 한다. 말풍선에 주소나 각주 번호를 쓰지 않는다.`,
+        { who: { type: "string", enum: names }, text: str }, ["who", "text"], news);
       return json({ talk: out.filter((x) => names.includes(x.who) && cut(x.text, 200)).slice(0, 18).map((x) => ({ who: x.who, text: cut(x.text, 200) })), src: out.src, sug: out.sug, use: out.use });
     }
     if (b.a !== "chat") throw new No("잘못된 요청");
