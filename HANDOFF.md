@@ -230,6 +230,13 @@ git push origin HEAD:main
 6. 좋다고 하면 할 것: 플레이어 스킨 화면에 오락실 입구 넣기
 
 ### 바니 큐브 (v231 부터)
+- **v232 에서 바뀐 것**
+  - 금속 숫자는 `digits.js`(전역 `Digit`)와 `icons/game/num.webp` 한 장, 버튼 글자는 `icons/game/c-*.webp`(큐브, 금색)와 `b-*.webp`(비트, 은색+네온). 색 입힌 숫자가 준비되기 전에는 글꼴로 보인다. 아주 작은 숫자(곡 칸의 레벨 배지)는 읽기 어려워 글꼴로 둔다
+  - 노트 모양 `opt.shape`: 1 닫히는 큐브(기본, `plate`), 0 만화경(`kaleido`). 무늬는 모두 코드로 그린 우리 것
+  - 노트 뒤: `mural`(앨범 그림) · `scene`(박자 무늬, 설정 `vis`) · `backlight`/`tapped`(맞힌 빛, 누른 빛) · 콤보 숫자(2콤보부터, 칸 안에서 또렷하게)
+  - 시작: 칸 전체 GO 와 첫 칸 '여기부터!'. 끝: `finale` 가 3초쯤 이어지고 셔터 보너스가 그때 차오른다(`seen`)
+  - 대기 음악: `play()`. 타이틀은 아무 곡, 곡 고르기·TRACK START 는 고른 곡. 기계들의 시범 연주는 `RIG`(배경 그림 속 화면·칸 자리)와 `rigs`. **배경 그림을 바꾸면 `RIG` 와 `SPOT` 을 다시 재야 한다**
+  - 홈 화면 GAME ROOM 의 `#cubeDoor`(그림 `arcade/cube-wide.webp`)
 - `cube.html` · `cube.css` · `cube.js`, 노트 `arcade/cube/notes.js`(바니 비트의 `rhythm/<곡 id>.json` 을 16칸으로 바꾼다), 그림 `arcade/cube/`. 오락실 메뉴의 칸은 `arcade/menu/cube.webp` + `arcade/logo-cube.webp`
 - 난이도 셋(BASIC · ADVANCED · EXTREME), 노멀 3곡 / 타이머 10분 / 타이머+ 15분. 기계 위 LED 큐브의 자리는 `cube.js` 의 `SPOT`(배경 그림을 바꾸면 다시 잰다)
 - 아직 없는 것: 온라인 순위표, 다른 기기로 기록 옮기기(`functions/rank.js` · `functions/play.js` 를 고쳐야 한다). 기록은 `cube-best`, 설정은 `cube-opt` 로 기기에만 남는다. 16칸을 줄일지는 해 보고 정하기로 했다

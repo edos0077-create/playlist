@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="바니 비트">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="rhythm.css?v=7">
+<link rel="stylesheet" href="rhythm.css?v=8">
 <link rel="stylesheet" href="play.css?v=3">
 </head>
 <body>
@@ -37,13 +37,13 @@
     <canvas id="cv" aria-label="노트를 아래 줄에 맞춰 누르고, 레이저는 노브로 따라가세요"></canvas>
     <form id="lock" class="v busy"><h1>BUNNY<br>BEAT</h1><u class="nl"><s></s></u><p id="lockT">NOW LOADING</p><input type="password" autocomplete="off" autocapitalize="none" maxlength="64" aria-label="비밀번호" placeholder="비밀번호" hidden><button class="big" hidden>들어가기</button><a href="./#home">홈 화면으로</a></form>
     <div id="title" class="v" hidden><h1>BUNNY<br>BEAT</h1><p id="hint">PRESS START</p></div>
-    <div id="pick" class="v" hidden><div class="bar"><a href="./#home" class="bk"><s>← </s>나가기</a><b>곡 고르기<small id="vf"></small></b><button id="set">설정·조작</button></div>
-      <div id="card"><div class="jk"><img alt=""><svg id="rad" viewBox="0 0 200 200" role="img" hidden></svg><button id="radB">레이더</button></div><b></b><i></i><p id="top"></p><div id="lvs"></div><div id="au" role="group" aria-label="자동 고르기"><span>자동</span><button data-au="0" aria-pressed="false" aria-label="휠 자동">휠</button><button data-au="1" aria-pressed="false" aria-label="FX 자동">FX</button><button data-au="2" aria-pressed="false" aria-label="4버튼 자동">4버튼</button></div><p id="auT"></p><button id="play">START</button><div id="two"><button id="demo">시범 보기</button><button id="rankB">순위표</button></div></div><div id="side"><div id="kinds"></div><div id="rows"></div></div></div>
+    <div id="pick" class="v" hidden><div class="bar"><a href="./#home" class="bk"><s>← </s><img class="wt" src="icons/game/b-exit.webp?v=1" alt="나가기"></a><b>곡 고르기<small id="vf"></small></b><button id="set"><img class="wt" src="icons/game/b-setup.webp?v=1" alt="설정·조작"></button></div>
+      <div id="card"><div class="jk"><img alt=""><svg id="rad" viewBox="0 0 200 200" role="img" hidden></svg><button id="radB">레이더</button></div><b></b><i></i><p id="top"></p><div id="lvs"></div><div id="au" role="group" aria-label="자동 고르기"><span>자동</span><button data-au="0" aria-pressed="false" aria-label="휠 자동">휠</button><button data-au="1" aria-pressed="false" aria-label="FX 자동">FX</button><button data-au="2" aria-pressed="false" aria-label="4버튼 자동">4버튼</button></div><p id="auT"></p><button id="play"><img class="wt" src="icons/game/b-go.webp?v=1" alt="START"></button><div id="two"><button id="demo"><img class="wt" src="icons/game/b-demo.webp?v=1" alt="시범 보기"></button><button id="rankB"><img class="wt" src="icons/game/b-rank.webp?v=1" alt="순위표"></button></div></div><div id="side"><div id="kinds"></div><div id="rows"></div></div></div>
     <div id="wait" class="v" hidden><div class="ts"><p>TRACK START</p><div class="hex"><img alt=""></div><h2></h2><i></i><em></em><tt></tt><u id="load"><s></s></u></div></div>
-    <div id="stop" class="v" hidden><h2>잠깐 멈춤</h2><button id="goon" class="big">이어서 하기</button><button id="again">처음부터</button><button id="quit">곡 고르기로</button></div>
+    <div id="stop" class="v" hidden><h2><img class="wt" src="icons/game/b-pause.webp?v=1" alt="잠깐 멈춤"></h2><button id="goon" class="big"><img class="wt" src="icons/game/b-resume.webp?v=1" alt="이어서 하기"></button><button id="again"><img class="wt" src="icons/game/b-restart.webp?v=1" alt="처음부터"></button><button id="quit"><img class="wt" src="icons/game/b-pick.webp?v=1" alt="곡 고르기"></button></div>
     <div id="done" class="v" hidden></div>
-    <div id="rank" class="v" hidden><div class="bar"><button id="rankX" class="bk"><s>← </s>뒤로</button><b>순위표</b><span></span></div><p id="rankT"></p><div id="rankL"></div><ol id="list"></ol></div>
-    <div id="opt" class="v" hidden><div class="bar"><button id="optX" class="bk"><s>← </s>뒤로</button><b>설정·조작</b><span></span></div>
+    <div id="rank" class="v" hidden><div class="bar"><button id="rankX" class="bk"><s>← </s><img class="wt" src="icons/game/b-back.webp?v=1" alt="뒤로"></button><b><img class="wt" src="icons/game/b-rank.webp?v=1" alt="순위표"></b><span></span></div><p id="rankT"></p><div id="rankL"></div><ol id="list"></ol></div>
+    <div id="opt" class="v" hidden><div class="bar"><button id="optX" class="bk"><s>← </s><img class="wt" src="icons/game/b-back.webp?v=1" alt="뒤로"></button><b><img class="wt" src="icons/game/b-setup.webp?v=1" alt="설정·조작"></b><span></span></div>
       <div class="o"><b>노트 속도</b><span><button data-k="speed" data-d="-1">−</button><output id="speed"></output><button data-k="speed" data-d="1">+</button></span></div>
       <div class="o"><b>박자 맞추기</b><span><button data-k="lag" data-d="-10">−</button><output id="lag"></output><button data-k="lag" data-d="10">+</button></span></div>
       <p>노래가 노트보다 늦게 들리면 +, 먼저 들리면 − (블루투스 이어폰은 보통 +)</p>
@@ -60,6 +60,7 @@
 </main>
 <script src="play.js?v=3"></script>
 <script src="arcade/clock.js?v=1"></script>
-<script src="rhythm.js?v=10"></script>
+<script src="digits.js?v=1"></script>
+<script src="rhythm.js?v=11"></script>
 </body>
 </html>
