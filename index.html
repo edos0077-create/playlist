@@ -813,7 +813,6 @@
         </section>
         <section class="fun" aria-labelledby="funTitle">
           <h3 id="funTitle" lang="en" aria-label="바니 게임룸">GAME ROOM</h3>
-          <a class="arc-door cube-door" id="cubeDoor" href="cube.html"><img src="arcade/cube/logo.webp?v=1" width="760" height="543" alt="바니 큐브"><b class="new" lang="en">NEW</b></a>
           <a class="arc-door beat-door" id="rbDoor" href="rhythm.html"><img src="icons/rhythm/logo.webp?v=1" width="900" height="499" alt="바니 비트 (비밀번호 필요)"></a>
           <a class="arc-door" id="arcDoor" href="arcade.html"><img src="arcade/logo-room.webp?v=1" width="640" height="454" alt="바니 오락실"></a>
         </section>
@@ -3993,7 +3992,7 @@
     // 홈 화면(스킨 고르는 화면)에서 디제이·노래방·바니 비트·오락실에 들어갔다가 뒤로 가면 다시 홈 화면으로. 표시는 이 방문 기록에만 남긴다. 그쪽 타이틀의 ← 단추는 ./#home 으로 온다
     const fromArcade = () => { if (!history.state?.pick) return; const { pick, ...rest } = history.state; history.replaceState(Object.keys(rest).length ? rest : null, ""); sheet.hidden = false; };
     if (location.hash === "#home") { history.replaceState(history.state, "", location.pathname + location.search); sheet.hidden = false; }
-    for (const id of ["djDoor", "krkDoor", "cubeDoor", "rbDoor", "arcDoor"]) $(id).addEventListener("click", () => history.replaceState({ ...history.state, pick: 1 }, ""));
+    for (const id of ["djDoor", "krkDoor", "cubeDoor", "rbDoor", "arcDoor"]) $(id)?.addEventListener("click", () => history.replaceState({ ...history.state, pick: 1 }, ""));
     fromArcade(); addEventListener("pageshow", (e) => { if (e.persisted) fromArcade(); });
 
     // ── 스킨 화면의 배경 음악: 하이라이트를 짧게, 작은 소리로, 무작위로. 듣던 노래나 라디오가 있으면 나서지 않는다 ──

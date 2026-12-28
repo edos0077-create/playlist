@@ -230,6 +230,9 @@ git push origin HEAD:main
 6. 좋다고 하면 할 것: 플레이어 스킨 화면에 오락실 입구 넣기
 
 ### 바니 큐브 (v231 부터)
+- **지금은 숨겨 둔 상태(v233).** 더 다듬은 뒤 사용자가 공개하자고 할 때 다시 보인다. 주소 `/cube` 로 직접 열면 된다. 다시 켜려면 아래 두 줄을 넣는다 (모양은 css 에 그대로 있다)
+  - `index.html` GAME ROOM 의 `#rbDoor` 바로 위: `<a class="arc-door cube-door" id="cubeDoor" href="cube.html"><img src="arcade/cube/logo.webp?v=1" width="760" height="543" alt="바니 큐브"><b class="new" lang="en">NEW</b></a>`
+  - `arcade.html` 게임 목록의 맨 끝: `<a class="gm cube" href="cube"><b><img src="arcade/logo-cube.webp?v=1" alt="바니 큐브"></b><small>빛나는 16칸을 두드려요!</small><u>NEW</u></a>`
 - **v232 에서 바뀐 것**
   - 금속 숫자는 `digits.js`(전역 `Digit`)와 `icons/game/num.webp` 한 장, 버튼 글자는 `icons/game/c-*.webp`(큐브, 금색)와 `b-*.webp`(비트, 은색+네온). 색 입힌 숫자가 준비되기 전에는 글꼴로 보인다. 아주 작은 숫자(곡 칸의 레벨 배지)는 읽기 어려워 글꼴로 둔다
   - 노트 모양 `opt.shape`: 1 닫히는 큐브(기본, `plate`), 0 만화경(`kaleido`). 무늬는 모두 코드로 그린 우리 것
