@@ -795,6 +795,7 @@ html[data-skin="wave-silver"] button:focus-visible { outline: 2px solid #2a6fc0;
 .pod-top { position: relative; display: grid; place-items: center; min-height: 44px; } .skin-panel .pod-top h3 { margin: 0; font: 700 19px/1.3 "Pretendard", system-ui, sans-serif; letter-spacing: -.01em; text-indent: 0; }
 .pod-back { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #0000000f; color: #1d1d1f; cursor: pointer; }
 .skin-panel .pod-pick > p { display: block; margin: 0 0 12px; color: #6e737b; }
+.pod-pick:has(#podRow[data-fam="talk"]) > #podPickTip { display: block; margin: 4px 14px 14px; font-size: 13.5px; line-height: 1.5; color: #4b5058; text-align: center; word-break: keep-all; } /* 기록 안내는 작은 휴대폰에서도 늘 보인다 */
 .pod-row { --th: min((100dvh - 330px) / 3, 47vw, 300px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px 4px; }
 .pod-opt { width: 32%; min-width: 0; } .pod-go { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pod-go img { height: calc(var(--th) * .93); width: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.24)); transition: transform .15s; } .pod-opt:is([data-g="mini"], [data-g="nano"]) img { height: var(--th); } .pod-go:active img { transform: scale(.95); }
