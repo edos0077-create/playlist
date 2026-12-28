@@ -349,7 +349,7 @@ window.talkSkin = (d) => {
   function flow(name, list) {
     const l = (lines[name] ||= { n: 0, p: Promise.resolve() }), g = gen[name]; l.n++;
     l.p = l.p.then(async () => { let last = "", cut1 = false; for (const m of list) { if (g !== gen[name] || !d.isOn()) break; waiting(name, m.who); await nap(Math.min(3200, (m.who === last ? 450 : 900) + Math.random() * 700 + (m.text || "").length * 45)); last = m.who; if (g !== gen[name] || (m.nag && rooms.get(name).msgs.at(-1)?.who === ME)) continue; const { nag: hush, ...x } = m; say(name, x);
-      if (!cut1 && !hush && m.who === "레드라인" && m.text && m.at0 == null && !m.link && Math.random() < (window.talkDel ?? 0.09)) { // 잠깐 보였다가 지운다
+      if (!cut1 && !hush && m.who === "레드라인" && m.text && m.at0 == null && !m.link && !m.deep && Math.random() < (window.talkDel ?? 0.09)) { // 잠깐 보였다가 지운다
         cut1 = true; await nap(1600 + Math.random() * 1800); if (g !== gen[name] || !rooms.get(name).msgs.includes(x)) continue; unsay(name, x);
         const w = name === ALL && Math.random() < 0.5 ? pickR(Object.keys(HUH).filter((n) => rooms.has(n))) : ""; let re = Math.random() < 0.6 ? { who: "(알 수 없음)", text: GONE } : null; if (w) for (const t of pickR(HUH[w]).split(" / ")) { waiting(name, w); await nap(900 + Math.random() * 600); if (g === gen[name]) say(name, { who: w, text: w === "핑마" ? kk(t) : t, ...(re ? { re } : {}) }); re = null; } } } }).finally(() => { l.n--; }); return l.p;
   }
@@ -363,7 +363,7 @@ window.talkSkin = (d) => {
       await nap(900); for (let k = 0; k < 16 && room === name && field.value.trim(); k++) await nap(300); asking[name] = 1; // 이어서 쓰는 중이면 기다렸다가 한 번에 묻는다
       const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && !air(m)), end = list.findLastIndex((m) => m.who === ME && !quiet(m)); if (end < 0) return; const i = cur(), kn = known(name, words(list[end]));
       const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: kn.map(heard), way: hab.n >= 8 ? hab : undefined, to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); if (Array.isArray(j.drop) && j.drop.length) mem = mem.filter((x) => !j.drop.some((n) => kn[n] === x)); learn(name, j.memo);
-      await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) { showMore(name, j); nag(name); }
+      await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text, ...(j.deep ? { deep: 1 } : {}) }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) { showMore(name, j); if (!j.deep) nag(name); }
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); note(name, e.s === 429 ? "오늘 쓸 수 있는 AI 대화를 다 써서 정해진 말로 답해요. 내일 다시 AI 로 이야기해요" : "AI 가 잠깐 답하지 못해서 정해진 말로 답했어요"); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
   }
