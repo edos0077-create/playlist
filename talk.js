@@ -342,7 +342,7 @@ window.talkSkin = (d) => {
     if (asking[name]) { asking[name] = 2; return; } asking[name] = 1; const g = gen[name];
     try {
       await nap(900); for (let k = 0; k < 16 && room === name && field.value.trim(); k++) await nap(300); asking[name] = 1; // 이어서 쓰는 중이면 기다렸다가 한 번에 묻는다
-      const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && !air(m)), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
+      const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && !air(m)), end = list.findLastIndex((m) => m.who === ME && !quiet(m)); if (end < 0) return; const i = cur();
       const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: known(name), to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); learn(name, j.memo);
       await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) showMore(name, j);
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); note(name, e.s === 429 ? "오늘 쓸 수 있는 AI 대화를 다 써서 정해진 말로 답해요. 내일 다시 AI 로 이야기해요" : "AI 가 잠깐 답하지 못해서 정해진 말로 답했어요"); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
@@ -383,12 +383,13 @@ window.talkSkin = (d) => {
   const newOne = (list, n) => { const a = list.map((x) => (typeof x === "string" ? { text: x } : x)).filter((x) => !saidIt(x, 60)); return a.length ? a[n % a.length] : null; }; // 최근에 안 한 말 하나
   const talks = new Map(); let tk = 0, tkAt = 0, tkSong = -1, atWas = 0, ended = false; const ends = new Map(); // ends: 노래가 끝난 뒤의 감상평
   async function lyricTalk(i) { const k = T()[i].title; if (talks.has(k)) return; talks.set(k, null); try { let sets = {}; try { sets = JSON.parse(localStorage.getItem("talkSets")) || {}; } catch (_) {} const j = await post({ a: "lyric", song: k, had: sets[k] || [] }); ends.set(k, (j.talk || []).filter((x) => x.end)); talks.set(k, (j.talk || []).filter((x) => !x.end)); if (j.no >= 0) { sets[k] = [...(sets[k] || []).filter((n) => n !== j.no), j.no].slice(-5); try { localStorage.setItem("talkSets", JSON.stringify(sets)); } catch (_) {} } } catch (_) { talks.set(k, []); } }
-  const tiny = (x) => !x.re && (x.emo != null || x.my != null || /^[ㅋㅎㅠㅜㅇㄷㄱ!?.~^\s]+$/.test(x.text || "")); // 웃음이나 이모티콘뿐이면 AI 를 부르지 않고 꾸민 말로 받는다
+  const quiet = (x) => x.emo != null || x.my != null || (!!x.text && /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\s]+$/u.test(x.text)); // 이모티콘뿐이면 아무도 반응하지 않는다 (사용자 요청)
+  const tiny = (x) => !x.re && (/^[ㅋㅎㅠㅜㅇㄷㄱ!?.~^\s]+$/.test(x.text || "")); // 웃음뿐이면 AI 를 부르지 않고 꾸민 말로 받는다
   function mySay(x, topic) {
     const name = room, who = name === ALL ? pickR(folk()).name : name, my = { who: ME, wait: 1, ...x }; if (!name) return; say(name, my);
     const s = (x.text || "").toLowerCase().replace(/[\s_,.]/g, ""), can = d.single() ? [cur()] : !pal(name)?.idx.length ? T().map((_, i) => i) : pal(name).idx, tt = (i) => T()[i].title.toLowerCase().replace(/\(.*?\)|[\s_,.]/g, "");
     const song = s.length > 1 ? can.find((i) => tt(i).length > 1 && (s.includes(tt(i)) || (s.length > 2 && tt(i).includes(s)))) : null, ask = /추천|노래|틀어|음악|들려|신곡|골라/.test(s);
-    setTimeout(() => { my.wait = 0; if (room === name) { msgsEl.querySelectorAll(".me time i").forEach((i) => i.remove()); waiting(name, who); } }, 700);
+    setTimeout(() => { my.wait = 0; if (room === name) { msgsEl.querySelectorAll(".me time i").forEach((i) => i.remove()); if (!quiet(x)) waiting(name, who); } }, 700); if (quiet(x)) return;
     if (aiCan && !ai) note(name, "AI 대화가 꺼져 있어서 정해진 말로 답해요. 위의 ☰ 에서 켤 수 있어요");
     if (ai) { if (topic && name === ALL && !talked()) today(true); else if (tiny(x) && !asking[name]) flow(name, canned(name, x).slice(0, 2)); else reply(name); } else if (song != null || ask) { const c = song ?? pickR(can), by = (name === ALL && T()[c].producer) || who; flow(name, [{ who: by, card: c }, { who: by, text: song != null ? "바로 틀었어요 (음악)" : "이 곡 어때요? (윙크)" }]); } else flow(name, canned(name, x));
     if (song != null && (cur() !== song || audio.paused)) play(song); // 누른 바로 그때 틀어야 휴대폰이 소리를 막지 않는다
