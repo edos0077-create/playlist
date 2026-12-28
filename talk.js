@@ -345,7 +345,7 @@ window.talkSkin = (d) => {
       const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && !air(m)), end = list.findLastIndex((m) => m.who === ME); if (end < 0) return; const i = cur();
       const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: known(name), to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); learn(name, j.memo);
       await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) showMore(name, j);
-    } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
+    } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); note(name, e.s === 429 ? "오늘 쓸 수 있는 AI 대화를 다 써서 정해진 말로 답해요. 내일 다시 AI 로 이야기해요" : "AI 가 잠깐 답하지 못해서 정해진 말로 답했어요"); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
   }
   const mix = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -356,12 +356,19 @@ window.talkSkin = (d) => {
   const NOW = { "레드라인": ["아직 안자효? ㅋㅋㅋㅋㅋㅋ", "굿모닝이에욤", "커피 두잔째에용", "점심 머먹엇어욤", "졸려 죽겟당", "저녁 머먹지 배고프당", "야식 참는중이에효"], "H": ["안 자고 뭐함", "일어났음?", "커피부터 마시겠음", "밥 먹고 오셈", "퇴근까지 얼마 안 남았음", "저녁은 먹었음?", "맥주 한잔 각"], "납땜보이": ["아이고 이 시간에 안 자고 뭐 하세여", "아우 일어나기 싫네", "오전엔 손이 안 움직이네", "점심 맛있는 거 드세여", "아우 졸리네", "오늘도 고생했네여", "라면 물 올리는 중"], "핑마": ["쓰흡 지금 새벽입니다만", "넴 굿모닝입니다", "카페인 넣는 중", "점심은 국밥이 효율적입니다", "지금이 제일 졸릴 시간입니다", "저녁 메뉴 고르는 중", "야식은 칼로리가 ㄷㄷ"], "ZERO_KOLA": ["새벽 감성으로 한 곡 써야겠구만", "출근.. 분노", "벌써 피곤..", "부럽다 점심..", "퇴근하고싶다..", "야근..", "맥주 마시면서 가사 쓸 예정"], "화남": ["안주무시고 뭐하시나~", "형님 출근하셧습니까", "커피나 한잔하시죠~", "밥은 드셧습니까", "졸리구만", "저녁은 든든하게 드시죠", "이시간엔 치킨이죠"], "꽃개": ["아직 안 주무셧나요?ㅋㅋ", "굿모닝이네요 ㅋㅋ", "오전부터 바쁘시군요 ㅋㅋ", "점심은 드셧나요?ㅋㅋ", "간식 드실 시간이군요 ㅋㅋㅋ", "저녁은 드셧나요?", "야식 드시는 건 아니죠?ㅋㅋ"], "졸라바쁜 어피치": ["안 자는 1인", "일찍 일어났는디", "커피 마시는 중", "점심 먹으러 가는 중", "이 시간이 제일 안 가는디", "낼도 추울 수도", "슬슬 자야 할 듯"] };
   const slot = () => { const n = new Date().getHours(); return [6, 9, 12, 14, 18, 22, 24].findIndex((x) => n < x); };
   const kk = (t) => t.replace(/ㅋ{5,}/g, (a) => { let o = "ㅋㅋㅋ", n = Math.max(9, Math.min(22, a.length + 3)); while (o.length < n) o += Math.random() < 0.55 ? "ㄱㅋ" : Math.random() < 0.5 ? "ㅋㅋ" : "ㄱ"; return o + (Math.random() < 0.4 ? "ㄱㄱㄱ" : ""); }); // 핑마의 웃음: 자판 옆의 ㄱ 이 섞인다
-  function canned(name, x) { // AI 가 없을 때: 단톡방은 두 사람에서 네 사람이 저마다 다르게
+  let noted = ""; const note = (name, why) => { if (noted === name + why) return; noted = name + why; say(name, { sys: why }); }; // 꾸민 말로 답한 까닭을 한 번 알려 준다
+  const queued = {}; function canned(name, x) { // 방금 한 말과 곧 할 말은 다시 쓰지 않는다
+    const was = (rooms.get(name)?.msgs || []).filter((m) => m.who !== ME && !m.sys && !air(m)).slice(-40).map((m) => bare(m.text)).concat(queued[name] || []).filter(Boolean); let a = [];
+    for (let k = 0; k < 8 && !a.length; k++) a = canned1(name, x).filter((m, i, l) => !bare(m.text) || (!was.includes(bare(m.text)) && l.findIndex((y) => bare(y.text) === bare(m.text)) === i)); queued[name] = [...(queued[name] || []), ...a.map((m) => bare(m.text))].slice(-20); return a;
+  }
+  function canned1(name, x) { // AI 가 없을 때: 단톡방은 두 사람에서 네 사람이 저마다 다르게
     const s = (x.text || "").toLowerCase(), who = name === ALL ? (calls(x).length ? calls(x) : crew()) : [name];
     if (/죽고 ?싶|자살|자해|살기 ?싫/.test(s)) return [{ who: who[0], text: "그 말 그냥 지나칠 수가 없네요. 지금 많이 힘들죠. 혼자 견디지 말고 109(자살예방상담전화)에 꼭 전화해 줘요. 24시간 받아요" }];
     if (/날씨|추워|추운|더워|더운|비 ?와|눈 ?와/.test(s) && sun) return who.map((n, k) => ({ who: n, text: k ? pickR(pers(n).w).replace("$", sun.now) : `서울은 지금 ${sun.sky}, ${sun.now}도예요. 낮에는 ${sun.hi}도까지, 비나 눈 올 확률은 ${sun.rain}%래요` }));
     if (/뉴스|날씨/.test(s)) return [{ who: who[0], text: "앗, 그 소식은 아직 못 들었어요. 대신 새 노래 소식은 있어요 (으쓱)" }];
+    if (/소개|누구/.test(s)) return who.map((n) => ({ who: n, text: `저는 ${n}, ${pers(n).tag || "노래 만드는 사람"}이에요` }));
     if (/mbti|엠비티아이|성격/.test(s)) return who.map((n) => ({ who: n, text: `저는 ${pers(n).mbti}요. ${pers(n).tag || "맞는 것 같아요?"}` }));
+    if (!ai && /[?？]|뭐|뭔|왜|무슨|어떻|어디|언제|알려|설명/.test(s)) return [{ who: who[0], text: pickR(["앗 그건 지금 제대로 답을 못 하겠어요", "어려운 질문이네요. 지금은 정해진 말만 할 수 있어요", "그건 AI 를 켜면 제대로 답할 수 있어요"]) }];
     const k = /힘들|슬프|슬퍼|우울|피곤|지쳤|지쳐|외로|속상|짜증|ㅠㅠ/.test(s) ? "s" : /^[ㅋㅎ\s]+$|좋|최고|대박|멋|짱|굿|사랑|신나|행복/.test(s) || x.emo != null || x.my != null || x.card != null ? "g" : /안녕|하이|^hi|hello/.test(s) ? "h" : "a"; return who.flatMap((n) => { const t = NOW[n] && (k === "h" || (k === "a" && Math.random() < 0.2)) ? NOW[n][slot()] : pickR(pers(n)[k]), o = [{ who: n, text: t }], r = Math.random() * 100; if (k !== "s" && r < pace(n)[1]) { const m = pers(n)[k].filter((y) => y !== t); if (r < pace(n)[2]) o.push({ who: n, text: n === "핑마" ? "ㅋㅋㅋㅋㅋㅋㅋㅋ" : "ㅋㅋㅋㅋ" }); else if (m.length) o.push({ who: n, text: pickR(m) }); } if (n === "핑마") o.forEach((y) => (y.text = kk(y.text))); return o; });
   }
   // 오늘 이야기: 단톡방을 그날 처음 열 때 한 번. 저절로 시작할 때는 날씨와 일상만, 단추로 부르면 뉴스도 찾는다(검색하면 구글 검색어 줄이 붙으므로)
@@ -382,6 +389,7 @@ window.talkSkin = (d) => {
     const s = (x.text || "").toLowerCase().replace(/[\s_,.]/g, ""), can = d.single() ? [cur()] : !pal(name)?.idx.length ? T().map((_, i) => i) : pal(name).idx, tt = (i) => T()[i].title.toLowerCase().replace(/\(.*?\)|[\s_,.]/g, "");
     const song = s.length > 1 ? can.find((i) => tt(i).length > 1 && (s.includes(tt(i)) || (s.length > 2 && tt(i).includes(s)))) : null, ask = /추천|노래|틀어|음악|들려|신곡|골라/.test(s);
     setTimeout(() => { my.wait = 0; if (room === name) { msgsEl.querySelectorAll(".me time i").forEach((i) => i.remove()); waiting(name, who); } }, 700);
+    if (aiCan && !ai) note(name, "AI 대화가 꺼져 있어서 정해진 말로 답해요. 위의 ☰ 에서 켤 수 있어요");
     if (ai) { if (topic && name === ALL && !talked()) today(true); else if (tiny(x) && !asking[name]) flow(name, canned(name, x).slice(0, 2)); else reply(name); } else if (song != null || ask) { const c = song ?? pickR(can), by = (name === ALL && T()[c].producer) || who; flow(name, [{ who: by, card: c }, { who: by, text: song != null ? "바로 틀었어요 (음악)" : "이 곡 어때요? (윙크)" }]); } else flow(name, canned(name, x));
     if (song != null && (cur() !== song || audio.paused)) play(song); // 누른 바로 그때 틀어야 휴대폰이 소리를 막지 않는다
   }
