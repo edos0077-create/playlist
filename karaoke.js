@@ -20,9 +20,10 @@
   }
   let songs = [];
   function songId(src) { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(src)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h; }
+  const away = (() => { try { return !window.top.location.href; } catch (_) { return true; } })(); // 다른 사이트(메타버스) 안에서 열리면 metaverse_hidden.json 의 곡을 뺀다
   const loaded = fetch("playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => {
     const used = new Set();
-    songs = d.tracks.filter((t) => !t.locked).map((t) => { // 곡 번호: 파일 경로로 정해서 곡이 늘거나 줄어도 바뀌지 않는다
+    songs = d.tracks.filter((t) => !t.locked && !(away && t.metaHidden)).map((t) => { // 곡 번호: 파일 경로로 정해서 곡이 늘거나 줄어도 바뀌지 않는다
       const h = songId(t.src); let no = 10000 + (h % 90000);
       while (used.has(no)) no = no === 99999 ? 10000 : no + 1;
       used.add(no);

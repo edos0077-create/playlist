@@ -3206,7 +3206,8 @@
   fetch("playlist.json", { cache: "no-store" })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((data) => {
-      tracks = (data.tracks || []).map((t) => ({ ...t }));
+      const away = (() => { try { return !window.top.location.href; } catch (_) { return true; } })(); // 다른 사이트(메타버스) 안에서 열리면 metaverse_hidden.json 의 곡을 뺀다
+      tracks = (data.tracks || []).filter((t) => !(away && t.metaHidden)).map((t) => ({ ...t }));
       if (!tracks.length) { $("nowTitle").textContent = "아직 곡이 없어요"; return; }
       try { putCounts(JSON.parse(localStorage.getItem("counts") || "{}")); } catch (_) {}
       computeView();

@@ -98,6 +98,15 @@ for p in files:
             h.update((ROOT / t[key]).read_bytes())
     t["v"] = h.hexdigest()[:8]
     tracks.append(t)
+# 메타버스 목록에서 뺄 곡 제목 (music/metaverse_hidden.json)
+hf = MUSIC / "metaverse_hidden.json"
+hidden = set(json.loads(hf.read_text(encoding="utf-8"))) if hf.exists() else set()
+for title in sorted(hidden - {t["title"] for t in tracks}):
+    print(f"주의: metaverse_hidden.json 의 '{title}' 곡이 music 폴더에 없어요 (제목을 확인하세요)")
+for t in tracks:
+    if t["title"] in hidden:
+        t["metaHidden"] = True  # 다른 사이트 안에서 열린 플레이어도 이 곡을 뺀다
+
 (ROOT / "playlist.json").write_text(
     json.dumps({"tracks": tracks}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
 )
@@ -105,12 +114,6 @@ for p in files:
 def url(base: str, t: dict, key: str) -> str:
     return f"{base}{urllib.parse.quote(t[key])}?v={t['v']}" if key in t else ""
 
-
-# 메타버스 목록에서 뺄 곡 제목 (music/metaverse_hidden.json)
-hf = MUSIC / "metaverse_hidden.json"
-hidden = set(json.loads(hf.read_text(encoding="utf-8"))) if hf.exists() else set()
-for title in sorted(hidden - {t["title"] for t in tracks}):
-    print(f"주의: metaverse_hidden.json 의 '{title}' 곡이 music 폴더에 없어요 (제목을 확인하세요)")
 
 songs = [{
     "id": song_id(t["src"]), "title": t["title"], "producer": t.get("producer", ""),

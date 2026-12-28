@@ -31,7 +31,8 @@
   const url = (p, v) => encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") + (v ? "?v=" + v : ""), BASE = /\.pages\.dev$/i.test(location.hostname) ? "https://edos0077-create.github.io/playlist/" : "", SRC = /\.playlist-6r3\.pages\.dev$/i.test(location.hostname) ? BASE : ""; // 미리보기 주소에는 곡 목록·가사·그림이 없어 본 사이트 것을 가져온다
   const sid = (src) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(src)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
   const html = (r) => /text\/html/.test(r.headers.get("content-type") || "");
-  const loaded = fetch(SRC + "playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => { songs = d.tracks.filter((t) => !t.locked).map((t) => ({ ...t, id: sid(t.src), name: t.title.replace(/_/g, " ") })); }).catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
+  const away = (() => { try { return !window.top.location.href; } catch (_) { return true; } })(); // 다른 사이트(메타버스) 안에서 열리면 metaverse_hidden.json 의 곡을 뺀다
+  const loaded = fetch(SRC + "playlist.json", { cache: "no-store" }).then((r) => r.json()).then((d) => { songs = d.tracks.filter((t) => !t.locked && !(away && t.metaHidden)).map((t) => ({ ...t, id: sid(t.src), name: t.title.replace(/_/g, " ") })); }).catch(() => { $("msg").textContent = "곡 목록을 불러오지 못했어요. 새로고침해 주세요."; });
   // 곡마다 장르와 빠르기: 미리 재어 둔 genres.json, 없는 새 곡은 한 번 틀 때 소리로 짐작해 이 기기에 기억한다
   const KINDS = ["댄스", "힙합", "발라드", "팝"], TINT = { 댄스: "#ff4bd8", 힙합: "#ffb02e", 발라드: "#4d9dff", 팝: "#3dff9e" }; let sheet = {}, heard = {}, grid = {}; try { heard = JSON.parse(localStorage.getItem("dj-genre")) || {}; } catch (_) {}
   const sheetOk = Promise.all([fetch("genres.json").then((r) => r.json()).then((j) => { sheet = j; }), fetch("beats.json").then((r) => r.json()).then((j) => { grid = j; })]).catch(() => {}), kindOf = (s) => sheet[s.id]?.[0] || heard[s.id] || "팝", bpmOf = (s) => bpms[s.id] || sheet[s.id]?.[1] || 0;
