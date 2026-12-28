@@ -235,13 +235,14 @@ git push origin HEAD:main
   - `arcade.html` 게임 목록의 맨 끝: `<a class="gm cube" href="cube"><b><img src="arcade/logo-cube.webp?v=1" alt="바니 큐브"></b><small>빛나는 16칸을 두드려요!</small><u>NEW</u></a>`
 - **v232 에서 바뀐 것**
   - 금속 숫자는 `digits.js`(전역 `Digit`)와 `icons/game/num.webp` 한 장, 버튼 글자는 `icons/game/c-*.webp`(큐브, 금색)와 `b-*.webp`(비트, 은색+네온). 색 입힌 숫자가 준비되기 전에는 글꼴로 보인다. 아주 작은 숫자(곡 칸의 레벨 배지)는 읽기 어려워 글꼴로 둔다
-  - 노트 모양 `opt.mode`(곡 고르기의 `#mds` 버튼, 설정에도 있음): 1 닫히는 큐브(`plate`), 0 만화경(`kaleido`), 2 곡마다 랜덤(기본). 이번 곡의 모양은 `shp`. **그림만 다르고 판정은 같다.** 무늬는 모두 코드로 그린 우리 것
+  - 노트 모양은 `cubemarks.js`(`CubeMarks.LIST`: 큐브·만화경·셔터·퍼즐·LP판·바니·합체·귀칼·꽃·과녁). `opt.look` 0 은 곡마다 랜덤(기본, 열 가지가 다 나올 때까지 안 겹친다), 1~10 은 고정. `shp` = 이번 곡의 모양. **그림만 다르고 판정은 같다.** 어느 모양이든 테두리의 빛이 아래에서 만나는 순간(`rim`)이 누르는 때. 캐릭터와 물건 그림은 `arcade/cube/marks.webp`(256px 칸, 가로 4칸), 이름 글자는 `icons/game/c-*.webp`. **귀칼 꼬마 그림은 저장소에 넣지 않는다**: 무한성 스킨의 서버 꾸러미(`api/castle` 의 c0~c5, 칼 sw0~4)를 `loadKids` 로 불러 쓰고, 맞은 순간은 그 스킨의 칼로 베기 효과(`blade.js` 의 `BladeFx.aura`)로 칸을 가른다. 합체(7번)는 우리 번개 문양 네 조각이 맞춰지고 새로 지은 번개 전사단 넷이 나온다. 다른 작품의 유명 캐릭터와 로고는 새로 그려 넣지 않는다. 새 모양은 `LIST` 와 `D`(그리기)·`hit`(터지기)에 더한다. 설정의 "내 그림 노트"로 넣은 그림은 11번(`addMine`)이 되고 그 기기(IndexedDB `cubepics`)에만 남는다. 낱장, 또는 초록 배경 4칸×2줄(윗줄 기다릴 때, 아랫줄 맞았을 때). 고르는 줄은 `looks`, 앨범 칸 위 미리보기는 `show1`(누르고 있으면 계속)
   - 노트 뒤: `mural`(앨범 그림) · `scene`(박자 무늬, 설정 `vis`) · `backlight`/`tapped`(맞힌 빛, 누른 빛) · 콤보 숫자(2콤보부터, 칸 안에서 또렷하게)
   - 시작: 칸 전체 GO 와 첫 칸 '여기부터!'. 끝: `finale` 가 3초쯤 이어지고 셔터 보너스가 그때 차오른다(`seen`)
   - 대기 음악: `play()`. 타이틀은 아무 곡, 곡 고르기·TRACK START 는 고른 곡. 기계들의 시범 연주는 `RIG`(배경 그림 속 화면·칸 자리)와 `rigs`. **배경 그림을 바꾸면 `RIG` 와 `SPOT` 을 다시 재야 한다**
   - 홈 화면 GAME ROOM 의 `#cubeDoor`(그림 `arcade/cube-wide.webp`)
 - `cube.html` · `cube.css` · `cube.js`, 노트 `arcade/cube/notes.js`(바니 비트의 `rhythm/<곡 id>.json` 을 16칸으로 바꾼다), 그림 `arcade/cube/`. 오락실 메뉴의 칸은 `arcade/menu/cube.webp` + `arcade/logo-cube.webp`
-- 무대 조명(v234)은 `cubefx.js` 의 `CubeFx.lights`(WebGL). 배경 그림 좌표·램프 자리는 `cube.js` 의 `HALL`, 기계 윤곽은 `arcade/cube/mask-p.png`·`mask-w.png`(빨강 = 기계, 초록 = 번진 윤곽), 천장 기구는 `truss`·`lamp-arm`·`lamp-head`. **타이틀 배경을 바꾸면 윤곽 그림도 다시 만든다.** 느린 기기에서는 해상도를 저절로 낮추고, WebGL 이 없으면 조명 없이 나온다
+- 무대 조명(v234)은 `cubefx.js` 의 `CubeFx.lights`(WebGL. **윈도우 PC 는 WebGL 을 쓰지 않는 규칙대로 `flatLights`·`flatSmash` 로 그린다**). 배경 그림 좌표·램프 자리는 `cube.js` 의 `HALL`, 기계 윤곽은 `arcade/cube/mask-p.png`·`mask-w.png`(빨강 = 기계, 초록 = 번진 윤곽), 천장 기구는 `truss`·`lamp-arm`·`lamp-head`. **타이틀 배경을 바꾸면 윤곽 그림도 다시 만든다.** 느린 기기에서는 해상도를 저절로 낮추고, WebGL 이 없으면 조명 없이 나온다
+- 조명은 기계 뒤로만 지나간다(사용자가 정함). 앨범을 고르면 `popOut`: 주변 칸이 깨지고 고른 앨범이 큐브로 나왔다가 돌아간다
 - 기계 위 큐브는 `cube3` + `spinAll`(뒤로 돌아간 면의 그림을 바꾼다). 곡을 시작하면 `fly`: 고르지 않은 칸은 `CubeFx.smash` 로 깨지고 고른 칸은 큐브가 되어 TRACK START 자리로 날아간다
 - 난이도 셋(BASIC · ADVANCED · EXTREME), 노멀 3곡 / 타이머 10분 / 타이머+ 15분. 기계 위 LED 큐브의 자리는 `cube.js` 의 `SPOT`(배경 그림을 바꾸면 다시 잰다)
 - 아직 없는 것: 온라인 순위표, 다른 기기로 기록 옮기기(`functions/rank.js` · `functions/play.js` 를 고쳐야 한다). 기록은 `cube-best`, 설정은 `cube-opt` 로 기기에만 남는다. 16칸을 줄일지는 해 보고 정하기로 했다

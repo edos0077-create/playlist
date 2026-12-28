@@ -62,6 +62,7 @@
     }
   }
 
+  window.BladeFx = { aura }; // 바니 큐브의 귀칼 노트도 같은 물결·불길·번개를 쓴다
   window.castleBlade = ({ el, host, pics, draw, calm, busy, again }) => {
     const $ = (s) => el.querySelector(s), now = () => performance.now() / 1000;
     const nth = KINDS.map(() => 0); let kind = -1, id = null, path = [], start = null, cut = null, demo = null, exit = null, frame = 0, block = 0, slid = false, parts = [], halves = [];

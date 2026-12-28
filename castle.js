@@ -403,7 +403,7 @@
       fingers = (pics.arm?.naturalHeight || 0) > 1000; grip = (pics.arm?.naturalHeight || 0) > 2000; paintFig = makeFig($(".cst-fig"));
       // 악기를 누르면 비파 소리만, 연주자의 머리·몸을 누르면 재생·멈춤, 옆으로 밀면 곡 넘기기, 성을 누르면 전체 화면
       let sx = 0, sy = 0, id = null, moved = false;
-      if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn(), again }); }; document.head.append(j); } // 칼로 베기
+      if (pics.sw0 && pics.sw1 && pics.sw2) { const j = document.createElement("script"); j.src = "blade.js?v=2"; j.onload = () => { blade = castleBlade({ el, host, pics, draw, calm, busy: () => !host.isOn(), again }); }; document.head.append(j); } // 칼로 베기
       el.addEventListener("pointerdown", (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; host.wakeFx(); readSound(host.fx()); });
       el.addEventListener("pointerup", (e) => { if (e.pointerId !== id) return; id = null; if (blade?.held) return; const dx = e.clientX - sx; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) { moved = true; dx < 0 ? host.next() : host.prev(); } });
       el.addEventListener("pointercancel", () => { id = null; });
