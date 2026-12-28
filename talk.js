@@ -116,6 +116,10 @@ window.talkSkin = (d) => {
       r.msgs = r.msgs.filter((m) => +m.at > b.cut && !b.gone.includes(m.id)).concat(old).sort((x, y) => x.at - y.at); if (old.length) r.at = new Date(Math.max(r.at, old.at(-1).at));
     });
   }
+  // 방마다 정한 것: { 방: { pin: 위에 고정, mute: 알림 끔, nick: 내가 붙인 이름, out: 나간 때 } }. 이 기기에만 저장한다
+  let roomOpt = {}; try { roomOpt = JSON.parse(localStorage.getItem("talkRooms") || "{}") || {}; } catch (_) {}
+  const optOf = (n) => roomOpt[n] || {}, optSet = (n, v) => { roomOpt[n] = { ...optOf(n), ...v }; try { localStorage.setItem("talkRooms", JSON.stringify(roomOpt)); } catch (_) {} };
+  const pinned = (n) => optOf(n).pin ?? n === ALL, nameOf = (n) => optOf(n).nick || n, away = (r) => !!optOf(r.name).out && +r.at <= optOf(r.name).out; // 나간 방은 새 글이 오거나 다시 열면 돌아온다
   // 안 읽은 수: 마지막으로 방을 본 뒤에 나온 새 곡(fresh)과 친구들이 쓴 글(piled)
   const saw = (n) => { seen[n] = Date.now(); try { localStorage.setItem("talkSeen", JSON.stringify(seen)); } catch (_) {} };
   const air = (m) => m.at0 != null || !!m.tmp; // 노래를 듣는 동안 온 가사: 적어 두지 않고 켜 둔 동안만 방에 남는다
@@ -134,8 +138,8 @@ window.talkSkin = (d) => {
   const wide = () => innerWidth >= 900; let tab = "chat", room = null, sort = "new", genre = "", word = "", finding = false;
   const TABS = [["friend", "친구"], ["chat", "채팅"], ["music", "뮤직"], ["more", "더보기"]];
   TABS.forEach(([k, n]) => { const b = btn("tk-tab", n, () => go(k), ic(k), h("small", "", n), h("em", "")); b.dataset.k = k; tabs.append(b); });
-  const tabN = () => { tabs.querySelector('[data-k="chat"]').lastChild.textContent = badge([...rooms.values()].reduce((s, r) => s + (r.name === ALL ? 0 : fresh(r)) + piled(r), 0)); };
-  const rowSay = (r, n) => `${r.name} 대화방${n ? `, 안 읽은 글 ${n}개` : ""}`;
+  const tabN = () => { tabs.querySelector('[data-k="chat"]').lastChild.textContent = badge([...rooms.values()].filter((r) => !optOf(r.name).mute && !away(r)).reduce((s, r) => s + (r.name === ALL ? 0 : fresh(r)) + piled(r), 0)); };
+  const rowSay = (r, n) => `${nameOf(r.name)} 대화방${optOf(r.name).mute ? ", 알림 꺼짐" : ""}${n ? `, 안 읽은 글 ${n}개` : ""}`;
   function tally() { tabN(); body.querySelectorAll(".tk-row[data-room]").forEach((e) => { const r = rooms.get(e.dataset.room), n = unread(r); e.querySelector(".tk-r em").textContent = badge(n); e.setAttribute("aria-label", rowSay(r, n)); }); } // 목록을 다시 그리지 않고 숫자만
   const go = (k) => { tab = k; word = ""; finding = false; paint(); body.scrollTop = 0; };
 
@@ -164,9 +168,9 @@ window.talkSkin = (d) => {
       L.forEach((f) => { const r = h("div", "tk-row", btn("tk-avb", `${f.name} 프로필`, () => openProf(f.name), avatar(f.name)), btn("tk-t", "", () => (wide() ? openRoom(f.name) : openProf(f.name)), h("b", "", f.name, h("i", "tk-mb", pers(f.name).mbti)), rich(h("small", ""), SAY[f.name] || `곡 ${f.idx.length}개를 올렸어요`))); if (f.idx.length) r.append(pill(f.idx[0])); w.append(r); });
     },
     chat(w) {
-      [...rooms.values()].filter((r) => hit(r.name)).sort((a, b) => (b.name === ALL) - (a.name === ALL) || b.at - a.at).forEach((r) => {
-        const n = unread(r), t = h("b", "", r.name); if (r.name === ALL) t.append(h("i", "", folk().length + 1), ic("pin", "s"));
-        const b = btn("tk-row", rowSay(r, n), () => openRoom(r.name), avatar(r.name), h("div", "tk-t", t, rich(h("small", ""), last(r))), h("div", "tk-r", h("time", "", liveOf(r) ? clock() : ago(r.at)), h("em", "", badge(n)))); b.dataset.room = r.name; b.classList.toggle("on", r.name === room); w.append(b);
+      [...rooms.values()].filter((r) => hit(r.name + " " + nameOf(r.name)) && !away(r)).sort((a, b) => pinned(b.name) - pinned(a.name) || (pinned(a.name) ? (b.name === ALL) - (a.name === ALL) : 0) || b.at - a.at).forEach((r) => {
+        const n = unread(r), t = h("b", "", nameOf(r.name)); if (r.name === ALL) t.append(h("i", "", folk().length + 1)); if (pinned(r.name)) t.append(ic("pin", "s")); if (optOf(r.name).mute) t.append(ic("bell", "s tk-mute"));
+        const b = btn("tk-row", rowSay(r, n), () => openRoom(r.name), avatar(r.name), h("div", "tk-t", t, rich(h("small", ""), last(r))), h("div", "tk-r", h("time", "", liveOf(r) ? clock() : ago(r.at)), h("em", "", badge(n)))); b.dataset.room = r.name; b.classList.toggle("on", r.name === room); b.classList.toggle("mute", !!optOf(r.name).mute); w.append(b);
       });
     },
     music(w) {
@@ -254,9 +258,9 @@ window.talkSkin = (d) => {
   const aiAsk = () => sheet("AI 와 진짜로 대화할까요? 만 18세 이상만 켤 수 있어요. 내가 쓴 글은 구글 AI 가 읽고 답해요", [["friend", "만 18세 이상이에요, AI 켜기", () => aiSet(true)], ["x", "아니요, 꾸민 말로만 대화하기", () => aiSet(false)]]);
   const aiSet = (v) => { try { localStorage.setItem("talkAge", v ? "1" : "0"); } catch (_) {} ai = v && aiCan; if (room) { draw(rooms.get(room)); bottom(); if (room === ALL && !d.single()) today(); } d.toast(v ? "AI 대화를 켰어요" : "꾸민 말로 대화해요. 방의 ☰ 에서 켤 수 있어요"); };
   function openRoom(name, quiet) {
-    const r = rooms.get(name); if (!r) return; const was = room; room = name; saw(name);
+    const r = rooms.get(name); if (!r) return; const was = room; room = name; saw(name); if (optOf(name).out) optSet(name, { out: 0 });
     box.classList.add("in"); closeProf(true); if (!was && !wide() && !quiet && !d.single()) history.pushState({ talk: 1 }, "");
-    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", name, name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "대화 찾기", () => seekOn(seek.hidden), ic("find")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu"))); seekOn(false); reSet(null); ats.hidden = true;
+    rhead.replaceChildren(btn("tk-hb tk-bk", "뒤로", leave, ic("back")), h("h1", "", nameOf(name), name === ALL ? h("i", "", folk().length + 1) : null), h("span", "tk-sp"), btn("tk-hb", "이 방의 곡 모두 듣기", () => { if (!pal(name)?.idx.length) playAll(true); else { const x = pal(name).idx; play(x[0], x, name); } }, ic("note")), btn("tk-hb", "대화 찾기", () => seekOn(seek.hidden), ic("find")), btn("tk-hb", "메뉴", () => roomMenu(name), ic("menu"))); seekOn(false); reSet(null); ats.hidden = true;
     pickEnd(); draw(r); panelShow(""); bottom(); if (aiCan && !d.single() && localStorage.getItem("talkAge") == null) setTimeout(() => { if (room === name && sheetEl.hidden) aiAsk(); }, 400); if (name === ALL && !d.single()) today(); requestAnimationFrame(() => bottom()); paintSoon();
   }
   function shut() { pickEnd(); if (room) saw(room); room = null; box.classList.remove("in"); panelShow(""); paint(); }
@@ -452,6 +456,26 @@ window.talkSkin = (d) => {
   sheetEl.addEventListener("click", (e) => { if (e.target === sheetEl) sheetOff(); }); addEventListener("keydown", (e) => { if (e.key === "Escape" && d.isOn() && !sheetEl.hidden) { e.stopPropagation(); sheetOff(); } }, true);
   const drop = (name) => { gen[name] = (gen[name] || 0) + 1; }, after = (msg) => { if (room) { const y = msgsEl.scrollTop; draw(rooms.get(room)); msgsEl.scrollTop = y; } paint(); d.toast(msg); };
   const wipeRoom = (name) => sheet(`‘${name}’ 의 대화를 모두 지울까요? 되돌릴 수 없어요`, [["trash", "대화 전체 삭제", () => { drop(name); wipe(name); after("대화를 모두 지웠어요"); }, "red"], ["x", "그만두기"]]);
+  // 채팅 목록에서 길게 누르거나 오른쪽 단추를 누르면 나오는 메뉴 (카톡과 같은 것)
+  const rename = (name) => {
+    const f = h("input", "tk-find"); f.type = "text"; f.maxLength = 20; f.value = nameOf(name); f.placeholder = name; f.setAttribute("aria-label", "채팅방 이름");
+    const done = (v) => { optSet(name, { nick: v && v !== name ? v : "" }); if (room === name) rhead.querySelector("h1").firstChild.textContent = nameOf(name); paint(); d.toast(v && v !== name ? "채팅방 이름을 바꿨어요" : "원래 이름으로 돌렸어요"); };
+    sheet("채팅방 이름은 나에게만 보여요", [["chat", "이 이름으로 바꾸기", () => done(f.value.trim())], ...(optOf(name).nick ? [["rep", "원래 이름으로", () => done("")]] : []), ["x", "그만두기"]], f); f.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sheetOff().then(() => done(f.value.trim())); } }); f.focus({ preventScroll: true }); f.select();
+  };
+  const leaveRoom = (name) => sheet(`‘${nameOf(name)}’ 방에서 나갈까요? 대화가 모두 지워지고 목록에서 사라져요. 친구 목록에서 다시 열 수 있어요`, [["trash", "채팅방 나가기", () => { drop(name); wipe(name); saw(name); optSet(name, { out: Date.now(), pin: false, mute: false, nick: "" }); if (room === name) { if (wide() && rooms.has(ALL)) openRoom(ALL, true); else shut(); } paint(); d.toast("채팅방에서 나왔어요"); }, "red"], ["x", "그만두기"]]);
+  const rowMenu = (name) => {
+    const r = rooms.get(name); if (!r) return; const p = pinned(name), q = !!optOf(name).mute;
+    sheet(nameOf(name), [["chat", "채팅방 열기", () => openRoom(name)], ...(name === ALL ? [] : [["friend", "프로필 보기", () => openProf(name)]]), ["note", "채팅방 이름 바꾸기", () => rename(name)],
+      ["pin", p ? "상단 고정 해제" : "채팅방 상단 고정", () => { optSet(name, { pin: !p }); paint(); d.toast(p ? "상단 고정을 풀었어요" : "위에 고정했어요"); }],
+      ["bell", q ? "알림 켜기" : "알림 끄기", () => { optSet(name, { mute: !q }); paint(); d.toast(q ? "알림을 켰어요" : "알림을 껐어요. 새 글 수를 아래 채팅 단추에 세지 않아요"); }],
+      ...(unread(r) ? [["copy", "읽음으로 표시", () => { saw(name); paint(); }]] : []),
+      name === ALL || d.single() ? ["trash", "대화 전체 삭제", () => wipeRoom(name), "red"] : ["trash", "채팅방 나가기", () => leaveRoom(name), "red"]]);
+  };
+  let rowHeld = false, rowHold = 0, rx = 0, ry = 0; const rowOf = (e) => e.target.closest?.(".tk-row[data-room]")?.dataset.room;
+  body.addEventListener("pointerdown", (e) => { rowHeld = false; clearTimeout(rowHold); const n = rowOf(e); if (!n || e.button || e.pointerType === "mouse") return; rx = e.clientX; ry = e.clientY; rowHold = setTimeout(() => { rowHeld = true; navigator.vibrate?.(12); rowMenu(n); }, 480); });
+  body.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - rx, e.clientY - ry) > 10) clearTimeout(rowHold); }); ["pointerup", "pointercancel"].forEach((n) => body.addEventListener(n, () => clearTimeout(rowHold))); body.addEventListener("scroll", () => clearTimeout(rowHold), { passive: true });
+  body.addEventListener("contextmenu", (e) => { const n = rowOf(e); if (!n) return; e.preventDefault(); clearTimeout(rowHold); if (!rowHeld && sheetEl.hidden) rowMenu(n); });
+  body.addEventListener("click", (e) => { if (rowHeld) { rowHeld = false; e.preventDefault(); e.stopPropagation(); } }, true); // 길게 누른 다음 손을 떼도 방이 열리지 않게
   const memMenu = (name) => { const l = mem.filter((x) => x.r === ALL || x.r === name); sheet(l.length ? "AI 가 기억하는 것이에요. 누르면 잊어요. 이 기기에만 저장돼요" : "아직 기억하는 것이 없어요. 대화하다 보면 하나씩 기억해요", [...l.slice().reverse().map((x) => ["x", x.t, () => { mem = mem.filter((y) => y !== x); keepMem(); d.toast("잊었어요"); }]), ...(l.length ? [["trash", "모두 잊기", () => { mem = mem.filter((y) => !l.includes(y)); keepMem(); d.toast("모두 잊었어요"); }, "red"]] : [["x", "닫기"]])]); };
   const roomMenu = (name) => sheet(name, [["friend", name === ALL ? "내 프로필" : "프로필", () => openProf(name === ALL ? ME : name)], ["cam", "대화 캡처해서 카톡으로 공유", () => pickOn("shot")], ["x", "메시지 골라서 삭제", () => pickOn("del")], ...(aiCan ? [["friend", ai ? "AI 대화 끄기" : "AI 대화 켜기", () => (ai ? aiSet(false) : aiAsk())], ...(ai ? [["chat", "AI 가 기억하는 것", () => memMenu(name)]] : [])] : []), ...(ai ? [["chat", "이야깃거리 출처: 위키백과 (CC BY-SA)", () => window.open("https://ko.wikipedia.org/", "_blank", "noopener")]] : []), ["trash", "이 방 대화 전체 삭제", () => wipeRoom(name), "red"]]);
   const listMenu = () => sheet("대화 지우기", [["trash", "모든 대화방 전체 삭제", () => sheet("모든 방의 대화를 지울까요? 되돌릴 수 없어요", [["trash", "전부 삭제", () => { rooms.forEach((_, n) => { drop(n); wipe(n); }); after("모든 대화를 지웠어요"); }, "red"], ["x", "그만두기"]]), "red"], ...[...rooms.keys()].map((n) => ["chat", `${n} 비우기`, () => wipeRoom(n)])]);
