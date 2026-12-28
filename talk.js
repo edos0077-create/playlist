@@ -2,7 +2,7 @@
 // 곡을 틀면 그 곡 프로듀서의 대화방과 단톡방에 가사가 말풍선으로 온다.
 // 답장·가사 이야기·날씨와 뉴스 이야기는 서버(functions/talk.js)의 AI 가 만들고, AI 가 꺼져 있으면 아래 PERS 의 꾸민 말로 답한다. 대화는 이 기기(localStorage "talkLog")에만 저장한다.
 window.talkSkin = (d) => {
-  const box = d.box, root = document.documentElement, V = "?v=2", audio = d.audio;
+  const box = d.box, root = document.documentElement, V = "?v=3", audio = d.audio;
   const S = (p, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`, F = (p) => `<svg viewBox="0 0 24 24" fill="currentColor">${p}</svg>`;
   const I = {
     friend: F('<circle cx="12" cy="7.6" r="4.6"/><path d="M3 21c0-4.8 4-7.4 9-7.4s9 2.6 9 7.4z"/>'), chat: F('<path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-.9 3.6 4.2-2.5c.6.1 1.3.2 2 .2 5.5 0 10-3.6 10-8s-4.500-8-10-8z"/>'),
@@ -365,7 +365,7 @@ window.talkSkin = (d) => {
     try {
       await nap(900); for (let k = 0; k < 16 && room === name && field.value.trim(); k++) await nap(300); asking[name] = 1; // 이어서 쓰는 중이면 기다렸다가 한 번에 묻는다
       const r = rooms.get(name), list = r.msgs.filter((m) => !m.sys && !air(m)), end = list.findLastIndex((m) => m.who === ME && !quiet(m)); if (end < 0) return; const i = cur(), kn = known(name, words(list[end]));
-      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m) => ({ who: m.who, text: words(m) })), mem: kn.map(heard), way: hab.n >= 8 ? hab : undefined, to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); if (Array.isArray(j.drop) && j.drop.length) mem = mem.filter((x) => !j.drop.some((n) => kn[n] === x)); learn(name, j.memo);
+      const j = await post({ a: "chat", room: name, song: i >= 0 ? T()[i].title : "", line: i >= 0 && !audio.paused ? lineNow : "", log: list.slice(0, end + 1).slice(-40).map((m, k, a) => ({ who: m.who, text: words(m), ...(k && m.at - a[k - 1].at > 108e5 ? { h: Math.floor((m.at - a[k - 1].at) / 36e5) } : {}) })), mem: kn.map(heard), way: hab.n >= 8 ? hab : undefined, to: calls(list[end]) }); if (g !== gen[name]) return; if (!j.talk?.length) throw new Error(""); if (Array.isArray(j.drop) && j.drop.length) mem = mem.filter((x) => !j.drop.some((n) => kn[n] === x)); learn(name, j.memo);
       await flow(name, j.talk.flatMap((m) => { const c = cardOf(m.song); return [{ who: m.who, text: m.text, ...(j.deep ? { deep: 1 } : {}), ...(j.hot || OOPS.test(list[end].text || "") ? { hot: 1 } : {}) }, ...(c >= 0 && (!d.single() || c === cur()) ? [{ who: m.who, card: c }] : [])]; })); if (g === gen[name]) { showMore(name, j); if (!j.deep) nag(name); }
     } catch (e) { if (g === gen[name]) { if (e.s === 429 && !told) { told = true; d.toast(e.message || "오늘은 AI 대화를 다 썼어요"); } const m = rooms.get(name).msgs.findLast((x) => x.who === ME); note(name, e.s === 429 ? "오늘 쓸 수 있는 AI 대화를 다 써서 정해진 말로 답해요. 내일 다시 AI 로 이야기해요" : "AI 가 잠깐 답하지 못해서 정해진 말로 답했어요"); if (m) await flow(name, canned(name, m)); asking[name] = 1; } }
     finally { const more = asking[name] === 2; asking[name] = 0; if (more && g === gen[name]) reply(name); }
