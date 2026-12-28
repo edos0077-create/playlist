@@ -149,3 +149,9 @@ button, h1, h2, h3, .bar, #hint, #crt p, .ts, #card, #rows, #list, .o, #done { f
 #rail [data-au] b { bottom: 12%; font-size: calc(var(--z) * .235); }
 
 /* 결과 화면의 포인트 */ #done .pt { font-size: 13px; color: #ffe066; margin: -4px 0; } .art2 #done .pt { order: 9; flex: 0 0 100%; font-size: 3.2cqw; line-height: 1.1; } @media (max-height: 660px) { #done .pt { font-size: 11px; line-height: 1; margin: -8px 0; } }
+
+/* 큰 영어 글자는 로고와 같은 금속 그림으로 (icons/rhythm/w-*.webp). 안내 문장이 대신 들어가는 때(.say)는 글자 그대로 */
+#hint:not(.say), #crt p:not(.say), .ts p, #veil p, #lock.busy #lockT { font-size: 0; background: url(icons/rhythm/w-press.webp?v=1) center / contain no-repeat; }
+#hint:not(.say) { width: min(320px, 76vw); height: 74px; } #crt p:not(.say) { width: 96%; height: 21cqw; } #crt small { padding: .35em .9em; font-weight: 800; color: #eaf8ff; background: linear-gradient(90deg, #0000, #0b1440e0 18% 82%, #0000); text-shadow: 0 0 6px #19c8ff, 0 1px 2px #000; }
+.ts p { background-image: url(icons/rhythm/w-track.webp?v=1); width: min(340px, 80%); height: 70px; } .art .ts p { width: auto; height: 10.4cqw; top: calc(10.2% - 2.1cqw); }
+#veil p, #lock.busy #lockT { background-image: url(icons/rhythm/w-load.webp?v=1); width: min(270px, 66vw); height: 60px; }
