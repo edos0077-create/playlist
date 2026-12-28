@@ -398,6 +398,30 @@ async function handle(req, env, path) {
     throw new Fail(404, "없는 주소예요.");
   }
 
+  // 바니 큐브의 "내 그림" 묶음. 운영자로 들어온 기기에만 준다. 다른 사람에게는 그림도, 있는지 없는지도 알려 주지 않는다
+  // KV "cubepics" = { at }, "cubepics:pack" = 묶음(BNY1)
+  if (path[0] === "cubepics") {
+    const w = `${req.method} ${path[1] || ""}`, owner = (await whoami(req, env))?.role === "owner";
+    if (!owner) { if (w === "GET ") return json({ none: true }); throw new Fail(403, "운영자만 할 수 있어요."); }
+    const c = (await kv.get("cubepics", "json")) || {};
+    if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0 });
+    if (w === "POST pack") {
+      const b = new Uint8Array(await req.arrayBuffer()); let n = 0;
+      if (b.length < 1000 || b.length > CASTLE_MAX || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "그림 묶음 파일(.bunny)이 아니에요.");
+      try { n = Object.keys(JSON.parse(new TextDecoder().decode(b.slice(8, 8 + new DataView(b.buffer).getUint32(4, true))))).filter((k) => /^p\d+$/.test(k)).length; } catch (_) {}
+      if (!n) throw new Fail(400, "큐브 그림 묶음이 아니에요. cube-pictures.bunny 를 골라 주세요.");
+      await kv.put("cubepics:pack", b); await kv.put("cubepics", JSON.stringify({ at: Date.now(), n })); return json({ ok: true, n });
+    }
+    if (w === "POST clear") { await kv.delete("cubepics:pack"); await kv.delete("cubepics"); return json({ ok: true }); }
+    if (w === "GET ") {
+      if (!c.at) return json({ gone: true });
+      if (new URL(req.url).searchParams.get("at") === String(c.at)) return json({ same: true });
+      const pack = await kv.get("cubepics:pack", { type: "stream" }); if (!pack) return json({ none: true });
+      return new Response(pack, { headers: { "content-type": "application/octet-stream", "cache-control": "private, no-store", "x-at": String(c.at), "x-content-type-options": "nosniff" } });
+    }
+    throw new Fail(404, "없는 주소예요.");
+  }
+
   if (way === "POST login") {
     const ip = "fail:" + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
     if (n >= 10) throw new Fail(429, "여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.");

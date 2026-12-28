@@ -128,10 +128,10 @@
   };
   function home() {
     const waiting = st.subs.filter((s) => s.status === "pending").length;
-    const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], ["subs", `${isOwner() ? "승인" : "내 신청"}${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"], isOwner() && ["castle", "무한성"], isOwner() && ["rhythm", "리듬게임"]].filter(Boolean);
+    const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], ["subs", `${isOwner() ? "승인" : "내 신청"}${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"], isOwner() && ["castle", "무한성"], isOwner() && ["rhythm", "리듬게임"], isOwner() && ["cubepics", "큐브 그림"]].filter(Boolean);
     show(el("p", { className: "hint" }, isOwner() ? "운영자로 들어왔어요. 여기서 바꾼 것은 바로 반영돼요 (1~3분)." : `${st.me.name} 님, 올리거나 고친 내용은 운영자가 승인하면 사이트에 나와요.`),
       el("div", { className: "tabs" }, tabs.map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tab === k), onclick: () => { tab = k; say(""); home(); } }, t))),
-      { songs, subs, people, castle, rhythm }[tab]());
+      { songs, subs, people, castle, rhythm, cubepics }[tab]());
   }
 
   // ── 곡 ──
@@ -308,6 +308,17 @@
         const f = file.files[0]; if (!f) throw new Error("먼저 파일을 골라 주세요."); const r = await fetch("/api/rhythm/pack", { method: "POST", headers: { "x-bunny": "1", "content-type": "application/octet-stream" }, body: f }), d = await r.json().catch(() => null);
         if (!r.ok) throw Object.assign(new Error(d?.error || "파일을 올리지 못했어요."), { status: r.status }); await look(); say("그림을 넣었어요. 1분쯤 뒤 게임을 다시 열면 보여요.");
       }), "main")))];
+  }
+
+  // ── 바니 큐브 그림 묶음 (운영자): 운영자로 들어온 기기에만 나온다 ──
+  function cubepics() {
+    const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "cubFile" }), look = async () => { const c = await api("cubepics/state"); now.textContent = c.at ? `그림 ${c.n}장이 들어 있어요 ✓` : "아직 없어요"; };
+    look().catch((e) => { now.textContent = e.message; });
+    return [el("div", { className: "card" }, el("b", {}, "바니 큐브 그림"), now, el("p", { className: "hint" }, "나만 봐요. 이 화면에 운영자로 들어온 기기에서만 게임에 나오고, 다른 사람에게는 나오지 않아요."), el("div", { className: "row" }, el("a", { href: "/cube", target: "_blank" }, "게임 열기"))),
+      el("div", { className: "card" }, el("label", { htmlFor: "cubFile" }, "그림 묶음 파일 (cube-pictures.bunny)"), file, el("div", { className: "row" }, btn("한꺼번에 넣기", act(async () => {
+        const f = file.files[0]; if (!f) throw new Error("먼저 파일을 골라 주세요."); const r = await fetch("/api/cubepics/pack", { method: "POST", headers: { "x-bunny": "1", "content-type": "application/octet-stream" }, body: f }), d = await r.json().catch(() => null);
+        if (!r.ok) throw Object.assign(new Error(d?.error || "파일을 올리지 못했어요."), { status: r.status }); now.textContent = `그림 ${d.n}장이 들어 있어요 ✓`; say(`그림 ${d.n}장을 넣었어요. 1분쯤 뒤 게임을 다시 열면 나와요.`);
+      }), "main"), btn("모두 빼기", act(async () => { if (!confirm("넣은 그림 묶음을 뺄까요?")) return; await api("cubepics/clear", {}); now.textContent = "아직 없어요"; say("그림 묶음을 뺐어요."); }))))];
   }
 
   // ── 사람·권한 (운영자) ──
