@@ -9,6 +9,10 @@ export const nickOf = (v) => { const n = String(v || "").normalize("NFC").replac
 const flat = (n) => n.toLowerCase().replace(/[\s_\-.!?]/g, "") || n, pinOf = (salt, pin) => sha(`play:${salt}:${pin}`);
 // 순위표(rank.js)도 쓴다: 로그인 표가 맞으면 그 계정
 export async function member(kv, t) { const m = /^([a-z0-9]{4,12})\.([0-9a-f]{40})$/.exec(t || ""); if (!m) return null; const a = await kv.get("play:" + m[1], "json"); return a && a.tok.includes((await sha(m[2])).slice(0, 32)) ? { ...a, id: m[1] } : null; }
+// 바니 비트의 그림(api/rhythm)을 받는 표. 회원증은 서버 저장소에 퍼지는 데 1분쯤 걸려서, 막 들어온 사람도 바로 받도록 10분짜리 쿠키를 함께 준다
+const beatKey = (env, use) => crypto.subtle.importKey("raw", enc.encode(`beat|${env.ADMIN_PASSWORD}|${env.GITHUB_TOKEN}`), { name: "HMAC", hash: "SHA-256" }, false, [use]), canPass = (env) => !!(env.ADMIN_PASSWORD && env.GITHUB_TOKEN);
+async function beatPass(env) { const e = Date.now() + 6e5; return `beat=${e}.${hex(await crypto.subtle.sign("HMAC", await beatKey(env, "sign"), enc.encode("beat:" + e)))}; Path=/api/rhythm; HttpOnly; Secure; SameSite=Strict; Max-Age=600`; }
+export async function beatOk(req, env) { const m = /(?:^|;\s*)beat=(\d{13})\.([0-9a-f]{64})/.exec(req.headers.get("cookie") || ""); if (m && +m[1] > Date.now() && canPass(env) && (await crypto.subtle.verify("HMAC", await beatKey(env, "verify"), Uint8Array.from(m[2].match(/../g), (x) => parseInt(x, 16)), enc.encode("beat:" + m[1])))) return true; return !!(await member(env.BUNNY_KV, req.headers.get("x-card"))); }
 export const ownerOf = (kv, nick) => kv.get("pnick:" + flat(nick));
 // 기록은 늘 좋은 쪽만 남긴다: 기기 두 대에서 따로 해도 합쳐진다
 const KEY = /^(tap|drum|run|dance|copy):[0-9a-f]{1,8}:[0-3]$/, num = (x, m) => Number.isInteger(x) && x >= 0 && x <= m;
@@ -58,5 +62,5 @@ async function run(b, kv, ip) {
 export async function onRequestPost({ request, env }) {
   if (!env.BUNNY_KV) return json({ off: 1 }); if (new URL(request.headers.get("origin") || "http://x").host !== new URL(request.url).host) return json({ error: "잘못된 요청" }, 403);
   let b; try { const t = await request.text(); if (t.length > 150000) throw 0; b = JSON.parse(t); if (!b || typeof b !== "object") throw 0; } catch (_) { return json({ error: "잘못된 요청" }, 400); }
-  try { return json(await run(b, env.BUNNY_KV, request.headers.get("cf-connecting-ip") || "?")); } catch (e) { return e instanceof No ? json({ error: e.message, ...e.x }, e.s) : json({ error: "잠시 뒤에 다시 해 주세요" }, 500); }
+  try { const d = await run(b, env.BUNNY_KV, request.headers.get("cf-connecting-ip") || "?"), r = json(d); if (d.t && canPass(env)) r.headers.append("set-cookie", await beatPass(env)); return r; } catch (e) { return e instanceof No ? json({ error: e.message, ...e.x }, e.s) : json({ error: "잠시 뒤에 다시 해 주세요" }, 500); }
 }

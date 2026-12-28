@@ -1,6 +1,7 @@
 // 곡 관리 서버 (Cloudflare Pages Functions) — admin.html 이 쓴다.
 // Cloudflare 설정에 넣는 값: ADMIN_PASSWORD(운영자 비밀번호) · GITHUB_TOKEN(이 저장소 Contents 쓰기 권한만) · BUNNY_KV(KV 연결)
 // 프로듀서는 자기 곡만 신청할 수 있고, 운영자가 승인하면 그때 GitHub 에 커밋한다. 승인 전 파일은 KV 에만 있다(공개되지 않음).
+import { beatOk } from "../play.js";
 const REPO = "edos0077-create/playlist", BRANCH = "main";
 const PERMS = ["add", "audio", "lyrics", "cover"];
 const AUDIO_EXT = ["mp3", "m4a", "aac", "ogg", "oga", "wav", "flac", "opus", "webm"], IMG_EXT = ["jpg", "jpeg", "png", "webp"];
@@ -30,16 +31,12 @@ async function cookieFor(env, who) {
   return `bunny=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode(body)))}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${7 * DAY}`;
 }
 // 비밀번호가 걸린 스킨: 그림은 공개 저장소에 두지 않고 KV 에만 있다. 비밀번호가 맞으면 쿠키를 주고, 쿠키가 있어야 그림을 내려 준다
-// 무한성(castle)은 2026-12-27 부터 비밀번호 없이 누구나 받는다. 비밀번호는 리듬게임(rhythm)만 쓴다
+// 무한성(castle)은 2026-12-27 부터 비밀번호 없이 누구나 받는다. 리듬게임(rhythm)도 2026-12-29 부터 비밀번호 없이 게임 룸 회원증(functions/play.js 의 beatOk)으로 연다
 // KV "castle" = { hash, salt, v(비밀번호를 바꾸면 새 값 → 예전 쿠키는 풀림), at(그림을 올린 때) }, "castle:pack" = 그림 꾸러미
 const CASTLE_MAX = 6_000_000;
 async function castleCookie(env, v, k = "castle") { // k: "castle"(무한성 스킨) · "rhythm"(리듬게임). 잠그는 방식은 같고 그림·비밀번호·쿠키만 따로다
   const body = "c" + v;
   return `${k}=${body}.${hex(await crypto.subtle.sign("HMAC", await key(env, "sign"), enc.encode(k + ":" + body)))}; Path=/api/${k}; HttpOnly; Secure; SameSite=Strict; Max-Age=${390 * DAY}`;
-}
-async function castleOk(req, env, c, k = "castle") {
-  const m = new RegExp(`(?:^|;\\s*)${k}=(c\\d+)\\.([0-9a-f]{64})`).exec(req.headers.get("cookie") || "");
-  return !!m && m[1] === "c" + c.v && crypto.subtle.verify("HMAC", await key(env, "verify"), Uint8Array.from(m[2].match(/../g), (x) => parseInt(x, 16)), enc.encode(k + ":" + m[1]));
 }
 async function whoami(req, env) {
   const m = /(?:^|;\s*)bunny=([\w-]+)\.([0-9a-f]{64})/.exec(req.headers.get("cookie") || "");
@@ -343,10 +340,10 @@ async function handle(req, env, path) {
 
   if (path[0] === "castle" || path[0] === "rhythm") {
     const K = path[0];
-    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get(K, "json")) || {}, open = K === "castle", ready = open ? !!c.at : !!c.hash;
+    const w = `${req.method} ${path[1] || ""}`, c = (await kv.get(K, "json")) || {}, open = K === "castle", ready = !open || !!c.at;
     const boss = async () => { if ((await whoami(req, env))?.role !== "owner") throw new Fail(403, "운영자만 할 수 있어요."); };
     if (w === "GET state") { await boss(); return json({ password: !!c.hash, at: c.at || 0, sound: c.snd || 0 }); }
-    if (w === "POST password") {
+    if (w === "POST password" && open) {
       await boss();
       const pw = String((await req.json()).password || "").trim();
       if (pw.length < 4 || pw.length > 64) throw new Fail(400, "비밀번호는 4~64자로 정해 주세요.");
@@ -374,23 +371,23 @@ async function handle(req, env, path) {
       await kv.put(K, JSON.stringify(c));
       return json({ ok: true });
     }
-    if (!ready) throw new Fail(404, K === "rhythm" ? "관리자 화면에서 비밀번호를 먼저 정해 주세요." : "아직 준비 중인 스킨이에요.");
-    if (w === "POST open") {
-      const ip = (K === "rhythm" ? "rfail:" : "cfail:") + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
+    if (!ready) throw new Fail(404, "아직 준비 중인 스킨이에요.");
+    if (w === "POST open" && open) {
+      const ip = "cfail:" + (req.headers.get("cf-connecting-ip") || "?"), n = +(await kv.get(ip)) || 0;
       if (n >= 10) throw new Fail(429, "여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.");
       const pw = String((await req.json()).password || "").trim().slice(0, 64);
       if (!(await same(await sha(`${K}:${c.salt}:${pw}`), c.hash))) { await kv.put(ip, String(n + 1), { expirationTtl: 900 }); throw new Fail(401, "비밀번호가 맞지 않아요."); }
       return json({ ok: true }, 200, { "set-cookie": await castleCookie(env, c.v, K) });
     }
     if (w === "GET sound") {
-      if (!open && !(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!open && !(await beatOk(req, env)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "회원증이 필요해요.");
       if (!c.snd) return json({ none: true });
       const { value, metadata } = await kv.getWithMetadata(K + ":sound", { type: "stream" });
       if (!value) return json({ none: true });
       return new Response(value, { headers: { "content-type": metadata?.type || "audio/mpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
     }
     if (w === "GET ") {
-      if (!open && !(await castleOk(req, env, c, K)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "비밀번호가 필요해요.");
+      if (!open && !(await beatOk(req, env)) && (await whoami(req, env))?.role !== "owner") throw new Fail(401, "회원증이 필요해요.");
       if (!c.at) return json({ none: true }); // 리듬게임: 그림을 아직 안 넣었으면 임시 모양으로
       const h = { "content-type": "application/octet-stream", "cache-control": "private, no-cache", etag: `"${c.at}"`, "x-content-type-options": "nosniff" };
       if ((req.headers.get("if-none-match") || "").includes(String(c.at))) return new Response(null, { status: 304, headers: h });

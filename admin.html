@@ -297,14 +297,13 @@
         btn("기본 소리로", act(async () => { await sound(null); say("기본 소리로 되돌렸어요."); }))))];
   }
 
-  // ── 리듬게임 (운영자): 비밀번호와 그림 ──
+  // ── 리듬게임 (운영자): 그림 ──
   function rhythm() {
-    const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "rhyFile" }), pw = el("input", { type: "password", id: "rhyPw", maxLength: 64, autocomplete: "new-password" });
-    const look = async () => { const c = await api("rhythm/state"); now.textContent = `비밀번호: ${c.password ? "정했어요 ✓" : "아직 없어요"} · 그림: ${c.at ? "넣었어요 ✓" : "아직 없어요 (임시 모양으로 나와요)"}`; };
+    const now = el("p", { className: "hint" }, "확인하는 중…"), file = el("input", { type: "file", id: "rhyFile" });
+    const look = async () => { const c = await api("rhythm/state"); now.textContent = `그림: ${c.at ? "넣었어요 ✓" : "아직 없어요 (임시 모양으로 나와요)"}`; };
     look().catch((e) => { now.textContent = e.message; });
-    return [el("div", { className: "card" }, el("b", {}, "리듬게임"), now, el("p", { className: "hint" }, "비밀번호를 아는 사람만 들어갈 수 있어요. 그림은 공개되지 않는 서버에만 저장돼요."), el("div", { className: "row" }, el("a", { href: "/rhythm", target: "_blank" }, "게임 열기"))),
-      el("div", { className: "card" }, el("label", { htmlFor: "rhyPw" }, "1. 게임 비밀번호 (4자 이상)"), pw, el("p", { className: "hint" }, "운영자 비밀번호와 다르게 정해 주세요. 바꾸면 모든 기기가 다시 물어봐요."), el("div", { className: "row" }, btn("비밀번호 저장", act(async () => { await api("rhythm/password", { password: pw.value }); pw.value = ""; await look(); say("비밀번호를 저장했어요. 1분쯤 뒤부터 그 비밀번호로 열려요."); }), "main"))),
-      el("div", { className: "card" }, el("label", { htmlFor: "rhyFile" }, "2. 게임 그림 파일 (rhythm.bunny)"), file, el("div", { className: "row" }, btn("그림 넣기", act(async () => {
+    return [el("div", { className: "card" }, el("b", {}, "리듬게임"), now, el("p", { className: "hint" }, "게임 룸 회원증이 있으면 바로 들어가요. 그림은 공개되지 않는 서버에만 저장돼요."), el("div", { className: "row" }, el("a", { href: "/rhythm", target: "_blank" }, "게임 열기"))),
+      el("div", { className: "card" }, el("label", { htmlFor: "rhyFile" }, "게임 그림 파일 (rhythm.bunny)"), file, el("div", { className: "row" }, btn("그림 넣기", act(async () => {
         const f = file.files[0]; if (!f) throw new Error("먼저 파일을 골라 주세요."); const r = await fetch("/api/rhythm/pack", { method: "POST", headers: { "x-bunny": "1", "content-type": "application/octet-stream" }, body: f }), d = await r.json().catch(() => null);
         if (!r.ok) throw Object.assign(new Error(d?.error || "파일을 올리지 못했어요."), { status: r.status }); await look(); say("그림을 넣었어요. 1분쯤 뒤 게임을 다시 열면 보여요.");
       }), "main")))];
