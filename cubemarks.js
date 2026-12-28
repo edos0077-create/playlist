@@ -14,8 +14,9 @@
   const pack = (u) => fetch(u).then((q) => { if (!q.ok || !/octet-stream/.test(q.headers.get("content-type") || "")) throw 0; return q.arrayBuffer(); });
   const loadKids = () => (kidAsk ||= pack("api/castle").then((b) => Promise.all([unpack(b, EL.map((_, i) => "c" + i)), unpack(b, ["sw0", "sw1", "sw2", "sw3", "sw4"]).catch(() => []), window.BladeFx || new Promise((ok) => { const j = document.createElement("script"); j.src = "blade.js?v=2"; j.onload = j.onerror = ok; document.head.append(j); })])).then(([a, sw]) => { swords.push(...sw); a.forEach((im, i) => { const mk = (dark) => { const c = document.createElement("canvas"), S = 300, x = c.getContext("2d"); c.width = c.height = S; x.drawImage(im, 0, 0, im.naturalWidth, im.naturalWidth, 0, 0, S, S); if (dark) { x.globalCompositeOperation = "source-atop"; x.fillStyle = "#070a20d9"; x.fillRect(0, 0, S, S); } URL.revokeObjectURL(im.src); return c; }; kids[i] = [mk(0), mk(1)]; }); return true; }).catch(() => { kidAsk = null; return false; }));
   // 내 그림: 이 기기에서 고른 그림을 노트로 쓴다. 이 기기(IndexedDB cubepics)에만 두고 어디에도 올리지 않는다. 있을 때만 11번이 생긴다
+  // 100장까지. 한 곡에는 그 가운데 여덟을 뽑아 쓰고, 곡마다 다시 섞는다(shuffleMine). 투명한 그림의 가로세로가 160의 배수면 160픽셀 칸마다 한 장씩으로 자른다
   // 낱장은 그대로 한 장, 초록 배경(#00FF00) 4칸×2줄은 잘라서 윗줄 = 기다릴 때, 아랫줄 = 맞았을 때
-  const mine = [], MAX = 8, NAME = { key: "mine", name: "내 그림", en: "MY PICTURE" };
+  const mine = [], MAX = 100, DECK = 8, NAME = { key: "mine", name: "내 그림", en: "MY PICTURE" };
   const mdb = (mode, f) => new Promise((ok, no) => { const r = indexedDB.open("cubepics", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction("p", mode), q = f(t.objectStore("p")); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { r.result.close(); no(t.error); }; }; });
   const syncMine = () => { if (mine.length) LIST[11] = NAME; else LIST.length = 11; };
   const shot = (b) => { const i = new Image(); i.src = URL.createObjectURL(b); return i.decode().then(() => i); };
@@ -27,8 +28,11 @@
   }
   async function addMine(files) { // 넣은 장수를 돌려준다
     const L = (await mdb("readonly", (o) => o.get("list")).catch(() => null)) || [], had = L.length; for (const f of files) { let im; try { im = await shot(f); } catch (_) { continue; } const W = im.naturalWidth, H = im.naturalHeight, t = document.createElement("canvas"), x = t.getContext("2d"); t.width = t.height = 1; const g = [[3, 3], [W - 4, 3], [3, H - 4], [W - 4, H - 4]].filter(([X, Y]) => { x.clearRect(0, 0, 1, 1); x.drawImage(im, X, Y, 1, 1, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return d[1] > 180 && d[0] < 110 && d[2] < 110; }).length >= 3;
-      if (g && W / H > 1.25) for (let i = 0; i < 4; i++) { const a = await piece(im, (i * W) / 4, 0, W / 4, H / 2, true), b = await piece(im, (i * W) / 4, H / 2, W / 4, H / 2, true); if (a || b) L.push({ a: a || b, b: b || a }); } else { const a = await piece(im, 0, 0, W, H, g); if (a) L.push({ a, b: null }); } URL.revokeObjectURL(im.src); }
+      const clear = () => { x.clearRect(0, 0, 1, 1); x.drawImage(im, 1, 1, 1, 1, 0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data[3] < 10; };
+      if (!(W % 160) && !(H % 160) && W >= 320 && H >= 320 && W * H >= 6 * 160 * 160 && clear()) for (let i = 0; i < (W * H) / 25600; i++) { const a = await piece(im, (i % (W / 160)) * 160, Math.floor(i / (W / 160)) * 160, 160, 160, false); if (a) L.push({ a, b: null }); }
+      else if (g && W / H > 1.25) for (let i = 0; i < 4; i++) { const a = await piece(im, (i * W) / 4, 0, W / 4, H / 2, true), b = await piece(im, (i * W) / 4, H / 2, W / 4, H / 2, true); if (a || b) L.push({ a: a || b, b: b || a }); } else { const a = await piece(im, 0, 0, W, H, g); if (a) L.push({ a, b: null }); } URL.revokeObjectURL(im.src); }
     L.splice(0, Math.max(0, L.length - MAX)); await mdb("readwrite", (o) => o.put(L, "list")); await loadMine(); return Math.max(0, L.length - had) || (files.length ? L.length : 0); }
+  const shuffleMine = () => { for (let i = mine.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mine[i], mine[j]] = [mine[j], mine[i]]; } };
   const clearMine = () => mdb("readwrite", (o) => o.delete("list")).catch(() => {}).then(loadMine);
   const pic = (x, n, cx, cy, w, h = w) => { if (sheet.naturalWidth) x.drawImage(sheet, (n % 4) * CELL, (n >> 2) * CELL, CELL, CELL, cx - w / 2, cy - h / 2, w, h); };
   const has = (i) => i && i.naturalWidth, cover = (x, o, z, a = 1) => { x.save(); x.globalAlpha *= a; if (has(o.cover)) x.drawImage(o.cover, 0, 0, z, z); else { const g = x.createLinearGradient(0, 0, z, z); g.addColorStop(0, "#3a6bff"); g.addColorStop(1, "#ffb52e"); x.fillStyle = g; x.fillRect(0, 0, z, z); } x.restore(); };
@@ -101,6 +105,6 @@
     if (warm) { x.globalAlpha = 0.35; x.globalCompositeOperation = "source-atop"; x.fillStyle = "#ff9a3c"; x.fillRect(0, 0, z, z); } x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; x.fillStyle = `rgba(0,0,0,${fade})`; x.fillRect(0, 0, z, z); return c;
   }
   // 같은 모양이라도 칸마다 다른 바니·꼬마·꽃 색. 몇 벌이 필요한지
-  const kinds = (n) => (n === 11 ? mine.length || 1 : n === 8 ? 6 : n === 6 || n === 7 || n === 9 ? 4 : 1);
-  window.CubeMarks = { LIST, load, loadKids, kids, mine, loadMine, addMine, clearMine, draw, hit, kinds, sheet };
+  const kinds = (n) => (n === 11 ? Math.min(DECK, mine.length) || 1 : n === 8 ? 6 : n === 6 || n === 7 || n === 9 ? 4 : 1);
+  window.CubeMarks = { LIST, load, loadKids, kids, mine, loadMine, addMine, clearMine, shuffleMine, draw, hit, kinds, sheet };
 })();
