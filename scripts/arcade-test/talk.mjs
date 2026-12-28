@@ -43,6 +43,7 @@ await Promise.allSettled([
     const post = (b) => p.evaluate(async (x) => (await fetch("/talk", { method: "POST", headers: { "content-type": "application/json", "x-ip": "learn" }, body: JSON.stringify({ a: "chat", ...x }) })).json(), b);
     const j = await post({ room: "H", log: [{ who: "나", text: "나 이제 강아지 키워" }], mem: ["고양이를 키운다 (3일 전에 들음)", "커피를 좋아한다"], way: { n: 20, len: 100, kk: 15, yo: 0 } }), q = await seen(/이제 강아지 키워/);
     ok("바뀐 기억은 옛것을 빼고 새로 적는다", JSON.stringify([j.drop, j.memo]) === '[[0],["강아지를 키운다"]]', JSON.stringify([j.drop, j.memo])); ok("말버릇을 배워 맞춘다", /말버릇: 아주 짧게[^]*잘 웃는다[^]*반말/.test(q)); ok("언제 들었는지도 안다", /1\. 고양이를 키운다 \(3일 전에 들음\)/.test(q));
+    const k = await post({ room: "H", log: [{ who: "나", text: "퇴근시험" }], mem: ["면접을 본다 (3일 전에 들음)"] }); ok("메모가 말풍선에 새지 않고, 상관없는 기억은 안 바꾼다", JSON.stringify([k.talk?.map((x) => x.text), k.memo, k.drop]) === '[["고생함"],[],[]]', JSON.stringify(k)); ok("지난 일을 되묻게 한다", /꼭 물어본다: 면접을 본다/.test(await seen(/퇴근시험/)));
     ok("같은 말과 아픈 이야기는 기억에 적지 않는다", (await post({ room: "H", log: [{ who: "나", text: "무릎 시험" }], mem: ["커피를 좋아한다"] })).memo.length === 0);
     await post({ room: "H", log: [{ who: "나", text: "말버릇 모름" }], way: { n: 3, len: 9 } }); ok("몇 마디 안 했으면 짐작하지 않는다", !/이 팬의 말버릇/.test(await seen(/말버릇 모름/)));
     await room(p); await p.waitForTimeout(400); await send(p, "안녕하세요 ㅋㅋㅋ"); await p.waitForTimeout(500); const h = await get("talkHab"); ok("말버릇은 셈만 기기에 적는다", h?.n === 1 && h.kk === 1 && !/안녕/.test(JSON.stringify(h)), JSON.stringify(h)); ok("배우기 오류 없음", !p.errs.length, p.errs.join()); })(),
