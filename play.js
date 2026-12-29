@@ -1,4 +1,4 @@
-// 바니 게임 룸 로그인: 오락실(arcade.html)과 바니 비트(rhythm.html)가 게임 코드보다 먼저 부른다. 서버는 functions/play.js
+// 바니 게임 룸 로그인: 오락실(arcade.html)과 바니 비트(rhythm.html), 바니 큐브(cube.html)가 게임 코드보다 먼저 부른다. 서버는 functions/play.js
 // 로그인하면 기기에 "pl-me" = { t, id, nick, at } 를 남긴다. 기록은 게임마다 쓰던 자리(arc-best · arc-tale · rb2-best)에 그대로 두고, 서버의 것과 좋은 쪽으로 합친다
 // 게임이 쓰는 것: Play.nick · Play.t(순위 올릴 때), Play.on(함수)(다른 기기의 기록이 왔을 때), Play.touch()(기록이 바뀌었을 때)
 (() => {
@@ -24,14 +24,14 @@
   const FREE = ["5b7ca31d", "64b23ffc", "ad5d111", "1f841961", "4942db97"], linked = new URLSearchParams(location.search).get("song"), know = (songs) => { const lv = (s) => s.info[3].reduce((a, q) => a + q[0], 0), seen = new Set(songs.filter((s) => FREE.includes(s.id)).map((s) => s.producer)); for (const s of [...songs].sort((a, b) => !!a.metaHidden - !!b.metaHidden || lv(a) - lv(b))) if (!seen.has(s.producer)) { seen.add(s.producer); FREE.push(s.id); } }, has = (id) => FREE.includes(id) || id === linked || owns("s:" + id) || [BOX.beat, BOX.cube].some((n) => Object.keys(get(n) || {}).some((k) => k.startsWith(id + ":")));
   // 잠긴 곡을 시작하려 할 때 뜨는 창. s = { id, name }, cover = 표지 주소, done = 열린 뒤에 할 일
   function offer(s, cover, done) {
-    const cost = price("s:"), have = points(), P = (n) => `${n.toLocaleString()}P`, im = new Image(), co = new Image(), m = el("p", null, "cost"), kids = [el("h2", s.name), im, m]; im.src = cover; im.alt = ""; im.className = "cov"; co.src = BEAT ? "arcade/play/b-coin.webp?v=1" : "arcade/shop/coin.webp?v=1"; co.alt = ""; m.append(co, el("b", P(cost)), el("small", `내 포인트 ${P(have)}`));
+    const cost = price("s:"), have = points(), P = (n) => `${n.toLocaleString()}P`, im = new Image(), co = new Image(), m = el("p", null, "cost"), kids = [el("h2", s.name), im, m]; im.src = cover; im.alt = ""; im.className = "cov"; co.src = COIN; co.alt = ""; m.append(co, el("b", P(cost)), el("small", `내 포인트 ${P(have)}`));
     kids.push(el("p", have < cost ? `${P(cost - have)} 더 모으면 열 수 있어요. 열린 곡을 한 판 하면 점수에 따라 100P까지 받아요` : "이 곡을 열까요? 모든 게임에서 열려요", "tip")); if (have >= cost) { const b = el("button", "곡 열기", "plg"); b.onclick = () => { if (!buy("s:" + s.id)) return offer(s, cover, done); close(); done?.(); }; kids.push(b); }
     kids.push(link("바니 상점 가기", () => { location.href = "arcade?tab=s#shop"; }), link(have < cost ? "알겠어요" : "그만두기", close)); open(...kids); root.dataset.x = 1; root.setAttribute("aria-label", "곡 열기");
   }
 
-  // ── 화면 ── 오락실은 오락실 정문, 바니 비트는 네온 오락기 방. 모양은 play.css 의 .arc / .beat
-  const BEAT = /\/rhythm/.test(location.pathname), HOME = BEAT ? "바니 비트" : "바니 오락실";
-  function open(...kids) { if (!root) { root = el("div"); root.id = "play0"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", `${HOME} 로그인`); root.className = BEAT ? "beat" : "arc"; const i = el("div", null, "in"), t = el("div", null, "top"), g = new Image(); g.src = BEAT ? "icons/rhythm/logo.webp?v=1" : "arcade/logo-room.webp?v=1"; g.alt = HOME; t.append(g); i.append(t, el("div", null, "bd")); root.append(i); document.body.append(root); for (const e of document.body.children) if (e !== root && e.id !== "inapp" && !/SCRIPT|STYLE/.test(e.tagName)) { e.inert = true; } } root.querySelector(".bd").replaceChildren(...kids); root.dataset.m = kids[0]?.className === "two2" ? "pick" : "form"; root.scrollTop = 0; }
+  // ── 화면 ── 오락실은 오락실 정문, 바니 비트는 네온 오락기 방, 바니 큐브는 같은 방의 노란 판. 모양은 play.css 의 .arc / .beat / .beat.cube
+  const CUBE = /\/cube/.test(location.pathname), RB = /\/rhythm/.test(location.pathname), BEAT = RB || CUBE, HOME = CUBE ? "바니 큐브" : RB ? "바니 비트" : "바니 오락실", COIN = CUBE ? "arcade/play/c-coin.webp?v=1" : BEAT ? "arcade/play/b-coin.webp?v=1" : "arcade/shop/coin.webp?v=1";
+  function open(...kids) { if (!root) { root = el("div"); root.id = "play0"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", `${HOME} 로그인`); root.className = CUBE ? "beat cube" : BEAT ? "beat" : "arc"; const i = el("div", null, "in"), t = el("div", null, "top"), g = new Image(); g.src = CUBE ? "arcade/cube/logo.webp?v=1" : BEAT ? "icons/rhythm/logo.webp?v=1" : "arcade/logo-room.webp?v=1"; g.alt = HOME; t.append(g); i.append(t, el("div", null, "bd")); root.append(i); document.body.append(root); for (const e of document.body.children) if (e !== root && e.id !== "inapp" && !/SCRIPT|STYLE/.test(e.tagName)) { e.inert = true; } } root.querySelector(".bd").replaceChildren(...kids); root.dataset.m = kids[0]?.className === "two2" ? "pick" : "form"; root.scrollTop = 0; }
   const close = () => { root?.remove(); root = null; for (const e of document.body.children) e.inert = false; };
   addEventListener("keydown", (e) => { if (!root) return; e.stopImmediatePropagation(); if (e.key === "Escape" && root.dataset.x) close(); }, true); // 아래에 깔린 게임이 글쇠를 받지 않게
   const field = (name, hint, o) => { const l = el("label", name + " "), i = Object.assign(el("input"), { type: "text", autocapitalize: "none", spellcheck: false }, o); if (hint) l.append(el("small", hint)); l.append(i); l.i = i; return l; };
@@ -55,7 +55,7 @@
     }, [link(join ? "이미 만든 적이 있어요" : "처음이에요. 새로 만들게요", () => gate("", !join))]);
     f.net = () => { if (!f.free) f.free = f.querySelector(".foot").appendChild(link("로그인 없이 해 보기", close)); }; if (say) f.fail(say); open(f); delete root.dataset.x;
   }
-  function card() { const c = el("div", null, "plc"), p = new Image(), d = el("div"), songs = new Set([...Object.keys(get("arc-best") || {}).map((k) => k.split(":")[1]), ...Object.keys(get("rb2-best") || {}).map((k) => k.split(":")[0])]).size, u = el("u"); p.src = BEAT ? "arcade/play/b-coin.webp?v=1" : "arcade/shop/coin.webp?v=1"; p.alt = "포인트"; u.append(p, `${points().toLocaleString()}P`, el("s", `해 본 곡 ${songs}`)); d.append(el("b", me.nick), el("span", `아이디 ${me.id}`), u); c.append(el("em", BEAT ? "BUNNY BEAT PLAYER" : "바니 오락실 회원증"), d); return c; }
+  function card() { const c = el("div", null, "plc"), p = new Image(), d = el("div"), songs = new Set([...Object.keys(get("arc-best") || {}).map((k) => k.split(":")[1]), ...Object.keys(get("rb2-best") || {}).map((k) => k.split(":")[0])]).size, u = el("u"); p.src = COIN; p.alt = "포인트"; u.append(p, `${points().toLocaleString()}P`, el("s", `해 본 곡 ${songs}`)); d.append(el("b", me.nick), el("span", `아이디 ${me.id}`), u); c.append(el("em", CUBE ? "BUNNY CUBE PLAYER" : BEAT ? "BUNNY BEAT PLAYER" : "바니 오락실 회원증"), d); return c; }
   function welcome() { const b = el("button", "게임 하러 가기", "plg"); b.onclick = () => location.reload(); open(el("h2", BEAT ? "선수 카드가 나왔어요!" : "회원증이 나왔어요!"), card(), el("p", "다른 휴대폰이나 PC에서도 이 아이디로 들어오면 기록이 그대로 이어져요.", "tip"), b); delete root.dataset.x; b.focus(); }
   function info(say = "") {
     const rows = el("div", null, "rows"), m = el("p", say, "msg"), b = (x, f) => { const e = el("button", x, `i${rows.children.length}`); e.onclick = f; rows.append(e); return e; }; m.setAttribute("role", "status");
@@ -65,8 +65,8 @@
     b("회원 탈퇴", () => { const p = pins("비밀번호"); open(el("h2", "회원 탈퇴"), form([el("p", "아이디와 저장된 기록이 지워지고 되돌릴 수 없어요. 순위표에 이미 올린 점수는 남아요.", "tip"), p], "탈퇴하기", async () => { need(p, p.i.value.length === 4, "비밀번호를 적어 주세요"); await call({ a: "bye", t: me.t, pin: p.i.value }); clearTimeout(timer); timer = 0; me = null; wipe(); location.reload(); }, [link("뒤로", () => info())])); });
     const x = el("button", "닫기", "plg"); x.onclick = close; open(card(), m, rows, x); root.dataset.x = 1; x.focus();
   }
-  function tag() { const h = document.querySelector(BEAT ? "#opt" : "#home header"); // 바니 비트에서는 설정 화면 맨 위의 "내 계정"
-    let t = document.getElementById("meTag"); if (!h || !me) return t?.remove(); if (!t) { t = el("button"); t.id = "meTag"; const i = new Image(); i.src = "arcade/play/peek.webp?v=1"; i.alt = ""; t.append(i, el("b")); t.onclick = () => info(); if (BEAT) { i.src = "arcade/play/b-coin.webp?v=1"; h.querySelector(".bar").after(t); } else h.append(t); } t.lastChild.textContent = (BEAT ? "내 계정 · " : "") + me.nick; t.setAttribute("aria-label", `내 정보: ${me.nick}`); }
+  function tag() { const h = document.querySelector(RB ? "#opt" : "#home header"); // 바니 비트에서는 설정 화면 맨 위의 "내 계정"
+    let t = document.getElementById("meTag"); if (!h || !me) return t?.remove(); if (!t) { t = el("button"); t.id = "meTag"; const i = new Image(); i.src = "arcade/play/peek.webp?v=1"; i.alt = ""; t.append(i, el("b")); t.onclick = () => info(); if (RB) { i.src = "arcade/play/b-coin.webp?v=1"; h.querySelector(".bar").after(t); } else h.append(t); } t.lastChild.textContent = (RB ? "내 계정 · " : "") + me.nick; t.setAttribute("aria-label", `내 정보: ${me.nick}`); }
 
   window.Play = { get nick() { return me?.nick; }, get t() { return me?.t; }, on: (f) => ears.push(f), touch, info, points, owns, price, earn, buy, wear, has, know, offer };
   if (off) return; if (!me) gate(); else { tag(); sync().catch(() => {}); } // 로그인돼 있으면 바로 게임으로. 인터넷이 끊겨도 할 수 있다

@@ -59,3 +59,13 @@
 @media (prefers-reduced-motion: no-preference) { #play0 .top img { animation: plUp .5s backwards cubic-bezier(.3, 1.6, .6, 1); } @keyframes plUp { from { scale: .6; opacity: 0; } } #play0 .two2 button { animation: plIn .45s backwards cubic-bezier(.3, 1.5, .6, 1); } #play0 .two2 .old { animation-delay: .1s; } @keyframes plIn { from { translate: 0 40px; opacity: 0; } } #play0 .bad { animation: plNo .3s; } @keyframes plNo { 25% { translate: -6px 0; } 75% { translate: 6px 0; } } #play0 .two2 em { animation: plOn 1.6s infinite; } @keyframes plOn { 50% { opacity: .35; } } }
 
 #play0.beat .two2 em { width: min(280px, 70vw); height: 62px; font-size: 0; background: url(icons/rhythm/w-press.webp?v=1) center / contain no-repeat; }
+
+/* 바니 큐브: 바니 비트와 같은 뼈대에 노란 판. 테두리와 단추는 게임 화면의 것(arcade/cube)을 함께 쓰고, 방 c-room·c-room-w 와 토끼 c-bot, 카드 c-card, 동전 c-coin 만 따로 있다 */
+#play0.cube { --ink: #fff8e6; --sub: #b9b08f; --lab: #ffe38a; --hot: #ff8a6b; --foc: #ffd21f; background-color: #02040f; background-image: url(arcade/play/c-room.webp?v=1); }
+#play0.cube .bd::before { border-image: url(arcade/cube/c-panel.webp?v=1) 176 fill stretch; }
+#play0.cube .two2 button, #play0.cube .plg { --go: url(arcade/cube/c-go.webp?v=1); } #play0.cube .two2 .new { border-image: var(--go) 72 96 fill stretch; } #play0.cube .two2 .old, #play0.cube .rows button { border-image: url(arcade/cube/c-btn.webp?v=1) 66 84 fill stretch; } #play0.cube .plg { background-image: var(--go); }
+#play0.cube .two2 small { color: #ffeeb8; } #play0.cube .two2 i { background-image: url(arcade/play/c-bot.webp?v=1); } #play0.cube .two2 em { background-image: url(arcade/cube/w-press.webp?v=1); }
+#play0.cube input { border-color: #a97c12; box-shadow: inset 0 0 14px #5a3d06; } #play0.cube input:focus { border-color: #ffe14d; box-shadow: inset 0 0 14px #a87608; } #play0.cube input::placeholder { color: #8d8362; }
+#play0.cube .pin i { background-image: url(arcade/cube/c-key.webp?v=1); } #play0.cube .pin:focus-within .now { filter: drop-shadow(0 0 5px #ffc91f) drop-shadow(0 0 2px #ffc91f); }
+#play0.cube .plc { background-image: url(arcade/play/c-card.webp?v=1); } #play0.cube .plc em { color: #ffe14d; } #play0.cube .plc span, #play0.cube .plc s { color: #ffeeb8; } #play0.cube .cov { border-color: #ffd21f; }
+@media (orientation: landscape) { #play0.cube { background-image: url(arcade/play/c-room-w.webp?v=1); } }
