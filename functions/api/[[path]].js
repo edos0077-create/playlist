@@ -405,7 +405,9 @@ async function handle(req, env, path) {
     // 게임 룸 회원증: 운영자 기기에서 쓴 회원증을 "내 회원증"으로 기억하고, 그 회원증으로 들어온 기기에는 운영자가 아니어도 그림을 준다 (functions/play.js 의 member 와 같은 확인)
     const m = /^([a-z0-9]{4,12})\.([0-9a-f]{40})$/.exec(req.headers.get("x-card") || ""), a = m && (await kv.get("play:" + m[1], "json")), card = a && a.tok?.includes((await sha(m[2])).slice(0, 32)) ? m[1] + ":" + a.u : "" /* 지운 아이디를 남이 다시 만들어도 안 열리게 사람 표까지 본다 */, cards = (await kv.get("cubepics:cards", "json")) || [];
     if (!owner && w !== "GET ") throw new Fail(403, "운영자만 할 수 있어요.");
-    if (!owner && !(card && cards.includes(card))) return json({ none: true });
+    // 이때까지 만든 회원증은 모두 운영자가 시험용으로 만든 것이다(사용자 확인, 2026-12-29). 그 뒤에 가입한 회원증은 운영자 기기에서 쓴 것만
+    const early = card && a.at > 0 && a.at < 1798525404000;
+    if (!owner && !(card && (early || cards.includes(card)))) return json({ none: true });
     if (owner && card && !cards.includes(card)) await kv.put("cubepics:cards", JSON.stringify([card, ...cards].slice(0, 3)));
     if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0, cards: cards.map((x) => x.split(":")[0]) });
     if (w === "POST pack") {
