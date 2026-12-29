@@ -248,6 +248,9 @@ git push origin HEAD:main
 - 무대 조명(v234)은 `cubefx.js` 의 `CubeFx.lights`(WebGL. **윈도우 PC 는 WebGL 을 쓰지 않는 규칙대로 `flatLights`·`flatSmash` 로 그린다**). 배경 그림 좌표·램프 자리는 `cube.js` 의 `HALL`, 기계 윤곽은 `arcade/cube/mask-p.png`·`mask-w.png`(빨강 = 기계, 초록 = 번진 윤곽), 천장 기구는 `truss`·`lamp-arm`·`lamp-head`. **타이틀 배경을 바꾸면 윤곽 그림도 다시 만든다.** 느린 기기에서는 해상도를 저절로 낮추고, WebGL 이 없으면 조명 없이 나온다
 - 조명은 기계 뒤로만 지나간다(사용자가 정함). 앨범을 고르면 `popOut`: 주변 칸이 깨지고 고른 앨범이 큐브로 나왔다가 돌아간다
 - 기계 위 큐브는 `cube3` + `spinAll`(뒤로 돌아간 면의 그림을 바꾼다). 곡을 시작하면 `fly`: 고르지 않은 칸은 `CubeFx.smash` 로 깨지고 고른 칸은 큐브가 되어 TRACK START 자리로 날아간다
+- 첫 화면 오른쪽 위 "하는 법"(v254): `arcade/cube/howto.mp4`(39초, 실제 놀이판을 찍고 설명을 얹은 것: 조작 → 판정 → 길게 누르기 → 시연). 놀이판이나 판정 시간이 바뀌면 다시 찍는다. 검사: `cube-how.mjs`
+- 로그인 화면은 `play.css` 의 `.beat.cube`(바니 비트의 뼈대 + 노란 판, 그림 `arcade/play/c-*.webp`)
+- 곡 고르는 화면의 반짝임은 `transform`·`opacity` 로만 움직인다. `background-position` 이나 `filter` 를 움직이거나 뿌리에 매번 CSS 값을 적으면 태블릿·PC 에서 버벅인다(v253)
 - 난이도 셋(BASIC · ADVANCED · EXTREME), 노멀 3곡 / 타이머 10분 / 타이머+ 15분. 기계 위 LED 큐브의 자리는 `cube.js` 의 `SPOT`(배경 그림을 바꾸면 다시 잰다)
 - 아직 없는 것: 온라인 순위표, 다른 기기로 기록 옮기기(`functions/rank.js` · `functions/play.js` 를 고쳐야 한다). 기록은 `cube-best`, 설정은 `cube-opt` 로 기기에만 남는다. 16칸을 줄일지는 해 보고 정하기로 했다
 - 검사: `scripts/arcade-test/cube.mjs [phone|small|pc|low]`, `cube-play.mjs [good|late|miss|flow|keys|full]`, `cube-notes.mjs`(저장소 맨 위에서 실행)

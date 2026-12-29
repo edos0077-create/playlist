@@ -1,0 +1,10 @@
+// 바니 큐브 첫 화면의 "하는 법" 영상:  node cube-how.mjs   (먼저 server.mjs 를 띄운다)
+import { raw, OWN } from "./common.mjs";
+const b = await raw.launch({ channel: "msedge", args: ["--autoplay-policy=no-user-gesture-required"] }); let bad = 0; const ok = (n, v, x = "") => { if (!v) bad++; console.log(v ? "통과" : "실패", n, x); };
+await Promise.all([["phone", 412, 892], ["pc", 1366, 768], ["low", 880, 400], ["small", 360, 600]].map(async ([n, W, H]) => {
+  const p = await (await b.newContext({ viewport: { width: W, height: H } })).newPage(), err = []; p.setDefaultTimeout(9000); p.on("pageerror", (e) => err.push(e.message)); await p.addInitScript((o) => { window.__noPlay = 1; localStorage.setItem("arc-shop", o); }, OWN);
+  await p.goto("http://127.0.0.1:8772/cube.html"); await p.waitForTimeout(1500); await p.screenshot({ path: `${process.argv[2] || "."}/how-${n}0.png` }).catch(() => {}); await p.click("#how"); await p.waitForFunction(() => document.querySelector("#howto video")?.currentTime > 1); await p.screenshot({ path: `${process.argv[2] || "."}/how-${n}1.png` }).catch(() => {});
+  const r = await p.evaluate(() => { const v = document.querySelector("#howto video"), q = [v, document.querySelector("#howto button")].map((e) => e.getBoundingClientRect()); return { d: v.duration, inn: q.every((a) => a.left >= 0 && a.top >= 0 && a.right <= innerWidth + 0.5 && a.bottom <= innerHeight + 0.5), apart: q[0].bottom <= q[1].top + 1 || q[0].right <= q[1].left + 1 }; });
+  ok(`${n} 영상이 나옴`, r.d > 30 && r.d < 60, r.d); ok(`${n} 화면 안에 다 들어옴`, r.inn && r.apart); await p.click("#howto button"); ok(`${n} 닫으면 첫 화면`, !(await p.locator("#howto").count()) && (await p.locator("#ps").isVisible())); await p.click("#how"); await p.keyboard.press("Escape"); ok(`${n} Esc 로도 닫힘`, !(await p.locator("#howto").count())); await p.click("#ps"); ok(`${n} 시작은 그대로`, await p.locator("#modes button").first().isVisible()); ok(`${n} 오류 없음`, !err.length, err.join());
+}));
+await b.close(); console.log(bad ? `실패 ${bad}` : "모두 통과"); process.exit(bad ? 1 : 0);
