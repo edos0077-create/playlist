@@ -1,5 +1,5 @@
 // 바니 게임 룸 계정 (play.js 가 쓴다): 아이디 · 닉네임 · 비밀번호 숫자 4자리
-// KV "play:<아이디>" = { nick, salt, pin(해시), u(순위표에서 쓰는 사람 표), tok: [로그인한 기기 표의 해시, ...], at }, "pnick:<닉네임>" = 아이디, "psave:<아이디>" = { best, tale, beat }
+// KV "play:<아이디>" = { nick, salt, pin(해시), u(순위표에서 쓰는 사람 표), tok: [로그인한 기기 표의 해시, ...], at }, "pnick:<닉네임>" = 아이디, "psave:<아이디>" = { best, tale, beat, cube, shop }
 // 비밀번호가 네 자리뿐이라 틀린 횟수를 세어 막는다. 이름·전화·메일은 받지 않고, 아이디는 다른 사람에게 보여 주지 않는다
 const enc = new TextEncoder(), hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""), sha = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s))), rnd = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
@@ -17,10 +17,12 @@ export const ownerOf = (kv, nick) => kv.get("pnick:" + flat(nick));
 // 기록은 늘 좋은 쪽만 남긴다: 기기 두 대에서 따로 해도 합쳐진다
 const KEY = /^(tap|drum|run|dance|copy):[0-9a-f]{1,8}:[0-3]$/, num = (x, m) => Number.isInteger(x) && x >= 0 && x <= m;
 export function merge(a, b) {
-  const o = { best: { ...a?.best }, tale: { ...a?.tale }, beat: { ...a?.beat }, shop: { pt: { ...a?.shop?.pt }, own: [...(a?.shop?.own || [])], wear: a?.shop?.wear || [0, 0] } };
+  const o = { best: { ...a?.best }, tale: { ...a?.tale }, beat: { ...a?.beat }, cube: { ...a?.cube }, shop: { pt: { ...a?.shop?.pt }, own: [...(a?.shop?.own || [])], wear: a?.shop?.wear || [0, 0] } };
   for (const [k, v] of Object.entries(b?.best || {}).slice(0, 4000)) if (KEY.test(k) && num(v, 2e6) && v > (o.best[k] || 0)) o.best[k] = v;
   for (const k of ["tap", "drum", "run", "dance", "copy"]) { const v = b?.tale?.[k]; if (num(v, 50) && v > (o.tale[k] || 0)) o.tale[k] = v; }
   for (const [k, v] of Object.entries(b?.beat || {}).slice(0, 1000)) if (/^[0-9a-f]{1,8}:[0-3]$/.test(k) && Array.isArray(v) && v.length === 3 && /^[\w-]{1,20}$/.test(String(v[0])) && num(v[1], 1e7) && num(v[2], 9)) { const w = o.beat[k]; o.beat[k] = w && w[0] === v[0] ? [v[0], Math.max(v[1], w[1]), Math.max(v[2], w[2])] : v; }
+  // 바니 큐브: [음원 표, 점수, 뮤직 바 60칸, 1 해 봄 · 2 풀 콤보 · 3 만점]
+  for (const [k, v] of Object.entries(b?.cube || {}).slice(0, 1000)) if (/^[0-9a-f]{1,8}:[0-2]$/.test(k) && Array.isArray(v) && v.length === 4 && /^[\w-]{1,20}$/.test(String(v[0])) && num(v[1], 1e6) && /^[xyz-]{0,60}$/.test(String(v[2])) && num(v[3], 3)) { const w = o.cube[k]; o.cube[k] = w && w[0] === v[0] ? [v[0], Math.max(v[1], w[1]), v[1] > w[1] ? v[2] : w[2], Math.max(v[3], w[3])] : v; }
   // 상점: 번 포인트는 기기마다 따로 세어 더하고(두 기기에서 벌어도 겹치거나 사라지지 않는다), 산 것은 모두 합친다. 남은 포인트 = 번 것 − 산 것
   const s = b?.shop, P = o.shop; for (const [k, v] of Object.entries(s?.pt || {}).slice(0, 80)) if (/^[0-9a-f]{8}$/.test(k) && num(v, 1e7) && v > (P.pt[k] || 0) && (k in P.pt || Object.keys(P.pt).length < 80)) P.pt[k] = v;
   if (Array.isArray(s?.own)) for (const k of s.own.slice(0, 500)) if (/^(s:[0-9a-f]{1,8}|w:[1-4])$/.test(k) && !P.own.includes(k) && P.own.length < 500) P.own.push(k); P.own.sort();
