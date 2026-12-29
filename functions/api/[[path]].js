@@ -1,13 +1,13 @@
 // 곡 관리 서버 (Cloudflare Pages Functions) — admin.html 이 쓴다.
 // Cloudflare 설정에 넣는 값: ADMIN_PASSWORD(운영자 비밀번호) · GITHUB_TOKEN(이 저장소 Contents 쓰기 권한만) · BUNNY_KV(KV 연결)
-// 프로듀서는 자기 곡만 신청할 수 있고, 운영자가 승인하면 그때 GitHub 에 커밋한다. 승인 전 파일은 KV 에만 있다(공개되지 않음).
+// 프로듀서는 자기 곡만 올리고 고치고 지울 수 있고, 승인 없이 바로 GitHub 에 커밋한다(사용자 결정, 2026-12-29). 예전에 들어온 신청만 "subs" 에서 승인·반려한다.
 import { beatOk } from "../play.js";
 const REPO = "edos0077-create/playlist", BRANCH = "main";
 const PERMS = ["add", "audio", "lyrics", "cover"];
 const AUDIO_EXT = ["mp3", "m4a", "aac", "ogg", "oga", "wav", "flac", "opus", "webm"], IMG_EXT = ["jpg", "jpeg", "png", "webp"];
 const MAX = { audio: 24_500_000, cover: 3_000_000 }; // base64 글자 수 (음악 약 18MB)
 const tag = encodeURIComponent; // KV 메타데이터에는 영문만 안전하다
-const DAY = 86400, MIN_PASSWORD = 10, MAX_PENDING = 10;
+const DAY = 86400, MIN_PASSWORD = 10;
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -110,7 +110,7 @@ function check(who, s, lib) {
   }
   if (!song || (who.role !== "owner" && song.producer !== who.name)) throw new Fail(403, "내 곡만 고칠 수 있어요."); // 있는 곡인지도 알려 주지 않는다
   if (song.locked) throw new Fail(400, "비밀번호로 잠근 곡은 여기서 바꿀 수 없어요.");
-  if (s.type === "delete") { if (who.role !== "owner") throw new Fail(403, "삭제는 운영자만 할 수 있어요."); return song; }
+  if (s.type === "delete") return song; // 여기까지 왔으면 자기 곡이다
   if (s.audio && !who.perms.audio) throw new Fail(403, "음원 교체 권한이 없어요.");
   if (s.lyrics != null && !who.perms.lyrics) throw new Fail(403, "가사 수정 권한이 없어요.");
   if (s.cover && !who.perms.cover) throw new Fail(403, "커버 수정 권한이 없어요.");
@@ -161,7 +161,7 @@ async function publish(env, s, by) {
     if (!tree.length) return;
     const t = await gh(env, "git/trees", post({ base_tree: lib.tree, tree }));
     const what = { new: "곡 추가", edit: "곡 수정", delete: "곡 삭제" }[s.type], part = s.type === "edit" ? ` (${[s.audio && "음원", s.lyrics != null && "가사", s.cover && "커버"].filter(Boolean).join("·")})` : "";
-    const c = await gh(env, "git/commits", post({ message: `${what}: ${s.title}${part}\n\n신청: ${s.by} · 승인: ${by}`, tree: t.sha, parents: [lib.head] }));
+    const c = await gh(env, "git/commits", post({ message: `${what}: ${s.title}${part}\n\n${s.by === by ? `올린 사람: ${by}` : `신청: ${s.by} · 승인: ${by}`}`, tree: t.sha, parents: [lib.head] }));
     try { await gh(env, `git/refs/heads/${BRANCH}`, post({ sha: c.sha, force: false }, "PATCH")); return; }
     catch (e) { if (![409, 422].includes(e.gh) || turn >= 2) throw e; } // 그새 다른 변경이 올라왔으면 새 상태에서 다시
   }
@@ -514,12 +514,7 @@ async function handle(req, env, path) {
       s[kind] = { id: String(b[kind]), ext: m.ext, size: Math.floor(m.size * 0.75) };
     }
     check(me, s, await library(env));
-    const id = `${String(9e15 - s.at).padStart(16, "0")}-${rand(6, "abcdefghjkmnpqrstuvwxyz23456789")}`;
-    if (owner) { await publish(env, s, me.name); await drop(env, s); return json({ ok: true, live: true }); } // 운영자가 한 것은 바로 반영
-    const mine = (await kv.list({ prefix: "sub:", limit: 1000 })).keys.filter((k) => k.metadata?.by === tag(me.name) && k.metadata.status === "pending").length;
-    if (mine >= MAX_PENDING) throw new Fail(429, `승인을 기다리는 신청이 ${MAX_PENDING}개예요. 처리된 뒤에 다시 올려 주세요.`);
-    await kv.put("sub:" + id, JSON.stringify(s), { expirationTtl: 60 * DAY, metadata: { by: tag(me.name), status: "pending" } });
-    return json({ ok: true, id });
+    await publish(env, s, me.name); await drop(env, s); return json({ ok: true, live: true }); // 누가 올리든 바로 반영
   }
   if (way === "POST subs") {
     const id = path[1], act = path[2], s = /^[\w-]{10,40}$/.test(id) && (await kv.get("sub:" + id, "json"));

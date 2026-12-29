@@ -128,8 +128,8 @@
   };
   function home() {
     const waiting = st.subs.filter((s) => s.status === "pending").length;
-    const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], ["subs", `${isOwner() ? "승인" : "내 신청"}${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"], isOwner() && ["castle", "무한성"], isOwner() && ["rhythm", "리듬게임"], isOwner() && ["cubepics", "큐브 그림"]].filter(Boolean);
-    show(el("p", { className: "hint" }, isOwner() ? "운영자로 들어왔어요. 여기서 바꾼 것은 바로 반영돼요 (1~3분)." : `${st.me.name} 님, 올리거나 고친 내용은 운영자가 승인하면 사이트에 나와요.`),
+    const tabs = [["songs", isOwner() ? "모든 곡" : "내 곡"], st.subs.length && ["subs", `지난 신청${waiting ? ` (${waiting})` : ""}`], isOwner() && ["people", "사람·권한"], isOwner() && ["castle", "무한성"], isOwner() && ["rhythm", "리듬게임"], isOwner() && ["cubepics", "큐브 그림"]].filter(Boolean); if (!tabs.some(([k]) => k === tab)) tab = "songs";
+    show(el("p", { className: "hint" }, `${isOwner() ? "운영자로 들어왔어요." : `${st.me.name} 님, 반가워요.`} 여기서 바꾼 것은 바로 반영돼요 (1~3분).`),
       el("div", { className: "tabs" }, tabs.map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tab === k), onclick: () => { tab = k; say(""); home(); } }, t))),
       { songs, subs, people, castle, rhythm, cubepics }[tab]());
   }
@@ -156,7 +156,7 @@
     const player = el("audio", { controls: true, preload: "none" }), pic = el("img", { className: "cover", alt: "커버 미리보기", hidden: !s?.cover });
     if (s) { player.src = AUDIO + s.src; if (s.cover) pic.src = s.cover; }
     const lyr = el("textarea", { id: "lyr", value: before, spellcheck: false, placeholder: "첫 번째 줄\n두 번째 줄" });
-    const note = el("input", { type: "text", id: "note", maxLength: 300 }), bar = el("progress", { max: 1, value: 0, hidden: true });
+    const bar = el("progress", { max: 1, value: 0, hidden: true });
     let jpg = null;
     audio.onchange = () => { const f = audio.files[0]; if (f) { player.src = blobUrl(f); if (isNew && !title.value) title.value = stripProducer(f.name.replace(/\.[^.]*$/, "")); } };
     cover.onchange = async () => { jpg = null; const f = cover.files[0]; if (!f) return; try { jpg = await shrink(f); pic.src = blobUrl(jpg); pic.hidden = false; say(""); } catch (e) { cover.value = ""; say(e.message, true); } };
@@ -196,15 +196,15 @@
         if (bare) { if (!confirm(`시간이 없는 줄이 ${bare}개 있어요. 모든 줄의 시간을 자동으로 다시 맞출까요?`)) return; text = plain(text); }
       }
       if (changed && !text && !isNew && !confirm("가사를 모두 지울까요?")) return;
-      if (isOwner() && !isNew && f && !confirm(`"${s.title}" 음원을 새 파일로 바꿀까요?`)) return;
-      const body = { type: isNew ? "new" : "edit", title: isNew ? title.value : s.title, producer: prod.value, note: note.value };
+      if (!isNew && f && !confirm(`"${s.title}" 음원을 새 파일로 바꿀까요?`)) return;
+      const body = { type: isNew ? "new" : "edit", title: isNew ? title.value : s.title, producer: prod.value };
       if (changed) body.lyrics = text;
       bar.hidden = false;
       try {
         if (f) body.audio = await upload(f, "audio", ext, bar);
         if (jpg) body.cover = await upload(jpg, "cover", "jpg", bar);
-        const r = await api("subs", body);
-        player.pause(); done(r, body);
+        await api("subs", body);
+        player.pause(); done(body);
       } finally { bar.hidden = true; }
     });
     const listen = (isNew || p.audio) && !(isNew || p.lyrics) && player; // 가사 칸이 없을 때도 음원은 들어 볼 수 있게
@@ -216,16 +216,14 @@
       (isNew || p.lyrics) && f("lyr", "가사", el("p", { className: "hint" }, "가사만 한 줄씩 붙여 넣으면 노래에 맞춰 시간이 자동으로 들어가요. 반복되는 후렴도 부르는 순서대로 모두 적어 주세요."), lyr, state,
         el("details", {}, el("summary", {}, "들으면서 확인하고 고치기"), player, now, el("div", { className: "row" }, btn("0.5초 빠르게", () => shift(-0.5)), btn("0.5초 느리게", () => shift(0.5))),
           el("p", { className: "hint" }, "한 줄만 어긋나면 그 줄을 누르고, 노래에서 그 가사가 나올 때 누르세요."), btn("⏱ 이 줄에 지금 시간 넣기", tap), el("div", { className: "row" }, btn("시간 지우고 자동으로 다시 맞추기", () => { lyr.value = plain(lyr.value); paint(); })))),
-      !isOwner() && f("note", "운영자에게 남길 말 (선택)", note), bar,
-      el("div", { className: "row" }, el("button", { type: "button", className: "main", onclick: send }, isOwner() ? "바로 반영하기" : "승인 신청하기"), btn("돌아가기", back),
-        isOwner() && !isNew && btn("곡 삭제", act(async () => { if (prompt(`"${s.title}" 곡을 사이트에서 지웁니다. 지우려면 곡 제목을 똑같이 적어 주세요.`)?.trim().normalize("NFC") !== s.title.normalize("NFC")) return; const b = { type: "delete", title: s.title }; done(await api("subs", b), b); }), "bad"))));
+      bar,
+      el("div", { className: "row" }, el("button", { type: "button", className: "main", onclick: send }, "바로 반영하기"), btn("돌아가기", back),
+        !isNew && btn("곡 삭제", act(async () => { if (prompt(`"${s.title}" 곡을 사이트에서 지웁니다. 지우려면 곡 제목을 똑같이 적어 주세요.`)?.trim().normalize("NFC") !== s.title.normalize("NFC")) return; const b = { type: "delete", title: s.title }; await api("subs", b); done(b); }), "bad"))));
   }
-  async function done(r, body) {
+  async function done(body) {
     // 목록은 늦게 갱신될 수 있어 방금 한 것을 화면에 먼저 반영한다
     await load();
-    if (r.id && !st.subs.some((x) => x.id === r.id)) st.subs.unshift({ id: r.id, by: st.me.name, at: Date.now(), status: "pending", ...body, audio: null, cover: null });
-    if (!r.live) tab = "subs";
-    home(); say(r.live ? body.lyrics && !TIMED(body.lyrics) ? "반영했어요. 가사 시간을 맞추느라 3~6분 뒤 사이트에 나와요." : "반영했어요. 1~3분 뒤 사이트에 나와요." : "신청했어요. 운영자가 승인하면 사이트에 나와요.");
+    home(); say(body.lyrics && !TIMED(body.lyrics) ? "반영했어요. 가사 시간을 맞추느라 3~6분 뒤 사이트에 나와요." : "반영했어요. 1~3분 뒤 사이트에 나와요.");
   }
   async function shrink(file) { // 커버를 1200px 이하 정사각 비율 그대로 jpg 로
     const img = new Image(), u = URL.createObjectURL(file);
@@ -338,7 +336,7 @@
     };
     const gid = el("input", { type: "text", id: "gameId", maxLength: 12, autocapitalize: "none", autocomplete: "off" }), gpin = el("input", { type: "text", id: "gamePin", maxLength: 4, inputMode: "numeric", autocomplete: "off" });
     const game = el("div", { className: "card" }, el("b", {}, "게임 룸: 비밀번호를 잊은 사람"), el("label", { htmlFor: "gameId" }, "아이디"), gid, el("label", { htmlFor: "gamePin" }, "새 비밀번호 (숫자 4자리)"), gpin, el("p", { className: "hint" }, "본인에게 알려 주고, 들어간 뒤 '내 정보'에서 바꾸라고 해 주세요."), el("div", { className: "row" }, btn("새 비밀번호로 바꾸기", act(async () => { const r = await api("play", { id: gid.value, pin: gpin.value }); gid.value = gpin.value = ""; say(`${r.nick} 님의 비밀번호를 바꿨어요. 1분쯤 뒤부터 쓸 수 있어요.`); }))));
-    return [game, el("p", { className: "hint" }, "코드를 만들어 본인에게만 전해 주세요. 각자 자기 이름으로 된 곡만 다룰 수 있어요."), ...names.map(card),
+    return [game, el("p", { className: "hint" }, "코드를 만들어 본인에게만 전해 주세요. 각자 자기 이름으로 된 곡만 다룰 수 있고, 올리거나 고치거나 지우면 승인 없이 바로 사이트에 반영돼요. 막고 싶은 것은 아래에서 꺼 주세요."), ...names.map(card),
       el("div", { className: "card" }, el("label", { htmlFor: "fresh" }, "새 프로듀서 이름"), fresh, el("div", { className: "row" }, btn("추가하고 코드 만들기", act(async () => { const name = fresh.value.trim().normalize("NFC"); if (!name) throw new Error("이름을 적어 주세요."); if (names.includes(name)) throw new Error("이미 있는 이름이에요."); const r = await save({ name, newCode: true }); home(); say(`${name} 님의 코드를 만들었어요.`); code(name, r.code); }))))];
   }
   function code(name, value) {
