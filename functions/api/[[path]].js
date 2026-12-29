@@ -410,7 +410,7 @@ async function handle(req, env, path) {
     if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0, cards: cards.map((x) => x.split(":")[0]) });
     if (w === "POST pack") {
       const b = new Uint8Array(await req.arrayBuffer()); let n = 0;
-      if (b.length < 1000 || b.length > CASTLE_MAX || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "그림 묶음 파일(.bunny)이 아니에요.");
+      if (b.length < 1000 || b.length > 20_000_000 || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "그림 묶음 파일(.bunny)이 아니에요.");
       try { n = Object.keys(JSON.parse(new TextDecoder().decode(b.slice(8, 8 + new DataView(b.buffer).getUint32(4, true))))).filter((k) => /^p\d+$/.test(k)).length; } catch (_) {}
       if (!n) throw new Fail(400, "큐브 그림 묶음이 아니에요. cube-pictures.bunny 를 골라 주세요.");
       await kv.put("cubepics:pack", b); await kv.put("cubepics", JSON.stringify({ ...c, at: Date.now(), n })); return json({ ok: true, n });
