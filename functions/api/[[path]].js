@@ -398,18 +398,25 @@ async function handle(req, env, path) {
     throw new Fail(404, "없는 주소예요.");
   }
 
-  // 바니 큐브의 캐릭터 그림 묶음. 운영자로 들어온 기기와 운영자의 회원증으로 들어온 기기에만 준다. 다른 사람은 원래 노트로 게임을 하고, 그림이 있는지도 모른다
-  // KV "cubepics" = { at }, "cubepics:pack" = 묶음(BNY1)
+  // 바니 큐브의 캐릭터 그림 묶음. 운영자로 들어온 기기와 운영자가 승인한 회원증으로 들어온 기기에만 준다. 다른 사람은 원래 노트로 게임을 하고, 그림이 있는지도 모른다
+  // KV "cubepics" = { at }, "cubepics:pack" = 묶음(BNY1), "cubepics:cards" = 승인한 회원증 ["아이디:사람 표", ...]
   if (path[0] === "cubepics") {
     const w = `${req.method} ${path[1] || ""}`, owner = (await whoami(req, env))?.role === "owner", c = (await kv.get("cubepics", "json")) || {};
-    // 게임 룸 회원증: 운영자 기기에서 쓴 회원증을 "내 회원증"으로 기억하고, 그 회원증으로 들어온 기기에는 운영자가 아니어도 그림을 준다 (functions/play.js 의 member 와 같은 확인)
+    // 게임 룸 회원증: 가입은 누구나 하고, 관리자 화면에서 승인한 회원증에만 그림을 준다 (functions/play.js 의 member 와 같은 확인)
     const m = /^([a-z0-9]{4,12})\.([0-9a-f]{40})$/.exec(req.headers.get("x-card") || ""), a = m && (await kv.get("play:" + m[1], "json")), card = a && a.tok?.includes((await sha(m[2])).slice(0, 32)) ? m[1] + ":" + a.u : "" /* 지운 아이디를 남이 다시 만들어도 안 열리게 사람 표까지 본다 */, cards = (await kv.get("cubepics:cards", "json")) || [];
     if (!owner && w !== "GET ") throw new Fail(403, "운영자만 할 수 있어요.");
-    // 이때까지 만든 회원증은 모두 운영자가 시험용으로 만든 것이다(사용자 확인, 2026-12-29). 그 뒤에 가입한 회원증은 운영자 기기에서 쓴 것만
-    const early = card && a.at > 0 && a.at < 1798525404000;
-    if (!owner && !(card && (early || cards.includes(card)))) return json({ none: true });
-    if (owner && card && !cards.includes(card)) await kv.put("cubepics:cards", JSON.stringify([card, ...cards].slice(0, 3)));
-    if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0, cards: cards.map((x) => x.split(":")[0]) });
+    if (!owner && !(card && cards.includes(card))) return json({ none: true });
+    if (w === "GET state") return json({ at: c.at || 0, n: c.n || 0 });
+    // 가입한 사람 목록 (새로 가입한 순서). 많으면 아이디 앞 글자로 찾는다
+    if (w === "GET people") {
+      const q = (new URL(req.url).searchParams.get("q") || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12), l = await kv.list({ prefix: "play:" + q, limit: 500 });
+      const all = await Promise.all(l.keys.map(async ({ name }) => { const p = await kv.get(name, "json"), id = name.slice(5); return p && { id, nick: p.nick, at: p.at || 0, on: cards.includes(id + ":" + p.u) }; }));
+      return json({ people: all.filter(Boolean).sort((x, y) => y.at - x.at), more: !l.list_complete });
+    }
+    if (w === "POST allow") {
+      const b = await req.json(), id = String(b.id || "").toLowerCase(), p = /^[a-z0-9]{4,12}$/.test(id) && (await kv.get("play:" + id, "json")); if (!p) throw new Fail(404, "없는 아이디예요.");
+      const rest = cards.filter((x) => x.split(":")[0] !== id); await kv.put("cubepics:cards", JSON.stringify(b.on ? [id + ":" + p.u, ...rest] : rest)); return json({ ok: true, nick: p.nick, on: !!b.on });
+    }
     if (w === "POST pack") {
       const b = new Uint8Array(await req.arrayBuffer()); let n = 0;
       if (b.length < 1000 || b.length > 20_000_000 || new TextDecoder().decode(b.slice(0, 4)) !== "BNY1") throw new Fail(400, "그림 묶음 파일(.bunny)이 아니에요.");
