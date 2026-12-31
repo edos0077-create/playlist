@@ -1,0 +1,12 @@
+// 검사들이 함께 쓰는 것. Playwright 는 저장소 밖이나 안 어디에 깔려 있어도 되고, 화면 그림은 임시 폴더에 저장한다
+import { createRequire } from "module"; import fs from "fs"; import os from "os"; import path from "path"; import { fileURLToPath } from "url";
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), O = "http://127.0.0.1:8772", OUT = path.join(os.tmpdir(), "bunny-arcade") + path.sep; fs.mkdirSync(OUT, { recursive: true });
+let pw; for (const at of [ROOT + "/", process.cwd() + "/", "/opt/node22/lib/node_modules/"]) try { pw = createRequire(at)("playwright"); break; } catch (_) {}
+if (!pw) { console.log("Playwright 가 없어요:  npm i --no-save playwright && npx playwright install chromium"); process.exit(1); }
+// 난이도는 앞 단계에서 A 를 받아야 열린다. 검사에서는 모든 단계를 열어 둔 채 시작한다 (해금 검사 unlock.mjs 는 plain 으로 잠긴 채)
+const ALL = Object.fromEntries(fs.readdirSync(ROOT + "/rhythm").filter((f) => /^[0-9a-f]{1,8}\.json$/.test(f)).flatMap((f) => ["tap", "drum", "run", "dance", "copy"].flatMap((g) => [0, 1, 2].map((d) => [`${g}:${f.slice(0, -5)}:${d}`, 86e4]))));
+// 로그인 화면은 login.mjs(raw)만 거치고, 다른 검사는 건너뛴다 (__noPlay)
+const guest = async (b) => { const make = b.newContext.bind(b), one = b.newPage.bind(b); b.newContext = async (q) => { const c = await make(q); await c.addInitScript(() => { window.__noPlay = 1; }); return c; }; b.newPage = async (q) => { const p = await one(q); await p.addInitScript(() => { window.__noPlay = 1; }); return p; }; return b; };
+// 바니 비트·큐브의 노래를 모두 산 것으로 (잠금은 cube-unlock.mjs 와 songs.mjs 가 본다)
+export const OWN = JSON.stringify({ pt: {}, own: Object.keys(JSON.parse(fs.readFileSync(ROOT + "/rhythm/list.json"))).map((k) => "s:" + k).sort(), wear: [0, 0] }), CUBE_ALL = JSON.stringify({ "0:0": [0, 9e5, "", 1], "0:1": [0, 9e5, "", 1], "0:2": [0, 1, "", 1] });
+export const raw = pw.chromium, plain = { launch: async (o) => guest(await pw.chromium.launch(o)) }, chromium = { launch: async (o) => { const b = await pw.chromium.launch(o), make = b.newContext.bind(b); b.newContext = async (q) => { const c = await make(q); await c.addInitScript((o) => { if (!localStorage.getItem("arc-shop")) localStorage.setItem("arc-shop", o); }, OWN); await c.addInitScript((a) => { window.__noPlay = 1; if (!localStorage.getItem("arc-best")) localStorage.setItem("arc-best", a); if (!localStorage.getItem("rb2-best")) localStorage.setItem("rb2-best", JSON.stringify({ "0:0": [0, 87e5, 1], "0:1": [0, 87e5, 1], "0:2": [0, 87e5, 1] })); }, JSON.stringify(ALL)); return c; }; return b; } }; console.log("화면 그림:", OUT);
