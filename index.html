@@ -504,6 +504,7 @@
   }
 </style>
 <link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="home.css?v=1">
 </head>
 <body>
 <main class="app idle" id="app">
@@ -801,35 +802,61 @@
   <div class="talk-box" id="talk"></div>
   <div class="skin-sheet" id="skinSheet" hidden>
     <div class="skin-panel" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
-      <div class="skin-cols">
-        <nav class="solo">
-          <a class="dj-door" id="djDoor" href="dj.html"><img src="skins/round/dj-on.webp?v=1" width="200" height="200" alt=""><span><b lang="en">DJ MIX CONTROLLER</b><small>두 곡 섞기 · 자동 MIX</small></span></a>
-          <a class="dj-door krk-door" id="krkDoor" href="karaoke.html"><img src="skins/karaoke/logo.webp?v=2" width="775" height="820" alt="Bunny 노래방"><span><small>노래방 · 직접 부르기</small></span></a>
-        </nav>
-        <section class="skins">
-          <h3 id="skinTitle" lang="en" aria-label="뮤직 플레이어 선택">MUSIC PLAYER</h3>
-          <p>누르면 바로 바뀌어요</p>
-          <div class="skin-grid" id="skinGrid"></div>
+      <div class="hm" id="hm">
+        <header class="hm-head" data-sec="top">
+          <img src="icons/icon-192.png?v=2" width="192" height="192" alt="">
+          <h1 id="skinTitle">바니 플레이어</h1>
+          <nav class="hm-top" aria-label="바로 가기"><button data-go="top" aria-current="true"><span>홈</span></button><button data-go="songs"><span>노래</span></button><button data-go="games"><span>게임</span></button><button data-go="sing"><span>노래방</span></button><button data-go="looks"><span>플레이어 모양</span></button></nav>
+          <button class="skin-bgm" id="skinBgm" aria-pressed="false" aria-label="배경 음악" title="배경 음악"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+          <button class="hm-app" id="skinApp" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>앱 설치</button>
+        </header>
+        <div class="hm-tip" id="skinTip" role="status" hidden></div>
+        <section class="hm-hero" id="hmHero" aria-label="노래 듣기">
+          <div class="hm-stage" id="hmStage"></div>
+          <div class="hm-deck">
+            <div class="hm-chips" id="hmChips"><button data-m="new">새 노래</button><button data-m="hot">인기</button><button data-m="all">전체</button><button data-m="best">하이라이트</button></div>
+            <div class="hm-title"><div><h2 id="hmTitle">노래를 불러오고 있어요</h2><div id="hmWho"></div></div>
+              <button class="hm-ib" id="hmLike" aria-label="좋아요" aria-pressed="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S3.5 15 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7C20.5 15 12 20 12 20z"/></svg></button>
+              <button class="hm-ib" id="skinClose" aria-label="플레이어로 크게 보기" title="플레이어로 크게 보기"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div>
+            <button class="hm-live" id="hmLive" hidden></button>
+            <div class="hm-wave"><svg viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true"><path/></svg><svg class="on" viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true"><path/></svg><input type="range" id="hmSeek" min="0" max="1000" value="0" aria-label="재생 위치"></div>
+            <div class="hm-time"><span id="hmNow">0:00</span><span id="hmLen">0:00</span></div>
+            <div class="hm-ctl">
+              <button class="hm-ib" id="hmMix" aria-label="섞어 듣기" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5l9 10H20M3 17h3.5l2.6-2.9M13 9.6L15.5 7H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/></svg></button>
+              <button class="hm-ib" id="hmPrev" aria-label="이전 곡"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M6 5h2.6v14H6zM20 5v14L9.5 12z"/></svg></button>
+              <button class="hm-play" id="hmPlay" aria-label="재생"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg></button>
+              <button class="hm-ib" id="hmNext" aria-label="다음 곡"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M15.4 5H18v14h-2.6zM4 5v14l10.5-7z"/></svg></button>
+              <button class="hm-ib" id="hmRep" aria-label="반복 듣기" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16.5 3.5L19 6l-2.5 2.5M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M7.5 20.5L5 18l2.5-2.5"/></svg><i hidden></i></button>
+            </div>
+          </div>
         </section>
-        <section class="fun" aria-labelledby="funTitle">
-          <h3 id="funTitle" lang="en" aria-label="바니 게임룸">GAME ROOM</h3>
-          <a class="arc-door cube-door" id="cubeDoor" href="cube.html"><img src="arcade/cube/logo.webp?v=1" width="760" height="543" alt="바니 큐브"><b class="new" lang="en">NEW</b></a>
-          <a class="arc-door beat-door" id="rbDoor" href="rhythm.html"><img src="icons/rhythm/logo.webp?v=1" width="900" height="499" alt="바니 비트"></a>
-          <a class="arc-door" id="arcDoor" href="arcade.html"><img src="arcade/logo-room.webp?v=1" width="640" height="454" alt="바니 오락실"></a>
-        </section>
+        <div class="hm-main">
+          <section class="hm-songs" data-sec="songs" aria-labelledby="hmProdT">
+            <div class="hm-h"><h2 id="hmProdT">프로듀서별로 듣기</h2><button id="hmAll">모두 보기</button></div>
+            <div class="hm-prods" id="hmProds"></div>
+          </section>
+          <section class="hm-games" data-sec="games" aria-labelledby="funTitle">
+            <div class="hm-h"><h2 id="funTitle">게임</h2></div>
+            <div class="hm-doors"><a class="hm-door d-cube" id="cubeDoor" href="cube.html"><span class="hm-art"><img src="arcade/cube/logo.webp?v=1" alt="" decoding="async"></span><span class="hm-cap"><b>바니 큐브</b><i>새 게임</i></span></a><a class="hm-door d-beat" id="rbDoor" href="rhythm.html"><span class="hm-art"><img src="icons/rhythm/logo.webp?v=1" alt="" decoding="async"></span><span class="hm-cap"><b>바니 비트</b></span></a><a class="hm-door d-room" id="arcDoor" href="arcade.html"><span class="hm-art"><img src="arcade/logo-room.webp?v=1" alt="" decoding="async"></span><span class="hm-cap"><b>바니 오락실</b></span></a></div>
+          </section>
+          <section class="hm-sing" data-sec="sing" aria-labelledby="hmSingT">
+            <div class="hm-h"><h2 id="hmSingT">노래방과 DJ</h2></div>
+            <div class="hm-doors two"><a class="hm-door d-krk" id="krkDoor" href="karaoke.html"><span class="hm-art"><img src="skins/karaoke/logo.webp?v=2" alt="" decoding="async"></span><span class="hm-cap"><b>노래방</b><small>직접 부르기</small></span></a><a class="hm-door d-dj" id="djDoor" href="dj.html"><span class="hm-art"><img src="skins/round/dj-on.webp?v=1" alt="" decoding="async"></span><span class="hm-cap"><b>DJ 믹스</b><small>두 곡 섞기</small></span></a></div>
+          </section>
+          <section class="hm-looks" data-sec="looks" aria-labelledby="hmLookT">
+            <div class="hm-h"><h2 id="hmLookT">플레이어 모양</h2></div>
+            <div class="hm-sub">누르면 그 모양으로 열려요. 지금은 <b id="skinNow"></b></div>
+            <div class="skin-grid" id="skinGrid"></div>
+          </section>
+        </div>
       </div>
       <section class="pod-pick" id="podPick" aria-labelledby="podPickTitle">
         <div class="pod-top"><button class="pod-back" id="podBack" aria-label="뒤로"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="podPickTitle">아이팟 세대 고르기</h3></div>
         <p id="podPickTip">기기를 누르면 바로 바뀌어요. 색이 여러 가지면 아래 점을 눌러 고르세요</p>
         <div class="pod-row" id="podRow"></div>
       </section>
-      <div class="skin-foot">
-        <p class="skin-tip" id="skinTip" role="status" hidden></p>
-        <button class="skin-close" id="skinClose">지금 스킨 그대로</button>
-        <button class="skin-bgm" id="skinBgm" aria-pressed="false" aria-label="배경 음악" title="배경 음악"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-        <button class="skin-close skin-app" id="skinApp" hidden>앱으로 설치</button>
-      </div>
     </div>
+    <nav class="hm-nav" aria-label="바로 가기"><button data-go="top" aria-current="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg><span>홈</span></button><button data-go="songs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>노래</span></button><button data-go="games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4M15.5 11.5h.01M17.5 13.5h.01"/></svg><span>게임</span></button><button data-go="sing"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span>노래방</span></button></nav>
   </div>
 </main>
 
@@ -1993,7 +2020,9 @@
   const netLikes = (t) => (t.hits == null ? null : Math.max(0, t.hits - (t.unhits || 0)));
   // 잠깐 끊기거나 실패하면 몇 번 더 보낸다 (keepalive: 누르자마자 화면을 닫아도 기록되게)
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const TRYOUT = /^[\w-]+\.playlist-6r3\.pages\.dev$/i.test(location.hostname); // 임시 주소에서는 좋아요와 재생 수를 올리지 않고 보기만 한다
   async function counter(op, key) {
+    if (TRYOUT) op = "get";
     for (let n = 1; ; n++) {
       try {
         const r = await fetch(`${LIKE_API}/${op}/${LIKE_NS}/${key}`, { cache: "no-store", keepalive: op === "hit" });
@@ -3954,6 +3983,7 @@
     $("manifestLink").setAttribute("href", basic ? "manifest.webmanifest" : `manifest-${sk.id}.webmanifest`);
     $("touchIcon").setAttribute("href", basic ? "icons/apple-touch-icon.png?v=2" : `icons/${sk.id}/apple-touch-icon.png`);
     $("skinGrid").querySelectorAll(".skin-opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skin === (sk.in || sk.id))));
+    $("skinNow").textContent = (SKINS.find((x) => x.id === sk.in) || sk).name;
   }
   (() => {
     const grid = $("skinGrid");
@@ -3979,7 +4009,7 @@
       grid.append(b);
     });
     const sheet = $("skinSheet");
-    $("skinBtn").addEventListener("click", () => { sheet.hidden = false; grid.querySelector('[aria-pressed="true"]')?.focus(); });
+    $("skinBtn").addEventListener("click", () => { sheet.hidden = false; sheet.querySelector(".skin-panel").scrollTop = 0; $("hmPlay").focus({ preventScroll: true }); });
     $("skinClose").addEventListener("click", () => { sheet.hidden = true; });
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (sheet.classList.contains("pods")) $("podBack").click(); else sheet.hidden = true; } });
@@ -3999,7 +4029,7 @@
     // ── 스킨 화면의 배경 음악: 하이라이트를 짧게, 작은 소리로, 무작위로. 듣던 노래나 라디오가 있으면 나서지 않는다 ──
     // 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다. 막히면 단추가 꺼진 모양이 되고, 처음 누를 때 켜진다
     const BGM_VOL = 0.1, BGM_LEN = 13, bgmBtn = $("skinBgm"), bgm = new Audio(); bgm.crossOrigin = "anonymous"; bgm.preload = "auto";
-    let bgmOn = !navigator.connection?.saveData, bgmLive = false, bgmBag = [], bgmLast = null, bgmFrom = 0, bgmEnd = 0, bgmLv = 0, bgmT = 0, bgmMiss = 0, bgmGain = null, bgmCtx = null;
+    let bgmOn = false, bgmLive = false, bgmBag = [], bgmLast = null, bgmFrom = 0, bgmEnd = 0, bgmLv = 0, bgmT = 0, bgmMiss = 0, bgmGain = null, bgmCtx = null;
     try { const v = localStorage.getItem("skinBgm"); if (v) bgmOn = v === "1"; } catch (_) {}
     const bgmWant = () => bgmOn && !sheet.hidden && !document.hidden && audio.paused && !radio?.on && !document.documentElement.classList.contains("inframe");
     const bgmPaint = () => bgmBtn.setAttribute("aria-pressed", String(bgmLive));
@@ -4035,6 +4065,22 @@
     audio.addEventListener("play", bgmStop); addEventListener("pagehide", bgmStop); addEventListener("pageshow", (e) => { if (e.persisted) bgmStart(true); });
     { let n = 0; const first = setInterval(() => { if (tracks.length || ++n > 60) { clearInterval(first); bgmStart(); } }, 250); }
   })();
+
+  // ── 홈 화면의 노래 듣기: 화면은 home.js 가 그리고, 소리와 순서는 플레이어의 것을 그대로 쓴다 ──
+  window.homeKit = {
+    audio, fmt, tracks: () => tracks, cur: () => (idle ? -1 : order[pos]), order: () => order.slice(), locked: isLocked, plays: (t) => t.plays || 0, likes: (t) => t.likes || 0,
+    state: () => ({ hl, shuffle, repeat, pool: !!pool, radio: !!radio?.on, single }), cover: (t) => fileUrl(coverOf(t), t), liked: (t) => liked.has(likeKey(t)), like: doLike,
+    toggle: () => (audio.paused ? play() : audio.pause()), setHl, step: (d) => (d > 0 ? next(false) : prev()),
+    load(ids, i, go, label) { // ids: 이 순서로 이어 듣는다 (null 이면 전체)
+      if (radio?.on) radio.power(false);
+      if (hl) setHl(false, true);
+      selecting = false; idle = false; pool = ids ? new Set(ids) : null; poolLabel = (ids && label) || null; buildOrder(i);
+      if (ids && !shuffle) { order = ids.slice(); pos = order.indexOf(i); }
+      paintPicks(); if (go === null) { markActive(); updateSub(); } else load(go, true); // null: 듣던 곡은 그대로 두고 다음 순서만 바꾼다
+    },
+    open(toList) { $("skinSheet").hidden = true; if (toList) requestAnimationFrame(() => document.querySelector(".list-head").scrollIntoView({ block: "start" })); },
+  };
+  { const j = document.createElement("script"); j.src = "home.js?v=1"; document.body.append(j); }
 
   // ── 앱 설치 (PWA) ──
   // 크롬은 사이트를 조금 써 본 뒤에야 설치 신호(beforeinstallprompt)를 주고, 아이폰·삼성 인터넷 등은 아예 주지 않는다.
