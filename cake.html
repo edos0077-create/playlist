@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b9a4f0">
+<meta property="og:title" content="바니 케이크">
+<meta property="og:description" content="노래 박자에 맞춰 케이크를 높이 쌓는 한 손가락 놀이">
+<meta property="og:image" content="https://playlist-6r3.pages.dev/arcade/menu/cake.webp?v=1">
+<title>바니 케이크</title>
+<meta name="description" content="노래 박자에 맞춰 케이크를 높이 쌓는 한 손가락 놀이">
+<link rel="icon" type="image/webp" href="arcade/cake/logo.webp?v=1">
+<link rel="stylesheet" href="block.css?v=7">
+<link rel="stylesheet" href="cake.css?v=1">
+<link rel="stylesheet" href="play.css?v=5">
+</head>
+<body data-at="home" data-sky="day">
+<div id="sky" aria-hidden="true"><i class="day"></i><i class="night"></i></div>
+<canvas id="cv" aria-hidden="true"></canvas>
+<main id="home">
+  <header><a href="arcade" class="ic i3" aria-label="바니 오락실로"></a></header>
+  <img class="logo" src="arcade/cake/logo.webp?v=1" alt="바니 케이크">
+  <p class="say">박자에 맞춰 톡! 케이크를 높이 쌓아요</p>
+  <div class="go"><button id="stageB" class="btn">1단계 시작</button><div class="picks"><button id="mapB" class="pick">단계 고르기</button><button id="howB" class="pick">하는 법</button></div><button id="freeB" class="md one"><b>끝없이</b><small></small></button></div>
+</main>
+<main id="game" hidden tabindex="-1" aria-label="케이크 쌓기. 화면을 누르거나 스페이스를 눌러 내려놓아요">
+  <div id="top"><button id="pauseB" class="ic i0" aria-label="잠깐 멈추기"></button><div id="lv"></div><div id="pts"></div><div id="sub"></div></div>
+  <div id="song"><button id="songB" class="ic i1" aria-label="노래 켜고 끄기"></button><div><b></b><small></small></div><button id="nextB" class="ic i2" aria-label="다음 노래"></button></div>
+  <div id="who" aria-hidden="true"></div><div id="word" aria-hidden="true"></div><p id="read" class="sr" role="status"></p>
+</main>
+<section id="pop" role="dialog" aria-modal="true" aria-labelledby="popT" hidden><div class="card"><div class="face" aria-hidden="true"></div><h2 id="popT"></h2><div id="popB"></div></div></section>
+<audio id="au" preload="none"></audio>
+<script>window.__noPlay = 1; /* 임시 페이지: 회원증 없이 해 본다 (본게임에 넣을 때 뺀다) */</script>
+<script src="play.js?v=6"></script>
+<script type="module" src="cake.js?v=1"></script>
+</body>
+</html>
