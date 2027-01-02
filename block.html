@@ -8,11 +8,11 @@
 <title>바니 블록</title>
 <meta name="description" content="바니 플레이어 노래를 들으며 하는 당근밭 블록 퍼즐">
 <link rel="icon" type="image/webp" href="arcade/block/logo.webp?v=1">
-<link rel="stylesheet" href="block.css?v=4">
+<link rel="stylesheet" href="block.css?v=5">
 <link rel="stylesheet" href="play.css?v=5">
 </head>
 <body data-at="home" data-sky="day">
-<div id="sky" aria-hidden="true"><i class="day"></i><i class="dusk"></i><i class="night"></i></div>
+<div id="sky" aria-hidden="true"><i class="day"></i><i class="dusk"></i><i class="night"></i><i class="snow"></i><i class="fest"></i></div>
 <canvas id="cv" aria-hidden="true"></canvas>
 <main id="home">
   <header><a href="arcade" class="ic i3" aria-label="바니 오락실로"></a></header>
@@ -27,9 +27,10 @@
   <p id="read" class="sr" role="status"></p>
 </main>
 <section id="pop" role="dialog" aria-modal="true" aria-labelledby="popT" hidden><div class="card"><div class="face" aria-hidden="true"></div><h2 id="popT"></h2><div id="popB"></div></div></section>
+<section id="fin" role="dialog" aria-modal="true" aria-label="백 단계 성공" hidden><i class="w" role="img" aria-label="백 단계 성공!"></i><p></p><div></div></section>
 <audio id="au" preload="none"></audio>
 <script>if (/\.playlist-6r3\.pages\.dev$/.test(location.hostname)) window.__noPlay = 1; // 임시 페이지에는 로그인 서버가 없다</script>
 <script src="play.js?v=5"></script>
-<script type="module" src="block.js?v=4"></script>
+<script type="module" src="block.js?v=5"></script>
 </body>
 </html>
