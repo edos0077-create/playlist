@@ -51,3 +51,17 @@ export function deal(b, pts = 0, rnd = Math.random, tumble = false) {
   for (let i = 2; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
   const v = [1, 2, 3, 4, 5, 6, 7]; return out.map((s) => ({ c: s.c, w: s.w, h: s.h, v: v.splice((rnd() * v.length) | 0, 1)[0], g: rnd() < 0.12 ? (rnd() * s.c.length) | 0 : -1 }));
 }
+
+// ── 단계 ── 목표 { k: 종류, n: 개수, v: 채소 }, 조각을 놓을 수 있는 횟수 m, 새 줄 간격 up(0 은 안 올라옴), 처음에 깔린 줄 수 on
+// 열 단계가 한 바퀴: 수확 · 채소 · 줄 · 수확 · 연쇄 · 채소 · 콤보 · 황금 당근 · 줄 · 큰 수확. 바퀴가 돌수록 목표가 커지고 여유가 준다
+// 횟수는 자동으로 여러 판 돌려 본 값(RATE: 목표 하나에 드는 횟수)에 여유를 곱한 것이다
+const KINDS = ["crop", "veg", "line", "crop", "link", "veg", "combo", "gold", "line", "crop"], SIZE = [24, 8, 5, 48, 1, 12, 3, 1, 9, 88], RATE = { crop: [4.5, 0.17], veg: [4, 0.68], line: [6, 1.4], link: [6, 5], combo: [2, 2.8], gold: [4.5, 3] };
+export function stage(n) {
+  const i = (n - 1) % 10, turnNo = Math.floor((n - 1) / 10), k = KINDS[i], big = 1 + 0.3 * Math.min(6, turnNo), size = k === "link" || k === "gold" ? 1 + Math.min(4, turnNo) : k === "combo" ? 3 + Math.min(4, turnNo) : Math.round(SIZE[i] * big), [a, r] = RATE[k], ease = Math.max(1.3, 1.9 - 0.02 * (n - 1));
+  return { n, k, size, v: k === "veg" ? 1 + ((n * 3) % 7) : 0, m: Math.round((a + r * size) * ease), up: n < 4 ? 0 : Math.max(5, 11 - Math.floor(n / 5)), on: n >= 5 && n % 5 === 0 ? Math.min(3, 1 + Math.floor(n / 15)) : 0 };
+}
+export const done = (s, g) => Math.min(s.size, { crop: () => g.crop.reduce((a, v) => a + v, 0), veg: () => g.crop[s.v], line: () => g.lines, link: () => g.links, combo: () => g.top, gold: () => g.crop[GOLD] }[s.k]());
+// 별: 남은 횟수가 많을수록. 깨기만 해도 하나
+export const stars = (s, left) => (left >= s.m * 0.34 ? 3 : left >= s.m * 0.16 ? 2 : 1);
+// 단계의 목표에 맞는 채소와 황금 당근이 더 자주 나온다
+export const suit = (h, s, rnd = Math.random) => { if (s?.k === "veg" && !h.some((p) => p.v === s.v)) h[(rnd() * 3) | 0].v = s.v; if (s?.k === "gold" && !h.some((p) => p.g >= 0) && rnd() < 0.6) { const p = h[(rnd() * 3) | 0]; p.g = (rnd() * p.c.length) | 0; } return h; };
