@@ -1,0 +1,13 @@
+// 소리 시계가 흔들려도(블루투스 이어폰, 뭉텅이로 가는 휴대폰) 음표가 튀거나 거꾸로 가지 않고, 소리 자리도 맞는지 본다. 뒤에 beat 처럼 적으면 그 게임만
+import { chromium, O } from "./common.mjs"; const K = (n, v, x = "") => console.log(v ? "통과" : "실패", n, x), only = process.argv[2], b = await chromium.launch({ args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
+const bad = (m) => { const P = BaseAudioContext.prototype, now = Object.getOwnPropertyDescriptor(P, "currentTime").get, A = AudioContext.prototype; let r = 1; setInterval(() => (r = Math.random()), 70); window.__now = (c) => now.call(c);
+  if (m === "이어폰") { Object.defineProperty(A, "outputLatency", { get: () => (r < 0.5 ? 0.04 : 0.22) }); A.getOutputTimestamp = function () { return r < 0.33 ? { contextTime: 0, performanceTime: 0 } : { contextTime: now.call(this) - 0.18, performanceTime: performance.now() }; }; }
+  if (m === "뭉텅이") { Object.defineProperty(P, "currentTime", { get() { return Math.floor(now.call(this) / 0.16) * 0.16; } }); Object.defineProperty(A, "outputLatency", { get: () => 0.05 }); A.getOutputTimestamp = undefined; } };
+await Promise.all(["dance", "drum", "beat"].filter((g) => !only || g === only).flatMap((g) => ["그대로", "이어폰", "뭉텅이"].map(async (m) => {
+  const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, serviceWorkers: "block" }); await c.addInitScript(bad, m); const p = await c.newPage(); p.on("pageerror", (e) => K(`${g} ${m} 오류 없음`, 0, e.message));
+  if (g === "beat") { await p.route("**/api/rhythm", (r) => r.fulfill({ json: { none: 1 } })); await p.goto(`${O}/rhythm.html`); await p.waitForFunction(() => window.__rb?.songs?.length); await p.evaluate(() => { document.getElementById("lock").hidden || 0; }); await p.click("body"); await p.waitForSelector("#demo", { state: "visible", timeout: 15000 }); } else { await p.goto(`${O}/arcade.html?song=a44789ed#${g}`); await p.waitForSelector("#rows button"); }
+  await p.click("#demo"); await p.waitForFunction(() => (window.__arc || __rb).G?.live, null, { timeout: 25000 });
+  const r = await p.evaluate((m) => new Promise((z) => { const T = window.__arc || window.__rb, a = [], t0 = performance.now(), f = (q) => { a.push([T.timeAt(q), q]); if (q - t0 < 9000 && T.G?.live) return requestAnimationFrame(f); let back = 0, jump = 0, most = 0; for (let i = 1; i < a.length; i++) { const e = a[i][0] - a[i - 1][0], d = (a[i][1] - a[i - 1][1]) / 1000; if (a[i][1] - t0 < 300) continue; if (e < 0) back++; const w = Math.abs(e - d); if (w > 0.03) jump++; most = Math.max(most, w); } z({ n: a.length, back, jump, most: Math.round(most * 1e4) / 10 }); }; requestAnimationFrame(f); }), m);
+  K(`${g} ${m}`, r.n > 200 && !r.back && !r.jump, JSON.stringify(r)); await c.close();
+})));
+await b.close();

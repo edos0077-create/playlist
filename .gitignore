@@ -1,0 +1,11 @@
+playlist.json
+songs.json
+s/
+og/
+lv/*
+__pycache__/
+.lv-cache/
+mr
+mr/
+og-cache/
+node_modules/
