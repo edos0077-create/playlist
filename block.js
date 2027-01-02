@@ -1,0 +1,141 @@
+// 바니 블록: 당근밭 블록 퍼즐. 규칙은 arcade/block/rules.js, 그림은 arcade/block/ (모두 GPT 로 받은 우리 그림)
+// 기기에 남기는 것: "block-best" 최고 점수, "block-now" 하던 판, "block-opt" 소리·진동
+import { N, GOLD, fits, any, full, put, drop, score, deal } from "./arcade/block/rules.js?v=1";
+const $ = (i) => document.getElementById(i), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }, set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* 저장을 못 해도 게임은 된다 */ } };
+const P = window.Play, B = document.body, cv = $("cv"), cx = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, won = (n) => n.toLocaleString("ko");
+const VEG = ["", "당근", "토마토", "옥수수", "양배추", "가지", "블루베리", "무", "황금 당근"], WORD = ["w0", "w1", "w2", "w3", "w4"], opt = { sfx: 1, song: 1, buzz: 1, ...get("block-opt", {}) };
+let g = null, L = null, held = null, hint = null, fx = [], bits = [], shake = 0, raf = 0, last = 0, shown = 0, dpr = 1, sel = null, lock = false;
+
+// ── 그림 ── 칸 크기에 맞춰 한 번 줄여 둔 것을 쓴다 (매번 줄이면 느리고 거칠다)
+const pic = (n) => { const i = new Image(); i.src = `arcade/block/${n}.webp?v=1`; return i; }, TILE = pic("tiles"), CELL = pic("cell"), FRAME = pic("frame"); let tile = [], cell = null, frame = null, mini = [];
+const fit = (im, sx, sy, sw, sh, w, h = w) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height); return c; };
+function bake() { if (!L || ![TILE, CELL, FRAME].every((i) => i.complete && i.naturalWidth)) return; const q = TILE.naturalHeight; tile = [null, ...Array.from({ length: 8 }, (_, i) => fit(TILE, i * q, 0, q, q, L.u))]; mini = [null, ...Array.from({ length: 8 }, (_, i) => fit(TILE, i * q, 0, q, q, L.m))]; cell = fit(CELL, 0, 0, CELL.naturalWidth, CELL.naturalHeight, L.u); frame = fit(FRAME, 0, 0, FRAME.naturalWidth, FRAME.naturalHeight, L.f); wake(); }
+for (const i of [TILE, CELL, FRAME]) i.onload = bake;
+const art = Promise.all([TILE, CELL, FRAME].map((i) => i.decode().catch(() => {})));
+
+// ── 자리 ── 세로: 점수 · 판 · 조각 · 노래. 가로: 왼쪽에 점수와 토끼, 가운데 판, 오른쪽에 조각
+const RIM = 0.064; // 테두리 그림에서 안쪽까지의 비율
+function lay() {
+  const W = innerWidth, H = innerHeight, sa = probe(), wide = W > H * 1.05, low = H < 520, pad = W < 400 ? 4 : 10; dpr = Math.min(3, devicePixelRatio || 1); let f, x, y, T, top, song;
+  if (wide) {
+    f = Math.min(H - sa.t - sa.b - (low ? 8 : 32), W * 0.56); const side = Math.min(low ? 210 : 300, (W - sa.l - sa.r - f) / 2 - 24); x = (W - f) / 2; y = sa.t + (H - sa.t - sa.b - f) / 2;
+    top = [x - side - 24, y, side, f - 58]; song = [x - side - 24, y + f - 48, side]; T = [0, 1, 2].map((i) => ({ x: x + f + 20, y: y + (i * f) / 3, w: side, h: f / 3 }));
+  } else {
+    const th = H < 640 ? 104 : H < 760 ? 118 : H < 1000 ? 130 : 176, tray = (q) => Math.min(190, q * 0.35), room = H - sa.t - sa.b - th - 46 - 26; f = Math.min(W - pad * 2, 720, room / 1.35); if (tray(f) === 190) f = Math.min(W - pad * 2, 720, room - 190);
+    const h = tray(f), free = Math.max(0, room - f - h); x = (W - f) / 2; y = sa.t + 6 + th + free * 0.3; top = [x + 6, y - th - 2, f - 12, th]; const ty = y + f + 6 + free * 0.2; T = [0, 1, 2].map((i) => ({ x: x + (i * f) / 3, y: ty, w: f / 3, h })); song = [x + 6, H - sa.b - 46 - 8, f - 12];
+  }
+  const rim = f * RIM, u = (f - rim * 2) / N; L = { W, H, f, x, y, bx: x + rim, by: y + rim, u, m: u * 0.66, T, wide };
+  B.classList.toggle("wide", wide); B.classList.toggle("low", low); const v = { tx: top[0], ty: top[1], tw: top[2], th: top[3], sx: song[0], sy: song[1], sw: song[2], bx: L.bx, by: L.by, bs: u * N }; for (const k in v) B.style.setProperty("--" + k, v[k] + "px");
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); bake(); wake();
+}
+const box = el("div"); box.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"; B.append(box); const probe = () => { const s = getComputedStyle(box); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; };
+
+// ── 소리 ── 나무 건반 소리를 그때그때 만든다. 콤보가 이어질수록 높은 음으로 올라간다
+let ac = null; const KEYS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+function wakeAudio() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); } if (ac.state === "suspended") ac.resume().catch(() => {}); }
+function note(k, at = 0, vol = 0.16, len = 0.35) { if (!ac || !opt.sfx) return; const t = ac.currentTime + at, f = 392 * 2 ** (k / 12); for (const [r, v, d] of [[1, 1, len], [3.93, 0.28, len * 0.25]]) { const o = ac.createOscillator(), q = ac.createGain(); o.frequency.value = f * r; q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(vol * v, t + 0.004); q.gain.exponentialRampToValueAtTime(0.0005, t + d); o.connect(q).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } }
+const buzz = (p) => { if (opt.buzz) try { navigator.vibrate?.(p); } catch (_) { /* 진동이 없는 기기 */ } };
+const ring = (n, combo) => { const s = Math.min(combo - 1, 6); for (let i = 0; i < 3 + n; i++) note(KEYS[Math.min(KEYS.length - 1, s + i)], i * 0.055, 0.17); if (n > 1) for (const k of [0, 4, 7]) note(KEYS[Math.min(4, s)] + k - 12, 0.02, 0.1, 0.7); };
+
+// ── 노래 ── 바니 플레이어의 노래를 섞어서 튼다. 박자에 맞춰 토끼가 까딱인다
+const au = $("au"), songs = [], bar = $("song"); let si = -1, beat = null;
+const sid = (s) => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(s)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }, url = (p, v) => p.split("/").map(encodeURIComponent).join("/") + (v ? `?v=${v}` : ""), away = (() => { try { return !window.top.location.href; } catch (_) { return true; } })();
+const loaded = fetch("playlist.json", { cache: "no-store" }).then((r) => r.json()).then((p) => { const l = p.tracks.filter((t) => !t.locked && !(away && t.metaHidden)); for (let i = l.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [l[i], l[j]] = [l[j], l[i]]; } const q = new URLSearchParams(location.search).get("song"), k = l.findIndex((t) => sid(t.src) === q); if (k > 0) l.unshift(...l.splice(k, 1)); songs.push(...l); }).catch(() => { bar.hidden = true; });
+function tune(step = 1) { if (!songs.length) return; si = (si + step + songs.length) % songs.length; const s = songs[si]; bar.querySelector("b").textContent = s.title.replace(/_/g, " "); bar.querySelector("small").textContent = s.producer || ""; beat = null; au.src = url(s.src, s.v); au.volume = 0.6; const k = si; fetch(`rhythm/${sid(s.src)}.json`).then((r) => (r.ok ? r.json() : 0)).then((j) => { if (j && k === si) beat = { bpm: j.bpm, fix: (j.fix || 0) / 1000 }; }).catch(() => {}); sing(); }
+function sing() { bar.classList.toggle("off", !opt.song); $("songB").setAttribute("aria-pressed", !!opt.song); if (opt.song && g && !document.hidden) { if (si < 0) return loaded.then(() => si < 0 && tune()); au.play().catch(() => {}); } else au.pause(); }
+let bad = 0; au.onended = () => { bad = 0; tune(); }; au.onplaying = () => { bad = 0; }; au.onerror = () => { if (au.src && ++bad < 4) tune(); }; $("songB").onclick = () => { opt.song = opt.song ? 0 : 1; set("block-opt", opt); sing(); }; $("nextB").onclick = () => { opt.song = 1; set("block-opt", opt); tune(); };
+
+// ── 토끼 ──
+const bun = $("bun"); let moodT = 0; const mood = (f, ms) => { bun.dataset.f = f; clearTimeout(moodT); if (ms) moodT = setTimeout(rest, ms); }, rest = () => { if (g) bun.dataset.f = g.b.reduce((a, v) => a + !!v, 0) > 42 ? 3 : 0; };
+
+// ── 판 ──
+const save = () => set("block-now", g && !g.over ? { b: g.b, h: g.h, pts: g.pts, combo: g.combo, miss: g.miss, crop: g.crop, top: g.top, mv: g.mv } : null);
+const okSave = (s) => s && Array.isArray(s.b) && s.b.length === 64 && s.b.every((v) => Number.isInteger(v) && v >= 0 && v <= 8) && Array.isArray(s.h) && s.h.length === 3 && s.h.some(Boolean) && s.h.every((p) => !p || (Array.isArray(p.c) && p.w && p.h)) && Number.isFinite(s.pts) && Array.isArray(s.crop);
+function sky() { const s = g.pts < 1500 ? "day" : g.pts < 4000 ? "dusk" : "night"; if (g.pts > 1000) B.dataset.soon = g.pts > 3300 ? "night" : "dusk"; B.dataset.sky = s; }
+function begin(old) { g = old || { b: new Array(64).fill(0), h: null, pts: 0, combo: 0, miss: 0, crop: new Array(9).fill(0), top: 0, mv: 0 }; g.best0 = get("block-best", 0); g.over = false; if (!g.h) g.h = deal(g.b, 0); lock = false; held = hint = sel = null; fx = []; bits = []; shown = g.pts; shut(); go("game"); sky(); hud(); rest(); save(); wakeAudio(); sing(); g.h.forEach((p, i) => p && fx.push({ k: "in", i, t: 0, d: 0.3, w: i * 0.06 })); wake(); if (!g.h.some((p) => p && any(g.b, p))) end(); }
+const hud = () => { $("bst").textContent = won(Math.max(g.best0, g.pts)); const c = $("cmb"); c.classList.toggle("on", g.combo > 1); if (g.combo > 1) c.textContent = `콤보 ${g.combo}`; };
+function go(at) { B.dataset.at = at; $("home").hidden = at !== "home"; $("game").hidden = at !== "game"; if (at === "home") { g = null; au.pause(); B.dataset.sky = "day"; const s = get("block-now"), b = get("block-best", 0); $("cont").hidden = !okSave(s); $("start").textContent = okSave(s) ? "새로 하기" : "시작하기"; $("rec").hidden = !b; $("rec").querySelector("b").textContent = won(b); } wake(); }
+
+function place(i, x, y) {
+  const p = g.h[i], d = drop(g.b, p, x, y), r = score(g, d, p); g.combo = r.combo; g.miss = r.miss; g.pts += r.add; g.mv++; g.b = d.out; g.h[i] = null; sel = null;
+  p.c.forEach(([a, c]) => fx.push({ k: "set", at: (y + c) * N + x + a, t: 0, d: 0.16 })); note(KEYS[0] - 12, 0, 0.2, 0.16); buzz(12);
+  if (d.lines) {
+    for (const q of d.gone) g.crop[d.on[q]]++; g.top = Math.max(g.top, g.combo); const ox = x + p.w / 2, oy = y + p.h / 2;
+    for (const q of d.gone) { const a = q % N, c = (q / N) | 0; fx.push({ k: "pop", at: q, v: d.on[q], t: 0, w: Math.hypot(a + 0.5 - ox, c + 0.5 - oy) * 0.032, d: 0.62, vx: (Math.random() - 0.5) * 3.4, vy: -3.6 - Math.random() * 2.4, r: (Math.random() - 0.5) * 5 }); }
+    for (const q of d.r) fx.push({ k: "bar", r: q, t: 0, d: 0.34 }); for (const q of d.c) fx.push({ k: "bar", c: q, t: 0, d: 0.34 }); fx.push({ k: "num", n: r.add, x: ox, y: oy, t: 0, d: 0.95, w: 0.1 });
+    ring(d.lines, g.combo); buzz(d.lines > 1 ? [20, 30, 40] : 25); if (d.lines > 1 && !calm) shake = Math.min(10, d.lines * 2.6);
+    const w = r.clean ? 4 : Math.min(3, Math.max(d.lines - 2, g.combo >= 8 ? 3 : g.combo >= 5 ? 2 : g.combo >= 3 ? 1 : d.lines > 1 ? 0 : -1)); if (w >= 0) cheer(w); mood(d.lines > 1 || g.combo > 2 ? 2 : 1, 1300);
+  } else rest();
+  $("read").textContent = d.lines ? `${d.lines}줄 수확, ${won(g.pts)}점` : ""; const e = $("pts"); e.classList.remove("up"); void e.offsetWidth; if (d.lines) e.classList.add("up");
+  if (g.h.every((q) => !q)) { g.h = deal(g.b, g.pts); g.h.forEach((_, j) => fx.push({ k: "in", i: j, t: 0, d: 0.28, w: 0.12 + j * 0.07 })); note(7, 0.14, 0.05); }
+  hud(); sky(); if (!g.h.some((q) => q && any(g.b, q))) end(); else save(); wake();
+}
+function cheer(i) { const w = $("word"); w.style.backgroundImage = `url(arcade/block/${WORD[i]}.webp?v=1)`; w.classList.remove("go"); void w.offsetWidth; w.classList.add("go"); }
+
+// 더 놓을 곳이 없으면 아래에서부터 밭이 잠들고 결과가 나온다
+function end() {
+  g.over = lock = true; held = hint = null; mood(4); set("block-now", null); const best = Math.max(g.best0, g.pts); if (g.pts > g.best0) set("block-best", best); const pt = Math.min(100, Math.round(g.pts / 40)); if (pt) { P?.earn(pt); P?.touch(); }
+  for (let i = 0; i < 64; i++) if (g.b[i]) fx.push({ k: "dim", at: i, t: 0, w: 0.5 + (N - 1 - ((i / N) | 0)) * 0.07, d: 0.25 }); [7, 4, 2, 0].forEach((k, i) => note(k - 5, 0.45 + i * 0.16, 0.14, 0.5)); wake();
+  const was = g; setTimeout(() => { if (g === was) { mood(5); result(pt); } }, calm ? 900 : 1700);
+}
+function pop(face, title, kids) { $("popT").textContent = title; document.querySelector("#pop .face").dataset.f = face; $("popB").replaceChildren(...kids); $("pop").hidden = false; for (const q of ["game", "home"]) $(q).inert = true; $("popB").querySelector(".btn")?.focus({ preventScroll: true }); }
+const shut = () => { $("pop").hidden = true; for (const q of ["game", "home"]) $(q).inert = false; }, btn = (x, f, c = "btn") => { const b = el("button", x, c); b.onclick = f; return b; }, icon = (n, t, f) => { const b = btn("", f, `ic i${n}`); b.setAttribute("aria-label", t); return b; };
+function result(pt) {
+  const up = g.pts > g.best0, crop = el("div", null, "crop"), k = [el("div", won(g.pts), "sum"), el("p", up ? (g.best0 ? "새 최고 기록!" : "첫 기록!") : `최고 기록까지 ${won(g.best0 - g.pts)}점`, up ? "new" : "")];
+  g.crop.forEach((n, v) => { if (v && n) { const s = el("span"), i = el("i"); i.style.backgroundPosition = `${((v - 1) / 7) * 100}% 0`; s.append(i, `${n}`); s.setAttribute("aria-label", `${VEG[v]} ${n}개`); crop.append(s); } }); if (crop.children.length) k.push(crop); if (g.top > 1) k.push(el("p", `가장 긴 콤보 ${g.top}`));
+  if (pt) { const p = el("p", null, "pt"), i = new Image(); i.src = "arcade/shop/coin.webp?v=1"; i.alt = "바니 포인트"; p.append(i, `+${pt}P`); k.push(p); } const two = el("div", null, "two"); two.append(icon(3, "처음 화면", () => { shut(); go("home"); })); k.push(btn("한 판 더!", () => begin()), two); pop(up ? 2 : 5, up ? "대풍년이에요!" : "밭이 꽉 찼어요", k);
+}
+function pause() {
+  if (!g || g.over || !$("pop").hidden) return; drag(null); const t = (k, x) => { const b = btn(x, () => { opt[k] = opt[k] ? 0 : 1; b.setAttribute("aria-pressed", !!opt[k]); set("block-opt", opt); if (k === "song") sing(); }, "tog"); b.setAttribute("aria-pressed", !!opt[k]); return b; }, pr = el("div", null, "pair"), two = el("div", null, "two");
+  pr.append(t("sfx", "효과음"), ...(navigator.vibrate ? [t("buzz", "진동")] : [])); const again = icon(4, "새로 하기", () => { if (!again.sure) { again.sure = 1; note2.textContent = "한 번 더 누르면 처음부터 시작해요"; return; } begin(); }), note2 = el("p", "하던 판은 저절로 저장돼요"); two.append(icon(3, "처음 화면", () => { save(); shut(); go("home"); }), again); pop(0, "잠깐 쉬는 중", [pr, btn("계속하기", shut), two, note2]);
+}
+$("pauseB").onclick = pause; $("start").onclick = () => begin(); $("cont").onclick = () => { const s = get("block-now"); begin(okSave(s) ? s : null); };
+
+// ── 손가락 ── 조각은 손가락보다 위에 떠서 가려지지 않는다. 놓을 자리는 가까운 칸으로 맞춰 준다
+const trayAt = (x, y) => L.T.findIndex((t, i) => g.h[i] && x >= t.x - 4 && x < t.x + t.w + 4 && y >= t.y - 14 && y < t.y + t.h + 20);
+function aim() {
+  hint = null; if (!held) return; const p = g.h[held.i], fx0 = (held.x - (p.w * L.u) / 2 - L.bx) / L.u, fy = (held.y - held.up - (p.h * L.u) / 2 - L.by) / L.u; let m = 0.95; // 이 안에 놓을 수 있는 칸이 있으면 그리로
+  for (let y = Math.floor(fy); y <= Math.floor(fy) + 1; y++) for (let x = Math.floor(fx0); x <= Math.floor(fx0) + 1; x++) { const d = Math.hypot(x - fx0, y - fy); if (d < m && fits(g.b, p, x, y)) { m = d; hint = { i: held.i, x, y }; } } lines();
+}
+const lines = () => { if (hint) hint.f = full(put(g.b, g.h[hint.i], hint.x, hint.y)); };
+function drag(h) { if (!h && held && g?.h[held.i]) fx.push({ k: "back", i: held.i, x: held.x, y: held.y - held.up, t: 0, d: 0.16 }); held = h; hint = null; wake(); }
+cv.addEventListener("pointerdown", (e) => { wakeAudio(); if (!g || lock || held || B.dataset.at !== "game" || e.button) return; const i = trayAt(e.clientX, e.clientY); if (i < 0) return; sel = null; const up = e.pointerType === "mouse" ? 0 : Math.max(64, (g.h[i].h * L.u) / 2 + 42); held = { i, id: e.pointerId, x: e.clientX, y: e.clientY, up: 0, to: up, t: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* 이미 뗀 손가락 */ } note(12, 0, 0.05, 0.1); aim(); wake(); });
+cv.addEventListener("pointermove", (e) => { if (held?.id !== e.pointerId) return; held.x = e.clientX; held.y = e.clientY; aim(); wake(); });
+cv.addEventListener("pointerup", (e) => { if (held?.id !== e.pointerId) return; held.up = held.to; held.x = e.clientX; held.y = e.clientY; aim(); if (hint) { const h = hint; held = hint = null; place(h.i, h.x, h.y); } else drag(null); }); cv.addEventListener("pointercancel", (e) => { if (held?.id === e.pointerId) drag(null); });
+// 글쇠: 1·2·3 으로 고르고 화살표로 옮겨 Enter 나 Space 로 놓는다. Esc 는 멈추기
+addEventListener("keydown", (e) => {
+  if (!$("pop").hidden) { if (e.key === "Escape" && g && !g.over) shut(); return; } if (!g || lock || held) return; if (e.key === "Escape") return sel ? ((sel = hint = null), wake()) : pause();
+  if (/^[123]$/.test(e.key)) { const i = e.key - 1, p = g.h[i]; if (p) { sel = { i, x: (N - p.w) >> 1, y: (N - p.h) >> 1 }; hint = { ...sel, no: !fits(g.b, p, sel.x, sel.y) }; if (!hint.no) lines(); wake(); } return; }
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!sel) return; const p = g.h[sel.i];
+  if (d) { e.preventDefault(); sel.x = Math.max(0, Math.min(N - p.w, sel.x + d[0])); sel.y = Math.max(0, Math.min(N - p.h, sel.y + d[1])); hint = { ...sel, no: !fits(g.b, p, sel.x, sel.y) }; if (!hint.no) lines(); wake(); }
+  else if ((e.key === "Enter" || e.key === " ") && document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); if (!hint?.no) { const q = sel; hint = null; place(q.i, q.x, q.y); } else note(-12, 0, 0.12, 0.12); }
+});
+
+// ── 그리기 ── 움직이는 것이 있을 때만 그린다
+const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); } }, ease = (t) => 1 - (1 - t) ** 3;
+const at = (im, x, y, s, sc = 1, r = 0, a = 1) => { if (!im) return; cx.globalAlpha = a; if (r || sc !== 1) { cx.save(); cx.translate(x + s / 2, y + s / 2); cx.rotate(r); cx.scale(sc, sc); cx.drawImage(im, -s / 2, -s / 2, s, s); cx.restore(); } else cx.drawImage(im, x, y, s, s); cx.globalAlpha = 1; };
+const piece = (p, x, y, u, im, a = 1) => p.c.forEach(([c, d], i) => at(im[i === p.g ? GOLD : p.v], x + c * u, y + d * u, u, 1, 0, a));
+function draw(now) {
+  raf = 0; const dt = Math.min(0.05, (now - last) / 1000); last = now; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, L.W, L.H); if (!g || !tile.length) return; let busy = !!held && held.up !== held.to; const u = L.u, xy = (i) => [L.bx + (i % N) * u, L.by + ((i / N) | 0) * u];
+  if (shake > 0.2) { cx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.86; busy = true; } else shake = 0;
+  for (const f of fx) { if (f.w > 0) f.w -= dt; else f.t += dt; } fx = fx.filter((f) => f.t < f.d || (f.k === "dim" && g.over)); if (fx.some((f) => f.t < f.d)) busy = true;
+  cx.fillStyle = "#2a1410"; cx.fillRect(L.bx - 3, L.by - 3, u * N + 6, u * N + 6); for (let i = 0; i < 64; i++) { const [x, y] = xy(i); cx.drawImage(cell, x, y, u, u); }
+  const press = new Map(fx.filter((f) => f.k === "set").map((f) => [f.at, f.t / f.d])), dim = new Map(fx.filter((f) => f.k === "dim").map((f) => [f.at, Math.min(1, f.t / f.d)])), glow = hint?.f && !hint.no ? new Set([...hint.f.r.flatMap((r) => Array.from({ length: N }, (_, j) => r * N + j)), ...hint.f.c.flatMap((c) => Array.from({ length: N }, (_, j) => j * N + c))]) : null, hp = hint && g.h[hint.i];
+  for (let i = 0; i < 64; i++) if (g.b[i]) { const [x, y] = xy(i), t = press.get(i), d = dim.get(i); at(glow?.has(i) ? tile[hp.v] : tile[g.b[i]], x, y, u, t != null ? 1 + 0.16 * Math.sin(t * Math.PI) : 1); if (d) { cx.globalAlpha = d * 0.62; cx.fillStyle = "#171433"; cx.fillRect(x + 1, y + 1, u - 2, u - 2); cx.globalAlpha = 1; } }
+  if (hp) { piece(hp, L.bx + hint.x * u, L.by + hint.y * u, u, tile, hint.no ? 0.25 : sel ? 0.8 : 0.5); if (hint.no) { cx.strokeStyle = "#ff5a4a"; cx.lineWidth = 3; for (const [a, c] of hp.c) cx.strokeRect(L.bx + (hint.x + a) * u + 2, L.by + (hint.y + c) * u + 2, u - 4, u - 4); } }
+  if (glow?.size) { cx.strokeStyle = "#fff8c8"; cx.lineWidth = Math.max(3, u * 0.08); cx.lineJoin = "round"; for (const r of hint.f.r) cx.strokeRect(L.bx + 1, L.by + r * u + 1, u * N - 2, u - 2); for (const c of hint.f.c) cx.strokeRect(L.bx + c * u + 1, L.by + 1, u - 2, u * N - 2); }
+  cx.drawImage(frame, L.x, L.y, L.f, L.f);
+  for (const f of fx) if (f.k === "bar" && f.w === undefined) { const t = f.t / f.d, a = (1 - t) * 0.9; cx.globalAlpha = a; cx.fillStyle = "#fffbe0"; const s = u * N * ease(Math.min(1, t * 2)), o = (u * N - s) / 2, h = u * (1 - t * 0.7), q = (u - h) / 2; if (f.r !== undefined) cx.fillRect(L.bx + o, L.by + f.r * u + q, s, h); else cx.fillRect(L.bx + f.c * u + q, L.by + o, h, s); cx.globalAlpha = 1; }
+  for (const f of fx) if (f.k === "pop") { const [x, y] = xy(f.at); if (f.w > 0) { at(tile[f.v], x, y, u); continue; } const t = f.t / f.d; if (!f.b && !calm) { f.b = 1; for (let i = 0; i < 3; i++) bits.push({ x: x + u / 2, y: y + u / 2, v: f.v, a: (Math.random() - 0.5) * u * 9, b: -u * (2 + Math.random() * 6), t: 0, r: Math.random() * 6, s: u * (0.16 + Math.random() * 0.14) }); } at(tile[f.v], x + (calm ? 0 : f.vx * t * u * 0.5), y + (calm ? 0 : (f.vy * t + 6.4 * t * t) * u * 0.5), u, t < 0.2 ? 1 + t * 1.3 : 1.26 * (1 - (t - 0.2) * 0.95), calm ? 0 : f.r * t, Math.min(1, (1 - t) * 2)); }
+  bits = bits.filter((q) => (q.t += dt) < 0.75); for (const q of bits) { q.b += u * 26 * dt; q.x += q.a * dt; q.y += q.b * dt; at(mini[q.v], q.x - q.s / 2, q.y - q.s / 2, q.s, 1, q.r + q.t * 8, 1 - q.t / 0.75); } if (bits.length) busy = true;
+  cx.fillStyle = "#2a1410cc"; for (const t of L.T) { cx.beginPath(); cx.roundRect ? cx.roundRect(t.x + 3, t.y + 3, t.w - 6, t.h - 6, 16) : cx.rect(t.x + 3, t.y + 3, t.w - 6, t.h - 6); cx.fill(); } // 조각 칸
+  g.h.forEach((p, i) => { if (!p || held?.i === i) return; const t = L.T[i], m = Math.min(L.m, (t.w - 16) / p.w, (t.h - 16) / p.h), k = fx.find((f) => f.k === "in" && f.i === i), b = fx.find((f) => f.k === "back" && f.i === i), s = k ? (k.w > 0 ? 0 : ease(k.t / k.d)) : 1, q = b ? ease(b.t / b.d) : 1, mm = (b ? u + (m - u) * q : m) * s; let x = t.x + t.w / 2, y = t.y + t.h / 2; if (b) { x = b.x + (x - b.x) * q; y = b.y + (y - b.y) * q; } if (s) piece(p, x - (p.w * mm) / 2, y - (p.h * mm) / 2, mm, b ? tile : mini, g.over || any(g.b, p) ? (sel && sel.i !== i ? 0.5 : 1) : 0.38); });
+  if (held) { held.t += dt; held.up += (held.to - held.up) * Math.min(1, dt * 22); if (Math.abs(held.to - held.up) < 0.6) held.up = held.to; else aim(); const p = g.h[held.i]; cx.shadowColor = "#0008"; cx.shadowBlur = 0; piece(p, held.x - (p.w * u) / 2, held.y - held.up - (p.h * u) / 2, u, tile, 0.96); cx.shadowColor = "transparent"; }
+  cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineJoin = "round"; for (const f of fx) if (f.k === "num" && !(f.w > 0)) { const t = f.t / f.d, s = Math.min(1, t * 6); cx.globalAlpha = Math.min(1, (1 - t) * 3); cx.font = `400 ${Math.round(u * 0.95 * (0.6 + 0.4 * s))}px Big, sans-serif`; const x = Math.max(L.bx + u * 1.3, Math.min(L.bx + u * 6.7, L.bx + f.x * u)), y = L.by + f.y * u - t * u * 1.3; cx.lineWidth = u * 0.24; cx.strokeStyle = "#0b0b3b"; cx.strokeText(`+${f.n}`, x, y); cx.fillStyle = "#ffe14a"; cx.fillText(`+${f.n}`, x, y); cx.globalAlpha = 1; }
+  if (shown !== g.pts) { shown += Math.sign(g.pts - shown) * Math.max(1, Math.ceil(Math.abs(g.pts - shown) * 0.14)); busy = true; } $("pts").textContent = won(shown);
+  if (busy) wake();
+}
+// 박자에 맞춰 까딱 (그리기와 따로, 토끼 그림만)
+if (!calm) { const nod = () => { if (g && beat && !au.paused && !document.hidden) { const p = (((au.currentTime - beat.fix) * beat.bpm) / 60) % 1, q = Math.max(0, 1 - ((p + 1) % 1) * 2.4); bun.style.transform = `scale(${1 + q * 0.035}, ${1 - q * 0.055})`; } requestAnimationFrame(nod); }; nod(); }
+addEventListener("resize", () => { if (held) drag(null); lay(); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { if (held) drag(null); au.pause(); } else if (g) sing(); });
+lay(); go("home"); document.fonts?.load("40px Big"); art.then(bake); window.__block = { get g() { return g; }, get L() { return L; }, place, begin, end, redraw: wake }; // 검사가 쓴다
