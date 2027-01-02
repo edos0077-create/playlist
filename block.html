@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1936">
+<title>바니 블록</title>
+<meta name="description" content="바니 플레이어 노래를 들으며 하는 당근밭 블록 퍼즐">
+<link rel="icon" type="image/webp" href="arcade/block/logo.webp?v=1">
+<link rel="stylesheet" href="block.css?v=1">
+<link rel="stylesheet" href="play.css?v=5">
+</head>
+<body data-at="home" data-sky="day">
+<div id="sky" aria-hidden="true"><i class="day"></i><i class="dusk"></i><i class="night"></i></div>
+<canvas id="cv" aria-hidden="true"></canvas>
+<main id="home">
+  <header><a href="arcade" class="ic i3" aria-label="바니 오락실로"></a></header>
+  <img class="logo" src="arcade/block/logo.webp?v=1" alt="바니 블록">
+  <p class="say">가로나 세로 한 줄을 채우면 수확!</p>
+  <div class="go"><button id="cont" class="btn g" hidden>이어서 하기</button><button id="start" class="btn">시작하기</button></div>
+  <p class="rec" id="rec" hidden><i class="ic i5"></i><span>최고 기록 <b></b></span></p>
+</main>
+<main id="game" hidden>
+  <div id="top"><button id="pauseB" class="ic i0" aria-label="잠깐 멈추기"></button><div class="bst"><i class="ic i5"></i><b id="bst">0</b></div><div id="pts" aria-live="off">0</div><div id="cmb"></div><div id="bun" aria-hidden="true"></div></div>
+  <div id="song"><button id="songB" class="ic i1" aria-label="노래 켜고 끄기"></button><div><b></b><small></small></div><button id="nextB" class="ic i2" aria-label="다음 노래"></button></div>
+  <div id="word" aria-hidden="true"></div>
+  <p id="read" class="sr" role="status"></p>
+</main>
+<section id="pop" role="dialog" aria-modal="true" aria-labelledby="popT" hidden><div class="card"><div class="face" aria-hidden="true"></div><h2 id="popT"></h2><div id="popB"></div></div></section>
+<audio id="au" preload="none"></audio>
+<script>if (/\.playlist-6r3\.pages\.dev$/.test(location.hostname)) window.__noPlay = 1; // 임시 페이지에는 로그인 서버가 없다</script>
+<script src="play.js?v=5"></script>
+<script type="module" src="block.js?v=1"></script>
+</body>
+</html>
