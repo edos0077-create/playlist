@@ -11,7 +11,7 @@
 <title>바니 블록</title>
 <meta name="description" content="바니 플레이어 노래를 들으며 하는 당근밭 블록 퍼즐">
 <link rel="icon" type="image/webp" href="arcade/block/logo.webp?v=1">
-<link rel="stylesheet" href="block.css?v=6">
+<link rel="stylesheet" href="block.css?v=7">
 <link rel="stylesheet" href="play.css?v=5">
 </head>
 <body data-at="home" data-sky="day">
@@ -21,7 +21,7 @@
   <header><a href="arcade" class="ic i3" aria-label="바니 오락실로"></a></header>
   <img class="logo" src="arcade/block/logo.webp?v=1" alt="바니 블록">
   <p class="say">가로줄을 채우면 수확! 조각은 톡 누르면 돌아가요</p>
-  <div class="go"><button id="stageB" class="btn">1단계 시작</button><button id="mapB" class="pick">단계 고르기</button><div class="modes"><button id="timeB" class="md"><i class="ic i6"></i><b>타임어택</b><small></small></button><button id="freeB" class="md"><i class="ic i7"></i><b>끝없이</b><small></small></button></div></div>
+  <div class="go"><button id="stageB" class="btn">1단계 시작</button><div class="picks"><button id="mapB" class="pick">단계 고르기</button><button id="rankB" class="pick">순위표</button></div><div class="modes"><button id="timeB" class="md"><i class="ic i6"></i><b>타임어택</b><small></small></button><button id="freeB" class="md"><i class="ic i7"></i><b>끝없이</b><small></small></button></div></div>
 </main>
 <main id="game" hidden>
   <div id="top"><button id="pauseB" class="ic i0" aria-label="잠깐 멈추기"></button><div class="bst"><i class="ic i5"></i><b id="bst">0</b></div><div id="pts" aria-live="off">0</div><div id="goal" hidden></div><div id="cmb"></div><div id="bun" aria-hidden="true"></div></div>
@@ -33,6 +33,6 @@
 <section id="fin" role="dialog" aria-modal="true" aria-label="백 단계 성공" hidden><i class="w" role="img" aria-label="백 단계 성공!"></i><p></p><div></div></section>
 <audio id="au" preload="none"></audio>
 <script src="play.js?v=6"></script>
-<script type="module" src="block.js?v=7"></script>
+<script type="module" src="block.js?v=8"></script>
 </body>
 </html>

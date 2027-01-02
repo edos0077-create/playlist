@@ -1,10 +1,10 @@
 // 바니 블록: 당근밭 블록 퍼즐. 규칙은 arcade/block/rules.js, 그림은 arcade/block/ (모두 GPT 로 받은 우리 그림)
 // 놀이 셋: stage 단계(목표를 채우면 끝) · time 타임어택(90초) · free 끝없이
 // 기기에 남기는 것: "block-stage" { 단계: 별, f: 끝없이 최고, t: 타임어택 최고 } (로그인하면 play.js 가 서버와 합친다), "block-now" 끝없이 하던 판, "block-opt" 소리·진동·노래 순서, "block-heard" 요즘 나온 노래
-import { N, GOLD, fits, full, put, play, score, deal, turn, anyTurn, rise, gap, tall, stage, done, cleared, stars, suit, field, moles, tileOf, MOLE, LAST } from "./arcade/block/rules.js?v=5";
+import { N, GOLD, fits, full, put, play, score, deal, turn, anyTurn, rise, gap, tall, stage, done, cleared, stars, suit, field, moles, tileOf, MOLE, LAST, TIMED, dice, jot } from "./arcade/block/rules.js?v=6";
 const $ = (i) => document.getElementById(i), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }, set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* 저장을 못 해도 게임은 된다 */ } };
 const P = window.Play, B = document.body, cv = $("cv"), cx = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, won = (n) => n.toLocaleString("ko");
-const VEG = ["", "당근", "토마토", "옥수수", "양배추", "가지", "블루베리", "무", "황금 당근", "호박 폭탄", "바위", "금 간 바위", "얼음", "두더지"], WORD = ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"], TIME = 90, opt = { sfx: 1, song: 1, buzz: 1, ...get("block-opt", {}) };
+const VEG = ["", "당근", "토마토", "옥수수", "양배추", "가지", "블루베리", "무", "황금 당근", "호박 폭탄", "바위", "금 간 바위", "얼음", "두더지"], WORD = ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"], TIME = TIMED, opt = { sfx: 1, song: 1, buzz: 1, ...get("block-opt", {}) };
 let g = null, L = null, held = null, hint = null, fx = [], bits = [], shake = 0, raf = 0, last = 0, shown = 0, dpr = 1, sel = null, lock = false;
 
 // ── 그림 ── 칸 크기에 맞춰 한 번 줄여 둔 것을 쓴다 (매번 줄이면 느리고 거칠다)
@@ -62,7 +62,7 @@ let bad = 0; au.onended = () => { bad = 0; tune(); }; au.onplaying = () => { bad
 const bun = $("bun"); let moodT = 0; const mood = (f, ms) => { bun.dataset.f = f; clearTimeout(moodT); if (ms) moodT = setTimeout(rest, ms); }, rest = () => { if (g) bun.dataset.f = g.b.reduce((a, v) => a + !!v, 0) > 42 ? 3 : 0; };
 
 // ── 판 ──
-const save = () => { if (g?.mode === "free") set("block-now", !g.over && !g.dead ? { mode: "free", b: g.b, h: g.h, fall: g.fall, left: g.left, ups: g.ups, link: g.link, pts: g.pts, combo: g.combo, miss: g.miss, crop: g.crop, top: g.top, mv: g.mv } : null); };
+const save = () => { if (g?.mode === "free") set("block-now", !g.over && !g.dead ? { mode: "free", b: g.b, h: g.h, fall: g.fall, left: g.left, ups: g.ups, link: g.link, pts: g.pts, combo: g.combo, miss: g.miss, crop: g.crop, top: g.top, mv: g.mv, key: g.key, log: g.log, rose: g.rose } : null); };
 const okSave = (s) => s && Array.isArray(s.b) && s.b.length === 64 && s.b.every((v) => Number.isInteger(v) && v >= 0 && v <= 8) && Array.isArray(s.h) && s.h.length === 3 && s.h.every((p) => !p || (Array.isArray(p.c) && p.w && p.h)) && Number.isFinite(s.pts) && Array.isArray(s.crop) && s.fall;
 const KEY = { free: "f", time: "t" }, won3 = () => get("block-stage", {}), mark = (k, v) => { set("block-stage", { ...won3(), [k]: v }); P?.touch(); }, open = () => Math.min(LAST, 1 + Math.max(0, ...Object.keys(won3()).map(Number).filter(Number.isInteger))), sum3 = () => Object.entries(won3()).reduce((a, [n, s]) => a + (+n <= LAST ? s : 0), 0), wait = () => (g.st ? g.st.up : gap(g.ups)), hand = () => suit(deal(g.b, g.st ? g.st.hard : g.pts, Math.random, !!g.fall), g.st);
 // 그림을 다 받은 뒤에 바꿔서 깜깜해지지 않는다
@@ -71,10 +71,14 @@ const SKY = ["day", "dusk", "night", "snow", "fest"], PLACE = ["당근밭", "노
 function sky() { if (g.st) { delete B.dataset.soon; return place2(SKY[g.st.c]); } sky2 = ""; const n = g.pts, s = n < 1500 ? "day" : n < 4000 ? "dusk" : "night"; if (n > 1000) B.dataset.soon = n > 3300 ? "night" : "dusk"; B.dataset.sky = s; }
 // q = { mode, n } 새 판, 또는 저장해 둔 판
 function begin(q) {
-  g = { mode: "free", fall: 1, b: new Array(64).fill(0), h: null, pts: 0, combo: 0, miss: 0, crop: new Array(15).fill(0), top: 0, mv: 0, lines: 0, links: 0, ups: 0, ...q }; g.st = g.mode === "stage" ? stage(g.n) : null; g.best0 = g.st ? 0 : won3()[KEY[g.mode]] || 0; g.over = g.dead = g.win = false; g.see = null; g.max = g.mode === "time" ? TIME : g.st?.t || 0; g.t = g.max; g.run = false;
+  g = { mode: "free", fall: 1, b: new Array(64).fill(0), h: null, pts: 0, combo: 0, miss: 0, crop: new Array(15).fill(0), top: 0, mv: 0, lines: 0, links: 0, ups: 0, rose: 0, log: "", key: "", ...q }; ticket(q); g.st = g.mode === "stage" ? stage(g.n) : null; g.best0 = g.st ? 0 : won3()[KEY[g.mode]] || 0; g.over = g.dead = g.win = false; g.see = null; g.max = g.mode === "time" ? TIME : g.st?.t || 0; g.t = g.max; g.run = false;
   if (g.st && !q.b) g.b = field(g.st); if (!(g.left > 0)) g.left = wait(); if (!g.h || g.h.every((p) => !p)) g.h = hand(); lock = false; held = hint = sel = null; fx = []; bits = []; shown = g.pts; clock.at = 0;
   shut(); go("game"); B.dataset.mode = g.mode; sky(); hud(); rest(); save(); wakeAudio(); g.st ? (songOf(g.n), sing2()) : sing(); g.h.forEach((p, i) => p && fx.push({ k: "in", i, t: 0, d: 0.3, w: i * 0.06 })); wake(); if (!g.h.some((p) => p && anyTurn(g.b, p))) end();
 }
+// 순위: 판을 시작할 때 서버의 표를 받고, 끝나면 놓은 차례를 보낸다. 표가 없으면(인터넷이 끊겼거나 예전에 하던 판) 그냥 놀기만 한다
+const ask = async (b) => (await fetch("rank", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ g: "block", ...b }) })).json();
+function ticket(q) { const was = g; if (g.mode === "stage" || q.b || !P?.t) return; ask({ a: "start", m: g.mode }).then((r) => { if (r.k && !was.rose) { was.key = r.k; save(); } }).catch(() => {}); }
+const luck = () => (g.key ? dice(g.key, g.rose) : Math.random);
 const sing2 = () => { if (si >= 0 && tuned === g.n) sing(); }, again = () => begin({ mode: g.mode, n: g.n }), mmss = (t) => `${(t / 60) | 0}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 // 목표 이름, 세는 말, 그림, 한마디
 const GOAL = { crop: ["채소", "개 수확하기", 0, ""], veg: ["", "개 수확하기", 0, ""], line: ["가로줄", "개 지우기", 0, ""], link: ["연쇄", "번 터뜨리기", 0, "내려온 채소로 줄이 또 차면 연쇄예요"], combo: ["콤보", " 만들기", 0, "세 번 놓기 전에 또 지우면 이어져요"], gold: ["황금 당근", "개 수확하기", GOLD, ""], bomb: ["호박 폭탄", "개 터뜨리기", 9, "줄에 넣고 지우면 둘레까지 펑!"], rock: ["바위", "개 깨기", 10, "두 번 지워야 깨져요"], mole: ["두더지", "마리 잡기", 13, "두더지가 있는 줄을 지우면 잡아요"], ice: ["얼음", "개 녹이기", 12, "그 줄이나 바로 옆을 지우면 녹아요"] };
@@ -89,14 +93,14 @@ function clock() { if (!g?.max) return; const now = performance.now(), dt = cloc
 setInterval(clock, 100);
 function go(at) { B.dataset.at = at; $("home").hidden = at !== "home"; $("game").hidden = at !== "game"; if (at === "home") { g = null; au.pause(); const n = open(), all = !!won3()[LAST], f = won3().f || 0, t = won3().t || 0; delete B.dataset.soon; place2(SKY[((n - 1) / 20) | 0]); $("stageB").textContent = all ? "100단계 모두 성공!" : `${n}단계 시작`; $("timeB").querySelector("small").textContent = t ? `최고 ${won(t)}` : "90초 승부"; $("freeB").querySelector("small").textContent = okSave(get("block-now")) ? "하던 판 이어서" : f ? `최고 ${won(f)}` : "막힐 때까지"; } wake(); }
 // 타임어택에서 막히거나 넘치면 끝나지 않고 10초를 쓰고 밭을 새로 간다
-function plow() { for (let i = 0; i < 64; i++) if (g.b[i]) fx.push({ k: "pop", at: i, v: g.b[i], t: 0, w: (i % N) * 0.03, d: 0.5, vx: 0, vy: -2, r: 1 }); g.b = new Array(64).fill(0); g.h = hand(); g.dead = false; g.ups = Math.max(0, g.ups - 4); g.left = wait(); g.combo = 0; g.t = Math.max(0, g.t - 10); fx.push({ k: "num", n: "밭 갈기 -10초", x: N / 2, y: N / 2, t: 0, d: 1.3, c: "#ff9a8a" }); note(-20, 0, 0.2, 0.4); mood(4, 1000); hud(); wake(); }
+function plow() { g.log += "~~~"; for (let i = 0; i < 64; i++) if (g.b[i]) fx.push({ k: "pop", at: i, v: g.b[i], t: 0, w: (i % N) * 0.03, d: 0.5, vx: 0, vy: -2, r: 1 }); g.b = new Array(64).fill(0); g.h = hand(); g.dead = false; g.ups = Math.max(0, g.ups - 4); g.left = wait(); g.combo = 0; g.t = Math.max(0, g.t - 10); fx.push({ k: "num", n: "밭 갈기 -10초", x: N / 2, y: N / 2, t: 0, d: 1.3, c: "#ff9a8a" }); note(-20, 0, 0.2, 0.4); mood(4, 1000); hud(); wake(); }
 
 // 기록과 판은 놓는 순간 끝까지 셈해 두고, 화면만 g.see 로 한 단계씩 보여 준다 (보여 주는 동안에는 조각을 집지 못한다)
 function place(i, x, y) {
-  g.run = true;  const p = g.h[i], was = g, { steps, out } = play(g.b, p, x, y, g.fall), ox = x + p.w / 2, oy = y + p.h / 2; g.mv++; g.b = out; g.h[i] = null; sel = null; g.see = steps[0].lines ? steps[0].out : null;
+  g.run = true;  const p = g.h[i], was = g, { steps, out } = play(g.b, p, x, y, g.fall), ox = x + p.w / 2, oy = y + p.h / 2; g.mv++; if (!g.st) g.log += jot(p, x, y); g.b = out; g.h[i] = null; sel = null; g.see = steps[0].lines ? steps[0].out : null;
   p.c.forEach(([a, c]) => fx.push({ k: "set", at: (y + c) * N + x + a, t: 0, d: 0.16 })); note(KEYS[0] - 12, 0, 0.2, 0.16); buzz(12);
   const all = [], tally = (l, q) => l.forEach((d, k) => { const r = score(g, d, k ? { c: [] } : q); g.combo = r.combo; g.miss = r.miss; g.pts += r.add; if (d.lines) { for (const q of d.gone) g.crop[d.on[q]]++; g.top = Math.max(g.top, g.combo); g.lines += d.lines; if (k) g.links++; g.link = Math.max(g.link || 0, k + 1); if (g.mode === "time") g.t = Math.min(TIME, g.t + 2); } all.push({ d, r, k, combo: g.combo, pts: g.pts }); });
-  tally(steps, p); g.win = !!g.st && cleared(g.st, g); if (!g.win && g.st && g.mv % 3 === 0) { const z = moles(g.b, g.st, g); if (z) { g.b = z.out; all.push({ hop: z }); tally(z.steps, { c: [] }); g.win = cleared(g.st, g); } } if (!g.win && wait() && --g.left <= 0) { const q = rise(g.b); g.b = q.out; g.ups++; g.left = wait(); g.dead = !!q.dead; all.push({ rise: q }); tally(q.steps, { c: [] }); g.win = !!g.st && cleared(g.st, g); }
+  tally(steps, p); g.win = !!g.st && cleared(g.st, g); if (!g.win && g.st && g.mv % 3 === 0) { const z = moles(g.b, g.st, g); if (z) { g.b = z.out; all.push({ hop: z }); tally(z.steps, { c: [] }); g.win = cleared(g.st, g); } } if (!g.win && wait() && --g.left <= 0) { const q = rise(g.b, luck()); g.b = q.out; g.ups++; g.rose++; g.left = wait(); g.dead = !!q.dead; all.push({ rise: q }); tally(q.steps, { c: [] }); g.win = !!g.st && cleared(g.st, g); }
   const next = () => {
     if (g !== was) return; g.see = null; lock = false; if (g.win) return hud(), win(); if (g.max && !g.t) return end(); if (g.dead) return g.mode === "time" ? plow() : (hud(), end()); if (g.st?.m && g.mv >= g.st.m) return hud(), end(); if (g.h.every((q) => !q)) { g.h = hand(); g.h.forEach((_, j) => fx.push({ k: "in", i: j, t: 0, d: 0.28, w: 0.08 + j * 0.07 })); note(7, 0.1, 0.05); }
     hud(); sky(); rest2(); if (!g.h.some((q) => q && anyTurn(g.b, q))) g.mode === "time" ? plow() : end(); else save(); wake();
@@ -145,13 +149,22 @@ function result(pt) {
   if (g.st) { const s = g.st, why = g.dead ? "밭이 넘쳤어요" : s.t && !g.t ? "시간이 다 됐어요" : s.m && g.mv >= s.m ? "조각을 다 썼어요" : "놓을 곳이 없어요", rest = s.goals.filter((q) => done(q, g) < q.size).map((q) => (q.k === "combo" ? `콤보 ${q.size}` : `${gname(q)} ${q.size - done(q, g)}${q.k === "link" ? "번" : q.k === "mole" ? "마리" : "개"}`)); return pop(5, `${s.n}단계 아쉬워요`, [el("p", why), el("p", `남은 목표: ${rest.join(", ")}`, "new"), btn("다시 하기", again), row(home(), icon(8, "단계 고르기", () => map(s.c)))]); }
   const up = g.pts > g.best0, crop = el("div", null, "crop"), k = [el("div", won(g.pts), "sum"), el("p", up ? (g.best0 ? "새 최고 기록!" : "첫 기록!") : `최고 기록까지 ${won(g.best0 - g.pts)}점`, up ? "new" : "")];
   g.crop.forEach((n, v) => { if (v && n) { const s = el("span"); s.append(veg(v), `${n}`); s.setAttribute("aria-label", `${VEG[v]} ${n}개`); crop.append(s); } }); if (crop.children.length) k.push(crop); if (g.top > 1) k.push(el("p", `가장 긴 콤보 ${g.top}`));
-  if (pt) k.push(coin(pt)); k.push(btn("한 판 더!", again), row(home())); pop(up ? 2 : 5, up ? "대풍년이에요!" : g.mode === "time" ? "시간이 다 됐어요" : g.dead ? "밭이 넘쳤어요" : "밭이 꽉 찼어요", k);
+  const was = g; if (pt) k.push(coin(pt)); k.push(send(g), btn("한 판 더!", again), row(home(), icon(5, "순위표", () => board(was.mode)))); pop(up ? 2 : 5, up ? "대풍년이에요!" : g.mode === "time" ? "시간이 다 됐어요" : g.dead ? "밭이 넘쳤어요" : "밭이 꽉 찼어요", k);
+}
+// 기록 올리기 (회원증의 닉네임으로 저절로)
+function send(s) {
+  const p = el("p", "", "rk"), go = async () => { p.textContent = "순위를 확인하는 중이에요"; try { const r = await ask({ a: "end", k: s.key, log: s.log, t: P.t }); if (r.error || r.off) throw r; p.textContent = r.kept ? `내 순위 ${r.me}위` : r.me ? `${r.me}위에 올랐어요!` : "아쉽게 100위 안에 못 들었어요"; p.classList.toggle("up", !r.kept && !!r.me); } catch (e) { const b = btn("다시 올리기", go, "txt"); p.replaceChildren(e?.error || "순위표에 연결하지 못했어요", " ", b); } };
+  if (s.key && P?.t && s.pts) go(); else p.textContent = P?.t && s.pts ? "인터넷 없이 시작한 판이라 순위에는 안 올라가요" : ""; return p;
+}
+async function board(m = "time") {
+  const L = el("ol", null, "list"), say = (x) => L.replaceChildren(el("p", x)), tabs = el("div", null, "pair"); for (const [k, n] of [["time", "타임어택"], ["free", "끝없이"]]) { const b = btn(n, () => board(k), "tog"); b.setAttribute("aria-pressed", k === m); tabs.append(b); } say("불러오는 중이에요"); const back = !!g; pop(2, "순위표", [tabs, L, row(...(back ? [icon(4, "한 판 더", again)] : []), home())], true);
+  try { const r = await (await fetch(`rank?g=block&m=${m}&u=${get("rb-me", "")}`)).json(); if (!L.isConnected) return; if (r.off || r.error) throw 0; if (!r.top.length) return say("아직 기록이 없어요. 첫 1위가 되어 보세요!"); L.replaceChildren(...r.top.map(([n, p], i) => { const e = el("li", null, i + 1 === r.me ? "me" : ""), no = el("i", i + 1); if (i < 3) { const q = new Image(); q.src = `arcade/grade/m${i + 1}.webp?v=1`; q.alt = `${i + 1}위`; no.replaceChildren(q); } e.append(no, el("b", n), el("span", won(p))); return e; })); if (r.me > 50) L.append(el("p", `나는 ${r.me}위예요`)); } catch (_) { if (L.isConnected) say("순위표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요"); }
 }
 function pause() {
   if (!g || g.over || !$("pop").hidden) return; drag(null); const t = (k, x) => { const b = btn(x, () => { opt[k] = opt[k] ? 0 : 1; b.setAttribute("aria-pressed", !!opt[k]); set("block-opt", opt); if (k === "song") sing(); }, "tog"); b.setAttribute("aria-pressed", !!opt[k]); return b; }, pr = el("div", null, "pair"), two = el("div", null, "two");
   pr.append(t("sfx", "효과음"), ...(navigator.vibrate ? [t("buzz", "진동")] : [])); if (g.st) { const say = () => (opt.order ? "노래: 단계별" : "노래: 랜덤"), b = btn(say(), () => { opt.order = opt.order ? 0 : 1; set("block-opt", opt); b.textContent = say(); }, "tog"); pr.append(b); } const redo = icon(4, "새로 하기", () => { if (!redo.sure) { redo.sure = 1; note2.textContent = "한 번 더 누르면 처음부터 시작해요"; return; } again(); }), note2 = el("p", g.mode === "free" ? "하던 판은 저절로 저장돼요" : g.st ? g.st.goals.map((q) => `${gname(q)} ${q.size}${GOAL[q.k][1]}`).join(", ") : "시계도 멈췄어요"); two.append(home(), redo); pop(0, "잠깐 쉬는 중", [pr, btn("계속하기", shut), two, note2]);
 }
-$("pauseB").onclick = pause; $("stageB").onclick = () => intro(open()); $("mapB").onclick = () => map(); $("freeB").onclick = () => { const s = get("block-now"); begin(okSave(s) ? { ...s, mode: "free" } : { mode: "free" }); };
+$("pauseB").onclick = pause; $("stageB").onclick = () => intro(open()); $("mapB").onclick = () => map(); $("rankB").onclick = () => board(); $("freeB").onclick = () => { const s = get("block-now"); begin(okSave(s) ? { ...s, mode: "free" } : { mode: "free" }); };
 $("timeB").onclick = () => { const f = () => begin({ mode: "time" }); if (won3().t) return f(); pop(1, "타임어택", [el("p", "90초 동안 최고 점수!", "aim"), el("p", "한 번 수확할 때마다 2초가 늘어요"), el("p", "막히면 10초를 쓰고 밭을 새로 갈아요"), el("p", "첫 조각을 집으면 시계가 가요"), btn("시작!", f), row(home())]); };
 
 // ── 손가락 ── 조각은 손가락보다 위에 떠서 가려지지 않는다. 놓을 자리는 가까운 칸으로 맞춰 준다

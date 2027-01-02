@@ -100,3 +100,21 @@ export function suit(h, s, rnd = Math.random) {
   if (!s) return h; const one = () => h[(rnd() * 3) | 0], v = goal(s, "veg"); if (v && !h.some((p) => p.v === v.v)) one().v = v.v; if (goal(s, "gold") && !h.some((p) => p.g >= 0) && rnd() < 0.6) { const p = one(); p.g = (rnd() * p.c.length) | 0; }
   if (s.n > 5 && rnd() < (goal(s, "bomb") ? 0.75 : 0.22)) { const p = one(), l = p.c.map((_, i) => i).filter((i) => i !== p.g); if (l.length) p.x = l[(rnd() * l.length) | 0]; } return h;
 }
+
+// ── 순위 ── 타임어택과 끝없이는 놓은 것을 차례로 적어 두고(log), 서버(functions/rank.js)가 같은 규칙으로 다시 두어 점수를 셈한다
+// 밑에서 올라오는 줄은 서버가 준 표(key)로 정해진다. 한 수는 세 글자(모양·자리·황금 칸), 타임어택에서 밭을 새로 간 것은 "~~~". 규칙이나 점수를 고치면 RANK 를 올린다
+export const RANK = 1, TIMED = 90;
+const AB = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_", KIND = new Map(SHAPES.map((s, i) => [JSON.stringify(s.c), i]));
+export function dice(key, n) { let h = 0x811c9dc5; for (const c of key + ":" + n) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return seed(h % 1e9); }
+export const jot = (p, x, y) => AB[KIND.get(JSON.stringify(p.c))] + AB[y * N + x] + AB[(p.g ?? -1) + 1];
+export function replay(mode, key, log) {
+  if (log.length % 3 || log.length > 45000) return null; let b = new Array(64).fill(0), dead = false, left = gap(0), ups = 0, rose = 0, mv = 0, cells = 0, gold = 0, clears = 0, plows = 0; const s = { combo: 0, miss: 0, pts: 0, lines: 0 };
+  const tally = (l, p) => l.forEach((d, k) => { const r = score(s, d, k ? NONE : p); s.combo = r.combo; s.miss = r.miss; s.pts += r.add; s.lines += d.lines; if (d.lines) clears++; });
+  for (let i = 0; i < log.length; i += 3) {
+    if (log.slice(i, i + 3) === "~~~") { if (mode !== "time") return null; b = new Array(64).fill(0); dead = false; ups = Math.max(0, ups - 4); left = gap(ups); s.combo = 0; plows++; continue; }
+    const [a, q, g] = [0, 1, 2].map((j) => AB.indexOf(log[i + j])), m = SHAPES[a]; if (dead || !m || q < 0 || g < 0 || g > m.c.length) return null; const p = { ...m, v: 1, g: g - 1 }, x = q % N, y = (q / N) | 0; if (!fits(b, p, x, y)) return null;
+    mv++; cells += m.c.length; if (g) gold++; const r = play(b, p, x, y, true); b = r.out; tally(r.steps, p); if (--left <= 0) { const u = rise(b, dice(key, rose++)); b = u.out; ups++; left = gap(ups); dead = !!u.dead; tally(u.steps, NONE); }
+  }
+  // 나올 수 없는 조각만 골라 온 판은 받지 않는다
+  if (gold > 6 + mv * 0.25 || (mv >= 30 && cells < mv * 2) || (mode === "time" && mv > (TIMED + clears * 2) * 4)) return null; return { pts: s.pts, mv, lines: s.lines, plows };
+}

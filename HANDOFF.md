@@ -240,7 +240,7 @@ git push origin HEAD:main
 - 놀이 셋: 단계 100개, 타임어택 90초, 끝없이(하던 판 저장). 단계는 스무 개마다 장소가 바뀌고 새것이 나온다(폭탄 6 · 바위 21 · 두더지 41 · 얼음 61 · 모두 81). 목표는 `PLAN`, 횟수는 `NEED`(자동으로 여러 판 돌려 얻은 값)에 여유를 곱한다. 목표나 모양을 고치면 다시 잰다
 - 노래: 단계가 바뀌면 새 곡이 `highlights.json` 자리부터. **Cloudflare Pages 는 음원을 중간부터 보내 주지 못해서**(Range 안 됨) 곡을 통째로 받아 건너뛰고 다음 곡을 미리 받는다. 순서는 랜덤(기본)과 단계별
 - 저장: `block-stage` { 단계: 별, f: 끝없이 최고, t: 타임어택 최고 }. 로그인하면 `play.js` · `functions/play.js` 의 `merge` 가 좋은 쪽으로 합친다. 포인트는 `Play.earn`
-- 아직 없는 것: 온라인 순위표(`functions/rank.js`)
+- 순위표(v266): 타임어택과 끝없이. 판을 시작할 때 서버가 표를 주고, 끝나면 놓은 차례(`g.log`)를 보내 `rules.js` 의 `replay` 로 서버가 다시 두어 점수를 센다. 올라오는 줄은 표로 정해진다(`dice`). 로그인한 사람만, KV `rank:block:time|free`. 규칙이나 점수를 고치면 `RANK` 를 올린다. 나눠 주는 조각까지 서버가 정하지는 않으므로 좋은 조각만 골라 꾸민 기록을 다 막지는 못한다. 검사 `block-rank.mjs`
 - 검사: `scripts/arcade-test/block.mjs [rules|tall|small|low|wide|pc|tab] [1|2|3]`, `block-door.mjs`
 
 ### 바니 큐브 (v231 부터)
