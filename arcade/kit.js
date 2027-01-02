@@ -1,0 +1,44 @@
+// 새 게임들이 함께 쓰는 부품: 저장 · 소리 · 노래(하이라이트부터, 단계마다 새 곡) · 창. 바니 숨바꼭질(find.js)과 바니 데굴데굴(roll.js)이 쓴다 (바니 블록은 block.js 안에 따로 있다)
+// 화면에 #song(노래 막대) · #pop(창) · #au(소리) 가 있어야 한다
+export const $ = (i) => document.getElementById(i), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }, set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* 저장을 못 해도 게임은 된다 */ } };
+export const P = window.Play, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, won = (n) => n.toLocaleString("ko");
+export function kit(key, lock = []) {
+  const opt = { sfx: 1, song: 1, buzz: 1, ...get(key + "-opt", {}) };
+  let on = false, at = 0;
+  // ── 소리 ──
+  let ac = null; const KEYS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+function wakeAudio() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); } if (ac.state === "suspended") ac.resume().catch(() => {}); }
+function note(k, at = 0, vol = 0.16, len = 0.35) { if (!ac || !opt.sfx) return; const t = ac.currentTime + at, f = 392 * 2 ** (k / 12); for (const [r, v, d] of [[1, 1, len], [3.93, 0.28, len * 0.25]]) { const o = ac.createOscillator(), q = ac.createGain(); o.frequency.value = f * r; q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(vol * v, t + 0.004); q.gain.exponentialRampToValueAtTime(0.0005, t + d); o.connect(q).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } }
+const buzz = (p) => { if (opt.buzz) try { navigator.vibrate?.(p); } catch (_) { /* 진동이 없는 기기 */ } };
+  // ── 노래 ──
+  const au = $("au"), songs = [], bar = $("song"); let si = -1, beat = null;
+const sid = (s) => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(s)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }, url = (p, v) => p.split("/").map(encodeURIComponent).join("/") + (v ? `?v=${v}` : ""), away = (() => { try { return !window.top.location.href; } catch (_) { return true; } })();
+// 단계가 바뀔 때마다 새 노래가 하이라이트(highlights.json)부터 나온다. 랜덤이면 요즘 나온 노래를 뒤로 미루고, 단계별이면 단계마다 정해진 노래다
+let spots = {}, list = [], tuned = 0, want = 0, vol = 0.6; const json = (u) => fetch(u, { cache: "no-cache" }).then((r) => r.json());
+const loaded = Promise.all([json("playlist.json"), json("highlights.json").catch(() => ({}))]).then(([p, h]) => { spots = h; list = p.tracks.filter((t) => !t.locked && !(away && t.metaHidden)); const l = [...list], old = get(key + "-heard", []); for (let i = l.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [l[i], l[j]] = [l[j], l[i]]; } l.sort((a, b) => old.indexOf(sid(a.src)) - old.indexOf(sid(b.src))); const q = new URLSearchParams(location.search).get("song"), k = l.findIndex((t) => sid(t.src) === q); if (k > 0) l.unshift(...l.splice(k, 1)); songs.push(...l); }).catch(() => { bar.hidden = true; });
+// 서버가 노래를 중간부터 보내 주지 못해서, 한 곡을 통째로 받은 다음 하이라이트로 건너뛴다. 다음 곡은 미리 받아 둔다
+const box2 = new Map(); let late = false; const take = (s) => { const id = sid(s.src), u = url(s.src, s.v); if (!box2.has(id)) box2.set(id, fetch(u).then((r) => { if (!r.ok) throw r.status; return r.blob(); }).then((b) => URL.createObjectURL(b)).catch(() => (box2.delete(id), u))); return box2.get(id); };
+const ahead = () => { const n = opt.order && at ? list[at % list.length] : songs[(si + 1) % songs.length], keep = [songs[si], n].filter(Boolean).map((s) => sid(s.src)); for (const [id, q] of box2) if (!keep.includes(id)) { box2.delete(id); q.then((u) => u.startsWith("blob:") && u !== au.src && URL.revokeObjectURL(u)); } if (n && opt.song && !navigator.connection?.saveData) take(n); };
+function tune(step = 1) {
+  if (!songs.length) return; si = (si + step + songs.length) % songs.length; const s = songs[si], id = sid(s.src), k = si; bar.querySelector("b").textContent = s.title.replace(/_/g, " "); bar.querySelector("small").textContent = s.producer || ""; beat = null; set(key + "-heard", [...get(key + "-heard", []).filter((x) => x !== id), id].slice(-(songs.length >> 1)));
+  if (!opt.song) { late = true; return; } late = false; const swap = (src) => { if (k !== si) return; vol = au.volume = 0; want = Math.max(0, (spots[id]?.[0] ?? -1) - 0.8); au.src = src; sing(); }; take(s).then((src) => { if (k !== si) return; if (au.paused) swap(src); else { want = -1; setTimeout(swap, 260, src); } }); // 앞 노래는 새 노래가 준비될 때까지 이어지다가 살짝 줄고 넘어간다
+  fetch(`rhythm/${id}.json`).then((r) => (r.ok ? r.json() : 0)).then((j) => { if (j && k === si) beat = { bpm: j.bpm, fix: (j.fix || 0) / 1000 }; }).catch(() => {});
+}
+au.onloadedmetadata = () => { if (want > 0 && want < au.duration - 8) au.currentTime = want; want = 0; };
+setInterval(() => { const to = want ? 0 : 0.6; if (au.paused || au.seeking || vol === to) return; vol = Math.max(0, Math.min(0.6, vol + (to ? 0.03 : -0.13))); au.volume = vol; }, 50);
+const songOf = (n) => loaded.then(() => { if (at !== n || tuned === n) return; tuned = n; if (opt.order && list.length) si = songs.indexOf(list[(n - 1) % list.length]) - 1; tune(); });
+function sing() { bar.classList.toggle("off", !opt.song); $("songB").setAttribute("aria-pressed", !!opt.song); if (opt.song && on && !document.hidden) { if (si < 0) return loaded.then(() => si < 0 && tune()); if (late) return tune(0); if (au.src) au.play().catch(() => {}); } else au.pause(); }
+let bad = 0; au.onended = () => { bad = 0; tune(); }; au.onplaying = () => { bad = 0; ahead(); }; au.onerror = () => { if (au.src && ++bad < 4) tune(); }; $("songB").onclick = () => { opt.song = opt.song ? 0 : 1; set(key + "-opt", opt); sing(); }; $("nextB").onclick = () => { opt.song = 1; set(key + "-opt", opt); tune(); };
+  document.addEventListener("visibilitychange", sing);
+  const music = { play(n) { on = true; wakeAudio(); at = n || 0; if (n) songOf(n); if (si >= 0 && (!n || tuned === n)) sing(); else if (!n) sing(); }, stop() { on = false; au.pause(); }, sing, get beat() { return beat; }, get now() { return songs[si] && { id: sid(songs[si].src), at: spots[sid(songs[si].src)]?.[0] }; }, au };
+  // ── 창 ──
+  const btn = (x, f, c = "btn") => { const b = el("button", x, c); b.onclick = f; return b; }, icon = (n, t, f) => { const b = btn("", f, `ic i${n}`); b.setAttribute("aria-label", t); return b; }, row = (...k) => { const d = el("div", null, "two"); d.append(...k); return d; }, still = (v) => { for (const q of lock) $(q).inert = v; };
+  function pop(face, title, kids, slim) { $("pop").classList.toggle("slim", !!slim); $("popT").textContent = title; document.querySelector("#pop .face").dataset.f = face; $("popB").replaceChildren(...kids); $("pop").hidden = false; still(true); $("popB").querySelector(".btn")?.focus({ preventScroll: true }); }
+  const shut = () => { $("pop").hidden = true; still(false); }, star = (n) => { const d = el("div", null, "stars"); d.setAttribute("role", "img"); d.setAttribute("aria-label", `별 ${n}개`); for (let i = 0; i < 3; i++) d.append(el("i", null, i < n ? "on" : "")); return d; };
+  const give = (pt) => { if (pt) { P?.earn(pt); P?.touch(); } }, coin = (pt) => { const p = el("p", null, "pt"), i = new Image(); i.src = "arcade/shop/coin.webp?v=1"; i.alt = "바니 포인트"; p.append(i, `+${pt}P`); return p; };
+  const tog = (k, x) => { const b = btn(x, () => { opt[k] = opt[k] ? 0 : 1; b.setAttribute("aria-pressed", !!opt[k]); set(key + "-opt", opt); if (k === "song") sing(); }, "tog"); b.setAttribute("aria-pressed", !!opt[k]); return b; }, order = () => { const say = () => (opt.order ? "노래: 단계별" : "노래: 랜덤"), b = btn(say(), () => { opt.order = opt.order ? 0 : 1; set(key + "-opt", opt); b.textContent = say(); }, "tog"); return b; };
+  // 단계 고르기: 스무 개씩. stars = { 단계: 별 }
+  function map(stars, last, go, home, page) { let top = 1; while (top < last && stars[top]) top++; page ??= ((top - 1) / 20) | 0; const w = el("div", null, "map"); for (let n = page * 20 + 1; n <= Math.min(last, page * 20 + 20); n++) { const b = btn(null, () => go(n), n % 10 ? "st" : "st big"); if (n > top) { b.disabled = true; b.append(el("i", null, "lk")); b.setAttribute("aria-label", `${n}단계, 아직 잠겨 있어요`); } else { b.append(el("b", n), star(stars[n] || 0)); b.setAttribute("aria-label", `${n}단계, 별 ${stars[n] || 0}개`); if (n === top) b.classList.add("now"); } w.append(b); }
+    const a = btn("이전", () => map(stars, last, go, home, page - 1), "tog"), z = btn("다음", () => map(stars, last, go, home, page + 1), "tog"); a.disabled = !page; z.disabled = (page + 1) * 20 >= last; pop(0, `${page * 20 + 1}~${Math.min(last, page * 20 + 20)}단계`, [w, row(a, home(), z)], true); }
+  return { opt, note, buzz, music, wakeAudio, pop, shut, btn, icon, row, star, give, coin, tog, order, map };
+}
