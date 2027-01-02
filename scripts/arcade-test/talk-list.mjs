@@ -1,0 +1,35 @@
+// 카카오톡 스킨: 채팅 목록을 길게 누르거나 오른쪽 단추로 누르면 나오는 메뉴 검사
+// 쓰는 법: server.mjs 를 켜 두고 node scripts/arcade-test/talk-list.mjs [그림을 둘 폴더]
+import { raw, O } from "./common.mjs";
+const dir = process.argv[2] || "", b = await raw.launch(); let bad = 0, all = 0;
+const ok = (n, v, x = "") => { all++; if (!v) bad++; console.log(v ? "  맞음" : "✗ 틀림", n, v ? "" : x); };
+const c = await (await b.newContext({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 1.5, hasTouch: true, serviceWorkers: "block" })).newPage(); c.setDefaultTimeout(6000);
+await c.addInitScript(() => { localStorage.setItem("talkAge", "1"); localStorage.setItem("talkDay", new Date(Date.now() - 216e5).toDateString()); });
+const errs = []; c.on("pageerror", (e) => errs.push(e.message));
+const nap = (n) => c.waitForTimeout(n), row = (n) => c.locator(`.tk-row[data-room="${n}"]`);
+const list = () => c.$$eval(".tk-row[data-room]", (a) => a.map((e) => e.dataset.room));
+const sheet = () => c.innerText(".tk-sheet"), item = async (t) => { await c.locator(".tk-si", { hasText: t }).first().click(); await nap(600); };
+const menu = async (n) => { await row(n).click({ button: "right" }); await nap(300); };
+const shot = (n) => (dir ? c.screenshot({ path: `${dir}/${n}.png` }) : null);
+const chat = async () => { await c.click('.tk-tab[data-k="chat"]'); await nap(300); };
+const start = async () => { await c.goto(O + "/index.html?skin=chart-talk&talk=light", { waitUntil: "domcontentloaded" }); await c.addStyleTag({ content: "#skinSheet,#newsModal,.inapp{display:none!important}" }); await c.waitForSelector(".talk .tk-row"); await nap(600); await chat(); };
+await start();
+const first = await list(), n = first.at(-1), group = first[0];
+await menu(n); ok("오른쪽 단추를 누르면 메뉴가 나온다", /상단 고정[\s\S]*알림 끄기[\s\S]*나가기/.test(await sheet())); await shot("l-menu");
+await item("채팅방 상단 고정"); ok("고정한 방이 위로 간다", (await list()).indexOf(n) === 1, (await list()).join());
+await row(n).evaluate((e) => { const r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", clientX: r.x + 60, clientY: r.y + 20 })); });
+await nap(650); const up = /나가기/.test(await sheet());
+await row(n).evaluate((e) => { e.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" })); e.click(); }); await nap(200);
+ok("길게 눌러도 메뉴가 나오고 방은 안 열린다", up && (await c.$$(".talk.in, .in > .tk-room")).length === 0);
+await item("알림 끄기"); ok("알림을 끈 표시가 붙는다", (await c.$$(`.tk-row.mute[data-room="${n}"] .tk-mute`)).length === 1);
+await menu(n); await item("이름 바꾸기"); await c.fill(".tk-sheet input", "내 친구방"); await shot("l-name"); await item("이 이름으로");
+ok("방 이름을 바꾼다", (await row(n).innerText()).includes("내 친구방")); await shot("l-list");
+await start(); ok("다시 열어도 그대로다", (await list()).indexOf(n) === 1 && (await row(n).innerText()).includes("내 친구방"));
+await menu(group); ok("단톡방은 나가기 대신 대화 삭제", /대화 전체 삭제/.test(await sheet()) && !/나가기/.test(await sheet())); await c.keyboard.press("Escape"); await nap(500);
+await menu(n); await item("채팅방 나가기"); await item("채팅방 나가기"); ok("나간 방은 목록에서 사라진다", !(await list()).includes(n));
+await start(); ok("다시 열어도 나간 방은 안 보인다", !(await list()).includes(n));
+await c.click('.tk-tab[data-k="friend"]'); await nap(300); await c.click(`[aria-label="${n} 프로필"]`); await nap(500); await c.locator(".tk-prof button", { hasText: "1:1 채팅" }).click(); await nap(800);
+await c.click('.tk-room [aria-label="뒤로"]'); await nap(600); await chat(); ok("친구 목록에서 열면 돌아온다", (await list()).includes(n), (await list()).join());
+await c.setViewportSize({ width: 1200, height: 800 }); await nap(400); await menu(n); await shot("l-wide"); await c.keyboard.press("Escape");
+const real = errs.filter((e) => !/serviceWorker/.test(e)); ok("오류 없음", !real.length, real.join());
+console.log(bad ? `틀림 ${bad}/${all}` : `모두 맞음 ${all}`); await b.close(); process.exit(bad ? 1 : 0);
