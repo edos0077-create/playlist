@@ -8,7 +8,7 @@
 <title>바니 블록</title>
 <meta name="description" content="바니 플레이어 노래를 들으며 하는 당근밭 블록 퍼즐">
 <link rel="icon" type="image/webp" href="arcade/block/logo.webp?v=1">
-<link rel="stylesheet" href="block.css?v=1">
+<link rel="stylesheet" href="block.css?v=2">
 <link rel="stylesheet" href="play.css?v=5">
 </head>
 <body data-at="home" data-sky="day">
@@ -17,7 +17,8 @@
 <main id="home">
   <header><a href="arcade" class="ic i3" aria-label="바니 오락실로"></a></header>
   <img class="logo" src="arcade/block/logo.webp?v=1" alt="바니 블록">
-  <p class="say">가로나 세로 한 줄을 채우면 수확!</p>
+  <p class="say">가로나 세로 한 줄을 채우면 수확!<br>조각은 톡 누르면 돌아가요</p>
+  <div class="kind" role="group" aria-label="놀이 방식"><button id="mF">와르르</button><button id="mS">제자리</button><p id="mT"></p></div>
   <div class="go"><button id="cont" class="btn g" hidden>이어서 하기</button><button id="start" class="btn">시작하기</button></div>
   <p class="rec" id="rec" hidden><i class="ic i5"></i><span>최고 기록 <b></b></span></p>
 </main>
@@ -31,6 +32,6 @@
 <audio id="au" preload="none"></audio>
 <script>if (/\.playlist-6r3\.pages\.dev$/.test(location.hostname)) window.__noPlay = 1; // 임시 페이지에는 로그인 서버가 없다</script>
 <script src="play.js?v=5"></script>
-<script type="module" src="block.js?v=1"></script>
+<script type="module" src="block.js?v=2"></script>
 </body>
 </html>

@@ -15,6 +15,14 @@ export const put = (b, p, x, y) => { const o = b.slice(); p.c.forEach(([a, c], i
 // 놓고 지운 뒤의 판. gone = 지워진 칸 번호
 export function drop(b, p, x, y) { const on = put(b, p, x, y), { r, c } = full(on), gone = new Set(); for (const i of r) for (let j = 0; j < N; j++) gone.add(i * N + j); for (const i of c) for (let j = 0; j < N; j++) gone.add(j * N + i); const out = on.slice(); for (const i of gone) out[i] = 0; return { on, out, gone: [...gone], r, c, lines: r.length + c.length }; }
 
+// 조각을 오른쪽으로 한 번 돌린다. 황금 칸도 따라간다
+export function turn(p) { const q = p.c.map(([x, y], i) => [p.h - 1 - y, x, i]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); return { ...p, c: q.map(([x, y]) => [x, y]), w: p.h, h: p.w, g: p.g < 0 || p.g == null ? -1 : q.findIndex((v) => v[2] === p.g) }; }
+export const anyTurn = (b, p) => { for (let i = 0; i < 4; i++, p = turn(p)) if (any(b, p)) return true; return false; };
+// 와르르: 지운 칸 위에 있던 것이 지운 만큼만 내려온다(있던 빈틈은 그대로). 빈틈까지 메우면 판이 끝나지 않아 지루하다. moves = [[어디서, 어디로], ...]
+export function fall(b, gone) { const g = new Set(gone), out = new Array(N * N).fill(0), moves = []; for (let x = 0; x < N; x++) { let n = 0; for (let y = N - 1; y >= 0; y--) { const i = y * N + x; if (g.has(i)) { n++; continue; } if (!b[i]) continue; out[i + n * N] = b[i]; if (n) moves.push([i, i + n * N]); } } return { out, moves }; }
+// 놓은 뒤 벌어지는 일을 차례로. 와르르가 아니면 한 번, 와르르면 떨어져서 또 차는 줄이 없을 때까지
+export function play(b, p, x, y, tumble) { let d = drop(b, p, x, y); const steps = [d]; while (tumble && d.lines) { const f = fall(d.out, d.gone); d.fell = f; const { r, c } = full(f.out); if (!r.length && !c.length) break; d = drop(f.out, { c: [], w: 0, h: 0 }, 0, 0); steps.push(d); } return { steps, out: d.fell ? d.fell.out : d.out }; }
+
 // 점수: 놓은 칸 수 + 줄(10·30·60·100·150·210) × 콤보(최대 10) + 황금 당근 50 + 밭을 다 비우면 300. 세 번 안에 또 지우면 콤보가 이어진다
 export const KEEP = 3;
 export function score(s, d, p) {
@@ -23,16 +31,16 @@ export function score(s, d, p) {
 }
 
 // 세 조각을 모두 놓을 차례가 있는가 (너무 오래 찾지는 않는다)
-export function solvable(b, ps, left = { n: 6000 }) { if (!ps.length) return true; const seen = new Set(); for (let i = 0; i < ps.length; i++) { const k = JSON.stringify(ps[i].c); if (seen.has(k)) continue; seen.add(k); const rest = ps.filter((_, j) => j !== i); for (const [x, y] of spots(b, ps[i])) { if (--left.n < 0) return false; if (solvable(drop(b, ps[i], x, y).out, rest, left)) return true; } } return false; }
+export function solvable(b, ps, left = { n: 6000 }, tumble = false) { if (!ps.length) return true; const seen = new Set(); for (let i = 0; i < ps.length; i++) { const k = JSON.stringify(ps[i].c); if (seen.has(k)) continue; seen.add(k); const rest = ps.filter((_, j) => j !== i); for (const [x, y] of spots(b, ps[i])) { if (--left.n < 0) return false; if (solvable(tumble ? play(b, ps[i], x, y, true).out : drop(b, ps[i], x, y).out, rest, left, tumble)) return true; } } return false; }
 // 이 조각으로 지울 수 있는 가장 많은 줄
 const best = (b, p) => spots(b, p).reduce((m, [x, y]) => Math.max(m, full(put(b, p, x, y)).r.length + full(put(b, p, x, y)).c.length), 0);
 // 새 조각 셋. 언제나 셋을 다 놓을 길이 있는 것만 준다. 점수가 오를수록 큰 조각이 늘고 도와주는 조각이 준다
-export function deal(b, pts = 0, rnd = Math.random) {
+export function deal(b, pts = 0, rnd = Math.random, tumble = false) {
   const hard = Math.min(1, pts / 6000), used = b.reduce((a, v) => a + !!v, 0) / 64, help = (used > 0.35 ? 0.75 : 0.4) - hard * 0.3, pick = (l, k) => { let t = rnd() * l.reduce((a, s) => a + k(s), 0); for (const s of l) if ((t -= k(s)) <= 0) return s; return l[l.length - 1]; };
   const size = (s) => { const n = s.c.length; return s.k * (n >= 5 ? 0.7 + hard * 0.7 : n <= 2 ? 1 - hard * 0.5 : 1) * (used > 0.55 && n >= 6 ? 0.45 : 1); };
   const open = SHAPES.filter((s) => any(b, s)), clear = open.map((s) => ({ s, n: best(b, s) })).filter((q) => q.n); let out = null;
-  for (let i = 0; i < 24 && !out; i++) { const l = [0, 1, 2].map((j) => (j === 0 && clear.length && rnd() < help ? pick(clear, (q) => size(q.s) * q.n).s : pick(j ? SHAPES : open, size))); if (solvable(b, l)) out = l; }
-  if (!out) { const small = open.filter((s) => s.c.length <= 3); for (let i = 0; i < 12 && !out; i++) { const l = [0, 1, 2].map(() => pick(small, (s) => s.k)); if (solvable(b, l)) out = l; } out ||= [0, 1, 2].map(() => SHAPES[0]); }
+  for (let i = 0; i < 24 && !out; i++) { const l = [0, 1, 2].map((j) => (j === 0 && clear.length && rnd() < help ? pick(clear, (q) => size(q.s) * q.n).s : pick(j ? SHAPES : open, size))); if (solvable(b, l, undefined, tumble)) out = l; }
+  if (!out) { const small = open.filter((s) => s.c.length <= 3); for (let i = 0; i < 12 && !out; i++) { const l = [0, 1, 2].map(() => pick(small, (s) => s.k)); if (solvable(b, l, undefined, tumble)) out = l; } out ||= [0, 1, 2].map(() => SHAPES[0]); }
   for (let i = 2; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
   const v = [1, 2, 3, 4, 5, 6, 7]; return out.map((s) => ({ c: s.c, w: s.w, h: s.h, v: v.splice((rnd() * v.length) | 0, 1)[0], g: rnd() < 0.12 ? (rnd() * s.c.length) | 0 : -1 }));
 }
